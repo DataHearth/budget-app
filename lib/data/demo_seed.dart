@@ -1,3 +1,4 @@
+import '../budget/schedule.dart';
 import '../core/month.dart';
 import 'budget_repository.dart';
 
@@ -18,7 +19,7 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
   final previous = month.previous;
 
   final bank = await repo.createAccount('Compte courant', kind: 'cash');
-  await repo.createAccount('Livret A', kind: 'cash');
+  final savings = await repo.createAccount('Livret A', kind: 'cash');
   final card = await repo.createAccount('Visa Premier', kind: 'credit');
   await repo.createAccount('PEA', kind: 'tracking');
 
@@ -301,6 +302,35 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
         pending: label != null,
         bankLabel: label ?? '',
       ),
+    );
+  }
+
+  // A null category is income to assign, except on the transfer.
+  const planned = <(String, String, int, String?, Repeat)>[
+    ('2026-12-28', 'ACME SAS', 295000, null, Repeat.month),
+    ('2027-01-02', 'Netflix', -1349, 'Abonnements', Repeat.month),
+    ('2027-01-05', 'Propriétaire', -72000, 'Loyer', Repeat.month),
+    ('2027-01-05', 'MAIF', -5800, 'Assurances', Repeat.month),
+    ('2027-01-05', 'EDF', -6130, 'Électricité', Repeat.month),
+    ('2027-01-05', 'Salle de sport', -2990, 'Passe-temps', Repeat.month),
+    ('2027-01-06', 'Virement vers Livret A', -20000, null, Repeat.month),
+    ('2027-01-15', 'Free Mobile', -1299, 'Internet et mobile', Repeat.month),
+    ('2027-04-14', 'Assurance moto', -48000, 'Entretien véhicule', Repeat.year),
+  ];
+  for (final (date, payee, amount, category, every) in planned) {
+    final transfer = payee.startsWith('Virement');
+    await repo.saveScheduled(
+      TransactionInput(
+        accountId: bank,
+        date: date,
+        amount: amount,
+        payee: payee,
+        categoryId: ids[category],
+        inflow: amount > 0,
+        transferAccountId: transfer ? savings : null,
+      ),
+      every: every,
+      today: DateTime(2026, 12, 20),
     );
   }
 }

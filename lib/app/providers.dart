@@ -22,8 +22,13 @@ final budgetDataProvider = StreamProvider<BudgetData>((ref) async* {
   yield* repo.watch();
 });
 
-/// Overridden in tests; the app starts on the month of the device's clock.
-final todayProvider = Provider<DateTime>((ref) => DateTime.now());
+/// The device's clock. Overridden in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Read once, then cached: the app starts on the month of the device's
+/// clock. The shell invalidates it when the app comes back to the front on
+/// another day.
+final todayProvider = Provider<DateTime>((ref) => ref.watch(clockProvider)());
 
 class MonthNotifier extends Notifier<Month> {
   @override

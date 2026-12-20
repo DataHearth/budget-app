@@ -41,6 +41,7 @@ abstract final class PcIcons {
       'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v6 M12 7.5v.5';
   static const trash = 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6';
   static const undo = 'M9 7L4 12l5 5 M4 12h11a5 5 0 0 1 0 10h-2';
+  static const edit = 'M4 20h4l10-10-4-4L4 16z M13 7l4 4';
 }
 
 class _PathSink extends PathProxy {

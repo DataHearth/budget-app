@@ -29,9 +29,14 @@ Future<void> loadFonts() async {
   }
 }
 
+/// What the device's clock says in a [testApp] test. Set it, then bring the
+/// app back to the front, to let days go by.
+var clock = DateTime(2026, 12, 20);
+
 /// Runs [body] against the app on 20 December 2026, showing the demo budget
 /// or, without [seed], as a device that never held one. [picked] is the file
 /// the system's dialog hands back when the app asks for a bank statement.
+/// [prepare] writes to the budget before the app starts.
 void testApp(
   String description,
   Size size,
@@ -39,12 +44,14 @@ void testApp(
   TargetPlatform platform = TargetPlatform.android,
   bool seed = true,
   PickedStatement? picked,
+  Future<void> Function(BudgetRepository repo)? prepare,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final semantics = tester.ensureSemantics();
+    clock = DateTime(2026, 12, 20);
 
     // Not closed at the end: closing completes outside the fake clock of
     // widget tests and would hang them. The in-memory database dies with the
@@ -53,15 +60,15 @@ void testApp(
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
       await loadFonts();
-      if (seed) {
-        await seedDemoBudget(BudgetRepository(db, await Journal.open(db)));
-      }
+      final repo = BudgetRepository(db, await Journal.open(db));
+      if (seed) await seedDemoBudget(repo);
+      await prepare?.call(repo);
     });
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          todayProvider.overrideWithValue(DateTime(2026, 12, 20)),
+          clockProvider.overrideWithValue(() => clock),
           statementPickerProvider.overrideWithValue(() async => picked),
         ],
         child: const PeculeApp(),

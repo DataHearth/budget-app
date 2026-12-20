@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/schedule.dart';
 import '../../core/month.dart';
+import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -47,12 +49,14 @@ class BudgetScreen extends ConsumerWidget {
     required this.onOpenCategory,
     required this.onOpenReview,
     required this.onOpenUncategorized,
+    required this.onOpenScheduled,
   });
 
   final bool wide;
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenReview;
   final VoidCallback onOpenUncategorized;
+  final VoidCallback onOpenScheduled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,6 +86,7 @@ class BudgetScreen extends ConsumerWidget {
                   groups: groups,
                   onOpenCategory: onOpenCategory,
                   onOpenUncategorized: onOpenUncategorized,
+                  onOpenScheduled: onOpenScheduled,
                 )
               : _PhoneBudget(
                   budget: budget,
@@ -619,12 +624,14 @@ class _WideBudget extends ConsumerWidget {
     required this.groups,
     required this.onOpenCategory,
     required this.onOpenUncategorized,
+    required this.onOpenScheduled,
   });
 
   final BudgetMonth budget;
   final List<GroupBudget> groups;
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenUncategorized;
+  final VoidCallback onOpenScheduled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -826,7 +833,10 @@ class _WideBudget extends ConsumerWidget {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: selected == null
-                      ? _MonthSummary(budget: budget)
+                      ? _MonthSummary(
+                          budget: budget,
+                          onOpenScheduled: onOpenScheduled,
+                        )
                       : _CategoryInspector(
                           line: selected,
                           month: month,
@@ -1061,13 +1071,19 @@ class _KeyValue extends StatelessWidget {
   }
 }
 
-class _MonthSummary extends StatelessWidget {
-  const _MonthSummary({required this.budget});
+class _MonthSummary extends ConsumerWidget {
+  const _MonthSummary({required this.budget, required this.onOpenScheduled});
 
   final BudgetMonth budget;
+  final VoidCallback onOpenScheduled;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final data = ref.watch(budgetDataProvider).value;
+    final soon = data == null
+        ? const <ScheduledRow>[]
+        : upcoming(data).take(3).toList();
     final previous = monthName(budget.month.previous);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1105,6 +1121,76 @@ class _MonthSummary extends StatelessWidget {
               budget.available,
               strong: true,
             ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            Row(
+              children: [
+                const Expanded(child: CapsLabel(Planned.upcoming)),
+                Tappable(
+                  onTap: onOpenScheduled,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 28),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    child: Text(
+                      Planned.seeAll,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: c.accentText,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (soon.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  Planned.none,
+                  style: TextStyle(fontSize: 13, color: c.textTertiary),
+                ),
+              ),
+            for (final s in soon)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: c.line)),
+                ),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        shortDate(s.date!),
+                        style: TextStyle(fontSize: 13, color: c.textTertiary),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        s.payee.isEmpty ? Planned.noPayee : s.payee,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    Amount(
+                      s.amount,
+                      plus: true,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: s.amount > 0 ? c.ok : c.text,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ],

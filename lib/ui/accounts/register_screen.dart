@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/schedule.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
@@ -60,6 +61,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _search = TextEditingController();
   late var _filter = widget.filter;
+  var _upcomingOpen = false;
 
   @override
   void dispose() {
@@ -274,6 +276,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               setState(() => _filter = RegisterFilter.uncategorised),
         ),
       ...tools,
+      if (upcoming(data, accountId: account?.id) case final soon
+          when soon.isNotEmpty)
+        _Upcoming(
+          scheduled: soon.take(5).toList(),
+          wide: wide,
+          open: _upcomingOpen,
+          onToggle: () => setState(() => _upcomingOpen = !_upcomingOpen),
+        ),
       if (_filter == RegisterFilter.toReview && ready.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
@@ -682,6 +692,176 @@ class _Row extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(40, 0, 8, 6),
               child: Wrap(spacing: 4, children: actions),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The next scheduled transactions of the account, folded at first.
+class _Upcoming extends StatelessWidget {
+  const _Upcoming({
+    required this.scheduled,
+    required this.wide,
+    required this.open,
+    required this.onToggle,
+  });
+
+  final List<ScheduledRow> scheduled;
+  final bool wide;
+  final bool open;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    String payee(ScheduledRow s) => s.payee.isEmpty ? Planned.noPayee : s.payee;
+    final first = scheduled.first;
+    final chevron = AnimatedRotation(
+      turns: open ? 0 : -0.25,
+      duration: const Duration(milliseconds: 220),
+      curve: peculeCurve,
+      child: PcIcon(PcIcons.chevD, size: 16, color: c.textTertiary),
+    );
+    final count = Text(
+      '${scheduled.length}',
+      style: TextStyle(
+        fontSize: wide ? 12.5 : 13,
+        color: c.textTertiary,
+      ).amount,
+    );
+    final head = Semantics(
+      expanded: open,
+      child: Tappable(
+        onTap: onToggle,
+        child: Container(
+          constraints: BoxConstraints(minHeight: wide ? m.controlHeight : 48),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 14),
+          child: Row(
+            spacing: 8,
+            children: wide
+                ? [
+                    chevron,
+                    const Text(
+                      Planned.upcoming,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    count,
+                    const Spacer(),
+                    Flexible(
+                      flex: 3,
+                      child: Text(
+                        Planned.nextOne(payee(first), parseDay(first.date!)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+                      ),
+                    ),
+                  ]
+                : [
+                    PcIcon(PcIcons.repeat, size: 16, color: c.textTertiary),
+                    const Expanded(
+                      child: Text(
+                        Planned.upcoming,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    count,
+                    chevron,
+                  ],
+          ),
+        ),
+      ),
+    );
+    Widget row(ScheduledRow s) {
+      final every = Text(
+        repeatLabel(repeatOf(s.every)),
+        style: TextStyle(fontSize: wide ? 12.5 : 12, color: c.textTertiary),
+      );
+      return Container(
+        constraints: BoxConstraints(minHeight: wide ? m.controlHeight : 48),
+        padding: EdgeInsets.fromLTRB(wide ? 36 : 14, 6, wide ? 12 : 14, 6),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: c.line)),
+        ),
+        child: Row(
+          spacing: wide ? 12 : 10,
+          children: [
+            SizedBox(
+              width: wide ? 64 : 56,
+              child: Text(
+                shortDate(s.date!),
+                style: TextStyle(
+                  fontSize: wide ? 13 : 12.5,
+                  color: c.textTertiary,
+                ),
+              ),
+            ),
+            Expanded(
+              child: wide
+                  ? Text(
+                      payee(s),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          payee(s),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13.5),
+                        ),
+                        every,
+                      ],
+                    ),
+            ),
+            if (wide) every,
+            SizedBox(
+              width: wide ? 110 : null,
+              child: Align(
+                alignment: Alignment.centerRight,
+                widthFactor: wide ? null : 1,
+                child: Amount(
+                  s.amount,
+                  plus: true,
+                  style: TextStyle(
+                    fontSize: wide ? 13 : 13.5,
+                    color: s.amount > 0 ? c.ok : c.text,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      margin: EdgeInsets.only(bottom: wide ? 14 : 16),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(wide ? m.radius : m.radiusLarge),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          head,
+          Fold(
+            open: open,
+            child: Column(children: [for (final s in scheduled) row(s)]),
+          ),
         ],
       ),
     );

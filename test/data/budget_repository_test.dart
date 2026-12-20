@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/schedule.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
@@ -453,6 +454,235 @@ void main() {
     final undone = await held();
     expect(undone.single.id, typed);
     expect((undone.single.cleared, undone.single.bankLabel), (false, ''));
+  });
+
+  test('a database from before scheduled transactions is upgraded', () async {
+    // A version 4 database: today's schema without the table it brought.
+    final raw = sqlite3.openInMemory();
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final before = AppDatabase(
+      NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+    );
+    final beforeRepo = BudgetRepository(before, await Journal.open(before));
+    final bank = await beforeRepo.createAccount('Courant', kind: 'cash');
+    await beforeRepo.saveTransaction(
+      TransactionInput(
+        accountId: bank,
+        date: '2026-12-15',
+        amount: -500,
+        payee: 'Boulangerie',
+      ),
+    );
+    await before.close();
+    raw
+      ..execute('DROP TABLE scheduled_transactions')
+      ..execute('PRAGMA user_version = 4');
+
+    final old = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(old.close);
+    final oldRepo = BudgetRepository(old, await Journal.open(old));
+    final kept = await oldRepo.watch().first;
+    expect(kept.transactions.single.payee, 'Boulangerie');
+    expect(kept.scheduled, isEmpty);
+
+    await oldRepo.saveScheduled(
+      TransactionInput(
+        accountId: bank,
+        date: '2027-01-05',
+        amount: -72000,
+        payee: 'Propriétaire',
+      ),
+      every: Repeat.month,
+      today: DateTime(2026, 12, 20),
+    );
+    expect((await oldRepo.watch().first).scheduled.single.day, 5);
+    expect(raw.select('PRAGMA user_version').single.values.single, 5);
+  });
+
+  group('scheduled transactions', () {
+    late String bank;
+    late String savings;
+    final today = DateTime(2026, 12, 20);
+
+    Future<List<TransactionRow>> entered() async =>
+        (await db.select(db.transactions).get())
+            .where((t) => !t.deleted)
+            .toList()
+          ..sort((a, b) => a.date!.compareTo(b.date!));
+
+    Future<List<ScheduledRow>> planned() async =>
+        (await db.select(db.scheduledTransactions).get())
+            .where((s) => !s.deleted)
+            .toList();
+
+    TransactionInput input(
+      String date, {
+      int amount = -72000,
+      String payee = 'Propriétaire',
+      String? to,
+    }) => TransactionInput(
+      accountId: bank,
+      date: date,
+      amount: amount,
+      payee: payee,
+      transferAccountId: to,
+    );
+
+    setUp(() async {
+      bank = await repo.createAccount('Courant', kind: 'cash');
+      savings = await repo.createAccount('Livret', kind: 'cash');
+    });
+
+    test('one to come enters nothing until it is due', () async {
+      await repo.saveScheduled(
+        input('2027-01-05'),
+        every: Repeat.month,
+        today: today,
+      );
+      expect(await entered(), isEmpty);
+      final rent = (await planned()).single;
+      expect((rent.date, rent.every, rent.day), ('2027-01-05', 'month', 5));
+      expect(await repo.undoable(), 'Opération planifiée Propriétaire');
+      expect((await repo.watch().first).scheduled.single.id, rent.id);
+
+      expect(await repo.enterDue(DateTime(2027, 1, 4)), 0);
+      expect(await entered(), isEmpty);
+    });
+
+    test(
+      'occurrences due are entered on their day, then it moves on',
+      () async {
+        await repo.saveScheduled(
+          input('2026-12-31'),
+          every: Repeat.month,
+          today: today,
+        );
+        expect(await repo.enterDue(DateTime(2027, 3, 1)), 3);
+        final rows = await entered();
+        expect(rows.map((t) => t.date), [
+          '2026-12-31',
+          '2027-01-31',
+          '2027-02-28',
+        ]);
+        expect(rows.every((t) => !t.cleared && t.amount == -72000), isTrue);
+        expect((await planned()).single.date, '2027-03-31');
+        expect(await repo.undoable(), 'Saisie de 3 opérations planifiées');
+
+        await repo.undo();
+        expect(await entered(), isEmpty);
+        expect((await planned()).single.date, '2026-12-31');
+      },
+    );
+
+    test('an occurrence entered twice is one transaction', () async {
+      await repo.saveScheduled(input('2027-01-05'), today: today);
+      final stale = (await planned()).single;
+      await repo.enterDue(DateTime(2027, 1, 5));
+      // As a device that had not seen it entered yet would.
+      await repo.enterScheduled([stale], today: today);
+      expect((await entered()).length, 1);
+    });
+
+    test('one saved with a past date is entered at once', () async {
+      await repo.saveScheduled(
+        input('2026-12-20', payee: 'Salle de sport', amount: -2990),
+        every: Repeat.week,
+        today: today,
+      );
+      expect((await entered()).single.date, '2026-12-20');
+      expect((await planned()).single.date, '2026-12-27');
+
+      await repo.undo();
+      expect(await entered(), isEmpty);
+      expect(await planned(), isEmpty);
+    });
+
+    test('entering now dates it today; a one-off then goes away', () async {
+      await repo.saveScheduled(
+        input('2026-12-28', payee: 'ACME SAS', amount: 295000),
+        every: Repeat.month,
+        today: today,
+      );
+      await repo.saveScheduled(input('2027-01-02'), today: today);
+      final both = await planned();
+      await repo.enterScheduled(both, today: today);
+      final rows = await entered();
+      expect(rows.map((t) => (t.date, t.amount)), [
+        ('2026-12-20', 295000),
+        ('2026-12-20', -72000),
+      ]);
+      final left = (await planned()).single;
+      expect((left.payee, left.date), ('ACME SAS', '2027-01-28'));
+      expect(await repo.undoable(), 'Saisie de 2 opérations planifiées');
+
+      await repo.undo();
+      expect(await entered(), isEmpty);
+      expect((await planned()).length, 2);
+    });
+
+    test('skipping moves on without entering', () async {
+      await repo.saveScheduled(
+        input('2027-04-14', payee: 'Assurance moto', amount: -48000),
+        every: Repeat.year,
+        today: today,
+      );
+      await repo.skipScheduled(await planned());
+      expect(await entered(), isEmpty);
+      expect((await planned()).single.date, '2028-04-14');
+      expect(await repo.undoable(), 'Échéance passée de Assurance moto');
+    });
+
+    test('a transfer is entered as two halves', () async {
+      await repo.saveScheduled(
+        input('2027-01-06', payee: 'Épargne', amount: -20000, to: savings),
+        every: Repeat.month,
+        today: today,
+      );
+      await repo.enterDue(DateTime(2027, 1, 6));
+      final halves = await entered();
+      expect(halves.map((t) => (t.accountId, t.amount)).toSet(), {
+        (bank, -20000),
+        (savings, 20000),
+      });
+      expect(halves.first.transferId, halves.last.id);
+    });
+
+    test('a change journals only what changed and keeps the day', () async {
+      await repo.saveScheduled(
+        input('2027-01-31'),
+        every: Repeat.month,
+        today: today,
+      );
+      await repo.skipScheduled(await planned());
+      final feb = (await planned()).single;
+      expect((feb.date, feb.day), ('2027-02-28', 31));
+      final before = (await db.select(db.ops).get()).length;
+      await repo.saveScheduled(
+        input('2027-02-28', amount: -75000),
+        every: Repeat.month,
+        existing: feb,
+        today: today,
+      );
+      expect((await db.select(db.ops).get()).length, before + 1);
+      final changed = (await planned()).single;
+      expect((changed.amount, changed.day), (-75000, 31));
+      expect(await repo.undoable(), 'Modification de Propriétaire (planifiée)');
+    });
+
+    test('deleting it, or its account, stops it', () async {
+      await repo.saveScheduled(input('2027-01-05'), today: today);
+      await repo.deleteScheduled((await planned()).single);
+      expect(await planned(), isEmpty);
+      await repo.undo();
+
+      await repo.saveScheduled(
+        input('2027-01-06', amount: -20000, to: savings),
+        today: today,
+      );
+      final accounts = await db.select(db.accounts).get();
+      await repo.deleteAccount(accounts.singleWhere((a) => a.id == savings));
+      expect((await planned()).single.transferAccountId, isNull);
+    });
   });
 
   test('a CSV preset is kept per account', () async {

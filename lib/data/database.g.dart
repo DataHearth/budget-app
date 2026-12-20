@@ -3302,6 +3302,717 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   }
 }
 
+class $ScheduledTransactionsTable extends ScheduledTransactions
+    with TableInfo<$ScheduledTransactionsTable, ScheduledRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScheduledTransactionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payeeMeta = const VerificationMeta('payee');
+  @override
+  late final GeneratedColumn<String> payee = GeneratedColumn<String>(
+    'payee',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _memoMeta = const VerificationMeta('memo');
+  @override
+  late final GeneratedColumn<String> memo = GeneratedColumn<String>(
+    'memo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _inflowMeta = const VerificationMeta('inflow');
+  @override
+  late final GeneratedColumn<bool> inflow = GeneratedColumn<bool>(
+    'inflow',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("inflow" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _transferAccountIdMeta = const VerificationMeta(
+    'transferAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> transferAccountId =
+      GeneratedColumn<String>(
+        'transfer_account_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _everyMeta = const VerificationMeta('every');
+  @override
+  late final GeneratedColumn<String> every = GeneratedColumn<String>(
+    'every',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    accountId,
+    date,
+    payee,
+    memo,
+    amount,
+    categoryId,
+    inflow,
+    transferAccountId,
+    every,
+    day,
+    deleted,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scheduled_transactions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScheduledRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    }
+    if (data.containsKey('payee')) {
+      context.handle(
+        _payeeMeta,
+        payee.isAcceptableOrUnknown(data['payee']!, _payeeMeta),
+      );
+    }
+    if (data.containsKey('memo')) {
+      context.handle(
+        _memoMeta,
+        memo.isAcceptableOrUnknown(data['memo']!, _memoMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('inflow')) {
+      context.handle(
+        _inflowMeta,
+        inflow.isAcceptableOrUnknown(data['inflow']!, _inflowMeta),
+      );
+    }
+    if (data.containsKey('transfer_account_id')) {
+      context.handle(
+        _transferAccountIdMeta,
+        transferAccountId.isAcceptableOrUnknown(
+          data['transfer_account_id']!,
+          _transferAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('every')) {
+      context.handle(
+        _everyMeta,
+        every.isAcceptableOrUnknown(data['every']!, _everyMeta),
+      );
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ScheduledRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScheduledRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      ),
+      payee: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payee'],
+      )!,
+      memo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}memo'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      inflow: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}inflow'],
+      )!,
+      transferAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transfer_account_id'],
+      ),
+      every: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}every'],
+      ),
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $ScheduledTransactionsTable createAlias(String alias) {
+    return $ScheduledTransactionsTable(attachedDatabase, alias);
+  }
+}
+
+class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
+  final String id;
+  final String? accountId;
+
+  /// `YYYY-MM-DD` of the next occurrence.
+  final String? date;
+  final String payee;
+  final String memo;
+
+  /// Integer cents; negative for money leaving [accountId].
+  final int amount;
+  final String? categoryId;
+  final bool inflow;
+
+  /// The account money goes to when this is a transfer.
+  final String? transferAccountId;
+
+  /// A [Repeat] name; null for a transaction that happens once.
+  final String? every;
+
+  /// The day of the month the user chose. Monthly occurrences fall back to
+  /// the last day of shorter months, and come back to this one after.
+  final int? day;
+  final bool deleted;
+  const ScheduledRow({
+    required this.id,
+    this.accountId,
+    this.date,
+    required this.payee,
+    required this.memo,
+    required this.amount,
+    this.categoryId,
+    required this.inflow,
+    this.transferAccountId,
+    this.every,
+    this.day,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || date != null) {
+      map['date'] = Variable<String>(date);
+    }
+    map['payee'] = Variable<String>(payee);
+    map['memo'] = Variable<String>(memo);
+    map['amount'] = Variable<int>(amount);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    map['inflow'] = Variable<bool>(inflow);
+    if (!nullToAbsent || transferAccountId != null) {
+      map['transfer_account_id'] = Variable<String>(transferAccountId);
+    }
+    if (!nullToAbsent || every != null) {
+      map['every'] = Variable<String>(every);
+    }
+    if (!nullToAbsent || day != null) {
+      map['day'] = Variable<int>(day);
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  ScheduledTransactionsCompanion toCompanion(bool nullToAbsent) {
+    return ScheduledTransactionsCompanion(
+      id: Value(id),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      date: date == null && nullToAbsent ? const Value.absent() : Value(date),
+      payee: Value(payee),
+      memo: Value(memo),
+      amount: Value(amount),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      inflow: Value(inflow),
+      transferAccountId: transferAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transferAccountId),
+      every: every == null && nullToAbsent
+          ? const Value.absent()
+          : Value(every),
+      day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory ScheduledRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScheduledRow(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      date: serializer.fromJson<String?>(json['date']),
+      payee: serializer.fromJson<String>(json['payee']),
+      memo: serializer.fromJson<String>(json['memo']),
+      amount: serializer.fromJson<int>(json['amount']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      inflow: serializer.fromJson<bool>(json['inflow']),
+      transferAccountId: serializer.fromJson<String?>(
+        json['transferAccountId'],
+      ),
+      every: serializer.fromJson<String?>(json['every']),
+      day: serializer.fromJson<int?>(json['day']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String?>(accountId),
+      'date': serializer.toJson<String?>(date),
+      'payee': serializer.toJson<String>(payee),
+      'memo': serializer.toJson<String>(memo),
+      'amount': serializer.toJson<int>(amount),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'inflow': serializer.toJson<bool>(inflow),
+      'transferAccountId': serializer.toJson<String?>(transferAccountId),
+      'every': serializer.toJson<String?>(every),
+      'day': serializer.toJson<int?>(day),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  ScheduledRow copyWith({
+    String? id,
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> date = const Value.absent(),
+    String? payee,
+    String? memo,
+    int? amount,
+    Value<String?> categoryId = const Value.absent(),
+    bool? inflow,
+    Value<String?> transferAccountId = const Value.absent(),
+    Value<String?> every = const Value.absent(),
+    Value<int?> day = const Value.absent(),
+    bool? deleted,
+  }) => ScheduledRow(
+    id: id ?? this.id,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    date: date.present ? date.value : this.date,
+    payee: payee ?? this.payee,
+    memo: memo ?? this.memo,
+    amount: amount ?? this.amount,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    inflow: inflow ?? this.inflow,
+    transferAccountId: transferAccountId.present
+        ? transferAccountId.value
+        : this.transferAccountId,
+    every: every.present ? every.value : this.every,
+    day: day.present ? day.value : this.day,
+    deleted: deleted ?? this.deleted,
+  );
+  ScheduledRow copyWithCompanion(ScheduledTransactionsCompanion data) {
+    return ScheduledRow(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      date: data.date.present ? data.date.value : this.date,
+      payee: data.payee.present ? data.payee.value : this.payee,
+      memo: data.memo.present ? data.memo.value : this.memo,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      inflow: data.inflow.present ? data.inflow.value : this.inflow,
+      transferAccountId: data.transferAccountId.present
+          ? data.transferAccountId.value
+          : this.transferAccountId,
+      every: data.every.present ? data.every.value : this.every,
+      day: data.day.present ? data.day.value : this.day,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduledRow(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('date: $date, ')
+          ..write('payee: $payee, ')
+          ..write('memo: $memo, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('inflow: $inflow, ')
+          ..write('transferAccountId: $transferAccountId, ')
+          ..write('every: $every, ')
+          ..write('day: $day, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    accountId,
+    date,
+    payee,
+    memo,
+    amount,
+    categoryId,
+    inflow,
+    transferAccountId,
+    every,
+    day,
+    deleted,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScheduledRow &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.date == this.date &&
+          other.payee == this.payee &&
+          other.memo == this.memo &&
+          other.amount == this.amount &&
+          other.categoryId == this.categoryId &&
+          other.inflow == this.inflow &&
+          other.transferAccountId == this.transferAccountId &&
+          other.every == this.every &&
+          other.day == this.day &&
+          other.deleted == this.deleted);
+}
+
+class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
+  final Value<String> id;
+  final Value<String?> accountId;
+  final Value<String?> date;
+  final Value<String> payee;
+  final Value<String> memo;
+  final Value<int> amount;
+  final Value<String?> categoryId;
+  final Value<bool> inflow;
+  final Value<String?> transferAccountId;
+  final Value<String?> every;
+  final Value<int?> day;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const ScheduledTransactionsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.payee = const Value.absent(),
+    this.memo = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.inflow = const Value.absent(),
+    this.transferAccountId = const Value.absent(),
+    this.every = const Value.absent(),
+    this.day = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ScheduledTransactionsCompanion.insert({
+    required String id,
+    this.accountId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.payee = const Value.absent(),
+    this.memo = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.inflow = const Value.absent(),
+    this.transferAccountId = const Value.absent(),
+    this.every = const Value.absent(),
+    this.day = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<ScheduledRow> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? date,
+    Expression<String>? payee,
+    Expression<String>? memo,
+    Expression<int>? amount,
+    Expression<String>? categoryId,
+    Expression<bool>? inflow,
+    Expression<String>? transferAccountId,
+    Expression<String>? every,
+    Expression<int>? day,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (date != null) 'date': date,
+      if (payee != null) 'payee': payee,
+      if (memo != null) 'memo': memo,
+      if (amount != null) 'amount': amount,
+      if (categoryId != null) 'category_id': categoryId,
+      if (inflow != null) 'inflow': inflow,
+      if (transferAccountId != null) 'transfer_account_id': transferAccountId,
+      if (every != null) 'every': every,
+      if (day != null) 'day': day,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ScheduledTransactionsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? accountId,
+    Value<String?>? date,
+    Value<String>? payee,
+    Value<String>? memo,
+    Value<int>? amount,
+    Value<String?>? categoryId,
+    Value<bool>? inflow,
+    Value<String?>? transferAccountId,
+    Value<String?>? every,
+    Value<int?>? day,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return ScheduledTransactionsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      date: date ?? this.date,
+      payee: payee ?? this.payee,
+      memo: memo ?? this.memo,
+      amount: amount ?? this.amount,
+      categoryId: categoryId ?? this.categoryId,
+      inflow: inflow ?? this.inflow,
+      transferAccountId: transferAccountId ?? this.transferAccountId,
+      every: every ?? this.every,
+      day: day ?? this.day,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (payee.present) {
+      map['payee'] = Variable<String>(payee.value);
+    }
+    if (memo.present) {
+      map['memo'] = Variable<String>(memo.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (inflow.present) {
+      map['inflow'] = Variable<bool>(inflow.value);
+    }
+    if (transferAccountId.present) {
+      map['transfer_account_id'] = Variable<String>(transferAccountId.value);
+    }
+    if (every.present) {
+      map['every'] = Variable<String>(every.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduledTransactionsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('date: $date, ')
+          ..write('payee: $payee, ')
+          ..write('memo: $memo, ')
+          ..write('amount: $amount, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('inflow: $inflow, ')
+          ..write('transferAccountId: $transferAccountId, ')
+          ..write('every: $every, ')
+          ..write('day: $day, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3313,6 +4024,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AssignmentsTable assignments = $AssignmentsTable(this);
   late final $AccountsTable accounts = $AccountsTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
+  late final $ScheduledTransactionsTable scheduledTransactions =
+      $ScheduledTransactionsTable(this);
   late final Index opsByField = Index(
     'ops_by_field',
     'CREATE INDEX ops_by_field ON ops (entity, "row", field, id)',
@@ -3330,6 +4043,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     assignments,
     accounts,
     transactions,
+    scheduledTransactions,
     opsByField,
   ];
 }
@@ -5134,6 +5848,371 @@ typedef $$TransactionsTableProcessedTableManager =
       TransactionRow,
       PrefetchHooks Function()
     >;
+typedef $$ScheduledTransactionsTableCreateCompanionBuilder =
+    ScheduledTransactionsCompanion Function({
+      required String id,
+      Value<String?> accountId,
+      Value<String?> date,
+      Value<String> payee,
+      Value<String> memo,
+      Value<int> amount,
+      Value<String?> categoryId,
+      Value<bool> inflow,
+      Value<String?> transferAccountId,
+      Value<String?> every,
+      Value<int?> day,
+      Value<bool> deleted,
+      Value<int> rowid,
+    });
+typedef $$ScheduledTransactionsTableUpdateCompanionBuilder =
+    ScheduledTransactionsCompanion Function({
+      Value<String> id,
+      Value<String?> accountId,
+      Value<String?> date,
+      Value<String> payee,
+      Value<String> memo,
+      Value<int> amount,
+      Value<String?> categoryId,
+      Value<bool> inflow,
+      Value<String?> transferAccountId,
+      Value<String?> every,
+      Value<int?> day,
+      Value<bool> deleted,
+      Value<int> rowid,
+    });
+
+class $$ScheduledTransactionsTableFilterComposer
+    extends Composer<_$AppDatabase, $ScheduledTransactionsTable> {
+  $$ScheduledTransactionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memo => $composableBuilder(
+    column: $table.memo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inflow => $composableBuilder(
+    column: $table.inflow,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transferAccountId => $composableBuilder(
+    column: $table.transferAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ScheduledTransactionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ScheduledTransactionsTable> {
+  $$ScheduledTransactionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payee => $composableBuilder(
+    column: $table.payee,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memo => $composableBuilder(
+    column: $table.memo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get inflow => $composableBuilder(
+    column: $table.inflow,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transferAccountId => $composableBuilder(
+    column: $table.transferAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get every => $composableBuilder(
+    column: $table.every,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ScheduledTransactionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ScheduledTransactionsTable> {
+  $$ScheduledTransactionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get payee =>
+      $composableBuilder(column: $table.payee, builder: (column) => column);
+
+  GeneratedColumn<String> get memo =>
+      $composableBuilder(column: $table.memo, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get inflow =>
+      $composableBuilder(column: $table.inflow, builder: (column) => column);
+
+  GeneratedColumn<String> get transferAccountId => $composableBuilder(
+    column: $table.transferAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get every =>
+      $composableBuilder(column: $table.every, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$ScheduledTransactionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ScheduledTransactionsTable,
+          ScheduledRow,
+          $$ScheduledTransactionsTableFilterComposer,
+          $$ScheduledTransactionsTableOrderingComposer,
+          $$ScheduledTransactionsTableAnnotationComposer,
+          $$ScheduledTransactionsTableCreateCompanionBuilder,
+          $$ScheduledTransactionsTableUpdateCompanionBuilder,
+          (
+            ScheduledRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ScheduledTransactionsTable,
+              ScheduledRow
+            >,
+          ),
+          ScheduledRow,
+          PrefetchHooks Function()
+        > {
+  $$ScheduledTransactionsTableTableManager(
+    _$AppDatabase db,
+    $ScheduledTransactionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ScheduledTransactionsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ScheduledTransactionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ScheduledTransactionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> date = const Value.absent(),
+                Value<String> payee = const Value.absent(),
+                Value<String> memo = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<bool> inflow = const Value.absent(),
+                Value<String?> transferAccountId = const Value.absent(),
+                Value<String?> every = const Value.absent(),
+                Value<int?> day = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ScheduledTransactionsCompanion(
+                id: id,
+                accountId: accountId,
+                date: date,
+                payee: payee,
+                memo: memo,
+                amount: amount,
+                categoryId: categoryId,
+                inflow: inflow,
+                transferAccountId: transferAccountId,
+                every: every,
+                day: day,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> date = const Value.absent(),
+                Value<String> payee = const Value.absent(),
+                Value<String> memo = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<bool> inflow = const Value.absent(),
+                Value<String?> transferAccountId = const Value.absent(),
+                Value<String?> every = const Value.absent(),
+                Value<int?> day = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ScheduledTransactionsCompanion.insert(
+                id: id,
+                accountId: accountId,
+                date: date,
+                payee: payee,
+                memo: memo,
+                amount: amount,
+                categoryId: categoryId,
+                inflow: inflow,
+                transferAccountId: transferAccountId,
+                every: every,
+                day: day,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ScheduledTransactionsTable, ScheduledRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ScheduledTransactionsTable,
+                    ScheduledRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ScheduledTransactionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ScheduledTransactionsTable,
+      ScheduledRow,
+      $$ScheduledTransactionsTableFilterComposer,
+      $$ScheduledTransactionsTableOrderingComposer,
+      $$ScheduledTransactionsTableAnnotationComposer,
+      $$ScheduledTransactionsTableCreateCompanionBuilder,
+      $$ScheduledTransactionsTableUpdateCompanionBuilder,
+      (
+        ScheduledRow,
+        BaseReferences<
+          _$AppDatabase,
+          $ScheduledTransactionsTable,
+          ScheduledRow
+        >,
+      ),
+      ScheduledRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5152,4 +6231,6 @@ class $AppDatabaseManager {
       $$AccountsTableTableManager(_db, _db.accounts);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
+  $$ScheduledTransactionsTableTableManager get scheduledTransactions =>
+      $$ScheduledTransactionsTableTableManager(_db, _db.scheduledTransactions);
 }

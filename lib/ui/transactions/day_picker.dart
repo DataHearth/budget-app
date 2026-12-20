@@ -7,16 +7,23 @@ import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 
-/// Lets the user pick a day up to [today] on a month grid.
+/// Lets the user pick a day on a month grid: up to [today], or any day when
+/// [future] ones are allowed.
 Future<void> showDayPicker(
   BuildContext context, {
   required DateTime selected,
   required DateTime today,
   required ValueChanged<DateTime> onPick,
+  bool future = false,
 }) {
   return showPanel(
     context,
-    (_) => _DayPicker(selected: selected, today: today, onPick: onPick),
+    (_) => _DayPicker(
+      selected: selected,
+      today: today,
+      onPick: onPick,
+      future: future,
+    ),
   );
 }
 
@@ -25,11 +32,13 @@ class _DayPicker extends StatefulWidget {
     required this.selected,
     required this.today,
     required this.onPick,
+    required this.future,
   });
 
   final DateTime selected;
   final DateTime today;
   final ValueChanged<DateTime> onPick;
+  final bool future;
 
   @override
   State<_DayPicker> createState() => _DayPickerState();
@@ -70,7 +79,7 @@ class _DayPickerState extends State<_DayPicker> {
               IconAction(
                 icon: const PcIcon(PcIcons.chevR),
                 label: 'Mois suivant',
-                onTap: _month.compareTo(current) < 0
+                onTap: widget.future || _month.compareTo(current) < 0
                     ? () => setState(() => _month = _month.next)
                     : null,
               ),
@@ -99,12 +108,12 @@ class _DayPickerState extends State<_DayPicker> {
 
   Widget _day(BuildContext context, PeculeColors c, DateTime date) {
     final selected = date == widget.selected;
-    final future = date.isAfter(widget.today);
+    final blocked = !widget.future && date.isAfter(widget.today);
     return Tappable(
       radius: 999,
       semanticLabel: longDate(date),
       selected: selected,
-      onTap: future
+      onTap: blocked
           ? null
           : () {
               widget.onPick(date);
@@ -128,7 +137,7 @@ class _DayPickerState extends State<_DayPicker> {
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
               color: selected
                   ? c.onAccent
-                  : future
+                  : blocked
                   ? c.textTertiary
                   : c.text,
             ).amount,

@@ -1,4 +1,5 @@
 import '../budget/budget_math.dart';
+import '../budget/schedule.dart';
 import '../core/money.dart';
 import '../core/month.dart';
 import '../data/database.dart';
@@ -29,13 +30,39 @@ String monthTitle(Month month) {
   return '${name[0].toUpperCase()}${name.substring(1)} ${month.year}';
 }
 
+const _shortMonthNames = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avr.',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
+];
+
 /// `15 déc.`, from a `YYYY-MM-DD` date.
 String shortDate(String date) {
   final day = int.parse(date.substring(8, 10));
-  final name = _monthNames[int.parse(date.substring(5, 7)) - 1];
-  final short = name.length <= 4 ? name : '${name.substring(0, 3)}.';
-  return '$day $short';
+  return '$day ${_shortMonthNames[int.parse(date.substring(5, 7)) - 1]}';
 }
+
+/// `1er` or `15`: a day of the month, as said in French.
+String dayOfMonth(int day) => day == 1 ? '1er' : '$day';
+
+/// `1er janv.`.
+String dayMonth(DateTime date) =>
+    '${dayOfMonth(date.day)} ${_shortMonthNames[date.month - 1]}';
+
+/// `1er janv. 2027`.
+String dayMonthYear(DateTime date) => '${dayMonth(date)} ${date.year}';
+
+/// `janv.`.
+String shortMonth(DateTime date) => _shortMonthNames[date.month - 1];
 
 /// `20 décembre 2026`.
 String longDate(DateTime date) =>
@@ -244,4 +271,141 @@ String importDoneText(
         '${plural(counts.unreadable, 'ligne illisible', 'lignes illisibles')}.',
     if (presetSaved) 'Modèle de colonnes enregistré.',
   ].join(' ');
+}
+
+/// Confirms what the transaction form just recorded.
+String savedLabel(String payee, int amount, {required bool planned}) =>
+    '${planned ? 'Opération planifiée' : 'Opération enregistrée'} · '
+    '${payee.isEmpty ? 'Sans tiers' : payee} · ${formatCents(amount)}';
+
+const _weekdays = [
+  'lundi',
+  'mardi',
+  'mercredi',
+  'jeudi',
+  'vendredi',
+  'samedi',
+  'dimanche',
+];
+
+/// The days of the week heading a calendar, Monday first.
+const weekdayHeads = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+
+/// As offered in the transaction form.
+String repeatChoice(Repeat? every) => switch (every) {
+  null => 'Jamais',
+  Repeat.week => 'Chaque semaine',
+  Repeat.twoWeeks => 'Toutes les 2 semaines',
+  Repeat.month => 'Chaque mois',
+  Repeat.quarter => 'Tous les 3 mois',
+  Repeat.year => 'Chaque année',
+};
+
+/// As shown on a scheduled transaction.
+String repeatLabel(Repeat? every) =>
+    every == null ? 'Une seule fois' : repeatChoice(every);
+
+/// `Chaque mois · le 5`: how often, and on which day.
+String cadence(Repeat? every, DateTime next, int? day) {
+  final on = switch (every) {
+    Repeat.week || Repeat.twoWeeks => 'le ${_weekdays[next.weekday - 1]}',
+    Repeat.month || Repeat.quarter => 'le ${dayOfMonth(day ?? next.day)}',
+    Repeat.year || null => 'le ${dayMonth(next)}',
+  };
+  return '${repeatLabel(every)} · $on';
+}
+
+/// The strings of the scheduled transactions screen.
+abstract final class Planned {
+  static const tab = 'Planifiées';
+  static const title = 'Opérations planifiées';
+  static const add = 'Nouvelle opération planifiée';
+  static const plan = 'Planifier une opération';
+  static const formTitle = 'Opération planifiée';
+  static const empty = 'Aucune opération planifiée.';
+  static const none = 'Aucune opération planifiée';
+  static const window = 'Solde · 30 prochains jours';
+  static const windowShort = '30 jours';
+  static const windowName = '30 prochains jours';
+  static const inflow = 'Entrées';
+  static const outflow = 'Sorties';
+  static const net = 'Solde';
+  static const enter = 'Saisir maintenant';
+  static const skip = 'Passer cette fois';
+  static const skipShort = 'Passer';
+  static const edit = 'Modifier';
+  static const delete = 'Supprimer';
+  static const clear = 'Vider la sélection';
+  static const selectAll = 'Tout sélectionner';
+  static const back = 'Retour aux comptes';
+  static const amount = 'Montant';
+  static const next = 'Prochaine date';
+  static const due = 'Échéance';
+  static const payee = 'Tiers';
+  static const category = 'Catégorie';
+  static const account = 'Compte';
+  static const repeat = 'Répétition';
+  static const onDue = 'À l’échéance';
+  static const onDueValue = 'Saisie automatique, non pointée';
+  static const later = 'Prochaines échéances';
+  static const detail = 'Détail de l’opération planifiée';
+  static const entered = 'Saisie';
+  static const skipped = 'Passée une fois';
+  static const thisWeek = 'Cette semaine';
+  static const farOff = 'Plus tard';
+  static const calendar = 'Calendrier';
+  static const currentMonth = 'Mois en cours';
+  static const previousMonth = 'Mois précédent avec des opérations';
+  static const fold = 'Réduire';
+  static const upcoming = 'À venir';
+  static const seeAll = 'Tout voir';
+  static const future = 'Une date à venir enregistre une opération planifiée.';
+  static const repeatHint = 'La suivante est créée automatiquement';
+  static const deleteTitle = 'Supprimer cette opération ?';
+  static const noPayee = 'Sans tiers';
+  static const transfer = 'Virement';
+  static const toAssign = 'À attribuer';
+  static const noCategory = 'Sans catégorie';
+
+  static String undo(String label) => 'Annuler\u00A0: $label';
+
+  static String weekOf(DateTime monday) => 'Semaine du ${dayMonth(monday)}';
+
+  static String count(int count, DateTime until) => switch (count) {
+    0 => 'Aucune opération prévue d’ici le ${dayMonth(until)}',
+    1 => '1 opération prévue d’ici le ${dayMonth(until)}',
+    _ => '$count opérations prévues d’ici le ${dayMonth(until)}',
+  };
+
+  static String nextOn(DateTime date, int days) =>
+      '${dayMonthYear(date)}${days > 1 ? ' · dans $days jours' : ''}';
+
+  static String enteredOn(String account, DateTime next) =>
+      'Saisie aujourd’hui sur $account, prochaine échéance le ${dayMonth(next)}';
+
+  static String skippedTo(DateTime next) =>
+      'Échéance passée, reportée au ${dayMonth(next)}';
+
+  static String selected(int count) =>
+      count > 1 ? '$count sélectionnées' : '1 sélectionnée';
+
+  static String select(String payee) => 'Sélectionner $payee';
+
+  static String nextOne(String payee, DateTime date) =>
+      'Prochaine\u00A0: $payee, ${dayMonth(date)}';
+
+  static String goTo(Month month) =>
+      'Aller à ${monthName(month)} ${month.year}, prochain mois avec des opérations';
+
+  static String more(int count) => count > 1 ? '+$count autres' : '+1 autre';
+
+  static String moreLabel(int count, DateTime day) =>
+      'Voir ${count > 1 ? '$count autres opérations' : '1 autre opération'} '
+      'du ${dayMonth(day)}';
+
+  static String foldLabel(DateTime day) =>
+      'Réduire la journée du ${dayMonth(day)}';
+
+  static String deleteText(String payee, int amount) =>
+      '$payee · ${formatCents(amount)}. Elle ne sera plus créée automatiquement.';
 }

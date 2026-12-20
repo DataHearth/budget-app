@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../budget/budget_math.dart';
+import '../budget/schedule.dart';
 import '../core/month.dart';
 import '../import/classify.dart';
 import '../import/statement.dart';
@@ -65,6 +66,7 @@ class BudgetRepository {
       _db.assignments,
       _db.accounts,
       _db.transactions,
+      _db.scheduledTransactions,
     };
     return _db
         .customSelect('SELECT 1', readsFrom: tables)
@@ -83,6 +85,7 @@ class BudgetRepository {
       accounts: await _db.select(_db.accounts).get(),
       transactions: transactions,
       duplicates: duplicates,
+      scheduled: await _db.select(_db.scheduledTransactions).get(),
     );
   }
 
@@ -198,16 +201,26 @@ class BudgetRepository {
     return id;
   }
 
-  /// Deletes [account] along with its transactions, as a single action.
+  /// Deletes [account] along with its transactions and the scheduled ones
+  /// that would come in or out of it, as a single action.
   Future<void> deleteAccount(AccountRow account) async {
     final transactions =
         await (_db.select(_db.transactions)..where(
               (t) => t.accountId.equals(account.id) & t.deleted.equals(false),
             ))
             .get();
+    final scheduled =
+        await (_db.select(_db.scheduledTransactions)..where(
+              (s) =>
+                  (s.accountId.equals(account.id) |
+                      s.transferAccountId.equals(account.id)) &
+                  s.deleted.equals(false),
+            ))
+            .get();
     await _journal.commit('Suppression de ${account.name}', [
       for (final t in transactions)
         Change('transactions', t.id, 'deleted', true),
+      for (final s in scheduled) Change(_scheduled, s.id, 'deleted', true),
       Change('accounts', account.id, 'deleted', true),
     ]);
   }
@@ -304,12 +317,32 @@ class BudgetRepository {
     TransactionRow? existing,
   }) async {
     final id = existing?.id ?? _uuid.v4();
+    final changes = await _transactionChanges(id, input, existing);
+    if (changes.isEmpty) return id;
+    final what = input.payee.isEmpty ? 'l’opération' : input.payee;
+    await _journal.commit(
+      existing == null ? 'Opération ${input.payee}' : 'Modification de $what',
+      changes,
+    );
+    return id;
+  }
+
+  /// The changes that record [input] as transaction [id], along with the
+  /// other half of a transfer, created as [mirrorId] when given.
+  Future<List<Change>> _transactionChanges(
+    String id,
+    TransactionInput input,
+    TransactionRow? existing, {
+    String? mirrorId,
+  }) async {
     final accounts = await _db.select(_db.accounts).get();
     AccountRow? account(String? id) =>
         accounts.where((a) => a.id == id).firstOrNull;
     final other = account(input.transferAccountId);
     final oldMirror = await _transaction(existing?.transferId);
-    final mirrorId = other == null ? null : oldMirror?.id ?? _uuid.v4();
+    final otherId = other == null
+        ? null
+        : oldMirror?.id ?? mirrorId ?? _uuid.v4();
     final tracked = account(input.accountId)?.kind == 'tracking';
 
     final changes = _changes(id, existing, {
@@ -321,14 +354,14 @@ class BudgetRepository {
       'category_id': input.categoryId,
       'inflow': input.inflow,
       'cleared': input.cleared,
-      'transfer_id': mirrorId,
+      'transfer_id': otherId,
       if (existing == null && input.pending) 'pending': true,
       if (existing == null && input.bankLabel.isNotEmpty)
         'bank_label': input.bankLabel,
     });
     if (other != null) {
       changes.addAll(
-        _changes(mirrorId!, oldMirror, {
+        _changes(otherId!, oldMirror, {
           'account_id': other.id,
           'date': input.date,
           'amount': -input.amount,
@@ -346,14 +379,207 @@ class BudgetRepository {
     } else if (oldMirror != null) {
       changes.add(Change('transactions', oldMirror.id, 'deleted', true));
     }
+    return changes;
+  }
+
+  static const _scheduled = 'scheduled_transactions';
+
+  /// Records [input] as a transaction to come on its date, repeated
+  /// [every] so often, or as the new content of [existing]. Occurrences
+  /// already due on [today] are entered at once. A single action.
+  Future<String> saveScheduled(
+    TransactionInput input, {
+    Repeat? every,
+    ScheduledRow? existing,
+    required DateTime today,
+  }) async {
+    final id = existing?.id ?? _uuid.v4();
+    // Keeping the date keeps the day the repetition was set on, which a
+    // short month may have moved the date away from.
+    final day = existing != null && existing.date == input.date
+        ? existing.day
+        : parseDay(input.date).day;
+    final row = ScheduledRow(
+      id: id,
+      accountId: input.accountId,
+      date: input.date,
+      payee: input.payee,
+      memo: input.memo,
+      amount: input.amount,
+      categoryId: input.categoryId,
+      inflow: input.inflow,
+      transferAccountId: input.transferAccountId,
+      every: every?.name,
+      day: day,
+      deleted: false,
+    );
+    final held = existing?.toJson();
+    final wanted = row.toJson();
+    final changes = [
+      if (existing == null || existing.deleted)
+        Change(_scheduled, id, 'deleted', false),
+      for (final (field, column) in const [
+        ('account_id', 'accountId'),
+        ('date', 'date'),
+        ('payee', 'payee'),
+        ('memo', 'memo'),
+        ('amount', 'amount'),
+        ('category_id', 'categoryId'),
+        ('inflow', 'inflow'),
+        ('transfer_account_id', 'transferAccountId'),
+        ('every', 'every'),
+        ('day', 'day'),
+      ])
+        if (held == null || held[column] != wanted[column])
+          Change(_scheduled, id, field, wanted[column]),
+      ...(await _catchUp(row, today)).$2,
+    ];
     if (changes.isEmpty) return id;
     final what = input.payee.isEmpty ? 'l’opération' : input.payee;
     await _journal.commit(
-      existing == null ? 'Opération ${input.payee}' : 'Modification de $what',
+      existing == null
+          ? 'Opération planifiée ${input.payee}'
+          : 'Modification de $what (planifiée)',
       changes,
     );
     return id;
   }
+
+  Future<void> deleteScheduled(ScheduledRow scheduled) {
+    return _journal.commit('Suppression de ${_plannedName(scheduled)}', [
+      Change(_scheduled, scheduled.id, 'deleted', true),
+    ]);
+  }
+
+  /// Enters the next occurrence of each of [scheduled] now, dated [today],
+  /// and moves each on to the occurrence after. A single action.
+  Future<void> enterScheduled(
+    List<ScheduledRow> scheduled, {
+    required DateTime today,
+  }) async {
+    if (scheduled.isEmpty) return;
+    final changes = <Change>[];
+    for (final s in scheduled) {
+      final due = parseDay(s.date!);
+      changes
+        ..addAll(await _occurrence(s, due, date: dayKey(today)))
+        ..addAll(_moveOn(s, due));
+    }
+    await _journal.commit(
+      scheduled.length == 1
+          ? 'Saisie de ${_plannedName(scheduled.single)}'
+          : 'Saisie de ${scheduled.length} opérations planifiées',
+      changes,
+    );
+  }
+
+  /// Lets the next occurrence of each of [scheduled] go by without entering
+  /// it. A single action.
+  Future<void> skipScheduled(List<ScheduledRow> scheduled) async {
+    if (scheduled.isEmpty) return;
+    await _journal.commit(
+      scheduled.length == 1
+          ? 'Échéance passée de ${_plannedName(scheduled.single)}'
+          : '${scheduled.length} échéances passées',
+      [for (final s in scheduled) ..._moveOn(s, parseDay(s.date!))],
+    );
+  }
+
+  /// Enters every occurrence that fell due by [today], each dated the day
+  /// it fell due and not pointed, as a single action. Returns how many.
+  Future<int> enterDue(DateTime today) async {
+    final rows =
+        await (_db.select(_db.scheduledTransactions)..where(
+              (s) =>
+                  s.deleted.equals(false) &
+                  s.date.isSmallerOrEqualValue(dayKey(today)),
+            ))
+            .get();
+    final live = {
+      for (final a in await _db.select(_db.accounts).get())
+        if (!a.deleted) a.id,
+    };
+    var count = 0;
+    final changes = <Change>[];
+    String? only;
+    for (final s in rows) {
+      if (!live.contains(s.accountId)) continue;
+      final (entered, due) = await _catchUp(s, today);
+      count += entered;
+      only = _plannedName(s);
+      changes.addAll(due);
+    }
+    if (count == 0) return 0;
+    await _journal.commit(
+      count == 1 ? 'Saisie de $only' : 'Saisie de $count opérations planifiées',
+      changes,
+    );
+    return count;
+  }
+
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// The occurrences of [s] due by [today], as transactions, and the change
+  /// that moves [s] past them.
+  Future<(int, List<Change>)> _catchUp(ScheduledRow s, DateTime today) async {
+    final every = repeatOf(s.every);
+    final changes = <Change>[];
+    var count = 0;
+    DateTime? last;
+    for (
+      DateTime? due = parseDay(s.date!);
+      due != null && !due.isAfter(_day(today));
+      due = nextOccurrence(due, every, day: s.day)
+    ) {
+      changes.addAll(await _occurrence(s, due, date: dayKey(due)));
+      count++;
+      last = due;
+    }
+    if (last == null) return (0, const <Change>[]);
+    return (count, [...changes, ..._moveOn(s, last)]);
+  }
+
+  /// The transaction for the occurrence of [s] due on [due], dated [date].
+  /// Its id comes from the occurrence, so that two devices entering the
+  /// same one write the same transaction instead of two.
+  Future<List<Change>> _occurrence(
+    ScheduledRow s,
+    DateTime due, {
+    required String date,
+  }) async {
+    final id = '${s.id}|${dayKey(due)}';
+    final existing = await _transaction(id);
+    if (existing != null && !existing.deleted) return const [];
+    return _transactionChanges(
+      id,
+      TransactionInput(
+        accountId: s.accountId!,
+        date: date,
+        amount: s.amount,
+        payee: s.payee,
+        memo: s.memo,
+        categoryId: s.categoryId,
+        inflow: s.inflow,
+        transferAccountId: s.transferAccountId,
+      ),
+      existing,
+      mirrorId: '$id|virement',
+    );
+  }
+
+  /// Moves [s] to the occurrence after [due], or deletes it when it does
+  /// not repeat.
+  List<Change> _moveOn(ScheduledRow s, DateTime due) {
+    final next = nextOccurrence(due, repeatOf(s.every), day: s.day);
+    return [
+      next == null
+          ? Change(_scheduled, s.id, 'deleted', true)
+          : Change(_scheduled, s.id, 'date', dayKey(next)),
+    ];
+  }
+
+  String _plannedName(ScheduledRow s) =>
+      s.payee.isEmpty ? 'l’opération planifiée' : s.payee;
 
   Future<TransactionRow?> _transaction(String? id) async {
     if (id == null) return null;

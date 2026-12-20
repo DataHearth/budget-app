@@ -51,3 +51,12 @@ DateTime parseDay(String key) => DateTime(
   int.parse(key.substring(5, 7)),
   int.parse(key.substring(8, 10)),
 );
+
+/// Calendar days from [from] to [to]. Counted on UTC dates: across a change
+/// of daylight saving time, local midnights are 23 or 25 hours apart, and
+/// [Duration.inDays] would then miss a day.
+int daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;

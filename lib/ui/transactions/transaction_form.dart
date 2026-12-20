@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/schedule.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
@@ -25,13 +26,17 @@ enum _Kind {
   final String label;
 }
 
-/// Opens the form for a new transaction, on [accountId] when given, or for
-/// changing [transaction]: full screen on a phone, a dialog otherwise.
+/// Opens the form for a new transaction, on [accountId] when given, for
+/// changing [transaction], or for changing the [scheduled] one: full screen
+/// on a phone, a dialog otherwise. A new transaction is [planned] when it is
+/// asked for from the scheduled ones: it then starts tomorrow, every month.
 Future<void> showTransactionForm(
   BuildContext context,
   WidgetRef ref, {
   String? accountId,
   TransactionRow? transaction,
+  ScheduledRow? scheduled,
+  bool planned = false,
 }) async {
   final data = ref.read(budgetDataProvider).value;
   if (data == null) return;
@@ -46,6 +51,8 @@ Future<void> showTransactionForm(
             child: _TransactionForm(
               accountId: accountId,
               transaction: transaction,
+              scheduled: scheduled,
+              planned: planned,
               fullScreen: true,
             ),
           ),
@@ -68,6 +75,8 @@ Future<void> showTransactionForm(
         child: _TransactionForm(
           accountId: accountId,
           transaction: transaction,
+          scheduled: scheduled,
+          planned: planned,
           fullScreen: false,
         ),
       ),
@@ -114,11 +123,15 @@ class _TransactionForm extends ConsumerStatefulWidget {
   const _TransactionForm({
     required this.accountId,
     required this.transaction,
+    required this.scheduled,
+    required this.planned,
     required this.fullScreen,
   });
 
   final String? accountId;
   final TransactionRow? transaction;
+  final ScheduledRow? scheduled;
+  final bool planned;
   final bool fullScreen;
 
   @override
@@ -133,6 +146,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   /// The row being changed; for a transfer, the half money leaves from.
   TransactionRow? _editing;
+
+  /// The scheduled transaction being changed.
+  ScheduledRow? _planned;
+  Repeat? _repeat;
   var _kind = _Kind.out;
   late String _account;
   String? _to;
@@ -154,6 +171,27 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final data = ref.read(budgetDataProvider).value!;
     final accounts = data.accounts.where((a) => !a.deleted).toList();
     _date = _today;
+    if (widget.scheduled case final s?) {
+      _planned = s;
+      _repeat = repeatOf(s.every);
+      _kind = s.transferAccountId != null
+          ? _Kind.transfer
+          : s.amount > 0
+          ? _Kind.income
+          : _Kind.out;
+      _account = s.accountId ?? accounts.first.id;
+      _to = s.transferAccountId;
+      if (_kind != _Kind.transfer) _payee.text = s.payee;
+      _category = s.categoryId;
+      _amount.text = formatCents(s.amount.abs(), bare: true);
+      _memo.text = s.memo;
+      if (s.date != null) _date = parseDay(s.date!);
+      return;
+    }
+    if (widget.planned) {
+      _date = _today.add(const Duration(days: 1));
+      _repeat = Repeat.month;
+    }
     final opened = widget.transaction;
     if (opened == null) {
       final last = data.transactions
@@ -202,6 +240,16 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   bool _tracked(BudgetData data, String? accountId) =>
       data.accounts.any((a) => a.id == accountId && a.kind == 'tracking');
 
+  /// A transaction already entered stays in the past; a new one can be
+  /// planned.
+  bool get _futureAllowed => _editing == null;
+
+  /// Whether saving records a scheduled transaction rather than one that
+  /// happened.
+  bool get _schedules =>
+      _planned != null ||
+      (_editing == null && (_date.isAfter(_today) || _repeat != null));
+
   /// Whether the budget needs to know what this money is for.
   bool _categorised(BudgetData data) => _kind == _Kind.transfer
       ? !_tracked(data, _account) && _tracked(data, _to)
@@ -229,23 +277,29 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         : _payee.text.trim();
     final amount = _kind == _Kind.income ? cents! : -cents!;
     final repo = await ref.read(repositoryProvider.future);
-    await repo.saveTransaction(
-      TransactionInput(
-        accountId: _account,
-        date: dayKey(_date),
-        amount: amount,
-        payee: payee,
-        memo: _memo.text.trim(),
-        categoryId: categorised ? _category : null,
-        inflow: categorised && _kind == _Kind.income && _category == null,
-        cleared: _cleared,
-        transferAccountId: transfer ? _to : null,
-      ),
-      existing: _editing,
+    final schedules = _schedules;
+    final input = TransactionInput(
+      accountId: _account,
+      date: dayKey(_date),
+      amount: amount,
+      payee: payee,
+      memo: _memo.text.trim(),
+      categoryId: categorised ? _category : null,
+      inflow: categorised && _kind == _Kind.income && _category == null,
+      cleared: !schedules && _cleared,
+      transferAccountId: transfer ? _to : null,
     );
-    _saved =
-        'Opération enregistrée · ${payee.isEmpty ? 'Sans tiers' : payee} · '
-        '${formatCents(amount)}';
+    if (schedules) {
+      await repo.saveScheduled(
+        input,
+        every: _repeat,
+        existing: _planned,
+        today: _today,
+      );
+    } else {
+      await repo.saveTransaction(input, existing: _editing);
+    }
+    _saved = savedLabel(payee, amount, planned: schedules);
     return true;
   }
 
@@ -265,6 +319,21 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   Future<void> _delete() async {
+    if (_planned case final planned?) {
+      final confirmed = await confirmPanel(
+        context,
+        title: Planned.deleteTitle,
+        text: Planned.deleteText(
+          planned.payee.isEmpty ? Planned.noPayee : planned.payee,
+          planned.amount,
+        ),
+      );
+      if (!confirmed) return;
+      await (await ref.read(repositoryProvider.future))
+          .deleteScheduled(planned);
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     final confirmed = await confirmPanel(
       context,
       title: 'Supprimer cette opération ?',
@@ -358,7 +427,24 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   void _setDate(DateTime date) {
-    if (!date.isAfter(_today)) setState(() => _date = date);
+    if (_futureAllowed || !date.isAfter(_today)) setState(() => _date = date);
+  }
+
+  void _pickRepeat() {
+    showPicker<Repeat?>(
+      context,
+      title: Planned.repeat,
+      selected: _repeat,
+      onPick: (value) => setState(() => _repeat = value),
+      options: [
+        for (final every in [null, ...Repeat.values])
+          PickOption(
+            every,
+            repeatChoice(every),
+            subtitle: every == null ? null : Planned.repeatHint,
+          ),
+      ],
+    );
   }
 
   @override
@@ -366,7 +452,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final c = context.colors;
     final data = ref.watch(budgetDataProvider).value;
     if (data == null) return const SizedBox();
-    final title = _editing == null
+    final title = _planned != null
+        ? Planned.formTitle
+        : _editing == null
         ? 'Nouvelle opération'
         : 'Modifier l’opération';
     String name(String? id) =>
@@ -408,7 +496,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           controller: _amount,
           hint: '0,00',
           amount: true,
-          autofocus: _editing == null,
+          autofocus: _editing == null && _planned == null,
           error: _error,
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
@@ -483,13 +571,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                       selected: _date,
                       today: today,
                       onPick: _setDate,
+                      future: _futureAllowed,
                     ),
                   ),
                 ),
                 IconAction(
                   icon: const PcIcon(PcIcons.chevR),
                   label: 'Jour suivant',
-                  onTap: _date.isBefore(today)
+                  onTap: _futureAllowed || _date.isBefore(today)
                       ? () => _setDate(
                           DateTime(_date.year, _date.month, _date.day + 1),
                         )
@@ -512,51 +601,72 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 ),
               ],
             ),
+            if (_date.isAfter(today))
+              Row(
+                spacing: 8,
+                children: [
+                  PcIcon(PcIcons.clock, size: 16, color: c.info),
+                  Expanded(
+                    child: Text(
+                      Planned.future,
+                      style: TextStyle(fontSize: 12.5, color: c.info),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
+        if (_editing == null)
+          _PickRow(
+            icon: PcIcons.repeat,
+            label: Planned.repeat,
+            value: repeatChoice(_repeat),
+            onTap: _pickRepeat,
+          ),
         LabeledField(
           label: 'Note',
           controller: _memo,
           hint: 'Ajouter une note',
         ),
-        Tappable(
-          selected: _cleared,
-          onTap: () => setState(() => _cleared = !_cleared),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: Row(
-              spacing: 12,
-              children: [
-                PcIcon(
-                  _cleared ? PcIcons.check : PcIcons.circle,
-                  color: _cleared ? c.ok : c.textTertiary,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      const Text(
-                        'Pointée',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        _cleared
-                            ? 'Figure sur le relevé de la banque'
-                            : 'Pas encore sur le relevé de la banque',
-                        style: TextStyle(fontSize: 12, color: c.textTertiary),
-                      ),
-                    ],
+        if (!_schedules)
+          Tappable(
+            selected: _cleared,
+            onTap: () => setState(() => _cleared = !_cleared),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              child: Row(
+                spacing: 12,
+                children: [
+                  PcIcon(
+                    _cleared ? PcIcons.check : PcIcons.circle,
+                    color: _cleared ? c.ok : c.textTertiary,
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        const Text(
+                          'Pointée',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          _cleared
+                              ? 'Figure sur le relevé de la banque'
+                              : 'Pas encore sur le relevé de la banque',
+                          style: TextStyle(fontSize: 12, color: c.textTertiary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        if (_editing != null)
+        if (_editing != null || _planned != null)
           Tappable(
             onTap: _delete,
             child: Padding(
@@ -647,7 +757,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                         onTap: () => Navigator.of(context).pop(),
                       ),
                     ),
-                    if (_editing == null)
+                    if (_editing == null && _planned == null)
                       Expanded(
                         flex: 2,
                         child: SecondaryButton(

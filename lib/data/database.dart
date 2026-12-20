@@ -156,6 +156,38 @@ class Transactions extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// A transaction to come: once, or again and again. When its [date] arrives
+/// it is entered as a transaction and moves on to its next occurrence.
+@DataClassName('ScheduledRow')
+class ScheduledTransactions extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().nullable()();
+
+  /// `YYYY-MM-DD` of the next occurrence.
+  TextColumn get date => text().nullable()();
+  TextColumn get payee => text().withDefault(const Constant(''))();
+  TextColumn get memo => text().withDefault(const Constant(''))();
+
+  /// Integer cents; negative for money leaving [accountId].
+  IntColumn get amount => integer().withDefault(const Constant(0))();
+  TextColumn get categoryId => text().nullable()();
+  BoolColumn get inflow => boolean().withDefault(const Constant(false))();
+
+  /// The account money goes to when this is a transfer.
+  TextColumn get transferAccountId => text().nullable()();
+
+  /// A [Repeat] name; null for a transaction that happens once.
+  TextColumn get every => text().nullable()();
+
+  /// The day of the month the user chose. Monthly occurrences fall back to
+  /// the last day of shorter months, and come back to this one after.
+  IntColumn get day => integer().nullable()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Ops,
@@ -166,6 +198,7 @@ class Transactions extends Table {
     Assignments,
     Accounts,
     Transactions,
+    ScheduledTransactions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -185,7 +218,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -199,6 +232,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(transactions, transactions.pending);
         await m.addColumn(transactions, transactions.bankLabel);
       }
+      if (from < 5) await m.createTable(scheduledTransactions);
     },
   );
 }

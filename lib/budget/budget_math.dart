@@ -157,6 +157,7 @@ class BudgetData {
     required this.accounts,
     required this.transactions,
     this.duplicates = const [],
+    this.scheduled = const [],
   });
 
   final List<GroupRow> groups;
@@ -170,6 +171,9 @@ class BudgetData {
   /// Counted nowhere until the user merges or keeps them: until then they
   /// are presumed to be a second record of the same payment.
   final List<Duplicate> duplicates;
+
+  /// Not counted anywhere until they are entered.
+  final List<ScheduledRow> scheduled;
 }
 
 /// Payee of the transaction that brings a new account to its balance.

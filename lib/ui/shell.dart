@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/providers.dart';
 import '../theme/pecule_theme.dart';
 import '../budget/budget_math.dart';
+import '../core/month.dart';
 import 'accounts/accounts_screen.dart';
 import 'accounts/add_account.dart';
 import 'accounts/register_screen.dart';
@@ -12,6 +13,7 @@ import 'budget/category_screen.dart';
 import 'icons.dart';
 import 'import/import_screen.dart';
 import 'labels.dart';
+import 'scheduled/scheduled_screen.dart';
 import 'settings/categories_screen.dart';
 import 'transactions/transaction_form.dart';
 import 'widgets.dart';
@@ -44,7 +46,8 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends ConsumerState<AppShell> {
+class _AppShellState extends ConsumerState<AppShell>
+    with WidgetsBindingObserver {
   var _destination = Destination.budget;
 
   /// The account whose transactions are shown in place of the accounts.
@@ -56,6 +59,37 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   /// Set while a bank file is being imported, over whatever was shown.
   bool _importing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _enterDue();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // A phone keeps the app open for days: what fell due meanwhile is entered
+  // when it comes back to the front, not only at launch. todayProvider is
+  // cached, so a new day has to be pushed into it first.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final now = ref.read(clockProvider)();
+    if (dayKey(now) != dayKey(ref.read(todayProvider))) {
+      ref.invalidate(todayProvider);
+    }
+    _enterDue();
+  }
+
+  Future<void> _enterDue() async {
+    final repo = await ref.read(repositoryProvider.future);
+    await repo.enterDue(ref.read(todayProvider));
+  }
 
   void _go(Destination destination) {
     setState(() {
@@ -133,6 +167,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         onOpenCategory: _openCategory,
         onOpenReview: () => _showAcross(RegisterFilter.toReview),
         onOpenUncategorized: () => _showAcross(RegisterFilter.uncategorised),
+        onOpenScheduled: () => _go(Destination.scheduled),
       ),
       Destination.accounts when _account != null => RegisterScreen(
         key: ValueKey(_account),
@@ -155,6 +190,12 @@ class _AppShellState extends ConsumerState<AppShell> {
         onOpen: _openAccount,
         onShowAcross: _showAcross,
         onImport: _import,
+        onOpenScheduled: () => _go(Destination.scheduled),
+      ),
+      Destination.scheduled => ScheduledScreen(
+        wide: wide,
+        desktop: sidebar,
+        onBack: wide ? null : () => _go(Destination.accounts),
       ),
       Destination.settings => CategoriesScreen(wide: wide),
       _ => PendingScreen(_destination.title),

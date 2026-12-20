@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/schedule.dart';
+import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
@@ -34,10 +36,12 @@ class AccountsScreen extends ConsumerWidget {
     required this.onOpen,
     required this.onShowAcross,
     required this.onImport,
+    required this.onOpenScheduled,
   });
 
   final bool wide;
   final ValueChanged<String> onOpen;
+  final VoidCallback onOpenScheduled;
 
   /// Opens the transactions of all accounts, narrowed to a filter.
   final ValueChanged<RegisterFilter> onShowAcross;
@@ -238,6 +242,11 @@ class AccountsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 asked,
+                _ScheduledShortcut(
+                  next: upcoming(data).firstOrNull,
+                  onTap: onOpenScheduled,
+                ),
+                const SizedBox(height: 16),
                 for (final section in sections) ...[
                   section,
                   const SizedBox(height: 16),
@@ -448,6 +457,77 @@ class _Family extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Leads to the scheduled transactions, naming the next one.
+class _ScheduledShortcut extends StatelessWidget {
+  const _ScheduledShortcut({required this.next, required this.onTap});
+
+  final ScheduledRow? next;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final next = this.next;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(context.metrics.radiusLarge),
+      ),
+      child: Tappable(
+        onTap: onTap,
+        radius: context.metrics.radiusLarge,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+          child: Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.surfaceMuted,
+                  borderRadius: BorderRadius.circular(context.metrics.radius),
+                ),
+                child: PcIcon(PcIcons.repeat, color: c.textSecondary),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    const Text(
+                      Planned.tab,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      next == null
+                          ? Planned.none
+                          : Planned.nextOne(
+                              next.payee.isEmpty ? Planned.noPayee : next.payee,
+                              parseDay(next.date!),
+                            ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: c.textTertiary),
+                    ),
+                  ],
+                ),
+              ),
+              PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

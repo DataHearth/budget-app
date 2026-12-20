@@ -42,6 +42,11 @@ abstract final class PcIcons {
   static const trash = 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6';
   static const undo = 'M9 7L4 12l5 5 M4 12h11a5 5 0 0 1 0 10h-2';
   static const edit = 'M4 20h4l10-10-4-4L4 16z M13 7l4 4';
+  static const minus = 'M5 12h14';
+  static const chevU = 'M6 15l6-6 6 6';
+  static const menu = 'M4 7h16 M4 12h16 M4 17h16';
+  static const download = 'M12 4v11 M7 11l5 5 5-5 M4 20h16';
+  static const tag = 'M4 4h8l8 8-8 8-8-8z M8.5 8.5h.01';
 }
 
 class _PathSink extends PathProxy {

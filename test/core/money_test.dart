@@ -32,4 +32,17 @@ void main() {
     expect(parseCents('12,5,1'), isNull);
     expect(parseCents('abc'), isNull);
   });
+
+  test('whole euros round to the nearest euro', () {
+    expect(formatEuros(143872), '1\u202F439\u00A0€');
+    expect(formatEuros(-6449), '\u221264\u00A0€');
+    expect(formatEuros(50), '1\u00A0€');
+    expect(formatEuros(0), '0\u00A0€');
+  });
+
+  test('spreadsheet amounts carry a comma and a plain minus', () {
+    expect(csvCents(123456), '1234,56');
+    expect(csvCents(-5), '-0,05');
+    expect(csvCents(0), '0,00');
+  });
 }

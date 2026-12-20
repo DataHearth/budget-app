@@ -34,3 +34,18 @@ int? parseCents(String input) {
   }
   return (double.parse(text) * 100).round();
 }
+
+/// An amount rounded to whole euros: `1 234 €`.
+String formatEuros(int cents) {
+  final euros = (cents / 100).round() * 100;
+  final text = formatCents(euros);
+  return text.replaceFirst(',00', '');
+}
+
+/// An amount as a spreadsheet reads it in French: `-1234,56`, without
+/// grouping or currency.
+String csvCents(int cents) {
+  final abs = cents.abs();
+  final fraction = (abs % 100).toString().padLeft(2, '0');
+  return '${cents < 0 ? '-' : ''}${abs ~/ 100},$fraction';
+}

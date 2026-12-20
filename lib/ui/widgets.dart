@@ -13,18 +13,24 @@ const peculeCurve = Cubic(0.2, 0.8, 0.2, 1);
 /// An amount of money: mono, tabular, and blurred while amounts are hidden.
 class Amount extends ConsumerWidget {
   const Amount(this.cents, {super.key, this.style, this.plus = false})
-    : text = null;
+    : text = null,
+      wrap = false;
 
   /// A sentence that contains amounts: hidden with them, but set in the
-  /// surrounding font.
-  const Amount.text(String this.text, {super.key, this.style})
-    : cents = 0,
-      plus = false;
+  /// surrounding font. On one line unless it may [wrap].
+  const Amount.text(
+    String this.text, {
+    super.key,
+    this.style,
+    this.wrap = false,
+  }) : cents = 0,
+       plus = false;
 
   final int cents;
   final String? text;
   final TextStyle? style;
   final bool plus;
+  final bool wrap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,8 +39,8 @@ class Amount extends ConsumerWidget {
     final label = Text(
       text ?? formatCents(cents, plus: plus),
       style: text == null ? base.amount : base,
-      maxLines: 1,
-      softWrap: false,
+      maxLines: wrap ? null : 1,
+      softWrap: wrap,
     );
     return TweenAnimationBuilder<double>(
       tween: Tween(end: hidden ? 7 : 0),

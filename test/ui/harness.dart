@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/providers.dart';
@@ -36,7 +37,8 @@ var clock = DateTime(2026, 12, 20);
 /// Runs [body] against the app on 20 December 2026, showing the demo budget
 /// or, without [seed], as a device that never held one. [picked] is the file
 /// the system's dialog hands back when the app asks for a bank statement.
-/// [prepare] writes to the budget before the app starts.
+/// [prepare] writes to the budget before the app starts. [overrides] stand
+/// in for what the device would do.
 void testApp(
   String description,
   Size size,
@@ -45,6 +47,7 @@ void testApp(
   bool seed = true,
   PickedStatement? picked,
   Future<void> Function(BudgetRepository repo)? prepare,
+  List<Override> overrides = const [],
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
@@ -70,6 +73,7 @@ void testApp(
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(() => clock),
           statementPickerProvider.overrideWithValue(() async => picked),
+          ...overrides,
         ],
         child: const PeculeApp(),
       ),

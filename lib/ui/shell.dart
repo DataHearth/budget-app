@@ -15,6 +15,7 @@ import 'import/import_screen.dart';
 import 'labels.dart';
 import 'scheduled/scheduled_screen.dart';
 import 'settings/categories_screen.dart';
+import 'stats/stats_screen.dart';
 import 'transactions/transaction_form.dart';
 import 'widgets.dart';
 
@@ -197,6 +198,7 @@ class _AppShellState extends ConsumerState<AppShell>
         desktop: sidebar,
         onBack: wide ? null : () => _go(Destination.accounts),
       ),
+      Destination.reports => StatsScreen(wide: wide, desktop: sidebar),
       Destination.settings => CategoriesScreen(wide: wide),
       _ => PendingScreen(_destination.title),
     };

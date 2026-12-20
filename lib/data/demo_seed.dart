@@ -1,3 +1,4 @@
+import '../budget/budget_math.dart' show openingPayee;
 import '../budget/schedule.dart';
 import '../core/month.dart';
 import 'budget_repository.dart';
@@ -218,7 +219,7 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
       accountId: bank,
       date: '${previous.key}-01',
       amount: carried + 18400 + 6400 + 210300 - 295000,
-      payee: 'Solde initial',
+      payee: openingPayee,
       inflow: true,
     ),
   );

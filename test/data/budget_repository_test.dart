@@ -102,6 +102,94 @@ void main() {
     expect((row.amount, row.cleared, row.transferId), (-500, false, null));
   });
 
+  test('a database from before bank lines is upgraded in place', () async {
+    final raw = sqlite3.openInMemory()
+      ..execute(
+        '${_transactionsBeforePointing.substring(0, _transactionsBeforePointing.length - 1)}, '
+        'cleared INTEGER NOT NULL DEFAULT 0, transfer_id TEXT)',
+      )
+      ..execute("INSERT INTO transactions (id, amount) VALUES ('t1', -500)")
+      ..execute('PRAGMA user_version = 3');
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final old = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(old.close);
+
+    final row = (await old.select(old.transactions).get()).single;
+    expect((row.amount, row.pending, row.bankLabel), (-500, false, ''));
+  });
+
+  group('bank lines', () {
+    late String bank;
+
+    Future<TransactionRow> line(int amount, {String? label}) async {
+      final id = await repo.saveTransaction(
+        TransactionInput(
+          accountId: bank,
+          date: label == null ? '2026-12-13' : '2026-12-14',
+          amount: amount,
+          payee: 'Boulangerie',
+          pending: label != null,
+          bankLabel: label ?? '',
+        ),
+      );
+      return (db.select(
+        db.transactions,
+      )..where((t) => t.id.equals(id))).getSingle();
+    }
+
+    setUp(() async => bank = await repo.createAccount('Courant', kind: 'cash'));
+
+    test('one that repeats an entry counts nowhere until merged', () async {
+      final entered = await line(-480);
+      final sent = await line(-480, label: 'CB BOULANGERIE 13/12');
+      await line(-900, label: 'CB AUTRE');
+
+      var data = await repo.watch().first;
+      expect(data.duplicates.single.bank.id, sent.id);
+      expect(data.duplicates.single.entered.id, entered.id);
+      expect(accountBalances(data)[bank], -1380);
+      expect(awaitingReview(data), hasLength(2));
+
+      await repo.mergeDuplicate(sent, entered);
+      data = await repo.watch().first;
+      expect(data.duplicates, isEmpty);
+      final kept = data.transactions.singleWhere((t) => t.id == entered.id);
+      expect((kept.cleared, kept.bankLabel), (true, 'CB BOULANGERIE 13/12'));
+      expect(accountBalances(data)[bank], -1380);
+
+      await repo.undo();
+      data = await repo.watch().first;
+      expect(data.duplicates.single.bank.id, sent.id);
+    });
+
+    test('editing one leaves it waiting, approving it does not', () async {
+      final sent = await line(-900, label: 'CB AUTRE');
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: bank,
+          date: '2026-12-14',
+          amount: -950,
+          payee: 'Autre',
+        ),
+        existing: sent,
+      );
+      var row = (await repo.watch().first).transactions.singleWhere(
+        (t) => t.id == sent.id,
+      );
+      expect(
+        (row.amount, row.pending, row.bankLabel),
+        (-950, true, 'CB AUTRE'),
+      );
+
+      await repo.approve([row]);
+      row = (await repo.watch().first).transactions.singleWhere(
+        (t) => t.id == sent.id,
+      );
+      expect(row.pending, isFalse);
+      expect(awaitingReview(await repo.watch().first), isEmpty);
+    });
+  });
+
   test('moving money changes both categories in one action', () async {
     const month = Month(2026, 12);
     final group = await repo.createGroup('Quotidien', position: 0);

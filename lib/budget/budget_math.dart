@@ -125,7 +125,8 @@ class BudgetMonth {
   final List<GroupBudget> groups;
 
   /// The transactions through this month that still wait for a category,
-  /// latest first. Their amounts are already out of [toAssign].
+  /// latest first, except the bank lines waiting for a review, which get
+  /// their category there. Their amounts are already out of [toAssign].
   final List<TransactionRow> uncategorized;
 
   int get uncategorizedTotal =>
@@ -155,13 +156,20 @@ class BudgetData {
     required this.assignments,
     required this.accounts,
     required this.transactions,
+    this.duplicates = const [],
   });
 
   final List<GroupRow> groups;
   final List<CategoryRow> categories;
   final List<AssignmentRow> assignments;
   final List<AccountRow> accounts;
+
+  /// Without the bank lines of [duplicates].
   final List<TransactionRow> transactions;
+
+  /// Counted nowhere until the user merges or keeps them: until then they
+  /// are presumed to be a second record of the same payment.
+  final List<Duplicate> duplicates;
 }
 
 /// Payee of the transaction that brings a new account to its balance.
@@ -190,6 +198,92 @@ List<TransactionRow> uncategorized(BudgetData data) {
           !budgetAccounts.contains(accountOf[t.transferId]))
         t,
   ];
+}
+
+/// A bank line set aside because it most likely repeats [entered], which the
+/// user typed.
+typedef Duplicate = ({TransactionRow bank, TransactionRow entered});
+
+/// How far apart, in days, the bank may date a payment from the day the user
+/// wrote it down: a card payment often clears a few days later.
+const _duplicateWindow = 4;
+
+/// Separates from [rows] the pending bank lines that repeat a transaction
+/// entered by hand: same account, same amount, a few days apart at most.
+/// Each entered transaction answers for one bank line only.
+(List<TransactionRow>, List<Duplicate>) splitDuplicates(
+  List<TransactionRow> rows,
+) {
+  bool live(TransactionRow t) => !t.deleted && t.date != null;
+  final entered = [
+    for (final t in rows)
+      if (live(t) && !t.pending && t.bankLabel.isEmpty) t,
+  ];
+  final duplicates = <Duplicate>[];
+  final taken = <String>{};
+  final pending = rows.where((t) => live(t) && t.pending).toList()
+    ..sort((a, b) => a.id.compareTo(b.id));
+  for (final bank in pending) {
+    final date = DateTime.parse(bank.date!);
+    TransactionRow? closest;
+    var gap = _duplicateWindow + 1;
+    for (final t in entered) {
+      if (taken.contains(t.id) ||
+          t.accountId != bank.accountId ||
+          t.amount != bank.amount) {
+        continue;
+      }
+      final days = date.difference(DateTime.parse(t.date!)).inDays.abs();
+      if (days < gap) {
+        closest = t;
+        gap = days;
+      }
+    }
+    if (closest != null) {
+      taken.add(closest.id);
+      duplicates.add((bank: bank, entered: closest));
+    }
+  }
+  final aside = {for (final d in duplicates) d.bank.id};
+  return (rows.where((t) => !aside.contains(t.id)).toList(), duplicates);
+}
+
+/// The bank transactions that wait for the user's approval, latest first.
+List<TransactionRow> awaitingReview(BudgetData data) {
+  return [
+    for (final t in data.transactions)
+      if (!t.deleted && t.pending && t.date != null) t,
+    for (final d in data.duplicates) d.bank,
+  ]..sort((a, b) {
+    final byDate = b.date!.compareTo(a.date!);
+    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+  });
+}
+
+/// What an account still asks of the user: bank lines to review, and
+/// transactions entered by hand that have no category yet.
+typedef Attention = ({int toReview, int uncategorized});
+
+Map<String, Attention> accountAttention(BudgetData data) {
+  final byAccount = <String, Attention>{};
+  void count(TransactionRow t, {required bool review}) {
+    final account = t.accountId;
+    if (account == null) return;
+    final now = byAccount[account] ?? (toReview: 0, uncategorized: 0);
+    byAccount[account] = (
+      toReview: now.toReview + (review ? 1 : 0),
+      uncategorized: now.uncategorized + (review ? 0 : 1),
+    );
+  }
+
+  for (final t in awaitingReview(data)) {
+    count(t, review: true);
+  }
+  for (final t in uncategorized(data)) {
+    // A bank line gets its category in the review, where it is counted.
+    if (!t.pending) count(t, review: false);
+  }
+  return byAccount;
 }
 
 /// What the goal of [category] asks to assign in [month], given what the
@@ -289,7 +383,11 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     toAssign: toAssign,
     income: inflows[month] ?? 0,
     uncategorized:
-        loose.where((t) => Month.parse(t.date!).compareTo(month) <= 0).toList()
+        loose
+            .where(
+              (t) => !t.pending && Month.parse(t.date!).compareTo(month) <= 0,
+            )
+            .toList()
           ..sort((a, b) => b.date!.compareTo(a.date!)),
     groups: [
       for (final g in groups)

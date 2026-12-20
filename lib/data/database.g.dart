@@ -2657,6 +2657,33 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pendingMeta = const VerificationMeta(
+    'pending',
+  );
+  @override
+  late final GeneratedColumn<bool> pending = GeneratedColumn<bool>(
+    'pending',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _bankLabelMeta = const VerificationMeta(
+    'bankLabel',
+  );
+  @override
+  late final GeneratedColumn<String> bankLabel = GeneratedColumn<String>(
+    'bank_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _deletedMeta = const VerificationMeta(
     'deleted',
   );
@@ -2684,6 +2711,8 @@ class $TransactionsTable extends Transactions
     inflow,
     cleared,
     transferId,
+    pending,
+    bankLabel,
     deleted,
   ];
   @override
@@ -2757,6 +2786,18 @@ class $TransactionsTable extends Transactions
         transferId.isAcceptableOrUnknown(data['transfer_id']!, _transferIdMeta),
       );
     }
+    if (data.containsKey('pending')) {
+      context.handle(
+        _pendingMeta,
+        pending.isAcceptableOrUnknown(data['pending']!, _pendingMeta),
+      );
+    }
+    if (data.containsKey('bank_label')) {
+      context.handle(
+        _bankLabelMeta,
+        bankLabel.isAcceptableOrUnknown(data['bank_label']!, _bankLabelMeta),
+      );
+    }
     if (data.containsKey('deleted')) {
       context.handle(
         _deletedMeta,
@@ -2812,6 +2853,14 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}transfer_id'],
       ),
+      pending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending'],
+      )!,
+      bankLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank_label'],
+      )!,
       deleted: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
@@ -2847,6 +2896,13 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// The other half of a transfer: the transaction of the other account,
   /// which carries the opposite amount.
   final String? transferId;
+
+  /// Came from the bank and still waits for the user to approve it. It
+  /// already counts in the account and in the budget.
+  final bool pending;
+
+  /// The line as the bank wrote it; empty on a transaction entered by hand.
+  final String bankLabel;
   final bool deleted;
   const TransactionRow({
     required this.id,
@@ -2859,6 +2915,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.inflow,
     required this.cleared,
     this.transferId,
+    required this.pending,
+    required this.bankLabel,
     required this.deleted,
   });
   @override
@@ -2882,6 +2940,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || transferId != null) {
       map['transfer_id'] = Variable<String>(transferId);
     }
+    map['pending'] = Variable<bool>(pending);
+    map['bank_label'] = Variable<String>(bankLabel);
     map['deleted'] = Variable<bool>(deleted);
     return map;
   }
@@ -2904,6 +2964,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       transferId: transferId == null && nullToAbsent
           ? const Value.absent()
           : Value(transferId),
+      pending: Value(pending),
+      bankLabel: Value(bankLabel),
       deleted: Value(deleted),
     );
   }
@@ -2924,6 +2986,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       inflow: serializer.fromJson<bool>(json['inflow']),
       cleared: serializer.fromJson<bool>(json['cleared']),
       transferId: serializer.fromJson<String?>(json['transferId']),
+      pending: serializer.fromJson<bool>(json['pending']),
+      bankLabel: serializer.fromJson<String>(json['bankLabel']),
       deleted: serializer.fromJson<bool>(json['deleted']),
     );
   }
@@ -2941,6 +3005,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'inflow': serializer.toJson<bool>(inflow),
       'cleared': serializer.toJson<bool>(cleared),
       'transferId': serializer.toJson<String?>(transferId),
+      'pending': serializer.toJson<bool>(pending),
+      'bankLabel': serializer.toJson<String>(bankLabel),
       'deleted': serializer.toJson<bool>(deleted),
     };
   }
@@ -2956,6 +3022,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     bool? inflow,
     bool? cleared,
     Value<String?> transferId = const Value.absent(),
+    bool? pending,
+    String? bankLabel,
     bool? deleted,
   }) => TransactionRow(
     id: id ?? this.id,
@@ -2968,6 +3036,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     inflow: inflow ?? this.inflow,
     cleared: cleared ?? this.cleared,
     transferId: transferId.present ? transferId.value : this.transferId,
+    pending: pending ?? this.pending,
+    bankLabel: bankLabel ?? this.bankLabel,
     deleted: deleted ?? this.deleted,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
@@ -2986,6 +3056,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       transferId: data.transferId.present
           ? data.transferId.value
           : this.transferId,
+      pending: data.pending.present ? data.pending.value : this.pending,
+      bankLabel: data.bankLabel.present ? data.bankLabel.value : this.bankLabel,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
     );
   }
@@ -3003,6 +3075,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('inflow: $inflow, ')
           ..write('cleared: $cleared, ')
           ..write('transferId: $transferId, ')
+          ..write('pending: $pending, ')
+          ..write('bankLabel: $bankLabel, ')
           ..write('deleted: $deleted')
           ..write(')'))
         .toString();
@@ -3020,6 +3094,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     inflow,
     cleared,
     transferId,
+    pending,
+    bankLabel,
     deleted,
   );
   @override
@@ -3036,6 +3112,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.inflow == this.inflow &&
           other.cleared == this.cleared &&
           other.transferId == this.transferId &&
+          other.pending == this.pending &&
+          other.bankLabel == this.bankLabel &&
           other.deleted == this.deleted);
 }
 
@@ -3050,6 +3128,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<bool> inflow;
   final Value<bool> cleared;
   final Value<String?> transferId;
+  final Value<bool> pending;
+  final Value<String> bankLabel;
   final Value<bool> deleted;
   final Value<int> rowid;
   const TransactionsCompanion({
@@ -3063,6 +3143,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.inflow = const Value.absent(),
     this.cleared = const Value.absent(),
     this.transferId = const Value.absent(),
+    this.pending = const Value.absent(),
+    this.bankLabel = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3077,6 +3159,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.inflow = const Value.absent(),
     this.cleared = const Value.absent(),
     this.transferId = const Value.absent(),
+    this.pending = const Value.absent(),
+    this.bankLabel = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
@@ -3091,6 +3175,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<bool>? inflow,
     Expression<bool>? cleared,
     Expression<String>? transferId,
+    Expression<bool>? pending,
+    Expression<String>? bankLabel,
     Expression<bool>? deleted,
     Expression<int>? rowid,
   }) {
@@ -3105,6 +3191,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (inflow != null) 'inflow': inflow,
       if (cleared != null) 'cleared': cleared,
       if (transferId != null) 'transfer_id': transferId,
+      if (pending != null) 'pending': pending,
+      if (bankLabel != null) 'bank_label': bankLabel,
       if (deleted != null) 'deleted': deleted,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3121,6 +3209,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<bool>? inflow,
     Value<bool>? cleared,
     Value<String?>? transferId,
+    Value<bool>? pending,
+    Value<String>? bankLabel,
     Value<bool>? deleted,
     Value<int>? rowid,
   }) {
@@ -3135,6 +3225,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       inflow: inflow ?? this.inflow,
       cleared: cleared ?? this.cleared,
       transferId: transferId ?? this.transferId,
+      pending: pending ?? this.pending,
+      bankLabel: bankLabel ?? this.bankLabel,
       deleted: deleted ?? this.deleted,
       rowid: rowid ?? this.rowid,
     );
@@ -3173,6 +3265,12 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (transferId.present) {
       map['transfer_id'] = Variable<String>(transferId.value);
     }
+    if (pending.present) {
+      map['pending'] = Variable<bool>(pending.value);
+    }
+    if (bankLabel.present) {
+      map['bank_label'] = Variable<String>(bankLabel.value);
+    }
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
@@ -3195,6 +3293,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('inflow: $inflow, ')
           ..write('cleared: $cleared, ')
           ..write('transferId: $transferId, ')
+          ..write('pending: $pending, ')
+          ..write('bankLabel: $bankLabel, ')
           ..write('deleted: $deleted, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4681,6 +4781,8 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<bool> inflow,
       Value<bool> cleared,
       Value<String?> transferId,
+      Value<bool> pending,
+      Value<String> bankLabel,
       Value<bool> deleted,
       Value<int> rowid,
     });
@@ -4696,6 +4798,8 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<bool> inflow,
       Value<bool> cleared,
       Value<String?> transferId,
+      Value<bool> pending,
+      Value<String> bankLabel,
       Value<bool> deleted,
       Value<int> rowid,
     });
@@ -4756,6 +4860,16 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get transferId => $composableBuilder(
     column: $table.transferId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bankLabel => $composableBuilder(
+    column: $table.bankLabel,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4824,6 +4938,16 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get pending => $composableBuilder(
+    column: $table.pending,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bankLabel => $composableBuilder(
+    column: $table.bankLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get deleted => $composableBuilder(
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
@@ -4873,6 +4997,12 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get pending =>
+      $composableBuilder(column: $table.pending, builder: (column) => column);
+
+  GeneratedColumn<String> get bankLabel =>
+      $composableBuilder(column: $table.bankLabel, builder: (column) => column);
+
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
 }
@@ -4918,6 +5048,8 @@ class $$TransactionsTableTableManager
                 Value<bool> inflow = const Value.absent(),
                 Value<bool> cleared = const Value.absent(),
                 Value<String?> transferId = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
+                Value<String> bankLabel = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
@@ -4931,6 +5063,8 @@ class $$TransactionsTableTableManager
                 inflow: inflow,
                 cleared: cleared,
                 transferId: transferId,
+                pending: pending,
+                bankLabel: bankLabel,
                 deleted: deleted,
                 rowid: rowid,
               ),
@@ -4946,6 +5080,8 @@ class $$TransactionsTableTableManager
                 Value<bool> inflow = const Value.absent(),
                 Value<bool> cleared = const Value.absent(),
                 Value<String?> transferId = const Value.absent(),
+                Value<bool> pending = const Value.absent(),
+                Value<String> bankLabel = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
@@ -4959,6 +5095,8 @@ class $$TransactionsTableTableManager
                 inflow: inflow,
                 cleared: cleared,
                 transferId: transferId,
+                pending: pending,
+                bankLabel: bankLabel,
                 deleted: deleted,
                 rowid: rowid,
               ),

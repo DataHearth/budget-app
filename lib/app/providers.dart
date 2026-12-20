@@ -41,6 +41,17 @@ final budgetMonthProvider = Provider<AsyncValue<BudgetMonth>>((ref) {
       .whenData((data) => computeBudget(data, month));
 });
 
+/// How many bank lines wait for a review.
+final reviewCountProvider = Provider<int>((ref) {
+  final data = ref.watch(budgetDataProvider).value;
+  return data == null ? 0 : awaitingReview(data).length;
+});
+
+final accountAttentionProvider = Provider<Map<String, Attention>>((ref) {
+  final data = ref.watch(budgetDataProvider).value;
+  return data == null ? const {} : accountAttention(data);
+});
+
 class Toggle extends Notifier<bool> {
   @override
   bool build() => false;

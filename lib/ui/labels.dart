@@ -131,6 +131,28 @@ String uncategorizedLabel(int count) => count > 1
     ? '$count opérations sans catégorie'
     : '1 opération sans catégorie';
 
+String reviewCount(int count) => switch (count) {
+  0 => 'Aucune opération en attente',
+  1 => '1 opération en attente',
+  _ => '$count opérations en attente',
+};
+
+/// A navigation entry read aloud with what waits behind it.
+String reviewEntry(String label, int count) =>
+    '$label, ${reviewCount(count).toLowerCase()}';
+
+String reviewLines(int count) =>
+    count > 1 ? '$count opérations à valider' : '1 opération à valider';
+
+/// What an account asks for, in a few words; empty when it asks nothing.
+String attentionLabel(Attention attention) => [
+  if (attention.toReview > 0) '${attention.toReview} à valider',
+  if (attention.uncategorized > 0) '${attention.uncategorized} sans catégorie',
+].join(', ');
+
+String reviewReady(int count) =>
+    count > 1 ? 'Valider $count prêtes' : 'Valider 1 prête';
+
 /// What can be added to a category to satisfy its goal, each with its label.
 List<(String, int)> goalFills(CategoryBudget line) {
   final goal = line.category.goalAmount;

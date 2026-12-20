@@ -210,12 +210,13 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
   }
 
   // Money assigned the month before stands in for the carry-overs of the
-  // mock-ups; the opening balance is sized so that 184,00 € is left to assign.
+  // mock-ups; the opening balance is sized so that 184,00 € is left to
+  // assign, once the uncategorized train ticket is taken out of it.
   await repo.saveTransaction(
     TransactionInput(
       accountId: bank,
       date: '${previous.key}-01',
-      amount: carried + 18400 + 210300 - 295000,
+      amount: carried + 18400 + 6400 + 210300 - 295000,
       payee: 'Solde initial',
       inflow: true,
     ),
@@ -241,31 +242,55 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
     }
   }
 
-  const spending = <(int, String, String, int, bool)>[
-    (15, 'La Table du Canal', 'Restaurants', -8600, false),
-    (15, 'Carrefour City', 'Courses', -2360, false),
-    (15, 'Free Mobile', 'Internet et mobile', -1299, false),
-    (13, 'Boulangerie', 'Courses', -480, false),
-    (13, 'Le Petit Bistrot', 'Restaurants', -4850, true),
-    (12, 'EDF', 'Électricité', -6130, false),
-    (12, 'Free', 'Internet et mobile', -2999, false),
-    (11, 'Biocoop', 'Courses', -5412, false),
-    (10, 'Steam', 'Jeux et médias', -3000, true),
-    (9, 'Leroy Merlin', 'Maison', -3890, false),
-    (8, 'TotalEnergies', 'Transport et carburant', -4350, false),
-    (7, 'Fnac', 'Cadeaux', -4599, true),
-    (5, 'Propriétaire', 'Loyer', -72000, false),
-    (5, 'MAIF', 'Assurances', -5800, false),
-    (4, 'Deliveroo', 'Restaurants', -2890, true),
-    (3, 'Lidl', 'Courses', -6745, false),
-    (2, 'Chez Fonfon', 'Restaurants', -6420, true),
-    (2, 'Netflix', 'Abonnements', -1349, false),
-    (2, 'Proton', 'Abonnements', -449, false),
-    (1, 'Carrefour', 'Courses', -5210, false),
-    (1, 'Carrefour', 'Maison', -1040, false),
-    (1, 'Decathlon', 'Passe-temps', -2450, true),
+  // A bank label marks a line the bank sent, still waiting for a review.
+  const spending = <(int, String, String?, int, bool, String?)>[
+    (
+      15,
+      'La Table du Canal',
+      'Restaurants',
+      -8600,
+      false,
+      'CB LA TABLE DU CANAL TOULOUSE 14/12',
+    ),
+    (
+      15,
+      'Carrefour City',
+      'Courses',
+      -2360,
+      false,
+      'CB CARREFOUR CITY TOULOUSE 14/12',
+    ),
+    (
+      15,
+      'Free Mobile',
+      'Internet et mobile',
+      -1299,
+      false,
+      'PRLV SEPA FREE MOBILE',
+    ),
+    (14, 'SNCF Connect', null, -6400, true, 'CB SNCF INTERNET PARIS'),
+    (14, 'Boulangerie', 'Courses', -480, false, 'CB BOULANGERIE 13/12'),
+    (13, 'Boulangerie', 'Courses', -480, false, null),
+    (13, 'Le Petit Bistrot', 'Restaurants', -4850, true, null),
+    (12, 'EDF', 'Électricité', -6130, false, null),
+    (12, 'Free', 'Internet et mobile', -2999, false, null),
+    (11, 'Biocoop', 'Courses', -5412, false, null),
+    (10, 'Steam', 'Jeux et médias', -3000, true, null),
+    (9, 'Leroy Merlin', 'Maison', -3890, false, null),
+    (8, 'TotalEnergies', 'Transport et carburant', -4350, false, null),
+    (7, 'Fnac', 'Cadeaux', -4599, true, null),
+    (5, 'Propriétaire', 'Loyer', -72000, false, null),
+    (5, 'MAIF', 'Assurances', -5800, false, null),
+    (4, 'Deliveroo', 'Restaurants', -2890, true, null),
+    (3, 'Lidl', 'Courses', -6745, false, null),
+    (2, 'Chez Fonfon', 'Restaurants', -6420, true, null),
+    (2, 'Netflix', 'Abonnements', -1349, false, null),
+    (2, 'Proton', 'Abonnements', -449, false, null),
+    (1, 'Carrefour', 'Courses', -5210, false, null),
+    (1, 'Carrefour', 'Maison', -1040, false, null),
+    (1, 'Decathlon', 'Passe-temps', -2450, true, null),
   ];
-  for (final (day, payee, category, amount, onCard) in spending) {
+  for (final (day, payee, category, amount, onCard, label) in spending) {
     await repo.saveTransaction(
       TransactionInput(
         accountId: onCard ? card : bank,
@@ -273,6 +298,8 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
         amount: amount,
         payee: payee,
         categoryId: ids[category],
+        pending: label != null,
+        bankLabel: label ?? '',
       ),
     );
   }

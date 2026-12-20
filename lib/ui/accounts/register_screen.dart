@@ -30,11 +30,15 @@ class RegisterScreen extends ConsumerStatefulWidget {
     required this.accountId,
     required this.wide,
     required this.onBack,
+    required this.onOpenReview,
   });
 
   final String accountId;
   final bool wide;
   final VoidCallback onBack;
+
+  /// Opens the review on the bank lines of this account.
+  final VoidCallback onOpenReview;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -83,7 +87,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final cleared = all.fold(0, (sum, t) => sum + (t.cleared ? t.amount : 0));
     final balance = all.fold(0, (sum, t) => sum + t.amount);
 
-    final loose = {for (final t in uncategorized(data)) t.id};
+    // A bank line gets its category in the review; until then it is counted
+    // there, not here.
+    final loose = {
+      for (final t in uncategorized(data))
+        if (!t.pending) t.id,
+    };
+    final asked = ref.watch(accountAttentionProvider)[account.id];
     bool matches(_Filter filter, TransactionRow t) => switch (filter) {
       _Filter.all => true,
       _Filter.uncleared => !t.cleared,
@@ -189,6 +199,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     ];
 
     final list = [
+      if (asked != null)
+        _Asked(
+          asked: asked,
+          onOpenReview: widget.onOpenReview,
+          onShowUncategorized: () =>
+              setState(() => _filter = _Filter.uncategorised),
+        ),
       ...tools,
       if (shown.isEmpty)
         Padding(
@@ -405,6 +422,80 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 }
 
+/// Says what the account still asks of the user, and leads to it.
+class _Asked extends StatelessWidget {
+  const _Asked({
+    required this.asked,
+    required this.onOpenReview,
+    required this.onShowUncategorized,
+  });
+
+  final Attention asked;
+  final VoidCallback onOpenReview;
+  final VoidCallback onShowUncategorized;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    Widget row(String label, String hint, VoidCallback onTap) => InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: BoxConstraints(minHeight: m.rowHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: c.warn,
+                    ),
+                  ),
+                  Text(hint, style: TextStyle(fontSize: 12.5, color: c.warn)),
+                ],
+              ),
+            ),
+            PcIcon(PcIcons.chevR, size: 16, color: c.warn),
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: c.warnBackground,
+        borderRadius: BorderRadius.circular(m.radiusLarge),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (asked.toReview > 0)
+              row(
+                reviewLines(asked.toReview),
+                'Reçues de la banque, à vérifier',
+                onOpenReview,
+              ),
+            if (asked.uncategorized > 0)
+              row(
+                uncategorizedLabel(asked.uncategorized),
+                'Afficher ces opérations',
+                onShowUncategorized,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Row extends ConsumerWidget {
   const _Row({
     required this.transaction,
@@ -421,7 +512,11 @@ class _Row extends ConsumerWidget {
     final c = context.colors;
     final t = transaction;
     final payee = t.payee.isEmpty ? 'Sans tiers' : t.payee;
-    final detail = [category, t.memo].where((s) => s.isNotEmpty).join(' · ');
+    final detail = [
+      if (t.pending) 'À valider',
+      category,
+      t.memo,
+    ].where((s) => s.isNotEmpty).join(' · ');
     return Container(
       constraints: const BoxConstraints(minHeight: 60),
       decoration: BoxDecoration(
@@ -470,7 +565,7 @@ class _Row extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12.5,
-                                color: category == 'Sans catégorie'
+                                color: t.pending || category == 'Sans catégorie'
                                     ? c.warn
                                     : c.textTertiary,
                               ),

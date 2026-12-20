@@ -125,6 +125,7 @@ class _PhoneBudget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    final waiting = ref.watch(reviewCountProvider);
     return SafeArea(
       bottom: false,
       child: Column(
@@ -162,10 +163,20 @@ class _PhoneBudget extends ConsumerWidget {
                 ),
                 const Spacer(),
                 const _HideAmountsAction(),
-                IconAction(
-                  icon: const PcIcon(PcIcons.inbox, size: 24),
-                  label: 'Opérations à valider',
-                  onTap: onOpenReview,
+                Stack(
+                  children: [
+                    IconAction(
+                      icon: const PcIcon(PcIcons.inbox, size: 24),
+                      label: 'Opérations à valider',
+                      onTap: onOpenReview,
+                    ),
+                    if (waiting > 0)
+                      Positioned(
+                        top: 4,
+                        right: 2,
+                        child: IgnorePointer(child: CountBadge(waiting)),
+                      ),
+                  ],
                 ),
               ],
             ),

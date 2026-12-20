@@ -48,6 +48,8 @@ TransactionRow _txn(
   memo: '',
   amount: amount,
   categoryId: category,
+  pending: false,
+  bankLabel: '',
   inflow: inflow,
   cleared: false,
   transferId: transfer,
@@ -248,5 +250,38 @@ void main() {
     );
     expect(budget.uncategorized.map((t) => t.id), ['saved']);
     expect(budget.toAssign, 48000);
+  });
+
+  test('a bank line repeats the closest entry, and each entry only once', () {
+    TransactionRow sent(String date, String id) => _txn(
+      date,
+      -480,
+      id: id,
+    ).copyWith(pending: true, bankLabel: 'CB BOULANGERIE');
+    final rows = [
+      _txn('2026-12-13', -480, id: 'entered'),
+      _txn('2026-12-01', -480, id: 'old'),
+      _txn('2026-12-13', -480, id: 'other', account: 'cash'),
+      sent('2026-12-14', 'a'),
+      sent('2026-12-15', 'b'),
+    ];
+    final (kept, duplicates) = splitDuplicates(rows);
+    expect(
+      [for (final d in duplicates) (d.bank.id, d.entered.id)],
+      [('a', 'entered')],
+    );
+    expect(kept.map((t) => t.id), ['entered', 'old', 'other', 'b']);
+  });
+
+  test('a bank line without a category waits in the review only', () {
+    final budget = _budget(
+      categories: [_category('food')],
+      transactions: [
+        _txn('2026-12-01', 50000, inflow: true),
+        _txn('2026-12-05', -1200).copyWith(pending: true),
+      ],
+    );
+    expect(budget.toAssign, 48800);
+    expect(budget.uncategorized, isEmpty);
   });
 }

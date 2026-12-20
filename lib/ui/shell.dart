@@ -10,6 +10,8 @@ import 'accounts/register_screen.dart';
 import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
 import 'icons.dart';
+import 'labels.dart';
+import 'review/review_screen.dart';
 import 'settings/categories_screen.dart';
 import 'transactions/transaction_form.dart';
 import 'widgets.dart';
@@ -49,10 +51,22 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// The account whose transactions are shown in place of the accounts.
   String? _account;
 
+  /// The account the review is narrowed to, when it was opened from one.
+  String? _reviewAccount;
+
   void _go(Destination destination) {
     setState(() {
       _destination = destination;
       _account = null;
+      _reviewAccount = null;
+    });
+  }
+
+  void _reviewAccountLines(String accountId) {
+    setState(() {
+      _destination = Destination.review;
+      _account = null;
+      _reviewAccount = accountId;
     });
   }
 
@@ -60,6 +74,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     setState(() {
       _destination = Destination.accounts;
       _account = accountId;
+      _reviewAccount = null;
     });
   }
 
@@ -106,8 +121,17 @@ class _AppShellState extends ConsumerState<AppShell> {
         accountId: _account!,
         wide: wide,
         onBack: () => _go(Destination.accounts),
+        onOpenReview: () => _reviewAccountLines(_account!),
       ),
       Destination.accounts => AccountsScreen(wide: wide, onOpen: _openAccount),
+      Destination.review => ReviewScreen(
+        wide: wide,
+        accountId: _reviewAccount,
+        onShowAll: () => _go(Destination.review),
+        onBack: () => _reviewAccount == null
+            ? _go(Destination.accounts)
+            : _openAccount(_reviewAccount!),
+      ),
       Destination.settings => CategoriesScreen(wide: wide),
       _ => PendingScreen(_destination.title),
     };
@@ -312,12 +336,13 @@ class _Rail extends ConsumerWidget {
   final ValueChanged<Destination> onGo;
   final VoidCallback onAdd;
 
-  Widget _item(BuildContext context, Destination destination) {
+  Widget _item(BuildContext context, Destination destination, {int count = 0}) {
     final c = context.colors;
     final selected = destination == current;
-    return Tappable(
+    final item = Tappable(
       onTap: () => onGo(destination),
       selected: selected,
+      semanticLabel: count > 0 ? reviewEntry(destination.short, count) : null,
       child: SizedBox(
         width: 72,
         height: 60,
@@ -344,12 +369,20 @@ class _Rail extends ConsumerWidget {
         ),
       ),
     );
+    if (count == 0) return item;
+    return Stack(
+      children: [
+        item,
+        Positioned(top: 4, right: 10, child: CountBadge(count)),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
+    final waiting = ref.watch(reviewCountProvider);
     return Container(
       width: 80,
       decoration: BoxDecoration(
@@ -374,7 +407,11 @@ class _Rail extends ConsumerWidget {
                 Destination.scheduled,
                 Destination.reports,
               ])
-                _item(context, destination),
+                _item(
+                  context,
+                  destination,
+                  count: destination == Destination.review ? waiting : 0,
+                ),
               const Spacer(),
               IconAction(
                 icon: PcIcon(hidden ? PcIcons.eyeOff : PcIcons.eye, size: 24),
@@ -417,11 +454,13 @@ class _Sidebar extends ConsumerWidget {
     required bool selected,
     required VoidCallback onTap,
     double height = 38,
+    int count = 0,
   }) {
     final c = context.colors;
     return Tappable(
       onTap: onTap,
       selected: selected,
+      semanticLabel: count > 0 ? reviewEntry(label, count) : null,
       child: Container(
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -443,6 +482,7 @@ class _Sidebar extends ConsumerWidget {
                 ),
               ),
             ),
+            if (count > 0) CountBadge(count, soft: true),
           ],
         ),
       ),
@@ -453,11 +493,13 @@ class _Sidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
+    final waiting = ref.watch(reviewCountProvider);
     final data = ref.watch(budgetDataProvider).value;
     final balances = data == null
         ? const <String, int>{}
         : accountBalances(data);
     final accounts = (data?.accounts ?? const []).where((a) => !a.deleted);
+    final attention = ref.watch(accountAttentionProvider);
 
     return Container(
       width: 248,
@@ -546,6 +588,7 @@ class _Sidebar extends ConsumerWidget {
                           (destination != Destination.accounts ||
                               account == null),
                       onTap: () => onGo(destination),
+                      count: destination == Destination.review ? waiting : 0,
                     ),
                   ),
                 for (final (kind, label) in const [
@@ -600,6 +643,12 @@ class _Sidebar extends ConsumerWidget {
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ),
+                              if (attention[account.id] case final asked?)
+                                CountBadge(
+                                  asked.toReview + asked.uncategorized,
+                                  soft: true,
+                                  semanticLabel: attentionLabel(asked),
+                                ),
                               Amount(
                                 balances[account.id] ?? 0,
                                 style: TextStyle(

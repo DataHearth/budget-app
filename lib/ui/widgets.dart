@@ -320,6 +320,55 @@ class Fold extends StatelessWidget {
   }
 }
 
+/// How many things wait behind a navigation entry. [soft] sits in a row;
+/// otherwise it is drawn solid, to stand out over the corner of an icon.
+class CountBadge extends StatelessWidget {
+  const CountBadge(
+    this.count, {
+    super.key,
+    this.soft = false,
+    this.semanticLabel,
+  });
+
+  final int count;
+  final bool soft;
+
+  /// Read in place of the bare number. Without it the badge is silent, for
+  /// when the entry it sits on already says the count.
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final size = soft ? 20.0 : 18.0;
+    return Semantics(
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: Container(
+        height: size,
+        constraints: BoxConstraints(minWidth: size),
+        padding: EdgeInsets.symmetric(horizontal: soft ? 6 : 5),
+        decoration: BoxDecoration(
+          color: soft ? c.warnBackground : c.warn,
+          borderRadius: BorderRadius.circular(size / 2),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            '$count',
+            style: TextStyle(
+              fontSize: soft ? 11.5 : 11,
+              height: 1,
+              fontWeight: soft ? FontWeight.w600 : FontWeight.w700,
+              color: soft ? c.warn : c.surface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class PendingScreen extends StatelessWidget {
   const PendingScreen(this.title, {super.key});
 

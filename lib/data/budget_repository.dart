@@ -19,6 +19,8 @@ class TransactionInput {
     this.inflow = false,
     this.cleared = false,
     this.transferAccountId,
+    this.pending = false,
+    this.bankLabel = '',
   });
 
   final String accountId;
@@ -34,6 +36,12 @@ class TransactionInput {
 
   /// The account on the other side when this is a transfer.
   final String? transferAccountId;
+
+  /// Both describe how a transaction arrived, so they are only read when it
+  /// is created: editing it later neither approves it nor renames its bank
+  /// line.
+  final bool pending;
+  final String bankLabel;
 }
 
 /// Reads the budget and turns user actions into journal batches.
@@ -61,12 +69,16 @@ class BudgetRepository {
   }
 
   Future<BudgetData> _load() async {
+    final (transactions, duplicates) = splitDuplicates(
+      await _db.select(_db.transactions).get(),
+    );
     return BudgetData(
       groups: await _db.select(_db.categoryGroups).get(),
       categories: await _db.select(_db.categories).get(),
       assignments: await _db.select(_db.assignments).get(),
       accounts: await _db.select(_db.accounts).get(),
-      transactions: await _db.select(_db.transactions).get(),
+      transactions: transactions,
+      duplicates: duplicates,
     );
   }
 
@@ -306,6 +318,9 @@ class BudgetRepository {
       'inflow': input.inflow,
       'cleared': input.cleared,
       'transfer_id': mirrorId,
+      if (existing == null && input.pending) 'pending': true,
+      if (existing == null && input.bankLabel.isNotEmpty)
+        'bank_label': input.bankLabel,
     });
     if (other != null) {
       changes.addAll(
@@ -377,6 +392,61 @@ class BudgetRepository {
       Change('transactions', transaction.id, 'cleared', cleared),
     ]);
   }
+
+  /// Files [transaction] under [category], or under « à attribuer » when it
+  /// is [inflow].
+  Future<void> categorize(
+    TransactionRow transaction, {
+    CategoryRow? category,
+    bool inflow = false,
+  }) async {
+    final changes = _changes(transaction.id, transaction, {
+      'category_id': category?.id,
+      'inflow': inflow,
+    });
+    if (changes.isEmpty) return;
+    await _journal.commit('Catégorie de ${_named(transaction)}', changes);
+  }
+
+  /// Accepts bank [transactions] that were waiting for a review.
+  Future<void> approve(List<TransactionRow> transactions) async {
+    final waiting = transactions.where((t) => t.pending).toList();
+    if (waiting.isEmpty) return;
+    await _journal.commit(
+      waiting.length == 1
+          ? 'Validation de ${_named(waiting.first)}'
+          : 'Validation de ${waiting.length} opérations',
+      [for (final t in waiting) Change('transactions', t.id, 'pending', false)],
+    );
+  }
+
+  /// Throws away bank [transactions] the user does not want in the budget.
+  Future<void> reject(List<TransactionRow> transactions) async {
+    if (transactions.isEmpty) return;
+    await _journal.commit(
+      transactions.length == 1
+          ? 'Rejet de ${_named(transactions.first)}'
+          : 'Rejet de ${transactions.length} opérations',
+      [
+        for (final t in transactions)
+          Change('transactions', t.id, 'deleted', true),
+      ],
+    );
+  }
+
+  /// Keeps [entered], which the user typed, as the record of the bank line
+  /// [bank]: it is now seen on the statement, and the bank line goes away.
+  Future<void> mergeDuplicate(TransactionRow bank, TransactionRow entered) {
+    return _journal.commit('Fusion de ${_named(bank)}', [
+      if (!entered.cleared) Change('transactions', entered.id, 'cleared', true),
+      if (entered.bankLabel != bank.bankLabel)
+        Change('transactions', entered.id, 'bank_label', bank.bankLabel),
+      Change('transactions', bank.id, 'deleted', true),
+    ]);
+  }
+
+  String _named(TransactionRow transaction) =>
+      transaction.payee.isEmpty ? 'l’opération' : transaction.payee;
 
   /// Deletes [transaction] and, for a transfer, its other half.
   Future<void> deleteTransaction(TransactionRow transaction) {

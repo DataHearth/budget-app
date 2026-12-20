@@ -5,6 +5,10 @@ import 'package:pecule/core/money.dart';
 import 'harness.dart';
 
 const _phone = Size(390, 844);
+
+/// A phone long enough to build a whole account at once: its list is lazy,
+/// and what sits above the transactions would push some out of reach.
+const _tallPhone = Size(390, 1600);
 const _desktop = Size(1280, 824);
 
 /// A text field, found by its hint or by what it holds.
@@ -38,7 +42,9 @@ void main() {
     expect(find.text(formatCents(-1234)), findsOneWidget);
   });
 
-  testApp('an operation is pointed, then filtered out', _phone, (tester) async {
+  testApp('an operation is pointed, then filtered out', _tallPhone, (
+    tester,
+  ) async {
     await _openAccount(tester, 'Livret A');
     expect(find.text('Aucune opération pour l’instant.'), findsOneWidget);
     await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
@@ -63,30 +69,30 @@ void main() {
     expect(find.text('EDF'), findsOneWidget);
   });
 
-  testApp('an operation is changed, deleted, and brought back', _phone, (
+  testApp('an operation is changed, deleted, and brought back', _tallPhone, (
     tester,
   ) async {
     await _openAccount(tester, 'Compte courant');
-    await tapOn(tester, find.text('Boulangerie'));
+    await tapOn(tester, find.text('EDF'));
     expect(find.text('Modifier l’opération'), findsOneWidget);
-    await tester.enterText(_field('4,80'), '5');
+    await tester.enterText(_field('61,30'), '5');
     await tapOn(tester, find.text('Enregistrer'));
     expect(find.text(formatCents(-500)), findsOneWidget);
 
-    await tapOn(tester, find.text('Boulangerie'));
+    await tapOn(tester, find.text('EDF'));
     await tapOn(tester, find.text('Supprimer l’opération'));
     expect(find.text('Supprimer cette opération ?'), findsOneWidget);
     await tapOn(tester, find.text('Supprimer'));
-    expect(find.text('Boulangerie'), findsNothing);
+    expect(find.text('EDF'), findsNothing);
 
     await scrollToTop(tester);
     await tapOn(
       tester,
       find.byWidgetPredicate(
-        (w) => w is Tooltip && (w.message ?? '').contains('Boulangerie'),
+        (w) => w is Tooltip && (w.message ?? '').contains('EDF'),
       ),
     );
-    expect(find.text('Boulangerie'), findsOneWidget);
+    expect(find.text('EDF'), findsOneWidget);
   });
 
   testApp('a transfer moves money without touching the budget', _phone, (

@@ -6,6 +6,7 @@ import '../../budget/budget_math.dart';
 import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
+import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 import 'add_account.dart';
@@ -310,6 +311,7 @@ class _Family extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    final attention = ref.watch(accountAttentionProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -377,6 +379,12 @@ class _Family extends ConsumerWidget {
                                   ],
                                 ),
                               ),
+                              if (attention[account.id] case final asked?)
+                                CountBadge(
+                                  asked.toReview + asked.uncategorized,
+                                  soft: true,
+                                  semanticLabel: attentionLabel(asked),
+                                ),
                               Amount(
                                 balance,
                                 style: TextStyle(

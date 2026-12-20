@@ -143,6 +143,13 @@ class Transactions extends Table {
   /// The other half of a transfer: the transaction of the other account,
   /// which carries the opposite amount.
   TextColumn get transferId => text().nullable()();
+
+  /// Came from the bank and still waits for the user to approve it. It
+  /// already counts in the account and in the budget.
+  BoolColumn get pending => boolean().withDefault(const Constant(false))();
+
+  /// The line as the bank wrote it; empty on a transaction entered by hand.
+  TextColumn get bankLabel => text().withDefault(const Constant(''))();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
   @override
@@ -178,7 +185,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -187,6 +194,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) {
         await m.addColumn(transactions, transactions.cleared);
         await m.addColumn(transactions, transactions.transferId);
+      }
+      if (from < 4) {
+        await m.addColumn(transactions, transactions.pending);
+        await m.addColumn(transactions, transactions.bankLabel);
       }
     },
   );

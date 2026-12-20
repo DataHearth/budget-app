@@ -136,6 +136,13 @@ class Transactions extends Table {
 
   /// Income that feeds « à attribuer » instead of a category.
   BoolColumn get inflow => boolean().withDefault(const Constant(false))();
+
+  /// Seen on the bank's statement.
+  BoolColumn get cleared => boolean().withDefault(const Constant(false))();
+
+  /// The other half of a transfer: the transaction of the other account,
+  /// which carries the opposite amount.
+  TextColumn get transferId => text().nullable()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
   @override
@@ -171,12 +178,16 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.addColumn(accounts, accounts.type);
+      if (from < 3) {
+        await m.addColumn(transactions, transactions.cleared);
+        await m.addColumn(transactions, transactions.transferId);
+      }
     },
   );
 }

@@ -1,3 +1,5 @@
+import 'package:budget_app/budget/budget_math.dart';
+import 'package:budget_app/core/month.dart';
 import 'package:budget_app/data/budget_repository.dart';
 import 'package:budget_app/data/database.dart';
 import 'package:budget_app/data/journal.dart';
@@ -5,6 +7,14 @@ import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
+
+const _transactionsBeforePointing =
+    'CREATE TABLE transactions (id TEXT NOT NULL PRIMARY KEY, '
+    'account_id TEXT, date TEXT, '
+    "payee TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', "
+    'amount INTEGER NOT NULL DEFAULT 0, category_id TEXT, '
+    'inflow INTEGER NOT NULL DEFAULT 0, '
+    'deleted INTEGER NOT NULL DEFAULT 0)';
 
 void main() {
   late AppDatabase db;
@@ -69,6 +79,7 @@ void main() {
         'deleted INTEGER NOT NULL DEFAULT 0)',
       )
       ..execute("INSERT INTO accounts (id, name) VALUES ('a1', 'Livret A')")
+      ..execute(_transactionsBeforePointing)
       ..execute('PRAGMA user_version = 1');
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final old = AppDatabase(NativeDatabase.opened(raw));
@@ -76,5 +87,154 @@ void main() {
 
     final account = (await old.select(old.accounts).get()).single;
     expect((account.name, account.type), ('Livret A', null));
+  });
+
+  test('a database from before pointing is upgraded in place', () async {
+    final raw = sqlite3.openInMemory()
+      ..execute(_transactionsBeforePointing)
+      ..execute("INSERT INTO transactions (id, amount) VALUES ('t1', -500)")
+      ..execute('PRAGMA user_version = 2');
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final old = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(old.close);
+
+    final row = (await old.select(old.transactions).get()).single;
+    expect((row.amount, row.cleared, row.transferId), (-500, false, null));
+  });
+
+  group('transactions', () {
+    late String bank;
+    late String savings;
+    late String shares;
+
+    Future<List<TransactionRow>> rows() async =>
+        (await db.select(db.transactions).get())
+            .where((t) => !t.deleted)
+            .toList();
+
+    setUp(() async {
+      bank = await repo.createAccount('Courant', kind: 'cash');
+      savings = await repo.createAccount('Livret', kind: 'cash');
+      shares = await repo.createAccount('PEA', kind: 'tracking');
+    });
+
+    test('changing one journals only what changed', () async {
+      final id = await repo.saveTransaction(
+        TransactionInput(
+          accountId: bank,
+          date: '2026-12-20',
+          amount: -1234,
+          payee: 'Marché',
+        ),
+      );
+      final before = (await db.select(db.ops).get()).length;
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: bank,
+          date: '2026-12-20',
+          amount: -1500,
+          payee: 'Marché',
+        ),
+        existing: (await rows()).single,
+      );
+      expect((await db.select(db.ops).get()).length, before + 1);
+      expect((await rows()).single.amount, -1500);
+      expect(await repo.undoable(), 'Modification de Marché');
+
+      await repo.undo();
+      final undone = (await rows()).single;
+      expect((undone.id, undone.amount), (id, -1234));
+    });
+
+    test('a transfer is two halves, made and undone together', () async {
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: bank,
+          date: '2026-12-20',
+          amount: -10000,
+          payee: 'Virement',
+          transferAccountId: savings,
+        ),
+      );
+      final halves = await rows();
+      final out = halves.singleWhere((t) => t.accountId == bank);
+      final into = halves.singleWhere((t) => t.accountId == savings);
+      expect((out.amount, into.amount), (-10000, 10000));
+      expect((out.transferId, into.transferId), (into.id, out.id));
+      expect((out.inflow, into.inflow), (false, false));
+
+      await repo.undo();
+      expect(await rows(), isEmpty);
+    });
+
+    test(
+      'a transfer follows the accounts and amount it is changed to',
+      () async {
+        await repo.saveTransaction(
+          TransactionInput(
+            accountId: bank,
+            date: '2026-12-20',
+            amount: -10000,
+            transferAccountId: savings,
+          ),
+        );
+        final out = (await rows()).singleWhere((t) => t.accountId == bank);
+        await repo.saveTransaction(
+          TransactionInput(
+            accountId: bank,
+            date: '2026-12-20',
+            amount: -2500,
+            transferAccountId: shares,
+          ),
+          existing: out,
+        );
+        final halves = await rows();
+        expect(halves, hasLength(2));
+        expect(halves.singleWhere((t) => t.accountId == shares).amount, 2500);
+
+        await repo.saveTransaction(
+          TransactionInput(accountId: bank, date: '2026-12-20', amount: -2500),
+          existing: halves.singleWhere((t) => t.accountId == bank),
+        );
+        final alone = (await rows()).single;
+        expect((alone.accountId, alone.transferId), (bank, null));
+      },
+    );
+
+    test('money coming from a tracked account is income to assign', () async {
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: shares,
+          date: '2026-12-20',
+          amount: -30000,
+          transferAccountId: bank,
+        ),
+      );
+      final data = await repo.watch().first;
+      expect(computeBudget(data, const Month(2026, 12)).toAssign, 30000);
+    });
+
+    test('deleting a transfer deletes both halves', () async {
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: bank,
+          date: '2026-12-20',
+          amount: -10000,
+          transferAccountId: savings,
+        ),
+      );
+      await repo.deleteTransaction((await rows()).first);
+      expect(await rows(), isEmpty);
+    });
+
+    test('pointing is its own action', () async {
+      await repo.saveTransaction(
+        TransactionInput(accountId: bank, date: '2026-12-20', amount: -500),
+      );
+      await repo.setCleared((await rows()).single, true);
+      expect((await rows()).single.cleared, isTrue);
+      await repo.undo();
+      expect((await rows()).single.cleared, isFalse);
+    });
   });
 }

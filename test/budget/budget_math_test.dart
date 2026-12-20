@@ -46,6 +46,7 @@ TransactionRow _txn(
   amount: amount,
   categoryId: category,
   inflow: inflow,
+  cleared: false,
   deleted: false,
 );
 

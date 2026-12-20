@@ -211,20 +211,24 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
 
   // Money assigned the month before stands in for the carry-overs of the
   // mock-ups; the opening balance is sized so that 184,00 € is left to assign.
-  await repo.addTransaction(
-    accountId: bank,
-    date: '${previous.key}-01',
-    amount: carried + 18400 + 210300 - 295000,
-    payee: 'Solde initial',
-    inflow: true,
+  await repo.saveTransaction(
+    TransactionInput(
+      accountId: bank,
+      date: '${previous.key}-01',
+      amount: carried + 18400 + 210300 - 295000,
+      payee: 'Solde initial',
+      inflow: true,
+    ),
   );
-  await repo.addTransaction(
-    accountId: bank,
-    date: '${month.key}-01',
-    amount: 295000,
-    payee: 'ACME SAS',
-    memo: 'Salaire',
-    inflow: true,
+  await repo.saveTransaction(
+    TransactionInput(
+      accountId: bank,
+      date: '${month.key}-01',
+      amount: 295000,
+      payee: 'ACME SAS',
+      memo: 'Salaire',
+      inflow: true,
+    ),
   );
 
   final data = await repo.watch().first;
@@ -262,12 +266,14 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
     (1, 'Decathlon', 'Passe-temps', -2450, true),
   ];
   for (final (day, payee, category, amount, onCard) in spending) {
-    await repo.addTransaction(
-      accountId: onCard ? card : bank,
-      date: '${month.key}-${day.toString().padLeft(2, '0')}',
-      amount: amount,
-      payee: payee,
-      categoryId: ids[category],
+    await repo.saveTransaction(
+      TransactionInput(
+        accountId: onCard ? card : bank,
+        date: '${month.key}-${day.toString().padLeft(2, '0')}',
+        amount: amount,
+        payee: payee,
+        categoryId: ids[category],
+      ),
     );
   }
 }

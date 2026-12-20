@@ -6,6 +6,39 @@ import '../core/month.dart';
 import 'database.dart';
 import 'journal.dart';
 
+/// Payee of the transaction that brings a new account to its balance.
+const openingPayee = 'Solde de départ';
+
+/// What the user entered for one transaction. [amount] is signed: negative
+/// when money leaves [accountId].
+class TransactionInput {
+  const TransactionInput({
+    required this.accountId,
+    required this.date,
+    required this.amount,
+    this.payee = '',
+    this.memo = '',
+    this.categoryId,
+    this.inflow = false,
+    this.cleared = false,
+    this.transferAccountId,
+  });
+
+  final String accountId;
+
+  /// `YYYY-MM-DD`.
+  final String date;
+  final int amount;
+  final String payee;
+  final String memo;
+  final String? categoryId;
+  final bool inflow;
+  final bool cleared;
+
+  /// The account on the other side when this is a transfer.
+  final String? transferAccountId;
+}
+
 /// Reads the budget and turns user actions into journal batches.
 class BudgetRepository {
   BudgetRepository(this._db, this._journal);
@@ -102,9 +135,14 @@ class BudgetRepository {
       if (balance != 0) ...[
         Change('transactions', opening, 'deleted', false),
         Change('transactions', opening, 'account_id', id),
-        Change('transactions', opening, 'date', _day(today ?? DateTime.now())),
+        Change(
+          'transactions',
+          opening,
+          'date',
+          dayKey(today ?? DateTime.now()),
+        ),
         Change('transactions', opening, 'amount', balance),
-        Change('transactions', opening, 'payee', 'Solde de départ'),
+        Change('transactions', opening, 'payee', openingPayee),
         // Money already on a cash account is there to be assigned; a debt is
         // not income, and no category has spent it either.
         Change('transactions', opening, 'inflow', kind == 'cash'),
@@ -126,9 +164,6 @@ class BudgetRepository {
       Change('accounts', account.id, 'deleted', true),
     ]);
   }
-
-  static String _day(DateTime date) =>
-      '${date.year}-${'${date.month}'.padLeft(2, '0')}-${'${date.day}'.padLeft(2, '0')}';
 
   Future<void> renameGroup(GroupRow group, String name) {
     return _journal.commit('Renommage de ${group.name}', [
@@ -187,27 +222,110 @@ class BudgetRepository {
         );
   }
 
-  Future<String> addTransaction({
-    required String accountId,
-    required String date,
-    required int amount,
-    String payee = '',
-    String memo = '',
-    String? categoryId,
-    bool inflow = false,
+  /// Records [input] as a new transaction, or as the new content of
+  /// [existing], along with the other half of a transfer. A single action.
+  Future<String> saveTransaction(
+    TransactionInput input, {
+    TransactionRow? existing,
   }) async {
-    final id = _uuid.v4();
-    await _journal.commit('Opération $payee', [
-      Change('transactions', id, 'deleted', false),
-      Change('transactions', id, 'account_id', accountId),
-      Change('transactions', id, 'date', date),
-      Change('transactions', id, 'amount', amount),
-      Change('transactions', id, 'payee', payee),
-      Change('transactions', id, 'memo', memo),
-      Change('transactions', id, 'category_id', categoryId),
-      Change('transactions', id, 'inflow', inflow),
-    ]);
+    final id = existing?.id ?? _uuid.v4();
+    final accounts = await _db.select(_db.accounts).get();
+    AccountRow? account(String? id) =>
+        accounts.where((a) => a.id == id).firstOrNull;
+    final other = account(input.transferAccountId);
+    final oldMirror = await _transaction(existing?.transferId);
+    final mirrorId = other == null ? null : oldMirror?.id ?? _uuid.v4();
+    final tracked = account(input.accountId)?.kind == 'tracking';
+
+    final changes = _changes(id, existing, {
+      'account_id': input.accountId,
+      'date': input.date,
+      'amount': input.amount,
+      'payee': input.payee,
+      'memo': input.memo,
+      'category_id': input.categoryId,
+      'inflow': input.inflow,
+      'cleared': input.cleared,
+      'transfer_id': mirrorId,
+    });
+    if (other != null) {
+      changes.addAll(
+        _changes(mirrorId!, oldMirror, {
+          'account_id': other.id,
+          'date': input.date,
+          'amount': -input.amount,
+          'payee': input.payee,
+          'memo': input.memo,
+          'category_id': null,
+          // Between two accounts of the budget a transfer changes nothing.
+          // Coming from an account the budget does not see, it is money to
+          // assign.
+          'inflow': tracked && other.kind != 'tracking' && input.amount < 0,
+          'cleared': oldMirror?.cleared ?? false,
+          'transfer_id': id,
+        }),
+      );
+    } else if (oldMirror != null) {
+      changes.add(Change('transactions', oldMirror.id, 'deleted', true));
+    }
+    if (changes.isEmpty) return id;
+    final what = input.payee.isEmpty ? 'l’opération' : input.payee;
+    await _journal.commit(
+      existing == null ? 'Opération ${input.payee}' : 'Modification de $what',
+      changes,
+    );
     return id;
+  }
+
+  Future<TransactionRow?> _transaction(String? id) async {
+    if (id == null) return null;
+    return (_db.select(
+      _db.transactions,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  /// The changes that bring transaction [id] to [fields], leaving out the
+  /// fields [old] already holds: the journal would record them all the same.
+  List<Change> _changes(
+    String id,
+    TransactionRow? old,
+    Map<String, Object?> fields,
+  ) {
+    final held = old == null
+        ? const <String, Object?>{}
+        : {
+            'account_id': old.accountId,
+            'date': old.date,
+            'amount': old.amount,
+            'payee': old.payee,
+            'memo': old.memo,
+            'category_id': old.categoryId,
+            'inflow': old.inflow,
+            'cleared': old.cleared,
+            'transfer_id': old.transferId,
+          };
+    return [
+      if (old == null || old.deleted)
+        Change('transactions', id, 'deleted', false),
+      for (final MapEntry(key: field, :value) in fields.entries)
+        if (old == null || held[field] != value)
+          Change('transactions', id, field, value),
+    ];
+  }
+
+  Future<void> setCleared(TransactionRow transaction, bool cleared) {
+    return _journal.commit('Pointage de ${transaction.payee}', [
+      Change('transactions', transaction.id, 'cleared', cleared),
+    ]);
+  }
+
+  /// Deletes [transaction] and, for a transfer, its other half.
+  Future<void> deleteTransaction(TransactionRow transaction) {
+    final mirror = transaction.transferId;
+    return _journal.commit('Suppression de ${transaction.payee}', [
+      Change('transactions', transaction.id, 'deleted', true),
+      if (mirror != null) Change('transactions', mirror, 'deleted', true),
+    ]);
   }
 
   Future<bool> get isEmpty async =>

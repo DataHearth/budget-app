@@ -41,3 +41,13 @@ class Month implements Comparable<Month> {
   @override
   String toString() => key;
 }
+
+/// `YYYY-MM-DD`, the form dates are stored in.
+String dayKey(DateTime date) =>
+    '${date.year}-${'${date.month}'.padLeft(2, '0')}-${'${date.day}'.padLeft(2, '0')}';
+
+DateTime parseDay(String key) => DateTime(
+  int.parse(key.substring(0, 4)),
+  int.parse(key.substring(5, 7)),
+  int.parse(key.substring(8, 10)),
+);

@@ -2631,6 +2631,32 @@ class $TransactionsTable extends Transactions
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _clearedMeta = const VerificationMeta(
+    'cleared',
+  );
+  @override
+  late final GeneratedColumn<bool> cleared = GeneratedColumn<bool>(
+    'cleared',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("cleared" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _transferIdMeta = const VerificationMeta(
+    'transferId',
+  );
+  @override
+  late final GeneratedColumn<String> transferId = GeneratedColumn<String>(
+    'transfer_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _deletedMeta = const VerificationMeta(
     'deleted',
   );
@@ -2656,6 +2682,8 @@ class $TransactionsTable extends Transactions
     amount,
     categoryId,
     inflow,
+    cleared,
+    transferId,
     deleted,
   ];
   @override
@@ -2717,6 +2745,18 @@ class $TransactionsTable extends Transactions
         inflow.isAcceptableOrUnknown(data['inflow']!, _inflowMeta),
       );
     }
+    if (data.containsKey('cleared')) {
+      context.handle(
+        _clearedMeta,
+        cleared.isAcceptableOrUnknown(data['cleared']!, _clearedMeta),
+      );
+    }
+    if (data.containsKey('transfer_id')) {
+      context.handle(
+        _transferIdMeta,
+        transferId.isAcceptableOrUnknown(data['transfer_id']!, _transferIdMeta),
+      );
+    }
     if (data.containsKey('deleted')) {
       context.handle(
         _deletedMeta,
@@ -2764,6 +2804,14 @@ class $TransactionsTable extends Transactions
         DriftSqlType.bool,
         data['${effectivePrefix}inflow'],
       )!,
+      cleared: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}cleared'],
+      )!,
+      transferId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transfer_id'],
+      ),
       deleted: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
@@ -2792,6 +2840,13 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
 
   /// Income that feeds « à attribuer » instead of a category.
   final bool inflow;
+
+  /// Seen on the bank's statement.
+  final bool cleared;
+
+  /// The other half of a transfer: the transaction of the other account,
+  /// which carries the opposite amount.
+  final String? transferId;
   final bool deleted;
   const TransactionRow({
     required this.id,
@@ -2802,6 +2857,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.amount,
     this.categoryId,
     required this.inflow,
+    required this.cleared,
+    this.transferId,
     required this.deleted,
   });
   @override
@@ -2821,6 +2878,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       map['category_id'] = Variable<String>(categoryId);
     }
     map['inflow'] = Variable<bool>(inflow);
+    map['cleared'] = Variable<bool>(cleared);
+    if (!nullToAbsent || transferId != null) {
+      map['transfer_id'] = Variable<String>(transferId);
+    }
     map['deleted'] = Variable<bool>(deleted);
     return map;
   }
@@ -2839,6 +2900,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? const Value.absent()
           : Value(categoryId),
       inflow: Value(inflow),
+      cleared: Value(cleared),
+      transferId: transferId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transferId),
       deleted: Value(deleted),
     );
   }
@@ -2857,6 +2922,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       amount: serializer.fromJson<int>(json['amount']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       inflow: serializer.fromJson<bool>(json['inflow']),
+      cleared: serializer.fromJson<bool>(json['cleared']),
+      transferId: serializer.fromJson<String?>(json['transferId']),
       deleted: serializer.fromJson<bool>(json['deleted']),
     );
   }
@@ -2872,6 +2939,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'amount': serializer.toJson<int>(amount),
       'categoryId': serializer.toJson<String?>(categoryId),
       'inflow': serializer.toJson<bool>(inflow),
+      'cleared': serializer.toJson<bool>(cleared),
+      'transferId': serializer.toJson<String?>(transferId),
       'deleted': serializer.toJson<bool>(deleted),
     };
   }
@@ -2885,6 +2954,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     int? amount,
     Value<String?> categoryId = const Value.absent(),
     bool? inflow,
+    bool? cleared,
+    Value<String?> transferId = const Value.absent(),
     bool? deleted,
   }) => TransactionRow(
     id: id ?? this.id,
@@ -2895,6 +2966,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     amount: amount ?? this.amount,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     inflow: inflow ?? this.inflow,
+    cleared: cleared ?? this.cleared,
+    transferId: transferId.present ? transferId.value : this.transferId,
     deleted: deleted ?? this.deleted,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
@@ -2909,6 +2982,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? data.categoryId.value
           : this.categoryId,
       inflow: data.inflow.present ? data.inflow.value : this.inflow,
+      cleared: data.cleared.present ? data.cleared.value : this.cleared,
+      transferId: data.transferId.present
+          ? data.transferId.value
+          : this.transferId,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
     );
   }
@@ -2924,6 +3001,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('amount: $amount, ')
           ..write('categoryId: $categoryId, ')
           ..write('inflow: $inflow, ')
+          ..write('cleared: $cleared, ')
+          ..write('transferId: $transferId, ')
           ..write('deleted: $deleted')
           ..write(')'))
         .toString();
@@ -2939,6 +3018,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     amount,
     categoryId,
     inflow,
+    cleared,
+    transferId,
     deleted,
   );
   @override
@@ -2953,6 +3034,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.amount == this.amount &&
           other.categoryId == this.categoryId &&
           other.inflow == this.inflow &&
+          other.cleared == this.cleared &&
+          other.transferId == this.transferId &&
           other.deleted == this.deleted);
 }
 
@@ -2965,6 +3048,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<int> amount;
   final Value<String?> categoryId;
   final Value<bool> inflow;
+  final Value<bool> cleared;
+  final Value<String?> transferId;
   final Value<bool> deleted;
   final Value<int> rowid;
   const TransactionsCompanion({
@@ -2976,6 +3061,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.amount = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.inflow = const Value.absent(),
+    this.cleared = const Value.absent(),
+    this.transferId = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2988,6 +3075,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.amount = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.inflow = const Value.absent(),
+    this.cleared = const Value.absent(),
+    this.transferId = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
@@ -3000,6 +3089,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<int>? amount,
     Expression<String>? categoryId,
     Expression<bool>? inflow,
+    Expression<bool>? cleared,
+    Expression<String>? transferId,
     Expression<bool>? deleted,
     Expression<int>? rowid,
   }) {
@@ -3012,6 +3103,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (amount != null) 'amount': amount,
       if (categoryId != null) 'category_id': categoryId,
       if (inflow != null) 'inflow': inflow,
+      if (cleared != null) 'cleared': cleared,
+      if (transferId != null) 'transfer_id': transferId,
       if (deleted != null) 'deleted': deleted,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3026,6 +3119,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<int>? amount,
     Value<String?>? categoryId,
     Value<bool>? inflow,
+    Value<bool>? cleared,
+    Value<String?>? transferId,
     Value<bool>? deleted,
     Value<int>? rowid,
   }) {
@@ -3038,6 +3133,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       amount: amount ?? this.amount,
       categoryId: categoryId ?? this.categoryId,
       inflow: inflow ?? this.inflow,
+      cleared: cleared ?? this.cleared,
+      transferId: transferId ?? this.transferId,
       deleted: deleted ?? this.deleted,
       rowid: rowid ?? this.rowid,
     );
@@ -3070,6 +3167,12 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (inflow.present) {
       map['inflow'] = Variable<bool>(inflow.value);
     }
+    if (cleared.present) {
+      map['cleared'] = Variable<bool>(cleared.value);
+    }
+    if (transferId.present) {
+      map['transfer_id'] = Variable<String>(transferId.value);
+    }
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
@@ -3090,6 +3193,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('amount: $amount, ')
           ..write('categoryId: $categoryId, ')
           ..write('inflow: $inflow, ')
+          ..write('cleared: $cleared, ')
+          ..write('transferId: $transferId, ')
           ..write('deleted: $deleted, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4574,6 +4679,8 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<int> amount,
       Value<String?> categoryId,
       Value<bool> inflow,
+      Value<bool> cleared,
+      Value<String?> transferId,
       Value<bool> deleted,
       Value<int> rowid,
     });
@@ -4587,6 +4694,8 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<int> amount,
       Value<String?> categoryId,
       Value<bool> inflow,
+      Value<bool> cleared,
+      Value<String?> transferId,
       Value<bool> deleted,
       Value<int> rowid,
     });
@@ -4637,6 +4746,16 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<bool> get inflow => $composableBuilder(
     column: $table.inflow,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get cleared => $composableBuilder(
+    column: $table.cleared,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transferId => $composableBuilder(
+    column: $table.transferId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4695,6 +4814,16 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get cleared => $composableBuilder(
+    column: $table.cleared,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transferId => $composableBuilder(
+    column: $table.transferId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get deleted => $composableBuilder(
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
@@ -4735,6 +4864,14 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<bool> get inflow =>
       $composableBuilder(column: $table.inflow, builder: (column) => column);
+
+  GeneratedColumn<bool> get cleared =>
+      $composableBuilder(column: $table.cleared, builder: (column) => column);
+
+  GeneratedColumn<String> get transferId => $composableBuilder(
+    column: $table.transferId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
@@ -4779,6 +4916,8 @@ class $$TransactionsTableTableManager
                 Value<int> amount = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<bool> inflow = const Value.absent(),
+                Value<bool> cleared = const Value.absent(),
+                Value<String?> transferId = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
@@ -4790,6 +4929,8 @@ class $$TransactionsTableTableManager
                 amount: amount,
                 categoryId: categoryId,
                 inflow: inflow,
+                cleared: cleared,
+                transferId: transferId,
                 deleted: deleted,
                 rowid: rowid,
               ),
@@ -4803,6 +4944,8 @@ class $$TransactionsTableTableManager
                 Value<int> amount = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<bool> inflow = const Value.absent(),
+                Value<bool> cleared = const Value.absent(),
+                Value<String?> transferId = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
@@ -4814,6 +4957,8 @@ class $$TransactionsTableTableManager
                 amount: amount,
                 categoryId: categoryId,
                 inflow: inflow,
+                cleared: cleared,
+                transferId: transferId,
                 deleted: deleted,
                 rowid: rowid,
               ),

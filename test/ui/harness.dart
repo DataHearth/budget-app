@@ -28,13 +28,14 @@ Future<void> loadFonts() async {
   }
 }
 
-/// Runs [body] against the app showing the demo budget, as it stands on
-/// 20 December 2026.
+/// Runs [body] against the app on 20 December 2026, showing the demo budget
+/// or, without [seed], as a device that never held one.
 void testApp(
   String description,
   Size size,
   Future<void> Function(WidgetTester tester) body, {
   TargetPlatform platform = TargetPlatform.android,
+  bool seed = true,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
@@ -49,7 +50,9 @@ void testApp(
     final db = AppDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
       await loadFonts();
-      await seedDemoBudget(BudgetRepository(db, await Journal.open(db)));
+      if (seed) {
+        await seedDemoBudget(BudgetRepository(db, await Journal.open(db)));
+      }
     });
     await tester.pumpWidget(
       ProviderScope(

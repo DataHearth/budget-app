@@ -3,9 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/providers.dart';
 import '../theme/pecule_theme.dart';
+import '../budget/budget_math.dart';
+import 'accounts/accounts_screen.dart';
+import 'accounts/add_account.dart';
 import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
 import 'icons.dart';
+import 'settings/categories_screen.dart';
 import 'widgets.dart';
 
 enum Destination {
@@ -78,6 +82,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         onOpenCategory: _openCategory,
         onOpenReview: () => _go(Destination.review),
       ),
+      Destination.accounts => AccountsScreen(wide: wide),
+      Destination.settings => CategoriesScreen(wide: wide),
       _ => PendingScreen(_destination.title),
     };
 
@@ -354,12 +360,9 @@ class _Sidebar extends ConsumerWidget {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
     final data = ref.watch(budgetDataProvider).value;
-    final balances = <String, int>{};
-    for (final t in data?.transactions ?? const []) {
-      if (t.deleted || t.accountId == null) continue;
-      balances[t.accountId!] =
-          (balances[t.accountId!] ?? 0) + (t.amount as int);
-    }
+    final balances = data == null
+        ? const <String, int>{}
+        : accountBalances(data);
     final accounts = (data?.accounts ?? const []).where((a) => !a.deleted);
 
     return Container(
@@ -473,6 +476,30 @@ class _Sidebar extends ConsumerWidget {
                         ),
                       ),
                   ],
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Tappable(
+                    onTap: () => showAddAccount(context),
+                    child: Container(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          PcIcon(PcIcons.plus, size: 16, color: c.accentText),
+                          Text(
+                            'Ajouter un compte',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: c.accentText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

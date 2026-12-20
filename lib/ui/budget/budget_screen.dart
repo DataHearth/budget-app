@@ -187,7 +187,7 @@ class _PhoneBudget extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 32),
                     child: Text(
                       budget.categories.isEmpty
-                          ? 'Aucune catégorie pour l’instant.'
+                          ? 'Aucune catégorie pour l’instant. Créez-les dans les réglages.'
                           : 'Aucune catégorie ne correspond à ce filtre.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 14, color: c.textSecondary),

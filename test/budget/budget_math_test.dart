@@ -1,0 +1,202 @@
+import 'package:budget_app/budget/budget_math.dart';
+import 'package:budget_app/core/month.dart';
+import 'package:budget_app/data/database.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _december = Month(2026, 12);
+
+CategoryRow _category(
+  String id, {
+  String? goalKind,
+  int? goalAmount,
+  String? goalMonth,
+  bool hidden = false,
+}) => CategoryRow(
+  id: id,
+  groupId: 'g',
+  name: id,
+  position: 0,
+  hidden: hidden,
+  deleted: false,
+  goalKind: goalKind,
+  goalAmount: goalAmount,
+  goalMonth: goalMonth,
+);
+
+AssignmentRow _assign(String category, String month, int amount) =>
+    AssignmentRow(
+      id: '$category|$month',
+      categoryId: category,
+      month: month,
+      amount: amount,
+    );
+
+TransactionRow _txn(
+  String date,
+  int amount, {
+  String? category,
+  bool inflow = false,
+  String account = 'bank',
+}) => TransactionRow(
+  id: '$date$amount$category',
+  accountId: account,
+  date: date,
+  payee: '',
+  memo: '',
+  amount: amount,
+  categoryId: category,
+  inflow: inflow,
+  deleted: false,
+);
+
+BudgetMonth _budget({
+  required List<CategoryRow> categories,
+  List<AssignmentRow> assignments = const [],
+  List<TransactionRow> transactions = const [],
+  Month month = _december,
+}) => computeBudget(
+  BudgetData(
+    groups: const [GroupRow(id: 'g', name: 'G', position: 0, deleted: false)],
+    categories: categories,
+    assignments: assignments,
+    accounts: const [
+      AccountRow(id: 'bank', name: 'Banque', kind: 'cash', deleted: false),
+      AccountRow(id: 'pea', name: 'PEA', kind: 'tracking', deleted: false),
+    ],
+    transactions: transactions,
+  ),
+  month,
+);
+
+void main() {
+  test('to assign is income minus what categories received', () {
+    final budget = _budget(
+      categories: [_category('rent'), _category('food')],
+      assignments: [
+        _assign('rent', '2026-12', 72000),
+        _assign('food', '2026-12', 38000),
+      ],
+      transactions: [_txn('2026-12-01', 295000, inflow: true)],
+    );
+    expect(budget.toAssign, 185000);
+    expect(budget.income, 295000);
+  });
+
+  test('what is left in a category carries to the next month', () {
+    final budget = _budget(
+      categories: [_category('food')],
+      assignments: [
+        _assign('food', '2026-11', 30000),
+        _assign('food', '2026-12', 10000),
+      ],
+      transactions: [
+        _txn('2026-11-03', 100000, inflow: true),
+        _txn('2026-11-10', -18000, category: 'food'),
+        _txn('2026-12-02', -5000, category: 'food'),
+      ],
+    );
+    final food = budget.categories.single;
+    expect((food.carry, food.assigned, food.activity), (12000, 10000, -5000));
+    expect(food.available, 17000);
+    expect(budget.toAssign, 60000);
+  });
+
+  test('past overspending comes out of to assign, not of the category', () {
+    final budget = _budget(
+      categories: [_category('eat')],
+      assignments: [_assign('eat', '2026-11', 10000)],
+      transactions: [
+        _txn('2026-11-03', 100000, inflow: true),
+        _txn('2026-11-20', -14000, category: 'eat'),
+      ],
+    );
+    expect(budget.categories.single.carry, 0);
+    expect(budget.toAssign, 100000 - 10000 - 4000);
+  });
+
+  test('overspending of the current month only marks the category', () {
+    final budget = _budget(
+      categories: [_category('eat')],
+      assignments: [_assign('eat', '2026-12', 12000)],
+      transactions: [
+        _txn('2026-12-01', 50000, inflow: true),
+        _txn('2026-12-05', -22760, category: 'eat'),
+      ],
+    );
+    expect(budget.categories.single.status, CategoryStatus.over);
+    expect(budget.categories.single.available, -10760);
+    expect(budget.toAssign, 38000);
+  });
+
+  test('tracking accounts stay out of the budget', () {
+    final budget = _budget(
+      categories: [_category('food')],
+      transactions: [
+        _txn('2026-12-01', 500000, inflow: true, account: 'pea'),
+        _txn('2026-12-02', -900, category: 'food', account: 'pea'),
+      ],
+    );
+    expect(budget.toAssign, 0);
+    expect(budget.categories.single.activity, 0);
+  });
+
+  test('a monthly goal is under until fully assigned', () {
+    final under = _budget(
+      categories: [_category('subs', goalKind: 'monthly', goalAmount: 3200)],
+      assignments: [_assign('subs', '2026-12', 2000)],
+    ).categories.single;
+    expect(
+      (under.status, under.missing, under.percent),
+      (CategoryStatus.under, 1200, 63),
+    );
+
+    final funded = _budget(
+      categories: [_category('subs', goalKind: 'monthly', goalAmount: 3200)],
+      assignments: [_assign('subs', '2026-12', 3200)],
+      transactions: [_txn('2026-12-02', -800, category: 'subs')],
+    ).categories.single;
+    expect((funded.status, funded.percent), (CategoryStatus.funded, 25));
+  });
+
+  test('a target spreads what is missing over the months left', () {
+    final trip = _budget(
+      categories: [
+        _category(
+          'trip',
+          goalKind: 'target',
+          goalAmount: 150000,
+          goalMonth: '2027-07',
+        ),
+      ],
+      assignments: [
+        _assign('trip', '2026-11', 52000),
+        _assign('trip', '2026-12', 12250),
+      ],
+    ).categories.single;
+    expect(trip.need, 12250);
+    expect((trip.status, trip.percent), (CategoryStatus.onTrack, 43));
+  });
+
+  test('status without a goal follows what is left', () {
+    CategoryBudget line(int assigned, int spent) => _budget(
+      categories: [_category('c')],
+      assignments: [_assign('c', '2026-12', assigned)],
+      transactions: [if (spent != 0) _txn('2026-12-02', spent, category: 'c')],
+    ).categories.single;
+
+    expect(line(0, 0).status, CategoryStatus.empty);
+    expect(line(3000, -3000).status, CategoryStatus.spent);
+    expect(line(6000, -2450).status, CategoryStatus.available);
+    expect(line(6000, -2450).percent, 41);
+  });
+
+  test('hidden categories are not listed but still count', () {
+    final budget = _budget(
+      categories: [_category('old', hidden: true)],
+      assignments: [_assign('old', '2026-12', 5000)],
+      transactions: [_txn('2026-12-01', 20000, inflow: true)],
+    );
+    expect(budget.categories, isEmpty);
+    expect(budget.toAssign, 15000);
+  });
+}

@@ -1,0 +1,249 @@
+import 'dart:math' as math;
+
+import '../core/month.dart';
+import '../data/database.dart';
+
+enum CategoryStatus {
+  /// More was spent than the category held.
+  over,
+
+  /// The goal still needs money this month.
+  under,
+
+  /// A savings goal (target or reserve) that needs nothing more this month.
+  onTrack,
+
+  /// Everything assigned was spent.
+  spent,
+
+  /// Nothing assigned, nothing spent.
+  empty,
+
+  /// Money left, and the goal of the month is met.
+  funded,
+
+  /// Money left, in a category without a goal.
+  available,
+}
+
+class CategoryBudget {
+  const CategoryBudget({
+    required this.category,
+    required this.carry,
+    required this.assigned,
+    required this.activity,
+    required this.need,
+  });
+
+  final CategoryRow category;
+
+  /// What was left at the end of the previous month. Never negative:
+  /// overspending is taken out of « à attribuer » instead of following the
+  /// category.
+  final int carry;
+  final int assigned;
+
+  /// Sum of the month's transactions; negative when money went out.
+  final int activity;
+
+  /// What the goal asks to assign this month; 0 without a goal.
+  final int need;
+
+  int get available => carry + assigned + activity;
+
+  int get missing => math.max(0, need - assigned);
+
+  bool get hasGoal => category.goalKind != null && category.goalAmount != null;
+
+  bool get _savesTowardsAmount =>
+      hasGoal &&
+      (category.goalKind == 'target' || category.goalKind == 'balance');
+
+  CategoryStatus get status {
+    if (available < 0) return CategoryStatus.over;
+    if (missing > 0) return CategoryStatus.under;
+    if (_savesTowardsAmount) return CategoryStatus.onTrack;
+    if (available == 0) {
+      return activity < 0 ? CategoryStatus.spent : CategoryStatus.empty;
+    }
+    return hasGoal ? CategoryStatus.funded : CategoryStatus.available;
+  }
+
+  /// Fill of the progress bar, 0 to 100. What it measures depends on
+  /// [status]: goal funding when under, savings progress when on track,
+  /// share spent otherwise.
+  int get percent {
+    switch (status) {
+      case CategoryStatus.over:
+      case CategoryStatus.spent:
+        return 100;
+      case CategoryStatus.empty:
+        return 0;
+      case CategoryStatus.under:
+        return (100 * assigned / need).round().clamp(0, 100);
+      case CategoryStatus.onTrack:
+        final goal = category.goalAmount!;
+        return goal <= 0 ? 100 : (100 * available / goal).round().clamp(0, 100);
+      case CategoryStatus.funded:
+      case CategoryStatus.available:
+        final budgeted = assigned + carry;
+        return budgeted <= 0
+            ? 0
+            : (100 * -activity / budgeted).round().clamp(0, 100);
+    }
+  }
+}
+
+class GroupBudget {
+  const GroupBudget(this.group, this.categories);
+
+  final GroupRow group;
+  final List<CategoryBudget> categories;
+
+  int get assigned => categories.fold(0, (sum, c) => sum + c.assigned);
+  int get activity => categories.fold(0, (sum, c) => sum + c.activity);
+  int get available => categories.fold(0, (sum, c) => sum + c.available);
+}
+
+class BudgetMonth {
+  const BudgetMonth({
+    required this.month,
+    required this.toAssign,
+    required this.income,
+    required this.groups,
+  });
+
+  final Month month;
+
+  /// Income not yet given to a category; negative when more was assigned
+  /// than there is.
+  final int toAssign;
+
+  /// Income received during the month.
+  final int income;
+  final List<GroupBudget> groups;
+
+  Iterable<CategoryBudget> get categories => groups.expand((g) => g.categories);
+
+  int get carry => categories.fold(0, (sum, c) => sum + c.carry);
+  int get assigned => categories.fold(0, (sum, c) => sum + c.assigned);
+  int get activity => categories.fold(0, (sum, c) => sum + c.activity);
+  int get available => categories.fold(0, (sum, c) => sum + c.available);
+
+  Iterable<CategoryBudget> get underfunded =>
+      categories.where((c) => c.status == CategoryStatus.under);
+
+  Iterable<CategoryBudget> get overspent =>
+      categories.where((c) => c.status == CategoryStatus.over);
+
+  int get missing => underfunded.fold(0, (sum, c) => sum + c.missing);
+}
+
+/// The raw rows the budget is computed from.
+class BudgetData {
+  const BudgetData({
+    required this.groups,
+    required this.categories,
+    required this.assignments,
+    required this.accounts,
+    required this.transactions,
+  });
+
+  final List<GroupRow> groups;
+  final List<CategoryRow> categories;
+  final List<AssignmentRow> assignments;
+  final List<AccountRow> accounts;
+  final List<TransactionRow> transactions;
+}
+
+int _goalNeed(CategoryRow category, Month month, int carry) {
+  final amount = category.goalAmount;
+  if (amount == null) return 0;
+  switch (category.goalKind) {
+    case 'monthly':
+      return amount;
+    case 'yearly':
+      return (amount / 12).ceil();
+    case 'target':
+      final due = category.goalMonth;
+      final monthsLeft = due == null
+          ? 1
+          : math.max(1, month.monthsUntil(Month.parse(due)) + 1);
+      return math.max(0, ((amount - carry) / monthsLeft).ceil());
+    default:
+      return 0;
+  }
+}
+
+BudgetMonth computeBudget(BudgetData data, Month month) {
+  final budgetAccounts = {
+    for (final a in data.accounts)
+      if (!a.deleted && a.kind != 'tracking') a.id,
+  };
+  final activity = <(String, Month), int>{};
+  final inflows = <Month, int>{};
+  Month first = month;
+  for (final t in data.transactions) {
+    final date = t.date;
+    if (t.deleted || date == null || !budgetAccounts.contains(t.accountId)) {
+      continue;
+    }
+    final m = Month.parse(date);
+    if (m.compareTo(first) < 0) first = m;
+    if (t.inflow) {
+      inflows[m] = (inflows[m] ?? 0) + t.amount;
+    } else if (t.categoryId != null) {
+      final key = (t.categoryId!, m);
+      activity[key] = (activity[key] ?? 0) + t.amount;
+    }
+  }
+  final assigned = <(String, Month), int>{};
+  for (final a in data.assignments) {
+    if (a.categoryId == null || a.month == null) continue;
+    final m = Month.parse(a.month!);
+    if (m.compareTo(first) < 0) first = m;
+    assigned[(a.categoryId!, m)] = a.amount;
+  }
+
+  var toAssign = 0;
+  final carry = {for (final c in data.categories) c.id: 0};
+  final current = <String, CategoryBudget>{};
+  for (var m = first; m.compareTo(month) <= 0; m = m.next) {
+    toAssign += inflows[m] ?? 0;
+    for (final c in data.categories) {
+      final line = CategoryBudget(
+        category: c,
+        carry: carry[c.id]!,
+        assigned: assigned[(c.id, m)] ?? 0,
+        activity: activity[(c.id, m)] ?? 0,
+        need: _goalNeed(c, m, carry[c.id]!),
+      );
+      toAssign -= line.assigned;
+      if (m == month) {
+        current[c.id] = line;
+      } else {
+        if (line.available < 0) toAssign += line.available;
+        carry[c.id] = math.max(0, line.available);
+      }
+    }
+  }
+
+  final groups = data.groups.where((g) => !g.deleted).toList()
+    ..sort((a, b) => a.position.compareTo(b.position));
+  return BudgetMonth(
+    month: month,
+    toAssign: toAssign,
+    income: inflows[month] ?? 0,
+    groups: [
+      for (final g in groups)
+        GroupBudget(g, [
+          for (final c
+              in data.categories
+                  .where((c) => c.groupId == g.id && !c.deleted && !c.hidden)
+                  .toList()
+                ..sort((a, b) => a.position.compareTo(b.position)))
+            current[c.id]!,
+        ]),
+    ],
+  );
+}

@@ -36,6 +36,10 @@ String shortDate(String date) {
   return '$day $short';
 }
 
+/// `20 décembre 2026`.
+String longDate(DateTime date) =>
+    '${date.day == 1 ? '1er' : date.day} ${_monthNames[date.month - 1]} ${date.year}';
+
 String statusLabel(CategoryStatus status) => switch (status) {
   CategoryStatus.over => 'Dépassée',
   CategoryStatus.under => 'À compléter',

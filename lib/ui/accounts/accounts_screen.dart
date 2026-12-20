@@ -16,7 +16,7 @@ const accountFamilies = [
   ('tracking', 'Suivi'),
 ];
 
-String _typeOf(AccountRow account) =>
+String accountType(AccountRow account) =>
     account.type ??
     switch (account.kind) {
       'credit' => 'Carte de crédit',
@@ -25,9 +25,10 @@ String _typeOf(AccountRow account) =>
     };
 
 class AccountsScreen extends ConsumerWidget {
-  const AccountsScreen({super.key, required this.wide});
+  const AccountsScreen({super.key, required this.wide, required this.onOpen});
 
   final bool wide;
+  final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,6 +65,7 @@ class AccountsScreen extends ConsumerWidget {
           if (accounts.any((a) => a.kind == kind))
             _Family(
               label: label,
+              onOpen: onOpen,
               accounts: [
                 for (final a in accounts)
                   if (a.kind == kind) (a, balance(a)),
@@ -278,9 +280,14 @@ class _Inline extends StatelessWidget {
 }
 
 class _Family extends ConsumerWidget {
-  const _Family({required this.label, required this.accounts});
+  const _Family({
+    required this.label,
+    required this.accounts,
+    required this.onOpen,
+  });
 
   final String label;
+  final ValueChanged<String> onOpen;
   final List<(AccountRow, int)> accounts;
 
   Future<void> _delete(
@@ -339,7 +346,8 @@ class _Family extends ConsumerWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: MergeSemantics(
+                        child: Tappable(
+                          onTap: () => onOpen(account.id),
                           child: Row(
                             spacing: 12,
                             children: [
@@ -358,7 +366,7 @@ class _Family extends ConsumerWidget {
                                       ),
                                     ),
                                     Text(
-                                      '${_typeOf(account)} · Manuel',
+                                      '${accountType(account)} · Manuel',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(

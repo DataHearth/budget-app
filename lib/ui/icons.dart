@@ -10,6 +10,11 @@ abstract final class PcIcons {
   static const reports = 'M4 20V10 M10 20V4 M16 20v-7 M21 20H3';
   static const settings = 'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M16 5v4 M8 15v4';
   static const plus = 'M12 5v14 M5 12h14';
+  static const search = 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4';
+  static const swap = 'M7 7h12l-3-3 M17 17H5l3 3';
+  static const calendar = 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4';
+  static const note = 'M5 4h14v16H5z M8 9h8 M8 13h8 M8 17h5';
+  static const circle = 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z';
   static const chevR = 'M9 6l6 6-6 6';
   static const chevL = 'M15 6l-6 6 6 6';
   static const chevD = 'M6 9l6 6 6-6';

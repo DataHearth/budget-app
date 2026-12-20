@@ -193,6 +193,7 @@ class LabeledField extends StatelessWidget {
     this.hint,
     this.amount = false,
     this.autofocus = false,
+    this.focusNode,
     this.error,
     this.onChanged,
     this.onSubmitted,
@@ -205,6 +206,7 @@ class LabeledField extends StatelessWidget {
   /// Right-aligned, in the amount face, with a numeric keyboard.
   final bool amount;
   final bool autofocus;
+  final FocusNode? focusNode;
   final String? error;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -231,6 +233,7 @@ class LabeledField extends StatelessWidget {
           child: TextField(
             controller: controller,
             autofocus: autofocus,
+            focusNode: focusNode,
             onChanged: onChanged,
             onSubmitted: onSubmitted,
             textAlign: amount ? TextAlign.right : TextAlign.start,
@@ -310,4 +313,172 @@ Future<bool> confirmPanel(
     ),
   );
   return confirmed;
+}
+
+/// One choice among a few, shown as a pill.
+class ChoicePill extends StatelessWidget {
+  const ChoicePill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      radius: 999,
+      selected: selected,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: selected ? c.accentSoft : null,
+          border: Border.all(
+            color: selected ? c.accent : c.line,
+            width: selected ? 1.5 : 1,
+          ),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: selected ? c.accentText : c.text,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of a [showPicker] list.
+class PickOption<T> {
+  const PickOption(
+    this.value,
+    this.title, {
+    this.header,
+    this.subtitle,
+    this.amount,
+  });
+
+  final T value;
+  final String title;
+
+  /// Shown above this line, to open a group of options.
+  final String? header;
+  final String? subtitle;
+  final int? amount;
+}
+
+/// Lets the user pick one of [options] in a panel, then calls [onPick].
+Future<void> showPicker<T>(
+  BuildContext context, {
+  required String title,
+  required List<PickOption<T>> options,
+  required T selected,
+  required ValueChanged<T> onPick,
+}) {
+  return showPanel(context, (context) {
+    final c = context.colors;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(title: title),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final option in options) ...[
+                  if (option.header != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                      child: CapsLabel(option.header!),
+                    ),
+                  Tappable(
+                    selected: option.value == selected,
+                    onTap: () {
+                      onPick(option.value);
+                      Navigator.of(context).pop();
+                    },
+                    child: Container(
+                      constraints: BoxConstraints(
+                        minHeight: context.metrics.rowHeight,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        spacing: 12,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 2,
+                              children: [
+                                Text(
+                                  option.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: option.value == selected
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                  ),
+                                ),
+                                if (option.subtitle != null)
+                                  Text(
+                                    option.subtitle!,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: c.textTertiary,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (option.amount != null)
+                            Amount(
+                              option.amount!,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: option.amount! < 0
+                                    ? c.bad
+                                    : c.textSecondary,
+                              ),
+                            ),
+                          if (option.value == selected)
+                            PcIcon(
+                              PcIcons.check,
+                              size: 18,
+                              color: c.accentText,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  });
 }

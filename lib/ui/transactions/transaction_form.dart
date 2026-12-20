@@ -1,0 +1,731 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../budget/budget_math.dart';
+import '../../core/money.dart';
+import '../../core/month.dart';
+import '../../data/budget_repository.dart';
+import '../../data/database.dart';
+import '../../theme/pecule_theme.dart';
+import '../accounts/add_account.dart';
+import '../icons.dart';
+import '../labels.dart';
+import '../panel.dart';
+import '../widgets.dart';
+import 'day_picker.dart';
+
+enum _Kind {
+  out('Sortie'),
+  income('Entrée'),
+  transfer('Virement');
+
+  const _Kind(this.label);
+
+  final String label;
+}
+
+/// Opens the form for a new transaction, on [accountId] when given, or for
+/// changing [transaction]: full screen on a phone, a dialog otherwise.
+Future<void> showTransactionForm(
+  BuildContext context,
+  WidgetRef ref, {
+  String? accountId,
+  TransactionRow? transaction,
+}) async {
+  final data = ref.read(budgetDataProvider).value;
+  if (data == null) return;
+  if (!data.accounts.any((a) => !a.deleted)) return _askForAccount(context);
+  if (MediaQuery.sizeOf(context).width < 600) {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (context) => Scaffold(
+          backgroundColor: context.colors.surface,
+          body: SafeArea(
+            child: _TransactionForm(
+              accountId: accountId,
+              transaction: transaction,
+              fullScreen: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
+  final c = context.colors;
+  await showDialog<void>(
+    context: context,
+    barrierColor: c.scrim,
+    builder: (context) => Dialog(
+      backgroundColor: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(context.metrics.radiusLarge),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: _TransactionForm(
+          accountId: accountId,
+          transaction: transaction,
+          fullScreen: false,
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _askForAccount(BuildContext context) {
+  return showPanel(
+    context,
+    (panel) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PanelHeader(title: 'Ajoutez d’abord un compte'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: Text(
+            'Une opération se range dans un compte. Créez celui où elle a eu '
+            'lieu, avec son solde d’aujourd’hui.',
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: panel.colors.textSecondary,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: PrimaryButton(
+            label: 'Ajouter un compte',
+            onTap: () {
+              Navigator.of(panel).pop();
+              showAddAccount(context);
+            },
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _TransactionForm extends ConsumerStatefulWidget {
+  const _TransactionForm({
+    required this.accountId,
+    required this.transaction,
+    required this.fullScreen,
+  });
+
+  final String? accountId;
+  final TransactionRow? transaction;
+  final bool fullScreen;
+
+  @override
+  ConsumerState<_TransactionForm> createState() => _TransactionFormState();
+}
+
+class _TransactionFormState extends ConsumerState<_TransactionForm> {
+  final _amount = TextEditingController();
+  final _payee = TextEditingController();
+  final _memo = TextEditingController();
+  final _payeeFocus = FocusNode();
+
+  /// The row being changed; for a transfer, the half money leaves from.
+  TransactionRow? _editing;
+  var _kind = _Kind.out;
+  late String _account;
+  String? _to;
+  String? _category;
+  late DateTime _date;
+  var _cleared = false;
+  String? _error;
+  String? _saved;
+
+  DateTime get _today {
+    final now = ref.read(todayProvider);
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _payeeFocus.addListener(() => setState(() {}));
+    final data = ref.read(budgetDataProvider).value!;
+    final accounts = data.accounts.where((a) => !a.deleted).toList();
+    _date = _today;
+    final opened = widget.transaction;
+    if (opened == null) {
+      final last = data.transactions
+          .where((t) => !t.deleted && accounts.any((a) => a.id == t.accountId))
+          .fold<TransactionRow?>(
+            null,
+            (last, t) =>
+                last == null || (t.date ?? '').compareTo(last.date ?? '') > 0
+                ? t
+                : last,
+          );
+      _account = widget.accountId ?? last?.accountId ?? accounts.first.id;
+      return;
+    }
+    var row = opened;
+    final mirror = data.transactions
+        .where((t) => t.id == row.transferId && !t.deleted)
+        .firstOrNull;
+    if (mirror != null) {
+      _kind = _Kind.transfer;
+      final incoming = row.amount > 0;
+      _to = (incoming ? row : mirror).accountId;
+      if (incoming) row = mirror;
+    } else {
+      _kind = row.amount > 0 ? _Kind.income : _Kind.out;
+      _payee.text = row.payee;
+    }
+    _editing = row;
+    _account = row.accountId ?? accounts.first.id;
+    _category = row.categoryId;
+    _amount.text = formatCents(row.amount.abs(), bare: true);
+    _memo.text = row.memo;
+    _cleared = row.cleared;
+    if (row.date != null) _date = parseDay(row.date!);
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _payee.dispose();
+    _memo.dispose();
+    _payeeFocus.dispose();
+    super.dispose();
+  }
+
+  bool _tracked(BudgetData data, String? accountId) =>
+      data.accounts.any((a) => a.id == accountId && a.kind == 'tracking');
+
+  /// Whether the budget needs to know what this money is for.
+  bool _categorised(BudgetData data) => _kind == _Kind.transfer
+      ? !_tracked(data, _account) && _tracked(data, _to)
+      : !_tracked(data, _account);
+
+  Future<bool> _save() async {
+    final data = ref.read(budgetDataProvider).value!;
+    String name(String? id) =>
+        data.accounts.where((a) => a.id == id).firstOrNull?.name ?? '';
+    final cents = parseCents(_amount.text.trim());
+    final transfer = _kind == _Kind.transfer;
+    final error = cents == null || cents == 0
+        ? 'Saisissez un montant.'
+        : transfer && (_to == null || _to == _account)
+        ? 'Choisissez deux comptes différents.'
+        : null;
+    setState(() {
+      _error = error;
+      _saved = null;
+    });
+    if (error != null) return false;
+    final categorised = _categorised(data);
+    final payee = transfer
+        ? 'Virement\u00A0: ${name(_account)} → ${name(_to)}'
+        : _payee.text.trim();
+    final amount = _kind == _Kind.income ? cents! : -cents!;
+    final repo = await ref.read(repositoryProvider.future);
+    await repo.saveTransaction(
+      TransactionInput(
+        accountId: _account,
+        date: dayKey(_date),
+        amount: amount,
+        payee: payee,
+        memo: _memo.text.trim(),
+        categoryId: categorised ? _category : null,
+        inflow: categorised && _kind == _Kind.income && _category == null,
+        cleared: _cleared,
+        transferAccountId: transfer ? _to : null,
+      ),
+      existing: _editing,
+    );
+    _saved =
+        'Opération enregistrée · ${payee.isEmpty ? 'Sans tiers' : payee} · '
+        '${formatCents(amount)}';
+    return true;
+  }
+
+  Future<void> _saveAndClose() async {
+    if (await _save() && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _saveAndNew() async {
+    if (!await _save() || !mounted) return;
+    setState(() {
+      _amount.clear();
+      _payee.clear();
+      _memo.clear();
+      _category = null;
+      _cleared = false;
+    });
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await confirmPanel(
+      context,
+      title: 'Supprimer cette opération ?',
+      text: _kind == _Kind.transfer
+          ? 'Le virement disparaît des deux comptes.'
+          : 'Elle sort du solde du compte et de sa catégorie.',
+    );
+    if (!confirmed) return;
+    await (await ref.read(repositoryProvider.future))
+        .deleteTransaction(_editing!);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Payees already used that match what is being typed.
+  List<TransactionRow> _suggestions(BudgetData data) {
+    final typed = _payee.text.trim().toLowerCase();
+    if (!_payeeFocus.hasFocus || typed.isEmpty) return const [];
+    final latest = <String, TransactionRow>{};
+    for (final t in data.transactions) {
+      if (t.deleted ||
+          t.transferId != null ||
+          t.payee == openingPayee ||
+          !t.payee.toLowerCase().contains(typed) ||
+          t.payee.toLowerCase() == typed) {
+        continue;
+      }
+      final known = latest[t.payee];
+      if (known == null || (t.date ?? '').compareTo(known.date ?? '') > 0) {
+        latest[t.payee] = t;
+      }
+    }
+    return (latest.values.toList()
+          ..sort((a, b) => (b.date ?? '').compareTo(a.date ?? '')))
+        .take(4)
+        .toList();
+  }
+
+  void _pickCategory(BudgetData data) {
+    final budget = computeBudget(data, Month.of(_date));
+    showPicker<String?>(
+      context,
+      title: 'Catégorie',
+      selected: _category,
+      onPick: (value) => setState(() => _category = value),
+      options: [
+        _kind == _Kind.income
+            ? const PickOption(
+                null,
+                'À attribuer',
+                subtitle: 'Un revenu à répartir dans le budget',
+              )
+            : const PickOption(
+                null,
+                'Sans catégorie',
+                subtitle: 'À ranger plus tard',
+              ),
+        for (final group in budget.groups)
+          for (final (index, line) in group.categories.indexed)
+            PickOption(
+              line.category.id,
+              line.category.name,
+              header: index == 0 ? group.group.name : null,
+              amount: line.available,
+            ),
+      ],
+    );
+  }
+
+  void _pickAccount(BudgetData data, {required bool destination}) {
+    final balances = accountBalances(data);
+    showPicker<String?>(
+      context,
+      title: destination ? 'Compte de destination' : 'Compte',
+      selected: destination ? _to : _account,
+      onPick: (value) => setState(() {
+        if (destination) {
+          _to = value;
+        } else {
+          _account = value!;
+        }
+      }),
+      options: [
+        for (final account in data.accounts.where((a) => !a.deleted))
+          PickOption(
+            account.id,
+            account.name,
+            amount: balances[account.id] ?? 0,
+          ),
+      ],
+    );
+  }
+
+  void _setDate(DateTime date) {
+    if (!date.isAfter(_today)) setState(() => _date = date);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final data = ref.watch(budgetDataProvider).value;
+    if (data == null) return const SizedBox();
+    final title = _editing == null
+        ? 'Nouvelle opération'
+        : 'Modifier l’opération';
+    String name(String? id) =>
+        data.accounts.where((a) => a.id == id).firstOrNull?.name ?? 'Choisir';
+    final category = data.categories
+        .where((x) => x.id == _category)
+        .firstOrNull;
+    final today = _today;
+    final yesterday = today.subtract(const Duration(days: 1));
+    final transfer = _kind == _Kind.transfer;
+
+    final fields = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        Semantics(
+          label: 'Type d’opération',
+          container: true,
+          child: Row(
+            spacing: 8,
+            children: [
+              for (final kind in _Kind.values)
+                Expanded(
+                  child: ChoicePill(
+                    label: kind.label,
+                    selected: kind == _kind,
+                    onTap: () => setState(() => _kind = kind),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        LabeledField(
+          label: switch (_kind) {
+            _Kind.out => 'Sortie',
+            _Kind.income => 'Entrée',
+            _Kind.transfer => 'Montant du virement',
+          },
+          controller: _amount,
+          hint: '0,00',
+          amount: true,
+          autofocus: _editing == null,
+          error: _error,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _saveAndClose(),
+        ),
+        if (!transfer) ...[
+          LabeledField(
+            label: 'Tiers',
+            controller: _payee,
+            focusNode: _payeeFocus,
+            hint: 'Nom du tiers',
+            onChanged: (_) => setState(() {}),
+          ),
+          for (final known in _suggestions(data))
+            Tappable(
+              onTap: () => setState(() {
+                _payee.text = known.payee;
+                _payeeFocus.unfocus();
+                if (_kind == _Kind.out) _category ??= known.categoryId;
+              }),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: Text(known.payee, style: const TextStyle(fontSize: 14)),
+              ),
+            ),
+        ],
+        _PickRow(
+          icon: PcIcons.accounts,
+          label: transfer ? 'Depuis' : 'Compte',
+          value: name(_account),
+          onTap: () => _pickAccount(data, destination: false),
+        ),
+        if (transfer)
+          _PickRow(
+            icon: PcIcons.swap,
+            label: 'Vers',
+            value: name(_to),
+            onTap: () => _pickAccount(data, destination: true),
+          ),
+        if (_categorised(data))
+          _PickRow(
+            icon: PcIcons.budget,
+            label: 'Catégorie',
+            value:
+                category?.name ??
+                (_kind == _Kind.income ? 'À attribuer' : 'Sans catégorie'),
+            onTap: () => _pickCategory(data),
+          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Row(
+              children: [
+                IconAction(
+                  icon: const PcIcon(PcIcons.chevL),
+                  label: 'Jour précédent',
+                  onTap: () =>
+                      _setDate(_date.subtract(const Duration(days: 1))),
+                ),
+                Expanded(
+                  child: _PickRow(
+                    icon: PcIcons.calendar,
+                    label: 'Date',
+                    value: longDate(_date),
+                    onTap: () => showDayPicker(
+                      context,
+                      selected: _date,
+                      today: today,
+                      onPick: _setDate,
+                    ),
+                  ),
+                ),
+                IconAction(
+                  icon: const PcIcon(PcIcons.chevR),
+                  label: 'Jour suivant',
+                  onTap: _date.isBefore(today)
+                      ? () => _setDate(
+                          DateTime(_date.year, _date.month, _date.day + 1),
+                        )
+                      : null,
+                ),
+              ],
+            ),
+            Row(
+              spacing: 8,
+              children: [
+                ChoicePill(
+                  label: 'Aujourd’hui',
+                  selected: _date == today,
+                  onTap: () => _setDate(today),
+                ),
+                ChoicePill(
+                  label: 'Hier',
+                  selected: _date == yesterday,
+                  onTap: () => _setDate(yesterday),
+                ),
+              ],
+            ),
+          ],
+        ),
+        LabeledField(
+          label: 'Note',
+          controller: _memo,
+          hint: 'Ajouter une note',
+        ),
+        Tappable(
+          selected: _cleared,
+          onTap: () => setState(() => _cleared = !_cleared),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Row(
+              spacing: 12,
+              children: [
+                PcIcon(
+                  _cleared ? PcIcons.check : PcIcons.circle,
+                  color: _cleared ? c.ok : c.textTertiary,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      const Text(
+                        'Pointée',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        _cleared
+                            ? 'Figure sur le relevé de la banque'
+                            : 'Pas encore sur le relevé de la banque',
+                        style: TextStyle(fontSize: 12, color: c.textTertiary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_editing != null)
+          Tappable(
+            onTap: _delete,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+              child: Row(
+                spacing: 8,
+                children: [
+                  PcIcon(PcIcons.trash, size: 18, color: c.bad),
+                  Text(
+                    'Supprimer l’opération',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: c.bad,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.fullScreen)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+            child: Row(
+              spacing: 4,
+              children: [
+                IconAction(
+                  icon: const PcIcon(PcIcons.x, size: 24),
+                  label: 'Annuler',
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 128,
+                  child: PrimaryButton(
+                    label: 'Enregistrer',
+                    onTap: _saveAndClose,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          PanelHeader(title: title),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: fields,
+          ),
+        ),
+        if (!widget.fullScreen)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                if (_saved != null)
+                  Amount.text(
+                    _saved!,
+                    style: TextStyle(fontSize: 12.5, color: c.ok),
+                  ),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: SecondaryButton(
+                        label: 'Annuler',
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                    if (_editing == null)
+                      Expanded(
+                        flex: 2,
+                        child: SecondaryButton(
+                          label: 'Enregistrer et nouvelle',
+                          onTap: _saveAndNew,
+                        ),
+                      ),
+                    Expanded(
+                      child: PrimaryButton(
+                        label: 'Enregistrer',
+                        onTap: _saveAndClose,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A field whose value is chosen in a panel.
+class _PickRow extends StatelessWidget {
+  const _PickRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final String icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(context.metrics.radius),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            PcIcon(icon, color: c.textSecondary),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  ),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PcIcon(PcIcons.chevD, size: 16, color: c.textTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -6,7 +6,6 @@ import '../../core/money.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../panel.dart';
-import '../widgets.dart';
 
 /// What the user picks, and the family the budget puts it in.
 const accountTypes = <(String type, String kind)>[
@@ -124,7 +123,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                       runSpacing: 8,
                       children: [
                         for (final type in accountTypes)
-                          _TypeChip(
+                          ChoicePill(
                             label: type.$1,
                             selected: type == _type,
                             onTap: () => setState(() => _type = type),
@@ -195,52 +194,6 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
         ),
         SizedBox(height: m.navHeight == 0 ? 0 : 4),
       ],
-    );
-  }
-}
-
-class _TypeChip extends StatelessWidget {
-  const _TypeChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Tappable(
-      onTap: onTap,
-      radius: 999,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: selected ? c.accentSoft : null,
-          border: Border.all(
-            color: selected ? c.accent : c.line,
-            width: selected ? 1.5 : 1,
-          ),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: selected ? c.accentText : c.text,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

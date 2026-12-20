@@ -6,10 +6,12 @@ import '../theme/pecule_theme.dart';
 import '../budget/budget_math.dart';
 import 'accounts/accounts_screen.dart';
 import 'accounts/add_account.dart';
+import 'accounts/register_screen.dart';
 import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
 import 'icons.dart';
 import 'settings/categories_screen.dart';
+import 'transactions/transaction_form.dart';
 import 'widgets.dart';
 
 enum Destination {
@@ -44,8 +46,25 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   var _destination = Destination.budget;
 
+  /// The account whose transactions are shown in place of the accounts.
+  String? _account;
+
   void _go(Destination destination) {
-    setState(() => _destination = destination);
+    setState(() {
+      _destination = destination;
+      _account = null;
+    });
+  }
+
+  void _openAccount(String accountId) {
+    setState(() {
+      _destination = Destination.accounts;
+      _account = accountId;
+    });
+  }
+
+  void _addTransaction() {
+    showTransactionForm(context, ref, accountId: _account);
   }
 
   void _openCategory(String categoryId) {
@@ -82,7 +101,13 @@ class _AppShellState extends ConsumerState<AppShell> {
         onOpenCategory: _openCategory,
         onOpenReview: () => _go(Destination.review),
       ),
-      Destination.accounts => AccountsScreen(wide: wide),
+      Destination.accounts when _account != null => RegisterScreen(
+        key: ValueKey(_account),
+        accountId: _account!,
+        wide: wide,
+        onBack: () => _go(Destination.accounts),
+      ),
+      Destination.accounts => AccountsScreen(wide: wide, onOpen: _openAccount),
       Destination.settings => CategoriesScreen(wide: wide),
       _ => PendingScreen(_destination.title),
     };
@@ -97,15 +122,29 @@ class _AppShellState extends ConsumerState<AppShell> {
               ? Row(
                   children: [
                     width >= _sidebarFrom
-                        ? _Sidebar(current: _destination, onGo: _go)
-                        : _Rail(current: _destination, onGo: _go),
+                        ? _Sidebar(
+                            current: _destination,
+                            account: _account,
+                            onGo: _go,
+                            onOpenAccount: _openAccount,
+                            onAdd: _addTransaction,
+                          )
+                        : _Rail(
+                            current: _destination,
+                            onGo: _go,
+                            onAdd: _addTransaction,
+                          ),
                     Expanded(child: screen),
                   ],
                 )
               : screen,
           bottomNavigationBar: wide
               ? null
-              : _BottomBar(current: _destination, onGo: _go),
+              : _BottomBar(
+                  current: _destination,
+                  onGo: _go,
+                  onAdd: _addTransaction,
+                ),
         ),
       ),
     );
@@ -149,10 +188,15 @@ class _NavPill extends StatelessWidget {
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.current, required this.onGo});
+  const _BottomBar({
+    required this.current,
+    required this.onGo,
+    required this.onAdd,
+  });
 
   final Destination current;
   final ValueChanged<Destination> onGo;
+  final VoidCallback onAdd;
 
   static const _tabs = [
     Destination.budget,
@@ -185,7 +229,12 @@ class _BottomBar extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final tab in _tabs)
+                for (final tab in _tabs) ...[
+                  if (tab == Destination.reports)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: _AddButton(onTap: onAdd),
+                    ),
                   Expanded(
                     child: Tappable(
                       onTap: () => onGo(tab),
@@ -216,6 +265,7 @@ class _BottomBar extends StatelessWidget {
                       ),
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -225,11 +275,42 @@ class _BottomBar extends StatelessWidget {
   }
 }
 
+/// The square accent button that opens a new transaction.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      label: 'Nouvelle opération',
+      child: Material(
+        color: c.accent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: SizedBox.square(
+            dimension: 52,
+            child: Center(
+              child: PcIcon(PcIcons.plus, size: 24, color: c.onAccent),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Rail extends ConsumerWidget {
-  const _Rail({required this.current, required this.onGo});
+  const _Rail({required this.current, required this.onGo, required this.onAdd});
 
   final Destination current;
   final ValueChanged<Destination> onGo;
+  final VoidCallback onAdd;
 
   Widget _item(BuildContext context, Destination destination) {
     final c = context.colors;
@@ -282,6 +363,10 @@ class _Rail extends ConsumerWidget {
           child: Column(
             spacing: 4,
             children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _AddButton(onTap: onAdd),
+              ),
               for (final destination in const [
                 Destination.budget,
                 Destination.accounts,
@@ -311,10 +396,19 @@ class _Rail extends ConsumerWidget {
 }
 
 class _Sidebar extends ConsumerWidget {
-  const _Sidebar({required this.current, required this.onGo});
+  const _Sidebar({
+    required this.current,
+    required this.account,
+    required this.onGo,
+    required this.onOpenAccount,
+    required this.onAdd,
+  });
 
   final Destination current;
+  final String? account;
   final ValueChanged<Destination> onGo;
+  final ValueChanged<String> onOpenAccount;
+  final VoidCallback onAdd;
 
   Widget _item(
     BuildContext context, {
@@ -403,6 +497,37 @@ class _Sidebar extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: c.accent,
+                    borderRadius: BorderRadius.circular(context.metrics.radius),
+                    child: InkWell(
+                      onTap: onAdd,
+                      borderRadius: BorderRadius.circular(
+                        context.metrics.radius,
+                      ),
+                      child: Container(
+                        height: 38,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          spacing: 10,
+                          children: [
+                            PcIcon(PcIcons.plus, size: 16, color: c.onAccent),
+                            Text(
+                              'Nouvelle opération',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: c.onAccent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 for (final destination in const [
                   Destination.budget,
                   Destination.reports,
@@ -416,7 +541,10 @@ class _Sidebar extends ConsumerWidget {
                       context,
                       label: destination.title,
                       icon: destination.icon,
-                      selected: destination == current,
+                      selected:
+                          destination == current &&
+                          (destination != Destination.accounts ||
+                              account == null),
                       onTap: () => onGo(destination),
                     ),
                   ),
@@ -447,10 +575,20 @@ class _Sidebar extends ConsumerWidget {
                       ),
                     ),
                     for (final account in accounts.where((a) => a.kind == kind))
-                      SizedBox(
-                        height: 34,
-                        child: Padding(
+                      Tappable(
+                        onTap: () => onOpenAccount(account.id),
+                        selected: account.id == this.account,
+                        child: Container(
+                          height: 34,
                           padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: account.id == this.account
+                                ? c.accentSoft
+                                : null,
+                            borderRadius: BorderRadius.circular(
+                              context.metrics.radius,
+                            ),
+                          ),
                           child: Row(
                             spacing: 10,
                             children: [

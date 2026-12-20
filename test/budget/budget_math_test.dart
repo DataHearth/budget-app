@@ -37,16 +37,20 @@ TransactionRow _txn(
   String? category,
   bool inflow = false,
   String account = 'bank',
+  String? id,
+  String payee = '',
+  String? transfer,
 }) => TransactionRow(
-  id: '$date$amount$category',
+  id: id ?? '$date$amount$category',
   accountId: account,
   date: date,
-  payee: '',
+  payee: payee,
   memo: '',
   amount: amount,
   categoryId: category,
   inflow: inflow,
   cleared: false,
+  transferId: transfer,
   deleted: false,
 );
 
@@ -63,6 +67,7 @@ BudgetMonth _budget({
     accounts: const [
       AccountRow(id: 'bank', name: 'Banque', kind: 'cash', deleted: false),
       AccountRow(id: 'pea', name: 'PEA', kind: 'tracking', deleted: false),
+      AccountRow(id: 'cash', name: 'Espèces', kind: 'cash', deleted: false),
     ],
     transactions: transactions,
   ),
@@ -212,5 +217,36 @@ void main() {
     );
     expect(budget.toAssign, 47000);
     expect(budget.categories, isEmpty);
+  });
+
+  test('spending without a category is taken out of what is left', () {
+    final budget = _budget(
+      categories: [_category('food')],
+      transactions: [
+        _txn('2026-11-01', 50000, inflow: true),
+        _txn('2026-11-10', -3000),
+        _txn('2026-12-05', -1200),
+        _txn('2027-01-02', -900),
+      ],
+    );
+    expect(budget.toAssign, 45800);
+    expect(budget.uncategorized.map((t) => t.amount), [-1200, -3000]);
+    expect(budget.uncategorizedTotal, -4200);
+  });
+
+  test('transfers and opening balances need no category', () {
+    final budget = _budget(
+      categories: [_category('food')],
+      transactions: [
+        _txn('2026-12-01', 50000, inflow: true),
+        _txn('2026-12-02', -10000, id: 'out', transfer: 'in'),
+        _txn('2026-12-02', 10000, id: 'in', transfer: 'out', account: 'cash'),
+        _txn('2026-12-03', -70000, payee: openingPayee),
+        _txn('2026-12-04', -2000, id: 'saved', transfer: 'kept'),
+        _txn('2026-12-04', 2000, id: 'kept', transfer: 'saved', account: 'pea'),
+      ],
+    );
+    expect(budget.uncategorized.map((t) => t.id), ['saved']);
+    expect(budget.toAssign, 48000);
   });
 }

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/month.dart';
-import '../../data/budget_repository.dart';
 import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
@@ -84,11 +83,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final cleared = all.fold(0, (sum, t) => sum + (t.cleared ? t.amount : 0));
     final balance = all.fold(0, (sum, t) => sum + t.amount);
 
+    final loose = {for (final t in uncategorized(data)) t.id};
     bool matches(_Filter filter, TransactionRow t) => switch (filter) {
       _Filter.all => true,
       _Filter.uncleared => !t.cleared,
-      _Filter.uncategorised =>
-        _categoryOf(data, account, t) == 'Sans catégorie',
+      _Filter.uncategorised => loose.contains(t.id),
     };
     final query = _search.text.trim().toLowerCase();
     final shown = [

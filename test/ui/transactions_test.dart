@@ -144,4 +144,33 @@ void main() {
     await tapOn(tester, find.text('Ajouter un compte'));
     expect(find.text('Créer le compte'), findsOneWidget);
   }, seed: false);
+
+  testApp('spending without a category is flagged until it gets one', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
+    await tester.enterText(_field('0,00'), '24');
+    await tester.enterText(_field('Nom du tiers'), 'Marché');
+    await settle(tester);
+    await tapOn(tester, find.text('Enregistrer'));
+
+    expect(find.text('1 opération sans catégorie'), findsOneWidget);
+    expect(find.text(formatCents(16000)), findsOneWidget);
+
+    await tapOn(tester, find.text('1 opération sans catégorie'));
+    expect(find.text('Opérations sans catégorie'), findsOneWidget);
+    await tapOn(tester, find.text('Marché'));
+    await tapOn(tester, find.text('Sans catégorie'));
+    await tapOn(tester, find.text('Courses').last);
+    await tapOn(tester, find.text('Enregistrer'));
+
+    expect(
+      find.text('Toutes les opérations ont une catégorie.'),
+      findsOneWidget,
+    );
+    await tapOn(tester, find.bySemanticsLabel('Fermer'));
+    await scrollToTop(tester);
+    expect(find.text('1 opération sans catégorie'), findsNothing);
+    expect(find.text(formatCents(18400)), findsOneWidget);
+  });
 }

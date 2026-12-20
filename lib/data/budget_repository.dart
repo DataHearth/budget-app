@@ -6,9 +6,6 @@ import '../core/month.dart';
 import 'database.dart';
 import 'journal.dart';
 
-/// Payee of the transaction that brings a new account to its balance.
-const openingPayee = 'Solde de départ';
-
 /// What the user entered for one transaction. [amount] is signed: negative
 /// when money leaves [accountId].
 class TransactionInput {

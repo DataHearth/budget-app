@@ -10,6 +10,7 @@ import '../labels.dart';
 import '../widgets.dart';
 import 'assign_sheet.dart';
 import 'month_sheet.dart';
+import 'uncategorized.dart';
 
 class _Collapsed extends Notifier<Set<String>> {
   @override
@@ -172,6 +173,7 @@ class _PhoneBudget extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               children: [
                 _Banner(budget: budget),
+                UncategorizedNotice(budget: budget),
                 const SizedBox(height: 16),
                 _Filters(budget: budget, height: 40, fontSize: 13.5),
                 for (final group in groups) ...[
@@ -773,6 +775,7 @@ class _WideBudget extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    UncategorizedNotice(budget: budget),
                     _TableRow(
                       height: 38,
                       cells: [

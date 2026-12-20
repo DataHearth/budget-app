@@ -126,3 +126,7 @@ String toAssignHint(BudgetMonth budget) {
   final noun = count > 1 ? 'catégories' : 'catégorie';
   return '$count $noun à compléter : ${formatCents(budget.missing)}';
 }
+
+String uncategorizedLabel(int count) => count > 1
+    ? '$count opérations sans catégorie'
+    : '1 opération sans catégorie';

@@ -111,6 +111,7 @@ class BudgetMonth {
     required this.toAssign,
     required this.income,
     required this.groups,
+    this.uncategorized = const [],
   });
 
   final Month month;
@@ -122,6 +123,13 @@ class BudgetMonth {
   /// Income received during the month.
   final int income;
   final List<GroupBudget> groups;
+
+  /// The transactions through this month that still wait for a category,
+  /// latest first. Their amounts are already out of [toAssign].
+  final List<TransactionRow> uncategorized;
+
+  int get uncategorizedTotal =>
+      uncategorized.fold(0, (sum, t) => sum + t.amount);
 
   Iterable<CategoryBudget> get categories => groups.expand((g) => g.categories);
 
@@ -154,6 +162,34 @@ class BudgetData {
   final List<AssignmentRow> assignments;
   final List<AccountRow> accounts;
   final List<TransactionRow> transactions;
+}
+
+/// Payee of the transaction that brings a new account to its balance.
+const openingPayee = 'Solde de départ';
+
+/// The transactions of budget accounts that say neither where the money came
+/// from nor what it was spent on. A transfer between two budget accounts needs
+/// no category, and neither does an opening balance.
+List<TransactionRow> uncategorized(BudgetData data) {
+  final budgetAccounts = {
+    for (final a in data.accounts)
+      if (!a.deleted && a.kind != 'tracking') a.id,
+  };
+  final accountOf = {
+    for (final t in data.transactions)
+      if (!t.deleted) t.id: t.accountId,
+  };
+  return [
+    for (final t in data.transactions)
+      if (!t.deleted &&
+          t.date != null &&
+          budgetAccounts.contains(t.accountId) &&
+          !t.inflow &&
+          t.categoryId == null &&
+          t.payee != openingPayee &&
+          !budgetAccounts.contains(accountOf[t.transferId]))
+        t,
+  ];
 }
 
 int _goalNeed(CategoryRow category, Month month, int carry) {
@@ -205,11 +241,21 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     assigned[(a.categoryId!, m)] = a.amount;
   }
 
+  // Money that left without a category is gone all the same: counting it as
+  // still assignable would let the budget promise more than the accounts
+  // hold.
+  final loose = uncategorized(data);
+  final unexplained = <Month, int>{};
+  for (final t in loose) {
+    final m = Month.parse(t.date!);
+    unexplained[m] = (unexplained[m] ?? 0) + t.amount;
+  }
+
   var toAssign = 0;
   final carry = {for (final c in data.categories) c.id: 0};
   final current = <String, CategoryBudget>{};
   for (var m = first; m.compareTo(month) <= 0; m = m.next) {
-    toAssign += inflows[m] ?? 0;
+    toAssign += (inflows[m] ?? 0) + (unexplained[m] ?? 0);
     for (final c in data.categories) {
       if (c.deleted) {
         // What was assigned to a deleted category is free again, but what
@@ -240,6 +286,9 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     month: month,
     toAssign: toAssign,
     income: inflows[month] ?? 0,
+    uncategorized:
+        loose.where((t) => Month.parse(t.date!).compareTo(month) <= 0).toList()
+          ..sort((a, b) => b.date!.compareTo(a.date!)),
     groups: [
       for (final g in groups)
         GroupBudget(g, [

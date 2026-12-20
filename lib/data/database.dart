@@ -1,0 +1,171 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+
+part 'database.g.dart';
+
+/// The journal: append-only and the source of truth. Every other synced table
+/// is a projection rebuilt from it, one row per (entity, row) and one column
+/// per field.
+@TableIndex(name: 'ops_by_field', columns: {#entity, #row, #field, #id})
+class Ops extends Table {
+  /// Packed [Hlc] of the operation.
+  TextColumn get id => text()();
+  TextColumn get batch => text()();
+  TextColumn get entity => text()();
+  TextColumn get row => text()();
+  TextColumn get field => text()();
+
+  /// JSON-encoded new value.
+  TextColumn get value => text()();
+
+  /// JSON-encoded value the field held on this device before the operation,
+  /// which is what undoing it restores.
+  TextColumn get prev => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One user action, made of one or more operations. Kept on this device only:
+/// undo history is not shared with paired devices.
+@DataClassName('BatchRow')
+class Batches extends Table {
+  TextColumn get id => text()();
+  TextColumn get label => text()();
+
+  /// Set on a batch that reverts another one.
+  TextColumn get undoes => text().nullable()();
+  BoolColumn get undone => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Meta extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+// Projection tables. The journal writes them one field at a time, starting
+// from a row that only has its id, so every other column needs a default or
+// must be nullable.
+
+@DataClassName('GroupRow')
+class CategoryGroups extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('CategoryRow')
+class Categories extends Table {
+  TextColumn get id => text()();
+  TextColumn get groupId => text().nullable()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+  BoolColumn get hidden => boolean().withDefault(const Constant(false))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  /// `monthly`, `yearly`, `target` or `balance`; null without a goal.
+  TextColumn get goalKind => text().nullable()();
+  IntColumn get goalAmount => integer().nullable()();
+
+  /// Day of the month a monthly goal is due; null means the end of the month.
+  IntColumn get goalDay => integer().nullable()();
+
+  /// `YYYY-MM` a target must be reached by, or a yearly goal falls due.
+  TextColumn get goalMonth => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('AssignmentRow')
+class Assignments extends Table {
+  /// Always `categoryId|month`. A random id would let two devices create two
+  /// rows for the same category and month, and both amounts would count.
+  TextColumn get id => text()();
+  TextColumn get categoryId => text().nullable()();
+
+  /// `YYYY-MM`.
+  TextColumn get month => text().nullable()();
+  IntColumn get amount => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('AccountRow')
+class Accounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+
+  /// `cash`, `credit` or `tracking`. Tracking accounts stay out of the budget.
+  TextColumn get kind => text().withDefault(const Constant('cash'))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('TransactionRow')
+class Transactions extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().nullable()();
+
+  /// `YYYY-MM-DD`.
+  TextColumn get date => text().nullable()();
+  TextColumn get payee => text().withDefault(const Constant(''))();
+  TextColumn get memo => text().withDefault(const Constant(''))();
+
+  /// Integer cents; negative for money going out.
+  IntColumn get amount => integer().withDefault(const Constant(0))();
+  TextColumn get categoryId => text().nullable()();
+
+  /// Income that feeds « à attribuer » instead of a category.
+  BoolColumn get inflow => boolean().withDefault(const Constant(false))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [
+    Ops,
+    Batches,
+    Meta,
+    CategoryGroups,
+    Categories,
+    Assignments,
+    Accounts,
+    Transactions,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e);
+
+  // The default is the user's Documents directory, which is where exports
+  // belong, not an application's own database, and which a Linux desktop
+  // without xdg-user-dirs does not even have.
+  AppDatabase.defaults()
+    : super(
+        driftDatabase(
+          name: 'pecule',
+          native: const DriftNativeOptions(
+            databaseDirectory: getApplicationSupportDirectory,
+          ),
+        ),
+      );
+
+  @override
+  int get schemaVersion => 1;
+}

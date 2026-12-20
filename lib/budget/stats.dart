@@ -4,6 +4,7 @@ import '../core/month.dart';
 import '../data/database.dart';
 import 'budget_math.dart';
 import 'schedule.dart';
+import 'split.dart';
 
 /// Days in [month].
 int daysIn(Month month) => DateTime(month.year, month.month + 1, 0).day;
@@ -67,10 +68,10 @@ List<Spend> spendingLines(BudgetData data) {
   final budget = _budgetAccounts(data);
   final charges = data.scheduled.where(_isRecurringCharge).toList();
   String norm(String payee) => payee.trim().toLowerCase();
-  bool fixed(TransactionRow t) => charges.any(
+  bool fixed(TransactionRow t, String? category) => charges.any(
     (s) =>
         t.id.startsWith('${s.id}|') ||
-        (s.categoryId == t.categoryId &&
+        (s.categoryId == category &&
             norm(s.payee).isNotEmpty &&
             norm(s.payee) == norm(t.payee)),
   );
@@ -80,16 +81,19 @@ List<Spend> spendingLines(BudgetData data) {
       if (!t.deleted &&
           t.date != null &&
           budget.contains(t.accountId) &&
-          !t.inflow &&
-          (t.categoryId != null || loose.contains(t.id)))
-        Spend(
-          date: parseDay(t.date!),
-          amount: -t.amount,
-          categoryId: t.categoryId,
-          accountId: t.accountId!,
-          payee: t.payee,
-          fixed: fixed(t),
-        ),
+          !t.inflow)
+        for (final (category, amount) in [
+          for (final s in t.shares) (s.categoryId, s.amount),
+          if (loose.contains(t.id)) (null, t.amount),
+        ])
+          Spend(
+            date: parseDay(t.date!),
+            amount: -amount,
+            categoryId: category,
+            accountId: t.accountId!,
+            payee: t.payee,
+            fixed: fixed(t, category),
+          ),
   ];
 }
 

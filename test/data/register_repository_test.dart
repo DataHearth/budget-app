@@ -259,6 +259,9 @@ void main() {
       ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
       ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
       ..execute('ALTER TABLE transactions DROP COLUMN flag')
+      ..execute('ALTER TABLE transactions DROP COLUMN split')
+      ..execute('ALTER TABLE scheduled_transactions DROP COLUMN split')
+      ..execute('ALTER TABLE scheduled_transactions DROP COLUMN flag')
       ..execute('PRAGMA user_version = 8');
 
     final old = AppDatabase(NativeDatabase.opened(raw));
@@ -277,6 +280,6 @@ void main() {
     await oldRepo.setPinned(kept, true);
     expect((await oldRepo.watch().first).accounts.single.id, id);
     expect((await oldRepo.watch().first).accounts.single.pinned, isTrue);
-    expect(raw.select('PRAGMA user_version').single.values.single, 9);
+    expect(raw.select('PRAGMA user_version').single.values.single, 10);
   });
 }

@@ -382,12 +382,17 @@ void main() {
   testApp('a payee left out is no longer suggested', _phone, (tester) async {
     Future<void> type() async {
       await tapOn(tester, _label('Nouvelle opération'));
-      await tester.enterText(_field('Nom du tiers'), 'Bio');
+      await openField(tester, 'Tiers');
+      await tester.enterText(
+        _field('Rechercher ou saisir un nouveau tiers'),
+        'Bio',
+      );
       await settle(tester);
     }
 
     await type();
     expect(find.text('Biocoop'), findsOneWidget);
+    await tapOn(tester, _label('Fermer'));
     await tapOn(tester, _label('Annuler'));
 
     await _open(tester, Prefs.payees);

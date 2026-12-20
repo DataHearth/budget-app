@@ -32,10 +32,9 @@ void main() {
     await tapOn(tester, find.text('Enregistrer'));
     expect(find.text('Saisissez un montant.'), findsOneWidget);
 
-    await tester.enterText(_field('0,00'), '12,34');
-    await tester.enterText(_field('Nom du tiers'), 'Marché');
-    await settle(tester);
-    await tapOn(tester, find.text('Sans catégorie'));
+    await typeAmount(tester, '12,34');
+    await pickPayee(tester, 'Marché');
+    await openField(tester, 'Catégorie');
     await tapOn(tester, find.text('Courses'));
     expect(find.text('Courses'), findsOneWidget);
     await tapOn(tester, find.text('Enregistrer'));
@@ -61,7 +60,7 @@ void main() {
       expect(restaurants(const Month(2027, 1)), 0);
 
       await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
-      await tapOn(tester, find.text('Sans catégorie'));
+      await openField(tester, 'Catégorie');
       expect(find.text('Restaurants'), findsWidgets);
       expect(
         find.text(formatCents(restaurants(const Month(2026, 12)))),
@@ -135,13 +134,16 @@ void main() {
     await _openAccount(tester, 'Compte courant');
     await tapOn(tester, find.text('EDF'));
     expect(find.text('Modifier l’opération'), findsOneWidget);
-    await tester.enterText(_field('61,30'), '5');
+    await typeAmount(tester, '5');
     await tapOn(tester, find.text('Enregistrer'));
     expect(find.text(formatCents(-500)), findsOneWidget);
 
     await tapOn(tester, find.text('EDF'));
     await tapOn(tester, find.text('Supprimer l’opération'));
     expect(find.text('Supprimer cette opération ?'), findsOneWidget);
+    await tapOn(tester, find.text('Conserver'));
+    expect(find.text('Modifier l’opération'), findsOneWidget);
+    await tapOn(tester, find.text('Supprimer l’opération'));
     await tapOn(tester, find.text('Supprimer'));
     expect(find.text('EDF'), findsNothing);
 
@@ -161,11 +163,11 @@ void main() {
     expect(find.text(formatCents(18400)), findsOneWidget);
     await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
     await tapOn(tester, find.text('Virement'));
-    await tester.enterText(_field('0,00'), '100');
+    await typeAmount(tester, '100');
     await tapOn(tester, find.text('Enregistrer'));
     expect(find.text('Choisissez deux comptes différents.'), findsOneWidget);
 
-    await tapOn(tester, find.text('Choisir'));
+    await openField(tester, 'Compte de destination');
     await tapOn(tester, find.text('Livret A'));
     await tapOn(tester, find.text('Enregistrer'));
     expect(find.text(formatCents(18400)), findsOneWidget);
@@ -213,9 +215,8 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
-    await tester.enterText(_field('0,00'), '24');
-    await tester.enterText(_field('Nom du tiers'), 'Marché');
-    await settle(tester);
+    await typeAmount(tester, '24');
+    await pickPayee(tester, 'Marché');
     await tapOn(tester, find.text('Enregistrer'));
 
     expect(find.text('1 opération sans catégorie'), findsOneWidget);

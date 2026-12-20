@@ -12,6 +12,7 @@ import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
+import '../transactions/split_view.dart';
 import '../transactions/transaction_form.dart';
 import '../widgets.dart';
 import 'account_widgets.dart';
@@ -116,6 +117,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final account = data.accounts.where((a) => a.id == t.accountId).firstOrNull;
     if (account?.kind == 'tracking') return '';
     if (t.inflow) return RegisterLabels.inflow;
+    if (splitCategoryLabel(t) case final split?) return split;
     final category = data.categories
         .where((c) => c.id == t.categoryId)
         .firstOrNull;

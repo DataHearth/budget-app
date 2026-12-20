@@ -62,6 +62,7 @@ abstract final class PcIcons {
   static const star =
       'M12 4l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z';
   static const flag = 'M6 21V4 M6 4h11l-2 4 2 4H6';
+  static const split = 'M4 12h6 M10 12l6-6h4 M10 12l6 6h4';
 }
 
 class _PathSink extends PathProxy {

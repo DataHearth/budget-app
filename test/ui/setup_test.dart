@@ -337,7 +337,7 @@ void main() {
     _phone,
     (tester) async {
       await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
-      await tapOn(tester, find.text(longDate(DateTime(2026, 12, 20))));
+      await openField(tester, 'Date');
       final sunday = tester.getCenter(find.text('D')).dx;
       final monday = tester.getCenter(find.text('L')).dx;
       expect(sunday, lessThan(monday));

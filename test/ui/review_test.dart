@@ -130,12 +130,8 @@ void main() {
     expect(find.bySemanticsLabel('Sans catégorie, 1'), findsNothing);
 
     await tapOn(tester, find.text('Ajouter'));
-    await tester.enterText(find.widgetWithText(TextField, '0,00'), '24');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Nom du tiers'),
-      'Marché',
-    );
-    await settle(tester);
+    await typeAmount(tester, '24');
+    await pickPayee(tester, 'Marché');
     await tapOn(tester, find.text('Enregistrer'));
     await scrollToTop(tester);
 

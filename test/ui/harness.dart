@@ -17,6 +17,8 @@ import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/ui/import/import_screen.dart';
+import 'package:pecule/ui/transactions/form_parts.dart';
+import 'package:pecule/ui/transactions/pickers.dart';
 
 Future<void> loadFonts() async {
   for (final (family, files) in const [
@@ -143,3 +145,58 @@ Future<void> settle(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }
+
+/// Types [amount], as written on screen (`12,34`), on the keypad of the
+/// transaction form, over what it held.
+Future<void> typeAmount(WidgetTester tester, String amount) async {
+  await tapOn(tester, find.byType(AmountBox));
+  final erase = find.bySemanticsLabel('Effacer le dernier chiffre');
+  for (var i = 0; i < 12; i++) {
+    await tester.tap(erase);
+    await tester.pump();
+  }
+  await typeKeys(tester, amount);
+}
+
+/// Presses [keys], one character each, on the keypad of the transaction
+/// form.
+Future<void> typeKeys(WidgetTester tester, String keys) async {
+  for (final key in keys.split('')) {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FormKeypad),
+        matching: find.text(key == '-' ? '−' : key),
+      ),
+    );
+    await tester.pump();
+  }
+  await settle(tester);
+}
+
+/// Opens the payee of the transaction form on a touch screen and picks
+/// [name], creating it when it is new.
+Future<void> pickPayee(WidgetTester tester, String name) async {
+  await tapOn(
+    tester,
+    find.descendant(of: find.byType(FieldRow), matching: find.text('Tiers')),
+  );
+  await tester.enterText(
+    find.widgetWithText(TextField, 'Rechercher ou saisir un nouveau tiers'),
+    name,
+  );
+  await settle(tester);
+  final create = find.text('Créer « $name »');
+  await tapOn(
+    tester,
+    create.evaluate().isEmpty
+        ? find.descendant(of: find.byType(OptionRow), matching: find.text(name))
+        : create,
+  );
+}
+
+/// Opens the field of the transaction form labelled [label] on a touch
+/// screen.
+Future<void> openField(WidgetTester tester, String label) => tapOn(
+  tester,
+  find.descendant(of: find.byType(FieldRow), matching: find.text(label)),
+);

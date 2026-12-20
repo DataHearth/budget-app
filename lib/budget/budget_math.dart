@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../core/month.dart';
 import '../data/database.dart';
 import 'settings.dart';
+import 'split.dart';
 
 enum CategoryStatus {
   /// More was spent than the category held.
@@ -232,6 +233,7 @@ List<TransactionRow> uncategorized(BudgetData data) {
           budgetAccounts.contains(t.accountId) &&
           !t.inflow &&
           t.categoryId == null &&
+          !t.isSplit &&
           t.payee != openingPayee &&
           !budgetAccounts.contains(accountOf[t.transferId]))
         t,
@@ -410,17 +412,20 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     if (m.compareTo(first) < 0) first = m;
     if (t.inflow) {
       inflows[m] = (inflows[m] ?? 0) + t.amount;
-    } else if (t.categoryId != null) {
-      add(t.categoryId!, m, t.amount);
+      continue;
+    }
+    final shares = t.shares;
+    for (final share in shares) {
+      add(share.categoryId, m, share.amount);
     }
     // What a card spends from a category is owed to the bank: it goes to
     // the card's payment category, and paying the card takes it out.
     final card = payment[t.accountId];
-    if (card != null &&
-        !t.inflow &&
-        t.categoryId != card &&
-        (t.categoryId != null ||
-            budgetAccounts.contains(accountOf[t.transferId]))) {
+    if (card == null) continue;
+    for (final share in shares) {
+      if (share.categoryId != card) add(card, m, -share.amount);
+    }
+    if (shares.isEmpty && budgetAccounts.contains(accountOf[t.transferId])) {
       add(card, m, -t.amount);
     }
   }

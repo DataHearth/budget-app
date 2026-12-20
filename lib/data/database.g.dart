@@ -3098,6 +3098,15 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _splitMeta = const VerificationMeta('split');
+  @override
+  late final GeneratedColumn<String> split = GeneratedColumn<String>(
+    'split',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3115,6 +3124,7 @@ class $TransactionsTable extends Transactions
     deleted,
     reconciled,
     flag,
+    split,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3217,6 +3227,12 @@ class $TransactionsTable extends Transactions
         flag.isAcceptableOrUnknown(data['flag']!, _flagMeta),
       );
     }
+    if (data.containsKey('split')) {
+      context.handle(
+        _splitMeta,
+        split.isAcceptableOrUnknown(data['split']!, _splitMeta),
+      );
+    }
     return context;
   }
 
@@ -3286,6 +3302,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}flag'],
       ),
+      split: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}split'],
+      ),
     );
   }
 
@@ -3333,6 +3353,12 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// The colour of the marker the user put on it (`red`, `blue`); null
   /// without one.
   final String? flag;
+
+  /// The shares of a transaction split between several categories, as
+  /// written by `encodeSplit`; [categoryId] is then null. The whole list is
+  /// one field, so that two devices never merge into shares that no longer
+  /// add up to [amount].
+  final String? split;
   const TransactionRow({
     required this.id,
     this.accountId,
@@ -3349,6 +3375,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.deleted,
     required this.reconciled,
     this.flag,
+    this.split,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3378,6 +3405,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || flag != null) {
       map['flag'] = Variable<String>(flag);
     }
+    if (!nullToAbsent || split != null) {
+      map['split'] = Variable<String>(split);
+    }
     return map;
   }
 
@@ -3404,6 +3434,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       deleted: Value(deleted),
       reconciled: Value(reconciled),
       flag: flag == null && nullToAbsent ? const Value.absent() : Value(flag),
+      split: split == null && nullToAbsent
+          ? const Value.absent()
+          : Value(split),
     );
   }
 
@@ -3428,6 +3461,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       reconciled: serializer.fromJson<bool>(json['reconciled']),
       flag: serializer.fromJson<String?>(json['flag']),
+      split: serializer.fromJson<String?>(json['split']),
     );
   }
   @override
@@ -3449,6 +3483,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'deleted': serializer.toJson<bool>(deleted),
       'reconciled': serializer.toJson<bool>(reconciled),
       'flag': serializer.toJson<String?>(flag),
+      'split': serializer.toJson<String?>(split),
     };
   }
 
@@ -3468,6 +3503,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     bool? deleted,
     bool? reconciled,
     Value<String?> flag = const Value.absent(),
+    Value<String?> split = const Value.absent(),
   }) => TransactionRow(
     id: id ?? this.id,
     accountId: accountId.present ? accountId.value : this.accountId,
@@ -3484,6 +3520,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     deleted: deleted ?? this.deleted,
     reconciled: reconciled ?? this.reconciled,
     flag: flag.present ? flag.value : this.flag,
+    split: split.present ? split.value : this.split,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
     return TransactionRow(
@@ -3508,6 +3545,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ? data.reconciled.value
           : this.reconciled,
       flag: data.flag.present ? data.flag.value : this.flag,
+      split: data.split.present ? data.split.value : this.split,
     );
   }
 
@@ -3528,7 +3566,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('bankLabel: $bankLabel, ')
           ..write('deleted: $deleted, ')
           ..write('reconciled: $reconciled, ')
-          ..write('flag: $flag')
+          ..write('flag: $flag, ')
+          ..write('split: $split')
           ..write(')'))
         .toString();
   }
@@ -3550,6 +3589,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     deleted,
     reconciled,
     flag,
+    split,
   );
   @override
   bool operator ==(Object other) =>
@@ -3569,7 +3609,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.bankLabel == this.bankLabel &&
           other.deleted == this.deleted &&
           other.reconciled == this.reconciled &&
-          other.flag == this.flag);
+          other.flag == this.flag &&
+          other.split == this.split);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
@@ -3588,6 +3629,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<bool> deleted;
   final Value<bool> reconciled;
   final Value<String?> flag;
+  final Value<String?> split;
   final Value<int> rowid;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -3605,6 +3647,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.deleted = const Value.absent(),
     this.reconciled = const Value.absent(),
     this.flag = const Value.absent(),
+    this.split = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -3623,6 +3666,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.deleted = const Value.absent(),
     this.reconciled = const Value.absent(),
     this.flag = const Value.absent(),
+    this.split = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<TransactionRow> custom({
@@ -3641,6 +3685,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<bool>? deleted,
     Expression<bool>? reconciled,
     Expression<String>? flag,
+    Expression<String>? split,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3659,6 +3704,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (deleted != null) 'deleted': deleted,
       if (reconciled != null) 'reconciled': reconciled,
       if (flag != null) 'flag': flag,
+      if (split != null) 'split': split,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3679,6 +3725,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<bool>? deleted,
     Value<bool>? reconciled,
     Value<String?>? flag,
+    Value<String?>? split,
     Value<int>? rowid,
   }) {
     return TransactionsCompanion(
@@ -3697,6 +3744,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       deleted: deleted ?? this.deleted,
       reconciled: reconciled ?? this.reconciled,
       flag: flag ?? this.flag,
+      split: split ?? this.split,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3749,6 +3797,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (flag.present) {
       map['flag'] = Variable<String>(flag.value);
     }
+    if (split.present) {
+      map['split'] = Variable<String>(split.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3773,6 +3824,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('deleted: $deleted, ')
           ..write('reconciled: $reconciled, ')
           ..write('flag: $flag, ')
+          ..write('split: $split, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3898,6 +3950,24 @@ class $ScheduledTransactionsTable extends ScheduledTransactions
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _splitMeta = const VerificationMeta('split');
+  @override
+  late final GeneratedColumn<String> split = GeneratedColumn<String>(
+    'split',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _flagMeta = const VerificationMeta('flag');
+  @override
+  late final GeneratedColumn<String> flag = GeneratedColumn<String>(
+    'flag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _deletedMeta = const VerificationMeta(
     'deleted',
   );
@@ -3926,6 +3996,8 @@ class $ScheduledTransactionsTable extends ScheduledTransactions
     transferAccountId,
     every,
     day,
+    split,
+    flag,
     deleted,
   ];
   @override
@@ -4008,6 +4080,18 @@ class $ScheduledTransactionsTable extends ScheduledTransactions
         day.isAcceptableOrUnknown(data['day']!, _dayMeta),
       );
     }
+    if (data.containsKey('split')) {
+      context.handle(
+        _splitMeta,
+        split.isAcceptableOrUnknown(data['split']!, _splitMeta),
+      );
+    }
+    if (data.containsKey('flag')) {
+      context.handle(
+        _flagMeta,
+        flag.isAcceptableOrUnknown(data['flag']!, _flagMeta),
+      );
+    }
     if (data.containsKey('deleted')) {
       context.handle(
         _deletedMeta,
@@ -4067,6 +4151,14 @@ class $ScheduledTransactionsTable extends ScheduledTransactions
         DriftSqlType.int,
         data['${effectivePrefix}day'],
       ),
+      split: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}split'],
+      ),
+      flag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}flag'],
+      ),
       deleted: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
@@ -4103,6 +4195,12 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
   /// The day of the month the user chose. Monthly occurrences fall back to
   /// the last day of shorter months, and come back to this one after.
   final int? day;
+
+  /// Given to each occurrence, as [Transactions.split].
+  final String? split;
+
+  /// Given to each occurrence, as [Transactions.flag].
+  final String? flag;
   final bool deleted;
   const ScheduledRow({
     required this.id,
@@ -4116,6 +4214,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
     this.transferAccountId,
     this.every,
     this.day,
+    this.split,
+    this.flag,
     required this.deleted,
   });
   @override
@@ -4144,6 +4244,12 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
     if (!nullToAbsent || day != null) {
       map['day'] = Variable<int>(day);
     }
+    if (!nullToAbsent || split != null) {
+      map['split'] = Variable<String>(split);
+    }
+    if (!nullToAbsent || flag != null) {
+      map['flag'] = Variable<String>(flag);
+    }
     map['deleted'] = Variable<bool>(deleted);
     return map;
   }
@@ -4169,6 +4275,10 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
           ? const Value.absent()
           : Value(every),
       day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      split: split == null && nullToAbsent
+          ? const Value.absent()
+          : Value(split),
+      flag: flag == null && nullToAbsent ? const Value.absent() : Value(flag),
       deleted: Value(deleted),
     );
   }
@@ -4192,6 +4302,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
       ),
       every: serializer.fromJson<String?>(json['every']),
       day: serializer.fromJson<int?>(json['day']),
+      split: serializer.fromJson<String?>(json['split']),
+      flag: serializer.fromJson<String?>(json['flag']),
       deleted: serializer.fromJson<bool>(json['deleted']),
     );
   }
@@ -4210,6 +4322,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
       'transferAccountId': serializer.toJson<String?>(transferAccountId),
       'every': serializer.toJson<String?>(every),
       'day': serializer.toJson<int?>(day),
+      'split': serializer.toJson<String?>(split),
+      'flag': serializer.toJson<String?>(flag),
       'deleted': serializer.toJson<bool>(deleted),
     };
   }
@@ -4226,6 +4340,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
     Value<String?> transferAccountId = const Value.absent(),
     Value<String?> every = const Value.absent(),
     Value<int?> day = const Value.absent(),
+    Value<String?> split = const Value.absent(),
+    Value<String?> flag = const Value.absent(),
     bool? deleted,
   }) => ScheduledRow(
     id: id ?? this.id,
@@ -4241,6 +4357,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
         : this.transferAccountId,
     every: every.present ? every.value : this.every,
     day: day.present ? day.value : this.day,
+    split: split.present ? split.value : this.split,
+    flag: flag.present ? flag.value : this.flag,
     deleted: deleted ?? this.deleted,
   );
   ScheduledRow copyWithCompanion(ScheduledTransactionsCompanion data) {
@@ -4260,6 +4378,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
           : this.transferAccountId,
       every: data.every.present ? data.every.value : this.every,
       day: data.day.present ? data.day.value : this.day,
+      split: data.split.present ? data.split.value : this.split,
+      flag: data.flag.present ? data.flag.value : this.flag,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
     );
   }
@@ -4278,6 +4398,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
           ..write('transferAccountId: $transferAccountId, ')
           ..write('every: $every, ')
           ..write('day: $day, ')
+          ..write('split: $split, ')
+          ..write('flag: $flag, ')
           ..write('deleted: $deleted')
           ..write(')'))
         .toString();
@@ -4296,6 +4418,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
     transferAccountId,
     every,
     day,
+    split,
+    flag,
     deleted,
   );
   @override
@@ -4313,6 +4437,8 @@ class ScheduledRow extends DataClass implements Insertable<ScheduledRow> {
           other.transferAccountId == this.transferAccountId &&
           other.every == this.every &&
           other.day == this.day &&
+          other.split == this.split &&
+          other.flag == this.flag &&
           other.deleted == this.deleted);
 }
 
@@ -4328,6 +4454,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
   final Value<String?> transferAccountId;
   final Value<String?> every;
   final Value<int?> day;
+  final Value<String?> split;
+  final Value<String?> flag;
   final Value<bool> deleted;
   final Value<int> rowid;
   const ScheduledTransactionsCompanion({
@@ -4342,6 +4470,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
     this.transferAccountId = const Value.absent(),
     this.every = const Value.absent(),
     this.day = const Value.absent(),
+    this.split = const Value.absent(),
+    this.flag = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4357,6 +4487,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
     this.transferAccountId = const Value.absent(),
     this.every = const Value.absent(),
     this.day = const Value.absent(),
+    this.split = const Value.absent(),
+    this.flag = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
@@ -4372,6 +4504,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
     Expression<String>? transferAccountId,
     Expression<String>? every,
     Expression<int>? day,
+    Expression<String>? split,
+    Expression<String>? flag,
     Expression<bool>? deleted,
     Expression<int>? rowid,
   }) {
@@ -4387,6 +4521,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
       if (transferAccountId != null) 'transfer_account_id': transferAccountId,
       if (every != null) 'every': every,
       if (day != null) 'day': day,
+      if (split != null) 'split': split,
+      if (flag != null) 'flag': flag,
       if (deleted != null) 'deleted': deleted,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4404,6 +4540,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
     Value<String?>? transferAccountId,
     Value<String?>? every,
     Value<int?>? day,
+    Value<String?>? split,
+    Value<String?>? flag,
     Value<bool>? deleted,
     Value<int>? rowid,
   }) {
@@ -4419,6 +4557,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
       transferAccountId: transferAccountId ?? this.transferAccountId,
       every: every ?? this.every,
       day: day ?? this.day,
+      split: split ?? this.split,
+      flag: flag ?? this.flag,
       deleted: deleted ?? this.deleted,
       rowid: rowid ?? this.rowid,
     );
@@ -4460,6 +4600,12 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
     if (day.present) {
       map['day'] = Variable<int>(day.value);
     }
+    if (split.present) {
+      map['split'] = Variable<String>(split.value);
+    }
+    if (flag.present) {
+      map['flag'] = Variable<String>(flag.value);
+    }
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
@@ -4483,6 +4629,8 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
           ..write('transferAccountId: $transferAccountId, ')
           ..write('every: $every, ')
           ..write('day: $day, ')
+          ..write('split: $split, ')
+          ..write('flag: $flag, ')
           ..write('deleted: $deleted, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8120,6 +8268,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> reconciled,
       Value<String?> flag,
+      Value<String?> split,
       Value<int> rowid,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -8139,6 +8288,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> reconciled,
       Value<String?> flag,
+      Value<String?> split,
       Value<int> rowid,
     });
 
@@ -8223,6 +8373,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get flag => $composableBuilder(
     column: $table.flag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get split => $composableBuilder(
+    column: $table.split,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8310,6 +8465,11 @@ class $$TransactionsTableOrderingComposer
     column: $table.flag,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get split => $composableBuilder(
+    column: $table.split,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -8371,6 +8531,9 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<String> get flag =>
       $composableBuilder(column: $table.flag, builder: (column) => column);
+
+  GeneratedColumn<String> get split =>
+      $composableBuilder(column: $table.split, builder: (column) => column);
 }
 
 class $$TransactionsTableTableManager
@@ -8419,6 +8582,7 @@ class $$TransactionsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> reconciled = const Value.absent(),
                 Value<String?> flag = const Value.absent(),
+                Value<String?> split = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -8436,6 +8600,7 @@ class $$TransactionsTableTableManager
                 deleted: deleted,
                 reconciled: reconciled,
                 flag: flag,
+                split: split,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8455,6 +8620,7 @@ class $$TransactionsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> reconciled = const Value.absent(),
                 Value<String?> flag = const Value.absent(),
+                Value<String?> split = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -8472,6 +8638,7 @@ class $$TransactionsTableTableManager
                 deleted: deleted,
                 reconciled: reconciled,
                 flag: flag,
+                split: split,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8521,6 +8688,8 @@ typedef $$ScheduledTransactionsTableCreateCompanionBuilder =
       Value<String?> transferAccountId,
       Value<String?> every,
       Value<int?> day,
+      Value<String?> split,
+      Value<String?> flag,
       Value<bool> deleted,
       Value<int> rowid,
     });
@@ -8537,6 +8706,8 @@ typedef $$ScheduledTransactionsTableUpdateCompanionBuilder =
       Value<String?> transferAccountId,
       Value<String?> every,
       Value<int?> day,
+      Value<String?> split,
+      Value<String?> flag,
       Value<bool> deleted,
       Value<int> rowid,
     });
@@ -8602,6 +8773,16 @@ class $$ScheduledTransactionsTableFilterComposer
 
   ColumnFilters<int> get day => $composableBuilder(
     column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get split => $composableBuilder(
+    column: $table.split,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get flag => $composableBuilder(
+    column: $table.flag,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8675,6 +8856,16 @@ class $$ScheduledTransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get split => $composableBuilder(
+    column: $table.split,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get flag => $composableBuilder(
+    column: $table.flag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get deleted => $composableBuilder(
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
@@ -8726,6 +8917,12 @@ class $$ScheduledTransactionsTableAnnotationComposer
 
   GeneratedColumn<int> get day =>
       $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get split =>
+      $composableBuilder(column: $table.split, builder: (column) => column);
+
+  GeneratedColumn<String> get flag =>
+      $composableBuilder(column: $table.flag, builder: (column) => column);
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
@@ -8788,6 +8985,8 @@ class $$ScheduledTransactionsTableTableManager
                 Value<String?> transferAccountId = const Value.absent(),
                 Value<String?> every = const Value.absent(),
                 Value<int?> day = const Value.absent(),
+                Value<String?> split = const Value.absent(),
+                Value<String?> flag = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ScheduledTransactionsCompanion(
@@ -8802,6 +9001,8 @@ class $$ScheduledTransactionsTableTableManager
                 transferAccountId: transferAccountId,
                 every: every,
                 day: day,
+                split: split,
+                flag: flag,
                 deleted: deleted,
                 rowid: rowid,
               ),
@@ -8818,6 +9019,8 @@ class $$ScheduledTransactionsTableTableManager
                 Value<String?> transferAccountId = const Value.absent(),
                 Value<String?> every = const Value.absent(),
                 Value<int?> day = const Value.absent(),
+                Value<String?> split = const Value.absent(),
+                Value<String?> flag = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ScheduledTransactionsCompanion.insert(
@@ -8832,6 +9035,8 @@ class $$ScheduledTransactionsTableTableManager
                 transferAccountId: transferAccountId,
                 every: every,
                 day: day,
+                split: split,
+                flag: flag,
                 deleted: deleted,
                 rowid: rowid,
               ),

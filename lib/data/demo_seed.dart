@@ -292,8 +292,6 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
     (2, 'Chez Fonfon', 'Restaurants', -6420, true, null),
     (2, 'Netflix', 'Abonnements', -1349, false, null),
     (2, 'Proton', 'Abonnements', -449, false, null),
-    (1, 'Carrefour', 'Courses', -5210, false, null),
-    (1, 'Carrefour', 'Maison', -1040, false, null),
     (1, 'Decathlon', 'Passe-temps', -2450, true, null),
   ];
   for (final (day, payee, category, amount, onCard, label) in spending) {
@@ -309,6 +307,19 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
       ),
     );
   }
+  await repo.saveTransaction(
+    TransactionInput(
+      accountId: bank,
+      date: '${month.key}-01',
+      amount: -6250,
+      payee: 'Carrefour',
+      memo: 'Grosses courses du mois',
+      split: [
+        (categoryId: ids['Courses']!, amount: -5210),
+        (categoryId: ids['Maison']!, amount: -1040),
+      ],
+    ),
+  );
 
   for (final (payee, category, label) in const [
     ('Carrefour City', 'Courses', 'CARREFOUR CITY'),

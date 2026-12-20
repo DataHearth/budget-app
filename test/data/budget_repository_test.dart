@@ -39,13 +39,22 @@ const _accountsBeforePins =
     "name TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'cash', "
     'type TEXT, deleted INTEGER NOT NULL DEFAULT 0)';
 
-/// Takes out of today's schema what version 9 brought.
-void _dropVersion9(Database raw) => raw
-  ..execute('ALTER TABLE accounts DROP COLUMN pinned')
-  ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
-  ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
-  ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
-  ..execute('ALTER TABLE transactions DROP COLUMN flag');
+/// Takes out of today's schema what version 10 brought.
+void _dropVersion10(Database raw) => raw
+  ..execute('ALTER TABLE transactions DROP COLUMN split')
+  ..execute('ALTER TABLE scheduled_transactions DROP COLUMN split')
+  ..execute('ALTER TABLE scheduled_transactions DROP COLUMN flag');
+
+/// Takes out of today's schema what versions 9 and later brought.
+void _dropVersion9(Database raw) {
+  _dropVersion10(raw);
+  raw
+    ..execute('ALTER TABLE accounts DROP COLUMN pinned')
+    ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
+    ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
+    ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
+    ..execute('ALTER TABLE transactions DROP COLUMN flag');
+}
 
 /// Takes out of today's schema what versions 8 and later brought.
 void _dropVersion8(Database raw) {
@@ -700,7 +709,7 @@ void main() {
       today: DateTime(2026, 12, 20),
     );
     expect((await oldRepo.watch().first).scheduled.single.day, 5);
-    expect(raw.select('PRAGMA user_version').single.values.single, 9);
+    expect(raw.select('PRAGMA user_version').single.values.single, 10);
   });
 
   test('a database from before bank sync is upgraded', () async {
@@ -747,7 +756,7 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.bankConnections.single.bank, 'Banque test');
     expect(data.bankLinks.single.accountId, account);
-    expect(raw.select('PRAGMA user_version').single.values.single, 9);
+    expect(raw.select('PRAGMA user_version').single.values.single, 10);
   });
 
   test('a database from before settings and payees is upgraded', () async {
@@ -781,7 +790,7 @@ void main() {
       (data.payees.single.name, data.payees.single.suggest),
       ('EDF', false),
     );
-    expect(raw.select('PRAGMA user_version').single.values.single, 9);
+    expect(raw.select('PRAGMA user_version').single.values.single, 10);
   });
 
   group('scheduled transactions', () {

@@ -16,6 +16,7 @@ import '../../budget/budget_math.dart';
 import '../../budget/payees.dart';
 import '../../budget/schedule.dart';
 import '../../budget/settings.dart';
+import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
@@ -95,6 +96,12 @@ CsvTable transactionsTable(BudgetData data) {
               ? Prefs.transfer
               : t.inflow
               ? Prefs.inflow
+              : t.isSplit
+              ? [
+                  for (final share in t.splitShares)
+                    '${categories[share.categoryId] ?? ''} '
+                        '${csvCents(share.amount)}',
+                ].join(' + ')
               : categories[t.categoryId] ?? '',
           t.memo,
           csvCents(t.amount),

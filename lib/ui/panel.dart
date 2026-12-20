@@ -346,10 +346,14 @@ class LabeledField extends StatelessWidget {
 }
 
 /// Asks before something is deleted. Completes with true on « Supprimer ».
+/// [keep] names the way out; with [danger], « Supprimer » is filled with the
+/// alert colour.
 Future<bool> confirmPanel(
   BuildContext context, {
   required String title,
   required String text,
+  String keep = 'Garder',
+  bool danger = false,
 }) async {
   var confirmed = false;
   await showPanel(
@@ -377,13 +381,14 @@ Future<bool> confirmPanel(
             children: [
               Expanded(
                 child: SecondaryButton(
-                  label: 'Garder',
+                  label: keep,
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ),
               Expanded(
                 child: PrimaryButton(
                   label: 'Supprimer',
+                  danger: danger,
                   onTap: () {
                     confirmed = true;
                     Navigator.of(context).pop();

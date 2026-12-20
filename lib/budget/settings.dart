@@ -9,7 +9,27 @@ abstract final class SettingKey {
   static const numbers = 'number_format';
   static const weekStart = 'week_start';
   static const monthStart = 'month_start';
+
+  /// The name the user gave the marker of [color].
+  static String flagName(String color) => 'flag_$color';
 }
+
+/// The colours a transaction can be marked with, in the order they are
+/// offered.
+const flagColors = ['red', 'orange', 'green', 'blue', 'teal', 'grey'];
+
+/// The names the user gave the markers, by colour; an unnamed one is left
+/// out.
+Map<String, String> flagNames(List<SettingRow> rows) => {
+  for (final color in flagColors)
+    if (rows
+            .where((r) => r.id == SettingKey.flagName(color))
+            .firstOrNull
+            ?.value
+            ?.trim()
+        case final name? when name.isNotEmpty)
+      color: name,
+};
 
 enum WeekStart {
   monday(DateTime.monday),

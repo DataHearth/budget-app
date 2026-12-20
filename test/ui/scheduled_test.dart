@@ -5,6 +5,7 @@ import 'package:pecule/budget/schedule.dart';
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
@@ -123,7 +124,7 @@ void main() {
     expect(find.text('Opération planifiée'), findsOneWidget);
     expect(find.text('Chaque mois'), findsOneWidget);
     expect(find.text('Pointée'), findsNothing);
-    await tester.enterText(find.widgetWithText(TextField, '720,00'), '750');
+    await typeAmount(tester, '750');
     await tapOn(tester, find.text('Enregistrer'));
     expect(find.text(formatCents(-75000, plus: true)), findsOneWidget);
 
@@ -137,6 +138,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Conserver'), findsOneWidget);
     await tapOn(tester, find.text('Supprimer'));
     expect(find.text('Propriétaire'), findsNothing);
   });
@@ -144,16 +146,16 @@ void main() {
   testApp('a new one starts tomorrow, every month', _tallPhone, (tester) async {
     await _openPhoneList(tester);
     await tapOn(tester, _label('Nouvelle opération planifiée').first);
-    expect(find.text('21 décembre 2026'), findsOneWidget);
+    expect(find.text('21 déc.'), findsOneWidget);
+    expect(find.text('Chaque mois'), findsOneWidget);
+    await openField(tester, 'Date');
     expect(
       find.text('Une date à venir enregistre une opération planifiée.'),
       findsOneWidget,
     );
-    await tester.enterText(find.widgetWithText(TextField, '0,00'), '9,99');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Nom du tiers'),
-      'Spotify',
-    );
+    await tapOn(tester, _label('Fermer'));
+    await typeAmount(tester, '9,99');
+    await pickPayee(tester, 'Spotify');
     await tapOn(tester, find.text('Enregistrer'));
 
     expect(find.text('SEMAINE DU 21 DÉC.'), findsOneWidget);
@@ -168,15 +170,16 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, _label('Nouvelle opération'));
-    expect(find.text('Une date à venir'), findsNothing);
-    await tester.enterText(find.widgetWithText(TextField, '0,00'), '40');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Nom du tiers'),
-      'Garage',
+    expect(find.text('Pointée'), findsOneWidget);
+    await typeAmount(tester, '40');
+    await pickPayee(tester, 'Garage');
+    await openField(tester, 'Date');
+    expect(
+      find.text('Une date à venir enregistre une opération planifiée.'),
+      findsNothing,
     );
-    await tapOn(tester, _label('Jour suivant'));
-    await tapOn(tester, _label('Jour suivant'));
-    expect(find.text('22 décembre 2026'), findsOneWidget);
+    await tapOn(tester, _label(longDate(DateTime(2026, 12, 22))));
+    expect(find.text('22 déc.'), findsOneWidget);
     expect(find.text('Pointée'), findsNothing);
     await tapOn(tester, find.text('Enregistrer'));
 
@@ -197,11 +200,8 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, _label('Nouvelle opération'));
-    await tester.enterText(find.widgetWithText(TextField, '0,00'), '30');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Nom du tiers'),
-      'Piscine',
-    );
+    await typeAmount(tester, '30');
+    await pickPayee(tester, 'Piscine');
     await tapOn(tester, find.text('Jamais'));
     await tapOn(tester, find.text('Chaque semaine'));
     await tapOn(tester, find.text('Enregistrer'));
@@ -451,7 +451,11 @@ void main() {
       }
       expect(find.text('Aucune opération planifiée.'), findsOneWidget);
       await tapOn(tester, find.text('Planifier une opération').last);
-      expect(find.text('21 décembre 2026'), findsOneWidget);
+      expect(find.text('21 décembre'), findsOneWidget);
+      expect(
+        find.text('Une date à venir enregistre une opération planifiée.'),
+        findsOneWidget,
+      );
       expect(find.text('Chaque mois'), findsOneWidget);
     },
   );

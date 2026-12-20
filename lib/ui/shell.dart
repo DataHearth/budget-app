@@ -244,8 +244,10 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _openYnab() => setState(() => _ynab = true);
 
-  void _addTransaction() {
-    showTransactionForm(context, ref, accountId: _account);
+  /// Opens the form from [inner], under the theme that carries the
+  /// metrics: the shell's own context sits above it.
+  void _addTransaction(BuildContext inner) {
+    showTransactionForm(inner, ref, accountId: _account);
   }
 
   void _openCategory(String categoryId) =>
@@ -408,7 +410,7 @@ class _AppShellState extends ConsumerState<AppShell>
                             onShowAcross: _showAcross,
                             onGo: _go,
                             onOpenAccount: _openAccount,
-                            onAdd: _addTransaction,
+                            onAdd: () => _addTransaction(context),
                             onConnectBank: () => _openBank(connect: true),
                           )
                         : _Rail(
@@ -416,7 +418,7 @@ class _AppShellState extends ConsumerState<AppShell>
                             across: _across,
                             onShowAcross: _showAcross,
                             onGo: _go,
-                            onAdd: _addTransaction,
+                            onAdd: () => _addTransaction(context),
                           ),
                     Expanded(child: screen),
                   ],
@@ -427,7 +429,7 @@ class _AppShellState extends ConsumerState<AppShell>
               : _BottomBar(
                   current: _destination,
                   onGo: _go,
-                  onAdd: _addTransaction,
+                  onAdd: () => _addTransaction(context),
                 ),
         ),
       ),

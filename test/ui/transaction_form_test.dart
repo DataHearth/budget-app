@@ -1,0 +1,610 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/payees.dart';
+import 'package:pecule/budget/settings.dart';
+import 'package:pecule/budget/split.dart';
+import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/data/database.dart';
+import 'package:pecule/theme/pecule_theme.dart';
+import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/panel.dart';
+import 'package:pecule/ui/transactions/form_parts.dart';
+import 'package:pecule/ui/transactions/pickers.dart';
+import 'package:pecule/ui/transactions/split_view.dart';
+import 'package:pecule/ui/widgets.dart';
+
+import 'harness.dart';
+
+const _phone = Size(390, 844);
+const _tallPhone = Size(390, 1600);
+const _wide = Size(1280, 800);
+
+Finder _label(Pattern label) => find.bySemanticsLabel(label);
+
+Finder _option(String text) =>
+    find.descendant(of: find.byType(OptionRow), matching: find.text(text));
+
+/// A choice of the category picker that is not a category.
+Finder _special(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(Tappable)).first;
+
+Finder _row(String text) =>
+    find.descendant(of: find.byType(FieldRow), matching: find.text(text));
+
+Future<void> _openForm(WidgetTester tester) =>
+    tapOn(tester, _label('Nouvelle opération').first);
+
+Future<void> _pickCategory(WidgetTester tester, String name) async {
+  await openField(tester, 'Catégorie');
+  await tapOn(tester, name == 'Ventiler…' ? _special(name) : _option(name));
+}
+
+late BudgetRepository _repo;
+
+Future<void> _keep(BudgetRepository repo) async => _repo = repo;
+
+Future<BudgetData> _data(WidgetTester tester) async =>
+    (await tester.runAsync(_repo.load))!;
+
+int _available(BudgetData data, String name) => computeBudget(
+  data,
+  const Month(2026, 12),
+).categories.firstWhere((l) => l.category.name == name).available;
+
+String _categoryId(BudgetData data, String name) =>
+    data.categories.firstWhere((c) => c.name == name && !c.deleted).id;
+
+TransactionRow _saved(BudgetData data, String payee) => data.transactions
+    .where((t) => !t.deleted && t.payee == payee && t.date == '2026-12-20')
+    .single;
+
+void main() {
+  testApp(
+    'the amount is signed and typed on a keypad that chains a calculation',
+    _phone,
+    (tester) async {
+      await _openForm(tester);
+      expect(find.byType(FormKeypad), findsOneWidget);
+      await typeKeys(tester, '12,5');
+      expect(find.text('−12,5\u00A0€'), findsOneWidget);
+
+      await typeKeys(tester, '+3');
+      expect(
+        tester.getSemantics(_label(TxnLabels.keypadPlus)),
+        isSemantics(isSelected: true),
+      );
+      expect(find.text('12,50 + 3 = ${formatCents(1550)}'), findsOneWidget);
+      await typeKeys(tester, '-1');
+      expect(find.text('15,50 − 1 = ${formatCents(1450)}'), findsOneWidget);
+
+      await tapOn(tester, _label(TxnLabels.keypadDone));
+      expect(find.textContaining(' = '), findsNothing);
+      expect(find.text('−14,50\u00A0€'), findsOneWidget);
+      expect(find.byType(FormKeypad), findsNothing);
+
+      await tapOn(tester, find.text('Entrée'));
+      final income = find.text('+14,50\u00A0€');
+      expect(
+        tester.widget<Text>(income).style?.color,
+        tester.element(income).colors.ok,
+      );
+      await tapOn(tester, find.byType(AmountBox));
+      expect(find.byType(FormKeypad), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'the kind resets the category, and an income goes to assign',
+    _phone,
+    (tester) async {
+      await _openForm(tester);
+      expect(_row('Choisir une catégorie'), findsOneWidget);
+      expect(_row('Aujourd’hui · 20 déc.'), findsOneWidget);
+      await typeAmount(tester, '20');
+      await pickPayee(tester, 'Prime');
+      await _pickCategory(tester, 'Courses');
+      expect(_row('Courses'), findsOneWidget);
+
+      await tapOn(tester, find.text('Virement'));
+      expect(_row('Compte d’origine'), findsOneWidget);
+      expect(_row('Compte de destination'), findsOneWidget);
+      expect(_row('Catégorie'), findsNothing);
+      await tapOn(tester, find.text('Sortie'));
+      expect(_row('Choisir une catégorie'), findsOneWidget);
+
+      await _pickCategory(tester, 'Courses');
+      await tapOn(tester, find.text('Entrée'));
+      expect(_row('Reste à attribuer'), findsOneWidget);
+      await openField(tester, 'Catégorie');
+      expect(find.text(TxnLabels.toAssignHint), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _special(TxnLabels.toAssignHint),
+          matching: find.text(formatCents(18400)),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Ventiler…'), findsNothing);
+      await tapOn(tester, _label('Fermer'));
+      await tapOn(tester, find.text('Enregistrer'));
+
+      final data = await _data(tester);
+      final saved = _saved(data, 'Prime');
+      expect(
+        (saved.amount, saved.inflow, saved.categoryId),
+        (2000, true, null),
+      );
+    },
+    prepare: _keep,
+  );
+
+  testApp(
+    'the category says what it has left, and what this takes from it',
+    _tallPhone,
+    (tester) async {
+      final courses = _available(await _data(tester), 'Courses');
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Compte courant'));
+      await tapOn(tester, find.text('Biocoop'));
+      // What it held before this one was spent, then what is left.
+      expect(
+        find.text(TxnLabels.change(courses + 5412, courses)),
+        findsOneWidget,
+      );
+      expect(find.text(TxnLabels.available), findsOneWidget);
+
+      await typeAmount(tester, '300');
+      final over = 30000 - courses - 5412;
+      expect(find.text(TxnLabels.overspend(over)), findsOneWidget);
+      expect(
+        find.text(TxnLabels.change(courses + 5412, -over)),
+        findsOneWidget,
+      );
+
+      await tapOn(tester, find.text('Supprimer l’opération'));
+      expect(
+        find.text(TxnLabels.deleteText('Biocoop', -5412, transfer: false)),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).danger,
+        isTrue,
+      );
+      await tapOn(tester, find.text('Conserver'));
+      expect(find.text('Modifier l’opération'), findsOneWidget);
+    },
+    prepare: _keep,
+  );
+
+  testApp(
+    'the categories show their state, and nothing is said for a card',
+    _phone,
+    (tester) async {
+      await _openForm(tester);
+      await openField(tester, 'Catégorie');
+      final tags = tester.widgetList<AvailableTag>(find.byType(AvailableTag));
+      final restaurants = tags.singleWhere(
+        (t) => t.line.category.name == 'Restaurants',
+      );
+      expect(restaurants.line.status, CategoryStatus.over);
+      final box = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byWidget(restaurants),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect((box.decoration! as BoxDecoration).color, isNotNull);
+      expect(
+        tags.where((t) => t.line.isCard),
+        isEmpty,
+        reason: 'a card payment is not spent on',
+      );
+      expect(find.text('Ventiler…'), findsOneWidget);
+      expect(find.text('Reste à attribuer'), findsNothing);
+    },
+  );
+
+  testApp('payees are searched, created, and their rule files them', _phone, (
+    tester,
+  ) async {
+    await _openForm(tester);
+    await openField(tester, 'Tiers');
+    expect(find.text(TxnLabels.payeeRule('Électricité')), findsOneWidget);
+    final bakery = payeeList(await _data(tester))
+        .singleWhere((p) => p.name == 'Boulangerie');
+    expect(bakery.count, greaterThan(0));
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Boulangerie'),
+          matching: find.byType(OptionRow),
+        ),
+        matching: find.text(TxnLabels.payeeCount(bakery.count)),
+      ),
+      findsOneWidget,
+    );
+    final search = find.widgetWithText(
+      TextField,
+      'Rechercher ou saisir un nouveau tiers',
+    );
+    await tester.enterText(search, 'zzz');
+    await settle(tester);
+    expect(find.text('Créer « zzz »'), findsOneWidget);
+    expect(find.text(TxnLabels.noPayeeMatch), findsOneWidget);
+    await tester.enterText(search, 'EDF');
+    await settle(tester);
+    expect(find.text('Créer « EDF »'), findsNothing);
+    await tapOn(tester, _option('EDF'));
+
+    expect(_row('EDF'), findsOneWidget);
+    expect(_row('Électricité'), findsOneWidget);
+    expect(find.text(TxnLabels.fromRule), findsOneWidget);
+    await openField(tester, 'Tiers');
+    expect(
+      tester
+          .widget<OptionRow>(
+            find.ancestor(of: _option('EDF'), matching: find.byType(OptionRow)),
+          )
+          .selected,
+      isTrue,
+    );
+    await tapOn(tester, _label('Fermer'));
+
+    await _pickCategory(tester, 'Courses');
+    expect(find.text(TxnLabels.fromRule), findsNothing);
+  }, prepare: _keep);
+
+  testApp(
+    'a split shares the amount and is saved only once it adds up',
+    _phone,
+    (tester) async {
+      await _openForm(tester);
+      await typeAmount(tester, '62,50');
+      await pickPayee(tester, 'Hypermarché');
+      await _pickCategory(tester, 'Courses');
+      await _pickCategory(tester, 'Ventiler…');
+      expect(_row(TxnLabels.splitValue(2)), findsOneWidget);
+      expect(find.text('VENTILATION'), findsOneWidget);
+      expect(_label(TxnLabels.lineAmountOf('Courses')), findsOneWidget);
+
+      await tapOn(tester, find.text(TxnLabels.addLine));
+      expect(_label(TxnLabels.removeLine), findsNWidgets(3));
+      await tapOn(tester, _label(TxnLabels.removeLine).last);
+      expect(_label(TxnLabels.removeLine), findsNWidgets(2));
+
+      // Typed on the keypad, into the line.
+      await tapOn(tester, _label(TxnLabels.lineAmountOf('Courses')));
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(_label(TxnLabels.keypadErase));
+      }
+      await typeKeys(tester, '52,1');
+      expect(find.text('−62,50\u00A0€'), findsOneWidget);
+      expect(
+        tester.getSemantics(_label(TxnLabels.fillRest)),
+        isSemantics(value: 'Reste ${formatCents(1040)}'),
+      );
+
+      // A line without a category, then a rest: both keep the form open.
+      await tapOn(tester, find.text('Enregistrer'));
+      expect(find.text('Nouvelle opération'), findsOneWidget);
+      await tapOn(tester, find.text('Choisir une catégorie'));
+      expect(find.text(TxnLabels.lineCategory), findsOneWidget);
+      await tapOn(tester, _option('Maison'));
+      await tapOn(tester, find.text('Enregistrer'));
+      expect(find.text('Nouvelle opération'), findsOneWidget);
+
+      await tapOn(tester, _label(TxnLabels.fillRest));
+      expect(
+        tester.getSemantics(_label(TxnLabels.fillRest)),
+        isSemantics(value: 'Reste ${formatCents(0)}'),
+      );
+      await tapOn(tester, find.text('Enregistrer'));
+      expect(find.text('Nouvelle opération'), findsNothing);
+
+      final data = await _data(tester);
+      final saved = _saved(data, 'Hypermarché');
+      expect(saved.categoryId, isNull);
+      expect(saved.splitShares, [
+        (categoryId: _categoryId(data, 'Courses'), amount: -5210),
+        (categoryId: _categoryId(data, 'Maison'), amount: -1040),
+      ]);
+    },
+    prepare: _keep,
+  );
+
+  testApp(
+    'a split one opens with its shares and shows in its categories',
+    _tallPhone,
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Compte courant'));
+      await tester.scrollUntilVisible(
+        find.text('Carrefour'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.textContaining(TxnLabels.splitShort(2), findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.byType(SplitMark), findsOneWidget);
+      expect(_label(RegExp(TxnLabels.splitMark)), findsOneWidget);
+      await tapOn(tester, find.text('Carrefour'));
+      expect(_row(TxnLabels.splitValue(2)), findsOneWidget);
+      expect(
+        tester.getSemantics(_label(TxnLabels.lineAmountOf('Maison'))),
+        isSemantics(value: '10,40 €'),
+      );
+      await tapOn(tester, _label('Annuler'));
+
+      await tapOn(tester, find.text('Budget'));
+      await tapOn(tester, find.text('Maison'));
+      await tester.scrollUntilVisible(
+        find.text('Carrefour'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(formatCents(-1040)), findsOneWidget);
+      expect(
+        find.text(TxnLabels.partOf('Grosses courses du mois', -6250)),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testApp('a marker is chosen, and named once for all', _phone, (tester) async {
+    await _openForm(tester);
+    expect(_row(TxnLabels.noFlag), findsOneWidget);
+    await openField(tester, 'Marqueur');
+    expect(find.text(TxnLabels.flagHint), findsOneWidget);
+    expect(find.text(TxnLabels.choose), findsNWidgets(6));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Rouge'),
+      'À rembourser',
+    );
+    await tapOn(tester, find.text(TxnLabels.choose).first);
+    expect(_row('À rembourser'), findsOneWidget);
+
+    await typeAmount(tester, '8');
+    await pickPayee(tester, 'Pharmacie');
+    await tapOn(tester, find.text('Enregistrer'));
+    final data = await _data(tester);
+    expect(_saved(data, 'Pharmacie').flag, 'red');
+    expect(flagNames(data.settings), {'red': 'À rembourser'});
+  }, prepare: _keep);
+
+  testApp(
+    'a transfer goes to another account, each said with its bank and type',
+    _phone,
+    (tester) async {
+      await _openForm(tester);
+      await tapOn(tester, find.text('Virement'));
+      await openField(tester, 'Compte de destination');
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is OptionRow && w.title == 'Compte courant',
+        ),
+        findsNothing,
+      );
+      expect(_option('Livret A'), findsOneWidget);
+      final visa = find.ancestor(
+        of: _option('Visa Premier'),
+        matching: find.byType(OptionRow),
+      );
+      final balance = tester.widget<Amount>(
+        find.descendant(of: visa, matching: find.byType(Amount)),
+      );
+      expect(balance.cents, lessThan(0));
+      expect(balance.style?.color, tester.element(visa).colors.bad);
+    },
+  );
+
+  testApp('pointing is a switch on a touch screen', _phone, (tester) async {
+    await _openForm(tester);
+    expect(find.byType(TrackSwitch), findsOneWidget);
+    expect(find.text(TxnLabels.clearedOff), findsOneWidget);
+    await tapOn(tester, find.text(TxnLabels.cleared));
+    expect(find.text(TxnLabels.clearedOn), findsOneWidget);
+    expect(tester.widget<TrackSwitch>(find.byType(TrackSwitch)).on, isTrue);
+  });
+
+  testApp(
+    'on an iPhone the header has text buttons around a centred title',
+    _phone,
+    platform: TargetPlatform.iOS,
+    (tester) async {
+      await _openForm(tester);
+      expect(find.text('Annuler'), findsOneWidget);
+      final title = tester.widget<Text>(find.text('Nouvelle opération').last);
+      expect(title.textAlign, TextAlign.center);
+      expect(title.style?.fontSize, 17);
+      await tapOn(tester, find.text('Annuler'));
+      expect(find.text('Nouvelle opération'), findsNothing);
+    },
+  );
+
+  testApp('on Android the header closes with an X', _phone, (tester) async {
+    await _openForm(tester);
+    expect(find.text('Annuler'), findsNothing);
+    expect(_label('Annuler'), findsOneWidget);
+    final title = tester.widget<Text>(find.text('Nouvelle opération').last);
+    expect(title.style?.fontSize, 20);
+  });
+
+  testApp(
+    'the tablet keeps the keypad beside the form and its pickers over it',
+    _wide,
+    (tester) async {
+      await _openForm(tester);
+      final dialog = find.byType(Dialog);
+      final form = find.descendant(of: dialog, matching: find.byType(Column));
+      expect(tester.getSize(form.first), const Size(640, 640));
+      final keypad = tester.getRect(find.byType(FormKeypad));
+      expect(keypad.left, greaterThan(tester.getRect(_row('Tiers')).right));
+      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+
+      await openField(tester, 'Tiers');
+      final search = find.widgetWithText(
+        TextField,
+        'Rechercher ou saisir un nouveau tiers',
+      );
+      expect(tester.getRect(search).left, greaterThan(keypad.left - 20));
+      expect(
+        tester.getSemantics(
+          find
+              .ancestor(of: _row('Tiers'), matching: find.byType(Tappable))
+              .first,
+        ),
+        isSemantics(isSelected: true),
+      );
+      await tapOn(tester, _option('EDF'));
+      expect(search, findsNothing);
+      expect(_row('Électricité'), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'the desktop dialog has two columns and a footer, and is typed into',
+    _wide,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Nouvelle opération').first);
+      final payee = find.widgetWithText(TextField, 'Nom du tiers');
+      final account = _label('Compte');
+      expect(
+        tester.getRect(account).left,
+        greaterThan(tester.getRect(payee).right),
+      );
+      expect(
+        tester.getRect(find.text('Sortie').last).top,
+        lessThan(tester.getRect(payee).top),
+      );
+      Finder inDialog(String text) =>
+          find.descendant(of: find.byType(Dialog), matching: find.text(text));
+      for (final button in ['Annuler', TxnLabels.saveAndNew, 'Enregistrer']) {
+        expect(inDialog(button), findsOneWidget);
+      }
+      expect(inDialog('Supprimer'), findsNothing);
+      expect(find.byType(Checkbox), findsOneWidget);
+      expect(find.text('−'), findsOneWidget);
+      expect(find.text('€'), findsOneWidget);
+
+      // The payees open with the field, before anything is typed.
+      await tapOn(tester, payee);
+      final known = knownPayees(await _data(tester));
+      expect(known.length, greaterThan(6));
+      Finder dropdown(String text) => find.descendant(
+        of: find.byType(CompositedTransformFollower),
+        matching: find.text(text),
+      );
+      for (final p in known.take(6)) {
+        expect(dropdown(p.name), findsOneWidget, reason: p.name);
+      }
+      expect(dropdown(known[6].name), findsNothing);
+      await tester.enterText(payee, 'Nouv');
+      await settle(tester);
+      expect(dropdown('Créer « Nouv »'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.text('Créer « Nouv »'), findsNothing);
+      expect(payee.evaluate().isEmpty, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+
+      await tapOn(tester, find.text('Nouvelle opération').first);
+      await tester.enterText(find.widgetWithText(TextField, '0,00'), '12');
+      await tapOn(tester, find.widgetWithText(TextField, 'Nom du tiers'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nom du tiers'),
+        'ED',
+      );
+      await settle(tester);
+      await tapOn(tester, find.text('EDF').last);
+      expect(find.text(TxnLabels.fromRule), findsOneWidget);
+      expect(
+        tester.getSemantics(_label('Catégorie')),
+        isSemantics(value: 'Électricité'),
+      );
+      await tapOn(tester, _label(TxnLabels.flagColorName('red')));
+      await tester.enterText(
+        find.widgetWithText(TextField, TxnLabels.noteHint),
+        'Régularisation',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+
+      final data = await _data(tester);
+      final saved = data.transactions.singleWhere(
+        (t) => t.memo == 'Régularisation',
+      );
+      expect(
+        (saved.amount, saved.categoryId, saved.flag),
+        (-1200, _categoryId(data, 'Électricité'), 'red'),
+      );
+    },
+    prepare: _keep,
+  );
+
+  testApp(
+    'on a desktop a split is typed in its lines, and editing offers delete',
+    _wide,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Nouvelle opération').first);
+      await tester.enterText(find.widgetWithText(TextField, '0,00'), '30');
+      await tapOn(tester, _label('Catégorie'));
+      await tapOn(tester, _special('Ventiler…'));
+      final lines = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == TxnLabels.lineAmount,
+      );
+      expect(lines, findsNWidgets(2));
+      await tester.enterText(
+        find.descendant(of: lines.first, matching: find.byType(TextField)),
+        '30',
+      );
+      await tapOn(tester, _label(TxnLabels.lineCategory).first);
+      await tapOn(tester, _option('Courses'));
+      await tapOn(tester, _label(TxnLabels.removeLine).last);
+      expect(lines, findsOneWidget);
+      await tapOn(tester, find.text('Enregistrer'));
+      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+      final data = await _data(tester);
+      // A single line left is a plain category.
+      final saved = data.transactions.singleWhere(
+        (t) => t.amount == -3000 && t.date == '2026-12-20',
+      );
+      expect(
+        (saved.categoryId, saved.split),
+        (_categoryId(data, 'Courses'), null),
+      );
+
+      // Opened from a category, a split one comes whole.
+      await tapOn(tester, find.text('Budget'));
+      await tapOn(tester, find.text('Courses'));
+      await tapOn(tester, find.text('Tout voir'));
+      await tapOn(tester, find.text('Carrefour'));
+      expect(find.text('Modifier l’opération'), findsOneWidget);
+      expect(
+        tester.getSemantics(_label('Catégorie')),
+        isSemantics(value: TxnLabels.splitValue(2)),
+      );
+      expect(find.widgetWithText(TextField, '10,40'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '62,50'), findsOneWidget);
+      final dialog = find.byType(Dialog);
+      expect(
+        find.descendant(of: dialog, matching: find.text('Supprimer')),
+        findsOneWidget,
+      );
+      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+    },
+    prepare: _keep,
+  );
+}

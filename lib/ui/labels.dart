@@ -2774,3 +2774,137 @@ abstract final class RegisterLabels {
       '$locked opération${locked > 1 ? 's' : ''} '
       'verrouillée${locked > 1 ? 's' : ''}.';
 }
+
+/// The strings of the transaction form.
+abstract final class TxnLabels {
+  static const newTitle = 'Nouvelle opération';
+  static const editTitle = 'Modifier l’opération';
+  static const kindGroup = 'Type d’opération';
+  static const out = 'Sortie';
+  static const income = 'Entrée';
+  static const transfer = 'Virement';
+  static const transferAmount = 'Montant du virement';
+  static const amount = 'Montant';
+  static const save = 'Enregistrer';
+  static const saveAndNew = 'Enregistrer et nouvelle';
+  static const cancel = 'Annuler';
+  static const close = 'Fermer';
+  static const delete = 'Supprimer';
+  static const deleteTransaction = 'Supprimer l’opération';
+  static const needAmount = 'Saisissez un montant.';
+  static const twoAccounts = 'Choisissez deux comptes différents.';
+
+  static const payee = 'Tiers';
+  static const choosePayee = 'Choisir un tiers';
+  static const payeeHint = 'Nom du tiers';
+  static const searchPayee = 'Rechercher ou saisir un nouveau tiers';
+  static const searchPayeeLabel = 'Rechercher un tiers';
+  static const noPayeeMatch = 'Aucun tiers ne correspond. Créez-le ci-dessus.';
+  static String createPayee(String name) => 'Créer « $name »';
+  static String payeeRule(String category) => 'Règle : $category';
+  static String payeeCount(int count) =>
+      '$count opération${count > 1 ? 's' : ''}';
+
+  static const category = 'Catégorie';
+  static const chooseCategory = 'Choisir une catégorie';
+  static const lineCategory = 'Catégorie de cette ligne';
+  static const fromRule = 'Selon votre règle';
+  static const toAssign = 'Reste à attribuer';
+  static const toAssignHint = 'Revenu à répartir entre vos catégories';
+  static const splitOption = 'Ventiler…';
+  static const splitHint = 'Répartir ce montant entre plusieurs catégories';
+  static String splitValue(int count) => 'Ventilée sur $count catégories';
+  static const splitMark = 'Opération ventilée';
+  static String splitShort(int count) => 'Ventilée · $count catégories';
+  static String partOf(String memo, int whole) =>
+      '${memo.isEmpty ? '' : '$memo · '}'
+      'Part d’une opération de ${formatCents(whole.abs())}';
+
+  static const available = 'Disponible';
+  static String overspend(int cents) =>
+      'Dépassement de ${formatCents(cents)} — à couvrir depuis une autre '
+      'catégorie après l’enregistrement';
+  static String change(int before, int after) =>
+      '${formatCents(before)} → ${formatCents(after)}';
+
+  static const split = 'Ventilation';
+  static const addLine = 'Ajouter une ligne';
+  static const removeLine = 'Retirer cette ligne';
+  static const rest = 'Reste';
+  static const fillRest = 'Reporter le reste sur la dernière ligne';
+  static const lineAmount = 'Montant de cette ligne';
+  static String lineAmountOf(String? category) =>
+      'Montant pour ${category ?? 'cette ligne'}';
+
+  static const account = 'Compte';
+  static const fromAccount = 'Compte d’origine';
+  static const toAccount = 'Compte de destination';
+  static const chooseAccount = 'Choisir un compte';
+  static String accountHint(String? bank, String type) =>
+      bank == null ? type : '$bank · $type';
+
+  static const date = 'Date';
+  static const today = 'Aujourd’hui';
+  static const yesterday = 'Hier';
+  static const previousDay = 'Jour précédent';
+  static const nextDay = 'Jour suivant';
+  static const previousMonth = 'Mois précédent';
+  static const nextMonth = 'Mois suivant';
+
+  /// `Aujourd’hui · 20 déc.`, `Hier · 19 déc.`, `12 déc.`; the year when it
+  /// is not that of [now].
+  static String dateValue(DateTime date, DateTime now) {
+    final day = date.year == now.year ? dayMonth(date) : dayMonthYear(date);
+    if (date == now) return '$today · $day';
+    if (date == DateTime(now.year, now.month, now.day - 1)) {
+      return '$yesterday · $day';
+    }
+    return day;
+  }
+
+  /// `20 décembre`, with the year when it is not that of [now].
+  static String dateLong(DateTime date, DateTime now) => date.year == now.year
+      ? '${dayOfMonth(date.day)} ${_monthNames[date.month - 1]}'
+      : longDate(date);
+
+  static const flag = 'Marqueur';
+  static const noFlag = 'Aucun marqueur';
+  static const flagHint = 'Renommez un marqueur en modifiant son nom.';
+  static const choose = 'Choisir';
+  static const chosen = 'Choisi';
+  static String flagNameLabel(String color) =>
+      'Nom du marqueur ${flagColorName(color).toLowerCase()}';
+
+  /// `Rouge`: what a marker is called until the user names it.
+  static String flagColorName(String color) => switch (color) {
+    'red' => 'Rouge',
+    'orange' => 'Orange',
+    'green' => 'Vert',
+    'blue' => 'Bleu',
+    'teal' => 'Turquoise',
+    _ => 'Gris',
+  };
+
+  static const note = 'Note';
+  static const noteHint = 'Ajouter une note';
+  static const cleared = 'Pointée';
+  static const clearedOn = 'Figure sur le relevé de la banque';
+  static const clearedOff = 'Pas encore sur le relevé de la banque';
+
+  static const deleteTitle = 'Supprimer cette opération ?';
+  static const keep = 'Conserver';
+  static String deleteText(
+    String payee,
+    int amount, {
+    required bool transfer,
+  }) =>
+      '$payee · ${formatCents(amount)}. '
+      '${transfer ? 'Le virement disparaît des deux comptes.' : 'Son montant revient à la catégorie et au solde du compte.'} '
+      'Vous pouvez annuler depuis l’historique.';
+
+  static const keypadErase = 'Effacer le dernier chiffre';
+  static const keypadDone = 'Terminé';
+  static const keypadPlus = 'Ajouter';
+  static const keypadMinus = 'Soustraire';
+  static const keypadComma = 'Virgule';
+}

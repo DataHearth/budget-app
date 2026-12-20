@@ -268,6 +268,10 @@ class ClearMark extends StatelessWidget {
 Color? flagColor(PeculeColors c, String? flag) => switch (flag) {
   null => null,
   'red' => c.bad,
+  'orange' => c.warn,
+  'green' => c.ok,
+  'teal' => c.accent,
+  'grey' => c.textTertiary,
   _ => c.info,
 };
 

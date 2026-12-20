@@ -193,6 +193,12 @@ class Transactions extends Table {
   /// without one.
   TextColumn get flag => text().nullable()();
 
+  /// The shares of a transaction split between several categories, as
+  /// written by `encodeSplit`; [categoryId] is then null. The whole list is
+  /// one field, so that two devices never merge into shares that no longer
+  /// add up to [amount].
+  TextColumn get split => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -223,6 +229,12 @@ class ScheduledTransactions extends Table {
   /// The day of the month the user chose. Monthly occurrences fall back to
   /// the last day of shorter months, and come back to this one after.
   IntColumn get day => integer().nullable()();
+
+  /// Given to each occurrence, as [Transactions.split].
+  TextColumn get split => text().nullable()();
+
+  /// Given to each occurrence, as [Transactions.flag].
+  TextColumn get flag => text().nullable()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
   @override
@@ -354,7 +366,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -390,6 +402,15 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(accounts, accounts.reconciledOn);
         await m.addColumn(transactions, transactions.reconciled);
         await m.addColumn(transactions, transactions.flag);
+      }
+      if (from < 10) {
+        await m.addColumn(transactions, transactions.split);
+        // Before version 5 the table did not exist: its step above created
+        // it whole, this column included.
+        if (from >= 5) {
+          await m.addColumn(scheduledTransactions, scheduledTransactions.split);
+          await m.addColumn(scheduledTransactions, scheduledTransactions.flag);
+        }
       }
     },
   );

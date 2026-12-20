@@ -7,6 +7,7 @@ import '../budget/budget_math.dart';
 import '../budget/payees.dart';
 import '../budget/schedule.dart';
 import '../budget/settings.dart';
+import '../budget/split.dart';
 import '../core/month.dart';
 import '../import/bank_api.dart';
 import '../import/bank_sync.dart';
@@ -32,6 +33,8 @@ class TransactionInput {
     this.transferAccountId,
     this.pending = false,
     this.bankLabel = '',
+    this.split,
+    this.flag,
   });
 
   final String accountId;
@@ -53,6 +56,16 @@ class TransactionInput {
   /// line.
   final bool pending;
   final String bankLabel;
+
+  /// The shares of a transaction split between categories, which then has
+  /// no [categoryId]; empty for one that is not split. Null keeps the shares
+  /// of the transaction being changed, a change of amount going to the last
+  /// one, unless a category, « à attribuer » or a transfer replaces them.
+  final List<SplitShare>? split;
+
+  /// The colour of the marker it carries, null for none; leaving [flag]
+  /// null keeps the marker the transaction already had.
+  final ({String? color})? flag;
 }
 
 /// Money taken from one category, or from « à attribuer » when [from] is
@@ -666,6 +679,9 @@ class BudgetRepository {
         ? null
         : oldMirror?.id ?? mirrorId ?? _uuid.v4();
     final tracked = account(input.accountId)?.kind == 'tracking';
+    final split = input.categoryId != null || input.inflow || other != null
+        ? const <SplitShare>[]
+        : input.split ?? _keptShares(existing, input.amount);
 
     final changes = _changes(id, existing, {
       'account_id': input.accountId,
@@ -673,8 +689,10 @@ class BudgetRepository {
       'amount': input.amount,
       'payee': input.payee,
       'memo': input.memo,
-      'category_id': input.categoryId,
+      'category_id': split.isEmpty ? input.categoryId : null,
       'inflow': input.inflow,
+      'split': encodeSplit(split),
+      if (input.flag case final flag?) 'flag': flag.color,
       // A reconciled transaction was checked cleared against the bank.
       'cleared': (existing?.reconciled ?? false) || input.cleared,
       'transfer_id': otherId,
@@ -703,6 +721,20 @@ class BudgetRepository {
       changes.add(Change('transactions', oldMirror.id, 'deleted', true));
     }
     return changes;
+  }
+
+  /// The shares of [existing], the last one taking what [amount] changes.
+  static List<SplitShare> _keptShares(TransactionRow? existing, int amount) {
+    final shares = existing?.splitShares ?? const <SplitShare>[];
+    if (shares.isEmpty || existing!.amount == amount) return shares;
+    final last = shares.last;
+    return [
+      ...shares.take(shares.length - 1),
+      (
+        categoryId: last.categoryId,
+        amount: last.amount + amount - existing.amount,
+      ),
+    ];
   }
 
   static const _scheduled = 'scheduled_transactions';
@@ -734,6 +766,13 @@ class BudgetRepository {
       transferAccountId: input.transferAccountId,
       every: every?.name,
       day: day,
+      split:
+          input.categoryId != null ||
+              input.inflow ||
+              input.transferAccountId != null
+          ? null
+          : encodeSplit(input.split ?? existing?.splitShares ?? const []),
+      flag: input.flag == null ? existing?.flag : input.flag!.color,
       deleted: false,
     );
     final held = existing?.toJson();
@@ -752,6 +791,8 @@ class BudgetRepository {
         ('transfer_account_id', 'transferAccountId'),
         ('every', 'every'),
         ('day', 'day'),
+        ('split', 'split'),
+        ('flag', 'flag'),
       ])
         if (held == null || held[column] != wanted[column])
           Change(_scheduled, id, field, wanted[column]),
@@ -884,6 +925,8 @@ class BudgetRepository {
         categoryId: s.categoryId,
         inflow: s.inflow,
         transferAccountId: s.transferAccountId,
+        split: s.splitShares,
+        flag: (color: s.flag),
       ),
       existing,
       mirrorId: '$id|virement',
@@ -930,6 +973,8 @@ class BudgetRepository {
             'inflow': old.inflow,
             'cleared': old.cleared,
             'transfer_id': old.transferId,
+            'split': old.split,
+            'flag': old.flag,
           };
     return [
       if (old == null || old.deleted)
@@ -1000,7 +1045,11 @@ class BudgetRepository {
     final changes = [
       for (final t in transactions)
         if (t.transferId == null)
-          ..._changes(t.id, t, {'category_id': category?.id, 'inflow': inflow}),
+          ..._changes(t.id, t, {
+            'category_id': category?.id,
+            'inflow': inflow,
+            'split': null,
+          }),
     ];
     if (changes.isEmpty) return;
     final count = {for (final c in changes) c.row}.length;
@@ -1043,6 +1092,7 @@ class BudgetRepository {
         categoryId: transaction.categoryId,
         inflow: transaction.inflow,
         transferAccountId: mirror?.accountId,
+        split: transaction.splitShares,
       ),
       null,
     );
@@ -1152,6 +1202,7 @@ class BudgetRepository {
     final changes = _changes(transaction.id, transaction, {
       'category_id': category?.id,
       'inflow': inflow,
+      'split': null,
     });
     if (changes.isEmpty) return;
     await _journal.commit('Catégorie de ${_named(transaction)}', changes);
@@ -1291,6 +1342,17 @@ class BudgetRepository {
   /// null brings it back to its default.
   Future<void> setSetting(String key, String? value, {required String label}) {
     return _journal.commit(label, [Change(_settings, key, 'value', value)]);
+  }
+
+  /// Names the marker of [color]; an empty [name] gives it back its colour's
+  /// name.
+  Future<void> setFlagName(String color, String name) {
+    final text = name.trim();
+    return setSetting(
+      SettingKey.flagName(color),
+      text.isEmpty ? null : text,
+      label: 'Nom du marqueur',
+    );
   }
 
   Future<void> setCategoryHidden(CategoryRow category, bool hidden) {

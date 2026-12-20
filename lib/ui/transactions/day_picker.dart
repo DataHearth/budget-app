@@ -18,21 +18,37 @@ Future<void> showDayPicker(
 }) {
   return showPanel(
     context,
-    (_) => _DayPicker(
-      selected: selected,
-      today: today,
-      onPick: onPick,
-      future: future,
+    (panel) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PanelHeader(title: 'Date'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: DayGrid(
+            selected: selected,
+            today: today,
+            future: future,
+            onPick: (day) {
+              onPick(day);
+              Navigator.of(panel).pop();
+            },
+          ),
+        ),
+      ],
     ),
   );
 }
 
-class _DayPicker extends StatefulWidget {
-  const _DayPicker({
+/// A month of days to pick one from, the month changed with the arrows
+/// above it: up to [today], or any day when [future] ones are allowed.
+class DayGrid extends StatefulWidget {
+  const DayGrid({
+    super.key,
     required this.selected,
     required this.today,
     required this.onPick,
-    required this.future,
+    this.future = false,
   });
 
   final DateTime selected;
@@ -41,10 +57,10 @@ class _DayPicker extends StatefulWidget {
   final bool future;
 
   @override
-  State<_DayPicker> createState() => _DayPickerState();
+  State<DayGrid> createState() => _DayGridState();
 }
 
-class _DayPickerState extends State<_DayPicker> {
+class _DayGridState extends State<DayGrid> {
   late Month _month = Month.of(widget.selected);
 
   @override
@@ -57,9 +73,8 @@ class _DayPickerState extends State<_DayPicker> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: 'Date'),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
+          padding: const EdgeInsets.only(left: 4),
           child: Row(
             children: [
               Expanded(
@@ -73,12 +88,12 @@ class _DayPickerState extends State<_DayPicker> {
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevL),
-                label: 'Mois précédent',
+                label: TxnLabels.previousMonth,
                 onTap: () => setState(() => _month = _month.previous),
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevR),
-                label: 'Mois suivant',
+                label: TxnLabels.nextMonth,
                 onTap: widget.future || _month.compareTo(current) < 0
                     ? () => setState(() => _month = _month.next)
                     : null,
@@ -86,21 +101,20 @@ class _DayPickerState extends State<_DayPicker> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.15,
-            children: [
-              for (final day in inWeekOrder(Stats.weekHeads))
-                Center(child: ExcludeSemantics(child: CapsLabel(day))),
-              for (var i = 0; i < blanks; i++) const SizedBox(),
-              for (var day = 1; day <= days; day++)
-                _day(context, c, DateTime(_month.year, _month.month, day)),
-            ],
-          ),
+        GridView.count(
+          crossAxisCount: 7,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 2,
+          crossAxisSpacing: 2,
+          childAspectRatio: 1.2,
+          children: [
+            for (final day in inWeekOrder(Stats.weekHeads))
+              Center(child: ExcludeSemantics(child: CapsLabel(day))),
+            for (var i = 0; i < blanks; i++) const SizedBox(),
+            for (var day = 1; day <= days; day++)
+              _day(context, c, DateTime(_month.year, _month.month, day)),
+          ],
         ),
       ],
     );
@@ -108,36 +122,32 @@ class _DayPickerState extends State<_DayPicker> {
 
   Widget _day(BuildContext context, PeculeColors c, DateTime date) {
     final selected = date == widget.selected;
-    final blocked = !widget.future && date.isAfter(widget.today);
+    final today = date == widget.today;
+    final later = date.isAfter(widget.today);
+    final blocked = !widget.future && later;
+    final radius = BorderRadius.circular(context.metrics.radius);
     return Tappable(
-      radius: 999,
       semanticLabel: longDate(date),
       selected: selected,
-      onTap: blocked
-          ? null
-          : () {
-              widget.onPick(date);
-              Navigator.of(context).pop();
-            },
+      onTap: blocked ? null : () => widget.onPick(date),
       child: Container(
-        margin: const EdgeInsets.all(2),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? c.accent : null,
-          shape: BoxShape.circle,
-          border: date == widget.today && !selected
-              ? Border.all(color: c.line)
-              : null,
+          borderRadius: radius,
+          border: today && !selected ? Border.all(color: c.accent) : null,
         ),
         child: ExcludeSemantics(
           child: Text(
             '${date.day}',
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              fontSize: 14.5,
+              fontWeight: selected || today ? FontWeight.w600 : FontWeight.w400,
               color: selected
                   ? c.onAccent
-                  : blocked
+                  : today
+                  ? c.accentText
+                  : later
                   ? c.textTertiary
                   : c.text,
             ).amount,

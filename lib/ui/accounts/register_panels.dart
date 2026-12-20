@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
@@ -9,6 +10,7 @@ import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
+import '../transactions/split_view.dart';
 import '../widgets.dart';
 import 'account_widgets.dart';
 import 'accounts_screen.dart' show deleteAccount;
@@ -271,6 +273,10 @@ class LineDetail extends StatelessWidget {
                   : RegisterLabels.fromBank,
               fontSize: 13.5,
             ),
+            if (t.isSplit) ...[
+              const SizedBox(height: 18),
+              SplitDetail(t: t, data: actions.data),
+            ],
             if (t.bankLabel.isNotEmpty) ...[
               const SizedBox(height: 18),
               const CapsLabel(RegisterLabels.bankLabel),

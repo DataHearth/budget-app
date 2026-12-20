@@ -10,6 +10,7 @@ import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
+import '../transactions/split_view.dart';
 import '../widgets.dart';
 import 'assign_sheet.dart';
 import 'auto_sheet.dart';
@@ -1399,16 +1400,11 @@ class _CategoryInspector extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final m = context.metrics;
-    final transactions =
-        (ref.watch(budgetDataProvider).value?.transactions ?? [])
-            .where(
-              (t) =>
-                  !t.deleted &&
-                  t.categoryId == line.category.id &&
-                  (t.date ?? '').startsWith(month.key),
-            )
-            .toList()
-          ..sort((a, b) => b.date!.compareTo(a.date!));
+    final transactions = [
+      for (final t in ref.watch(budgetDataProvider).value?.transactions ?? [])
+        if (!t.deleted && (t.date ?? '').startsWith(month.key))
+          ?categoryPart(t, line.category.id),
+    ]..sort((a, b) => b.date!.compareTo(a.date!));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 20,

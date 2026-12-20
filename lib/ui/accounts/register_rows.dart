@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
@@ -13,6 +14,7 @@ import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
 import '../transactions/day_picker.dart';
+import '../transactions/split_view.dart';
 import '../transactions/transaction_form.dart';
 import '../widgets.dart';
 import 'account_widgets.dart';
@@ -380,6 +382,7 @@ class PhoneRow extends StatelessWidget {
                                     ),
                                   ),
                                   if (t.flag != null) FlagDot(t.flag),
+                                  if (t.isSplit) const SplitMark(),
                                 ],
                               ),
                               if (detail.children!.isNotEmpty)
@@ -713,6 +716,7 @@ class RegisterTableRow extends StatelessWidget {
           spacing: 6,
           children: [
             Flexible(child: text(line.payee, c.text, weight: FontWeight.w500)),
+            if (t.isSplit) const SplitMark(),
             if (t.pending) const PendingPill(),
           ],
         ),
@@ -984,6 +988,7 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
         : _inflow
         ? RegisterLabels.inflow
         : data.categories.where((x) => x.id == _category).firstOrNull?.name ??
+              (_category == null ? splitCategoryLabel(_t) : null) ??
               RegisterLabels.noCategory;
     final today = ref.read(todayProvider);
     return TableLine(

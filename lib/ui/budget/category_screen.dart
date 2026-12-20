@@ -11,6 +11,7 @@ import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
+import '../transactions/split_view.dart';
 import '../transactions/transaction_form.dart';
 import '../widgets.dart';
 import 'category_actions.dart';
@@ -126,13 +127,14 @@ class _View {
     for (var i = 1; i < months; i++) {
       first = first.previous;
     }
-    return data.transactions.where((t) {
-      if (t.deleted || t.categoryId != category.id || t.date == null) {
-        return false;
-      }
-      final of = budgetMonthOf(parseDay(t.date!), budget.startDay);
-      return of.compareTo(first) >= 0 && of.compareTo(month) <= 0;
-    }).toList()..sort((a, b) => b.date!.compareTo(a.date!));
+    return [
+      for (final t in data.transactions)
+        if (!t.deleted && t.date != null)
+          if (categoryPart(t, category.id) case final part?)
+            if (budgetMonthOf(parseDay(t.date!), budget.startDay) case final of
+                when of.compareTo(first) >= 0 && of.compareTo(month) <= 0)
+              part,
+    ]..sort((a, b) => b.date!.compareTo(a.date!));
   }
 
   String accountName(String? id) =>

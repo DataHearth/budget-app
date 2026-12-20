@@ -42,7 +42,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   }
 
   Future<void> _deleteCategory(CategoryRow category) async {
-    final confirmed = await _confirm(
+    final confirmed = await confirmPanel(
       context,
       title: 'Supprimer ${category.name} ?',
       text:
@@ -54,7 +54,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   }
 
   Future<void> _deleteGroup(GroupRow group, List<CategoryRow> inGroup) async {
-    final confirmed = await _confirm(
+    final confirmed = await confirmPanel(
       context,
       title: 'Supprimer ${group.name} ?',
       text: inGroup.isEmpty
@@ -423,57 +423,4 @@ class _AddChip extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<bool> _confirm(
-  BuildContext context, {
-  required String title,
-  required String text,
-}) async {
-  var confirmed = false;
-  await showPanel(
-    context,
-    (context) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PanelHeader(title: title),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.45,
-              color: context.colors.textSecondary,
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: SecondaryButton(
-                  label: 'Garder',
-                  onTap: () => Navigator.of(context).pop(),
-                ),
-              ),
-              Expanded(
-                child: PrimaryButton(
-                  label: 'Supprimer',
-                  onTap: () {
-                    confirmed = true;
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-  return confirmed;
 }

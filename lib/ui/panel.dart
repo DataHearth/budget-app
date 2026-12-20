@@ -257,3 +257,57 @@ class LabeledField extends StatelessWidget {
     );
   }
 }
+
+/// Asks before something is deleted. Completes with true on « Supprimer ».
+Future<bool> confirmPanel(
+  BuildContext context, {
+  required String title,
+  required String text,
+}) async {
+  var confirmed = false;
+  await showPanel(
+    context,
+    (context) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(title: title),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: context.colors.textSecondary,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: SecondaryButton(
+                  label: 'Garder',
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ),
+              Expanded(
+                child: PrimaryButton(
+                  label: 'Supprimer',
+                  onTap: () {
+                    confirmed = true;
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  return confirmed;
+}

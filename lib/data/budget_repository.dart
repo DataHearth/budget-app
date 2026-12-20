@@ -113,6 +113,20 @@ class BudgetRepository {
     return id;
   }
 
+  /// Deletes [account] along with its transactions, as a single action.
+  Future<void> deleteAccount(AccountRow account) async {
+    final transactions =
+        await (_db.select(_db.transactions)..where(
+              (t) => t.accountId.equals(account.id) & t.deleted.equals(false),
+            ))
+            .get();
+    await _journal.commit('Suppression de ${account.name}', [
+      for (final t in transactions)
+        Change('transactions', t.id, 'deleted', true),
+      Change('accounts', account.id, 'deleted', true),
+    ]);
+  }
+
   static String _day(DateTime date) =>
       '${date.year}-${'${date.month}'.padLeft(2, '0')}-${'${date.day}'.padLeft(2, '0')}';
 

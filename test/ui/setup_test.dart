@@ -159,4 +159,34 @@ void main() {
     await tapOn(tester, find.text('Budget'));
     expect(find.text('CHARGES FIXES'), findsNothing);
   });
+
+  testApp('deleting an account takes its money out of the budget', _phone, (
+    tester,
+  ) async {
+    await _setUp(tester);
+    await tapOn(tester, find.text('Comptes'));
+    await tapOn(tester, find.text('Ajouter un compte'));
+    await tester.enterText(_field('Compte joint'), 'Livret');
+    await tester.enterText(_field('0,00'), '300');
+    await settle(tester);
+    await tapOn(tester, find.text('Créer le compte'));
+
+    await tapOn(
+      tester,
+      find.byWidgetPredicate(
+        (w) => w is Tooltip && w.message == 'Supprimer Livret',
+      ),
+    );
+    await tapOn(tester, find.text('Supprimer'));
+    expect(find.text('Livret'), findsNothing);
+    expect(find.text('Aucun compte pour l’instant'), findsOneWidget);
+
+    await tapOn(tester, find.text('Budget'));
+    expect(find.text('TOUT EST ATTRIBUÉ'), findsOneWidget);
+
+    await tapOn(tester, find.text('Comptes'));
+    await tapOn(tester, find.bySemanticsLabel(RegExp('^Annuler')));
+    expect(find.text('Livret'), findsOneWidget);
+    expect(find.text(formatCents(30000)), findsWidgets);
+  }, seed: false);
 }

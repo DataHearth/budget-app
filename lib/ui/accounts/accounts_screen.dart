@@ -6,6 +6,7 @@ import '../../budget/budget_math.dart';
 import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
+import '../panel.dart';
 import '../widgets.dart';
 import 'add_account.dart';
 
@@ -45,6 +46,15 @@ class AccountsScreen extends ConsumerWidget {
       (sum, a) => sum + (balance(a) < 0 ? -balance(a) : 0),
     );
     void add() => showAddAccount(context);
+    final undoable = ref.watch(undoableProvider).value;
+    final undo = undoable == null
+        ? null
+        : IconAction(
+            icon: const PcIcon(PcIcons.undo),
+            label: 'Annuler\u00A0: $undoable',
+            onTap: () async =>
+                (await ref.read(repositoryProvider.future)).undo(),
+          );
 
     final sections = [
       if (accounts.isEmpty)
@@ -91,6 +101,7 @@ class AccountsScreen extends ConsumerWidget {
                 _Figure('Actifs', assets, color: c.textSecondary),
                 _Figure('Dettes', debts, color: c.bad),
                 const Spacer(),
+                ?undo,
                 _AddButton(onTap: add, filled: true),
               ],
             ),
@@ -141,6 +152,7 @@ class AccountsScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                ?undo,
                 IconAction(
                   icon: const PcIcon(PcIcons.plus, size: 24),
                   label: 'Ajouter un compte',
@@ -265,14 +277,31 @@ class _Inline extends StatelessWidget {
   }
 }
 
-class _Family extends StatelessWidget {
+class _Family extends ConsumerWidget {
   const _Family({required this.label, required this.accounts});
 
   final String label;
   final List<(AccountRow, int)> accounts;
 
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    AccountRow account,
+  ) async {
+    final confirmed = await confirmPanel(
+      context,
+      title: 'Supprimer ${account.name} ?',
+      text:
+          'Ses opérations sont supprimées avec lui : son solde sort du '
+          'budget et les dépenses qu’il portait ne comptent plus dans leurs '
+          'catégories.',
+    );
+    if (!confirmed) return;
+    await (await ref.read(repositoryProvider.future)).deleteAccount(account);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -301,55 +330,63 @@ class _Family extends StatelessWidget {
               for (final (index, (account, balance)) in accounts.indexed)
                 Container(
                   constraints: const BoxConstraints(minHeight: 64),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 2, 10),
                   decoration: BoxDecoration(
                     border: index == 0
                         ? null
                         : Border(top: BorderSide(color: c.line)),
                   ),
-                  child: MergeSemantics(
-                    child: Row(
-                      spacing: 12,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 4,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: MergeSemantics(
+                          child: Row(
+                            spacing: 12,
                             children: [
-                              Text(
-                                account.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 4,
+                                  children: [
+                                    Text(
+                                      account.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${_typeOf(account)} · Manuel',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: c.textTertiary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Text(
-                                '${_typeOf(account)} · Manuel',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              Amount(
+                                balance,
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  color: c.textTertiary,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: balance < 0 ? c.bad : c.text,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Amount(
-                          balance,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: balance < 0 ? c.bad : c.text,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      IconAction(
+                        icon: const PcIcon(PcIcons.trash),
+                        label: 'Supprimer ${account.name}',
+                        onTap: () => _delete(context, ref, account),
+                      ),
+                    ],
                   ),
                 ),
             ],

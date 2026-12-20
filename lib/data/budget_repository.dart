@@ -128,6 +128,21 @@ class BudgetRepository {
     ]);
   }
 
+  Future<void> deleteCategory(CategoryRow category) {
+    return _journal.commit('Suppression de ${category.name}', [
+      Change('categories', category.id, 'deleted', true),
+    ]);
+  }
+
+  /// Deletes [group] and the [categories] it holds, as a single action.
+  Future<void> deleteGroup(GroupRow group, List<CategoryRow> categories) {
+    return _journal.commit('Suppression de ${group.name}', [
+      for (final category in categories)
+        Change('categories', category.id, 'deleted', true),
+      Change('category_groups', group.id, 'deleted', true),
+    ]);
+  }
+
   /// True on a device that has never held a budget: nothing was ever written
   /// and the first-launch setup was not completed.
   Future<bool> needsSetup() async {

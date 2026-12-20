@@ -199,4 +199,17 @@ void main() {
     expect(budget.categories, isEmpty);
     expect(budget.toAssign, 15000);
   });
+
+  test('a deleted category gives back what it had not spent', () {
+    final budget = _budget(
+      categories: [_category('food').copyWith(deleted: true)],
+      assignments: [_assign('food', '2026-11', 10000)],
+      transactions: [
+        _txn('2026-11-01', 50000, inflow: true),
+        _txn('2026-11-10', -3000, category: 'food'),
+      ],
+    );
+    expect(budget.toAssign, 47000);
+    expect(budget.categories, isEmpty);
+  });
 }

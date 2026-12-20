@@ -211,6 +211,12 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
   for (var m = first; m.compareTo(month) <= 0; m = m.next) {
     toAssign += inflows[m] ?? 0;
     for (final c in data.categories) {
+      if (c.deleted) {
+        // What was assigned to a deleted category is free again, but what
+        // was spent from it is still gone.
+        toAssign += activity[(c.id, m)] ?? 0;
+        continue;
+      }
       final line = CategoryBudget(
         category: c,
         carry: carry[c.id]!,

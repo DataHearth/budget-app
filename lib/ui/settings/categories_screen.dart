@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
+import '../panel.dart';
 import '../widgets.dart';
 
 /// Groups and categories of the budget: created here, renamed in place.
@@ -40,6 +41,33 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     if (mounted) setState(() => _fresh = id);
   }
 
+  Future<void> _deleteCategory(CategoryRow category) async {
+    final confirmed = await _confirm(
+      context,
+      title: 'Supprimer ${category.name} ?',
+      text:
+          'Ce qui lui est attribué revient dans « Reste à attribuer ». '
+          'Ses opérations restent sur leurs comptes, sans catégorie.',
+    );
+    if (!confirmed) return;
+    await (await ref.read(repositoryProvider.future)).deleteCategory(category);
+  }
+
+  Future<void> _deleteGroup(GroupRow group, List<CategoryRow> inGroup) async {
+    final confirmed = await _confirm(
+      context,
+      title: 'Supprimer ${group.name} ?',
+      text: inGroup.isEmpty
+          ? 'Ce groupe ne contient aucune catégorie.'
+          : '${inGroup.length == 1 ? 'Sa catégorie est supprimée' : 'Ses ${inGroup.length} catégories sont supprimées'} avec lui. '
+                'Ce qui leur est attribué revient dans « Reste à '
+                'attribuer ».',
+    );
+    if (!confirmed) return;
+    await (await ref.read(repositoryProvider.future))
+        .deleteGroup(group, inGroup);
+  }
+
   static int _after(Iterable<int> positions) =>
       positions.fold(-1, (max, p) => p > max ? p : max) + 1;
 
@@ -49,6 +77,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final m = context.metrics;
     final data = ref.watch(budgetDataProvider).value;
     if (data == null) return const SizedBox();
+    final undoable = ref.watch(undoableProvider).value;
     final groups = data.groups.where((g) => !g.deleted).toList()
       ..sort((a, b) => a.position.compareTo(b.position));
     List<CategoryRow> of(GroupRow group) =>
@@ -75,16 +104,30 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 14,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Catégories',
-                      style: TextStyle(
-                        fontSize: widget.wide ? 18 : 21,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Catégories',
+                            style: TextStyle(
+                              fontSize: widget.wide ? 18 : 21,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      if (undoable != null)
+                        IconAction(
+                          icon: const PcIcon(PcIcons.undo),
+                          label: 'Annuler : $undoable',
+                          onTap: () async =>
+                              (await ref.read(repositoryProvider.future))
+                                  .undo(),
+                        ),
+                    ],
                   ),
                   Row(
                     spacing: 8,
@@ -162,6 +205,11 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                       'Ajouter une catégorie dans ${group.name}',
                                   onTap: () => _addCategory(group, of(group)),
                                 ),
+                                IconAction(
+                                  icon: const PcIcon(PcIcons.trash),
+                                  label: 'Supprimer le groupe ${group.name}',
+                                  onTap: () => _deleteGroup(group, of(group)),
+                                ),
                               ],
                             ),
                           ),
@@ -178,24 +226,33 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                             ),
                           for (final category in of(group))
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
+                              padding: const EdgeInsets.only(left: 6, right: 2),
                               decoration: BoxDecoration(
                                 border: Border(top: BorderSide(color: c.line)),
                               ),
-                              child: _NameField(
-                                key: ValueKey(category.id),
-                                name: category.name,
-                                label: 'Nom de la catégorie',
-                                fresh: category.id == _fresh,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                onRename: (name) async =>
-                                    (await ref.read(repositoryProvider.future))
-                                        .renameCategory(category, name),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _NameField(
+                                      key: ValueKey(category.id),
+                                      name: category.name,
+                                      label: 'Nom de la catégorie',
+                                      fresh: category.id == _fresh,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      onRename: (name) async => (await ref.read(
+                                        repositoryProvider.future,
+                                      )).renameCategory(category, name),
+                                    ),
+                                  ),
+                                  IconAction(
+                                    icon: const PcIcon(PcIcons.trash),
+                                    label: 'Supprimer ${category.name}',
+                                    onTap: () => _deleteCategory(category),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
@@ -366,4 +423,57 @@ class _AddChip extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<bool> _confirm(
+  BuildContext context, {
+  required String title,
+  required String text,
+}) async {
+  var confirmed = false;
+  await showPanel(
+    context,
+    (context) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(title: title),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: context.colors.textSecondary,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: SecondaryButton(
+                  label: 'Garder',
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ),
+              Expanded(
+                child: PrimaryButton(
+                  label: 'Supprimer',
+                  onTap: () {
+                    confirmed = true;
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  return confirmed;
 }

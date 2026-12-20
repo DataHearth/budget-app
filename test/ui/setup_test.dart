@@ -123,4 +123,40 @@ void main() {
     await tapOn(tester, find.text('Budget'));
     expect(find.text('Courses'), findsOneWidget);
   }, seed: false);
+
+  testApp('deleting a category frees what it was assigned', _phone, (
+    tester,
+  ) async {
+    expect(find.text(formatCents(18400)), findsOneWidget);
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.bySemanticsLabel('Supprimer Loyer'));
+    expect(find.text('Supprimer Loyer ?'), findsOneWidget);
+    await tapOn(tester, find.text('Supprimer'));
+    expect(find.widgetWithText(TextField, 'Loyer'), findsNothing);
+
+    // Loyer held 720 € assigned and 720 € spent: the spending still counts.
+    await tapOn(tester, find.text('Budget'));
+    expect(find.text('Loyer'), findsNothing);
+    expect(find.text(formatCents(18400)), findsOneWidget);
+
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.bySemanticsLabel(RegExp('^Annuler')));
+    expect(find.widgetWithText(TextField, 'Loyer'), findsOneWidget);
+  });
+
+  testApp('deleting a group takes its categories with it', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(
+      tester,
+      find.bySemanticsLabel('Supprimer le groupe Charges fixes'),
+    );
+    await tapOn(tester, find.text('Supprimer'));
+    expect(find.widgetWithText(TextField, 'Charges fixes'), findsNothing);
+    expect(find.widgetWithText(TextField, 'Loyer'), findsNothing);
+
+    await tapOn(tester, find.text('Budget'));
+    expect(find.text('CHARGES FIXES'), findsNothing);
+  });
 }

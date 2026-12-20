@@ -1,0 +1,106 @@
+import 'dart:io';
+
+import 'package:budget_app/app/providers.dart';
+import 'package:budget_app/data/budget_repository.dart';
+import 'package:budget_app/data/database.dart';
+import 'package:budget_app/data/demo_seed.dart';
+import 'package:budget_app/data/journal.dart';
+import 'package:budget_app/main.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+Future<void> loadFonts() async {
+  for (final (family, files) in const [
+    ('IBM Plex Sans', ['Regular', 'Medium', 'SemiBold', 'Bold']),
+    ('IBM Plex Mono', ['Regular', 'Medium', 'SemiBold']),
+  ]) {
+    final loader = FontLoader(family);
+    for (final weight in files) {
+      final name = '${family.replaceAll(' ', '')}-$weight.ttf';
+      final bytes = File('assets/fonts/$name').readAsBytesSync();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    await loader.load();
+  }
+}
+
+/// Runs [body] against the app showing the demo budget, as it stands on
+/// 20 December 2026.
+void testApp(
+  String description,
+  Size size,
+  Future<void> Function(WidgetTester tester) body, {
+  TargetPlatform platform = TargetPlatform.android,
+}) {
+  testWidgets(description, (tester) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+
+    // Not closed at the end: closing completes outside the fake clock of
+    // widget tests and would hang them. The in-memory database dies with the
+    // test.
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = AppDatabase(NativeDatabase.memory());
+    await tester.runAsync(() async {
+      await loadFonts();
+      await seedDemoBudget(BudgetRepository(db, await Journal.open(db)));
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          todayProvider.overrideWithValue(DateTime(2026, 12, 20)),
+        ],
+        child: const PeculeApp(),
+      ),
+    );
+    await settle(tester);
+    try {
+      await body(tester);
+    } finally {
+      semantics.dispose();
+      // drift defers the clean-up of a cancelled query stream with a timer,
+      // which the framework reports as pending unless it runs before the
+      // test ends.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(Duration.zero);
+    }
+  }, variant: TargetPlatformVariant.only(platform));
+}
+
+Future<void> tapOn(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await settle(tester);
+  await tester.tap(finder);
+  await settle(tester);
+}
+
+Future<void> scrollToTop(WidgetTester tester) async {
+  for (final scrollable in tester.stateList<ScrollableState>(
+    find.byType(Scrollable),
+  )) {
+    scrollable.position.jumpTo(0);
+  }
+  await settle(tester);
+}
+
+/// Lets database reads, which complete outside the fake clock, reach the
+/// widgets, then runs the animations to their end. Bounded on purpose:
+/// `pumpAndSettle` would spin for ten minutes on a loading indicator.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump();
+  }
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}

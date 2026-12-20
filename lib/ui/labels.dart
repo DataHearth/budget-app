@@ -1,0 +1,124 @@
+import '../budget/budget_math.dart';
+import '../core/money.dart';
+import '../core/month.dart';
+import '../data/database.dart';
+
+// Every user-facing sentence lives here, in French, the source language.
+
+const _monthNames = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+String monthName(Month month) => _monthNames[month.month - 1];
+
+/// `Décembre 2026`.
+String monthTitle(Month month) {
+  final name = monthName(month);
+  return '${name[0].toUpperCase()}${name.substring(1)} ${month.year}';
+}
+
+/// `15 déc.`, from a `YYYY-MM-DD` date.
+String shortDate(String date) {
+  final day = int.parse(date.substring(8, 10));
+  final name = _monthNames[int.parse(date.substring(5, 7)) - 1];
+  final short = name.length <= 4 ? name : '${name.substring(0, 3)}.';
+  return '$day $short';
+}
+
+String statusLabel(CategoryStatus status) => switch (status) {
+  CategoryStatus.over => 'Dépassée',
+  CategoryStatus.under => 'À compléter',
+  CategoryStatus.onTrack => 'En bonne voie',
+  CategoryStatus.spent => 'Dépensé',
+  CategoryStatus.empty => 'Vide',
+  CategoryStatus.funded => 'Financée',
+  CategoryStatus.available => 'Disponible',
+};
+
+/// When the goal falls due, worded to follow « d’ici » or « pour ».
+String? goalDue(CategoryRow category, Month month) {
+  switch (category.goalKind) {
+    case 'monthly':
+      final day = category.goalDay;
+      if (day == null) return 'la fin du mois';
+      return day == 1 ? 'le 1er' : 'le $day';
+    case 'yearly':
+    case 'target':
+      final due = category.goalMonth;
+      if (due == null) return null;
+      final m = Month.parse(due);
+      return '${monthName(m)} ${m.year}';
+    default:
+      return null;
+  }
+}
+
+String goalText(CategoryRow category, Month month) {
+  final amount = category.goalAmount;
+  if (category.goalKind == null || amount == null) return 'Sans objectif';
+  final due = goalDue(category, month);
+  return switch (category.goalKind) {
+    'monthly' => '${formatCents(amount)} chaque mois',
+    'yearly' =>
+      '${formatCents(amount)} par an${due == null ? '' : ' · prochaine échéance $due'}',
+    'target' => '${formatCents(amount)}${due == null ? '' : ' pour $due'}',
+    _ => 'Garder ${formatCents(amount)} de réserve',
+  };
+}
+
+String statusHint(CategoryBudget line, Month month) {
+  final due = goalDue(line.category, month);
+  switch (line.status) {
+    case CategoryStatus.over:
+      return 'Dépassement de ${formatCents(-line.available)}';
+    case CategoryStatus.under:
+      return 'Encore ${formatCents(line.missing)}${due == null ? '' : ' d’ici $due'}';
+    case CategoryStatus.onTrack:
+      return '${line.percent} % de ${formatCents(line.category.goalAmount!)}${due == null ? '' : ' · $due'}';
+    case CategoryStatus.spent:
+      return 'Tout dépensé';
+    case CategoryStatus.empty:
+      return 'Rien d’attribué';
+    case CategoryStatus.funded:
+    case CategoryStatus.available:
+      if (line.activity < 0) {
+        return 'Dépensé ${formatCents(-line.activity)} sur ${formatCents(line.assigned + line.carry)}';
+      }
+      return line.hasGoal ? 'Financée' : 'Sans objectif';
+  }
+}
+
+String toAssignLabel(int toAssign) => toAssign > 0
+    ? 'Reste à attribuer'
+    : toAssign < 0
+    ? 'Trop attribué'
+    : 'Tout est attribué';
+
+String toAssignLine(int toAssign) => toAssign > 0
+    ? 'Reste à attribuer : ${formatCents(toAssign)}'
+    : toAssign < 0
+    ? 'Trop attribué : ${formatCents(-toAssign)}'
+    : 'Tout est attribué';
+
+String toAssignHint(BudgetMonth budget) {
+  final toAssign = budget.toAssign;
+  if (toAssign < 0) {
+    return 'Reprenez ${formatCents(-toAssign)} dans une catégorie';
+  }
+  if (toAssign == 0) return 'Plus rien à répartir ce mois-ci';
+  final count = budget.underfunded.length;
+  if (count == 0) return 'Tous les objectifs du mois sont financés';
+  final noun = count > 1 ? 'catégories' : 'catégorie';
+  return '$count $noun à compléter : ${formatCents(budget.missing)}';
+}

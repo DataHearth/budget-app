@@ -1,0 +1,1294 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../budget/budget_math.dart';
+import '../../core/month.dart';
+import '../../theme/pecule_theme.dart';
+import '../icons.dart';
+import '../labels.dart';
+import '../widgets.dart';
+import 'assign_sheet.dart';
+import 'month_sheet.dart';
+
+class _Collapsed extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void toggle(String groupId) {
+    state = state.contains(groupId)
+        ? ({...state}..remove(groupId))
+        : {...state, groupId};
+  }
+}
+
+final _collapsedProvider = NotifierProvider<_Collapsed, Set<String>>(
+  _Collapsed.new,
+);
+
+bool _passes(BudgetFilter filter, CategoryBudget line) => switch (filter) {
+  BudgetFilter.all => true,
+  BudgetFilter.under => line.status == CategoryStatus.under,
+  BudgetFilter.over => line.status == CategoryStatus.over,
+  BudgetFilter.withBalance => line.available > 0,
+};
+
+/// Width the table and its inspector need next to each other. A window
+/// with a rail can be narrower than that: it gets the list layout instead.
+const _tableFrom = 900.0;
+
+class BudgetScreen extends ConsumerWidget {
+  const BudgetScreen({
+    super.key,
+    required this.wide,
+    required this.onOpenCategory,
+    required this.onOpenReview,
+  });
+
+  final bool wide;
+  final ValueChanged<String> onOpenCategory;
+  final VoidCallback onOpenReview;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final budget = ref.watch(budgetMonthProvider);
+    return budget.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('Le budget n’a pas pu être lu : $error'),
+        ),
+      ),
+      data: (budget) {
+        final filter = ref.watch(budgetFilterProvider);
+        final groups = [
+          for (final g in budget.groups)
+            GroupBudget(g.group, [
+              for (final line in g.categories)
+                if (_passes(filter, line)) line,
+            ]),
+        ].where((g) => g.categories.isNotEmpty).toList();
+        return LayoutBuilder(
+          builder: (context, constraints) =>
+              wide && constraints.maxWidth >= _tableFrom
+              ? _WideBudget(
+                  budget: budget,
+                  groups: groups,
+                  onOpenCategory: onOpenCategory,
+                )
+              : _PhoneBudget(
+                  budget: budget,
+                  groups: groups,
+                  onOpenCategory: onOpenCategory,
+                  onOpenReview: onOpenReview,
+                ),
+        );
+      },
+    );
+  }
+}
+
+class _HideAmountsAction extends ConsumerWidget {
+  const _HideAmountsAction();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(hideAmountsProvider);
+    return IconAction(
+      icon: PcIcon(hidden ? PcIcons.eyeOff : PcIcons.eye, size: 24),
+      label: hidden ? 'Afficher les montants' : 'Masquer les montants',
+      selected: hidden,
+      onTap: ref.read(hideAmountsProvider.notifier).toggle,
+    );
+  }
+}
+
+// ---------------------------------------------------------------- phone
+
+class _PhoneBudget extends ConsumerWidget {
+  const _PhoneBudget({
+    required this.budget,
+    required this.groups,
+    required this.onOpenCategory,
+    required this.onOpenReview,
+  });
+
+  final BudgetMonth budget;
+  final List<GroupBudget> groups;
+  final ValueChanged<String> onOpenCategory;
+  final VoidCallback onOpenReview;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Container(
+            height: context.metrics.barHeight,
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(left: 8, right: 8),
+            child: Row(
+              children: [
+                Tappable(
+                  onTap: () => showMonthPicker(context),
+                  semanticLabel: 'Choisir un mois',
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      height: 44,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 6,
+                        children: [
+                          Text(
+                            monthTitle(budget.month),
+                            style: const TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          PcIcon(PcIcons.chevD, color: c.textTertiary),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                const _HideAmountsAction(),
+                IconAction(
+                  icon: const PcIcon(PcIcons.inbox, size: 24),
+                  label: 'Opérations à valider',
+                  onTap: onOpenReview,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+              children: [
+                _Banner(budget: budget),
+                const SizedBox(height: 16),
+                _Filters(budget: budget, height: 40, fontSize: 13.5),
+                for (final group in groups) ...[
+                  const SizedBox(height: 16),
+                  _PhoneGroup(
+                    group: group,
+                    month: budget.month,
+                    onOpenCategory: onOpenCategory,
+                  ),
+                ],
+                if (groups.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 32),
+                    child: Text(
+                      budget.categories.isEmpty
+                          ? 'Aucune catégorie pour l’instant.'
+                          : 'Aucune catégorie ne correspond à ce filtre.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: c.textSecondary),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How the « à attribuer » banner is painted: accent while money is left,
+/// alert when too much was assigned, neutral at zero.
+({Color bg, Color fg, Color buttonBg, Color buttonFg, bool outlined}) _tone(
+  PeculeColors c,
+  int toAssign,
+) {
+  if (toAssign > 0) {
+    return (
+      bg: c.accent,
+      fg: c.onAccent,
+      buttonBg: c.onAccent,
+      buttonFg: c.accent,
+      outlined: false,
+    );
+  }
+  if (toAssign < 0) {
+    return (
+      bg: c.bad,
+      fg: c.surface,
+      buttonBg: c.surface,
+      buttonFg: c.bad,
+      outlined: false,
+    );
+  }
+  return (
+    bg: c.surface,
+    fg: c.text,
+    buttonBg: c.accent,
+    buttonFg: c.onAccent,
+    outlined: true,
+  );
+}
+
+class _BannerButton extends StatelessWidget {
+  const _BannerButton({
+    required this.toAssign,
+    required this.height,
+    required this.fontSize,
+    required this.radius,
+    required this.padding,
+  });
+
+  final int toAssign;
+  final double height;
+  final double fontSize;
+  final double radius;
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = _tone(context.colors, toAssign);
+    return Material(
+      color: tone.buttonBg,
+      borderRadius: BorderRadius.circular(radius),
+      child: InkWell(
+        onTap: () => showAssign(context),
+        borderRadius: BorderRadius.circular(radius),
+        child: Container(
+          height: height,
+          padding: EdgeInsets.symmetric(horizontal: padding),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              toAssign < 0 ? 'Corriger' : 'Attribuer',
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
+                color: tone.buttonFg,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.budget});
+
+  final BudgetMonth budget;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    final tone = _tone(c, budget.toAssign);
+    return Semantics(
+      container: true,
+      label: 'Reste à attribuer',
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: tone.bg,
+          borderRadius: BorderRadius.circular(m.radiusLarge),
+          border: tone.outlined ? Border.all(color: c.line) : null,
+        ),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: tone.fg),
+          child: Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 3,
+                  children: [
+                    Text(
+                      toAssignLabel(budget.toAssign).toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    Amount(
+                      budget.toAssign,
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w600,
+                        height: 1.1,
+                      ),
+                    ),
+                    Text(
+                      toAssignHint(budget),
+                      style: const TextStyle(fontSize: 12.5, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+              _BannerButton(
+                toAssign: budget.toAssign,
+                height: 44,
+                fontSize: 14.5,
+                radius: m.radius,
+                padding: 18,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Filters extends ConsumerWidget {
+  const _Filters({
+    required this.budget,
+    required this.height,
+    required this.fontSize,
+  });
+
+  final BudgetMonth budget;
+  final double height;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final current = ref.watch(budgetFilterProvider);
+    final chips = [
+      (BudgetFilter.all, 'Toutes', 0),
+      (BudgetFilter.under, 'À compléter', budget.underfunded.length),
+      (BudgetFilter.over, 'Dépassées', budget.overspent.length),
+      (BudgetFilter.withBalance, 'Avec solde', 0),
+    ];
+    return Semantics(
+      container: true,
+      label: 'Filtrer les catégories',
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (filter, label, count) in chips)
+            Tappable(
+              onTap: () => ref.read(budgetFilterProvider.notifier).pick(filter),
+              radius: 999,
+              selected: filter == current,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                constraints: BoxConstraints(minHeight: height),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: filter == current ? c.text : c.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: filter == current ? c.text : c.line,
+                  ),
+                ),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w600,
+                    color: filter == current ? c.background : c.textSecondary,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      Text(label),
+                      if (count > 0)
+                        Opacity(
+                          opacity: 0.85,
+                          child: Text(
+                            '$count',
+                            style: TextStyle(fontSize: fontSize - 1.5).amount,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Chevron extends StatelessWidget {
+  const _Chevron({required this.open, this.color});
+
+  final bool open;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedRotation(
+      turns: open ? 0 : -0.25,
+      duration: const Duration(milliseconds: 220),
+      curve: peculeCurve,
+      child: PcIcon(PcIcons.chevD, size: 16, color: color),
+    );
+  }
+}
+
+class _PhoneGroup extends ConsumerWidget {
+  const _PhoneGroup({
+    required this.group,
+    required this.month,
+    required this.onOpenCategory,
+  });
+
+  final GroupBudget group;
+  final Month month;
+  final ValueChanged<String> onOpenCategory;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final open = !ref.watch(_collapsedProvider).contains(group.group.id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          expanded: open,
+          child: Tappable(
+            onTap: () =>
+                ref.read(_collapsedProvider.notifier).toggle(group.group.id),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 40),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                spacing: 6,
+                children: [
+                  _Chevron(open: open, color: c.textTertiary),
+                  Expanded(
+                    child: CapsLabel(group.group.name, color: c.textSecondary),
+                  ),
+                  Amount(
+                    group.available,
+                    style: TextStyle(fontSize: 13, color: c.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Fold(
+          open: open,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(
+                  context.metrics.radiusLarge,
+                ),
+                border: Border.all(color: c.line),
+              ),
+              child: Column(
+                children: [
+                  for (final (i, line) in group.categories.indexed)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: i == 0
+                            ? null
+                            : Border(top: BorderSide(color: c.line)),
+                      ),
+                      child: _PhoneRow(
+                        line: line,
+                        month: month,
+                        onOpen: () => onOpenCategory(line.category.id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PhoneRow extends StatelessWidget {
+  const _PhoneRow({
+    required this.line,
+    required this.month,
+    required this.onOpen,
+  });
+
+  final CategoryBudget line;
+  final Month month;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Tappable(
+              onTap: onOpen,
+              radius: 0,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 62),
+                padding: const EdgeInsets.fromLTRB(14, 10, 0, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      line.category.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Meter(
+                      percent: line.percent,
+                      color: meterColor(c, line.status),
+                    ),
+                    Amount.text(
+                      statusHint(line, month),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: hintColor(c, line.status),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Tappable(
+            onTap: () => showAssign(context, categoryId: line.category.id),
+            radius: 0,
+            semanticLabel: 'Attribuer de l’argent à ${line.category.name}',
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 62),
+              padding: const EdgeInsets.only(left: 8, right: 12),
+              alignment: Alignment.center,
+              child: AvailableTag(line),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ----------------------------------------------------------------- wide
+
+const _columns = [46, 18, 18, 18];
+
+class _WideBudget extends ConsumerWidget {
+  const _WideBudget({
+    required this.budget,
+    required this.groups,
+    required this.onOpenCategory,
+  });
+
+  final BudgetMonth budget;
+  final List<GroupBudget> groups;
+  final ValueChanged<String> onOpenCategory;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final m = context.metrics;
+    final tone = _tone(c, budget.toAssign);
+    final month = budget.month;
+    final selectedId = ref.watch(selectedCategoryProvider);
+    final selected = budget.categories
+        .where((line) => line.category.id == selectedId)
+        .firstOrNull;
+    final undoable = ref.watch(undoableProvider).value;
+
+    return Column(
+      children: [
+        Container(
+          height: 72,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border(bottom: BorderSide(color: c.line)),
+          ),
+          child: Row(
+            children: [
+              IconAction(
+                icon: const PcIcon(PcIcons.chevL),
+                label: 'Mois précédent',
+                size: m.controlHeight,
+                onTap: () =>
+                    ref.read(monthProvider.notifier).show(month.previous),
+              ),
+              Tappable(
+                onTap: () => showMonthPicker(context),
+                semanticLabel: 'Choisir un mois',
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  alignment: Alignment.center,
+                  child: Text(
+                    monthTitle(month),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+              ),
+              IconAction(
+                icon: const PcIcon(PcIcons.chevR),
+                label: 'Mois suivant',
+                size: m.controlHeight,
+                onTap: () => ref.read(monthProvider.notifier).show(month.next),
+              ),
+              const SizedBox(width: 16),
+              Container(
+                height: m.controlHeight + 14,
+                padding: const EdgeInsets.only(left: 14, right: 8),
+                decoration: BoxDecoration(
+                  color: tone.bg,
+                  borderRadius: BorderRadius.circular(m.radius),
+                  border: tone.outlined ? Border.all(color: c.line) : null,
+                ),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: tone.fg),
+                  child: Row(
+                    spacing: 14,
+                    children: [
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 1,
+                        children: [
+                          Text(
+                            toAssignLabel(budget.toAssign).toUpperCase(),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.74,
+                            ),
+                          ),
+                          Amount(
+                            budget.toAssign,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
+                      ),
+                      _BannerButton(
+                        toAssign: budget.toAssign,
+                        height: m.controlHeight - 4,
+                        fontSize: 13,
+                        radius: 6,
+                        padding: 12,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  reverse: true,
+                  child: _Filters(
+                    budget: budget,
+                    height: m.controlHeight - 2,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+                  children: [
+                    Row(
+                      children: [
+                        Tappable(
+                          onTap: undoable == null
+                              ? null
+                              : () async {
+                                  final repo = await ref.read(
+                                    repositoryProvider.future,
+                                  );
+                                  await repo.undo();
+                                },
+                          semanticLabel: undoable == null
+                              ? 'Rien à annuler'
+                              : 'Annuler : $undoable',
+                          child: Container(
+                            constraints: BoxConstraints(
+                              minHeight: m.controlHeight,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 6,
+                              children: [
+                                PcIcon(
+                                  PcIcons.undo,
+                                  size: 16,
+                                  color: undoable == null
+                                      ? c.line
+                                      : c.textSecondary,
+                                ),
+                                Text(
+                                  'Annuler',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: undoable == null
+                                        ? c.textTertiary
+                                        : c.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    _TableRow(
+                      height: 38,
+                      cells: [
+                        for (final label in const [
+                          'Catégorie',
+                          'Attribué',
+                          'Activité',
+                          'Disponible',
+                        ])
+                          CapsLabel(label),
+                      ],
+                    ),
+                    for (final group in groups)
+                      _WideGroup(group: group, month: month),
+                  ],
+                ),
+              ),
+              Container(
+                width: 320,
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  border: Border(left: BorderSide(color: c.line)),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: selected == null
+                      ? _MonthSummary(budget: budget)
+                      : _CategoryInspector(
+                          line: selected,
+                          month: month,
+                          onOpenCategory: onOpenCategory,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TableRow extends StatelessWidget {
+  const _TableRow({required this.cells, this.height, this.color});
+
+  final List<Widget> cells;
+  final double? height;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height ?? context.metrics.rowHeight,
+      decoration: BoxDecoration(
+        color: color,
+        border: Border(bottom: BorderSide(color: context.colors.line)),
+      ),
+      child: Row(
+        children: [
+          for (final (i, cell) in cells.indexed)
+            Expanded(
+              flex: _columns[i],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Align(
+                  alignment: i == 0
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  child: cell,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WideGroup extends ConsumerWidget {
+  const _WideGroup({required this.group, required this.month});
+
+  final GroupBudget group;
+  final Month month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final open = !ref.watch(_collapsedProvider).contains(group.group.id);
+    final selectedId = ref.watch(selectedCategoryProvider);
+    final total = TextStyle(fontSize: 12.5, color: c.textSecondary);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        children: [
+          _TableRow(
+            height: 38,
+            cells: [
+              Semantics(
+                expanded: open,
+                child: Tappable(
+                  onTap: () => ref
+                      .read(_collapsedProvider.notifier)
+                      .toggle(group.group.id),
+                  child: SizedBox(
+                    height: 30,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        _Chevron(open: open, color: c.textSecondary),
+                        CapsLabel(group.group.name, color: c.textSecondary),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Amount(group.assigned, style: total),
+              Amount(group.activity, style: total),
+              Amount(group.available, style: total),
+            ],
+          ),
+          Fold(
+            open: open,
+            child: Column(
+              children: [
+                for (final line in group.categories)
+                  _WideRow(
+                    line: line,
+                    month: month,
+                    selected: line.category.id == selectedId,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WideRow extends ConsumerWidget {
+  const _WideRow({
+    required this.line,
+    required this.month,
+    required this.selected,
+  });
+
+  final CategoryBudget line;
+  final Month month;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final m = context.metrics;
+    return Tappable(
+      onTap: () =>
+          ref.read(selectedCategoryProvider.notifier).pick(line.category.id),
+      radius: 0,
+      selected: selected,
+      child: _TableRow(
+        color: selected ? c.accentSoft : null,
+        cells: [
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 5,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                spacing: 12,
+                children: [
+                  Text(
+                    line.category.name,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      statusHint(line, month),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: hintColor(c, line.status),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Meter(percent: line.percent, color: meterColor(c, line.status)),
+            ],
+          ),
+          Tappable(
+            onTap: () => showAssign(context, categoryId: line.category.id),
+            radius: 6,
+            semanticLabel: 'Attribuer de l’argent à ${line.category.name}',
+            child: Container(
+              height: m.controlHeight - 4,
+              constraints: const BoxConstraints(minWidth: 104),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              alignment: Alignment.centerRight,
+              child: Amount(
+                line.assigned,
+                style: const TextStyle(fontSize: 13.5),
+              ),
+            ),
+          ),
+          line.activity == 0
+              ? Text('—', style: TextStyle(color: c.textSecondary))
+              : Amount(
+                  line.activity,
+                  style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+                ),
+          AvailableTag(line, fontSize: 13.5),
+        ],
+      ),
+    );
+  }
+}
+
+class _KeyValue extends StatelessWidget {
+  const _KeyValue(this.label, this.cents, {this.strong = false});
+
+  final String label;
+  final int cents;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.line)),
+      ),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 13, color: c.textSecondary),
+            ),
+          ),
+          Amount(
+            cents,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthSummary extends StatelessWidget {
+  const _MonthSummary({required this.budget});
+
+  final BudgetMonth budget;
+
+  @override
+  Widget build(BuildContext context) {
+    final previous = monthName(budget.month.previous);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 20,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(
+              monthTitle(budget.month),
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+              ),
+            ),
+            Text(
+              'Sélectionnez une catégorie pour voir son détail.',
+              style: TextStyle(
+                fontSize: 13,
+                color: context.colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        Column(
+          children: [
+            _KeyValue('Report de $previous', budget.carry),
+            _KeyValue('Revenus du mois', budget.income),
+            _KeyValue('Attribué', budget.assigned),
+            _KeyValue('Activité', budget.activity),
+            _KeyValue(
+              'Disponible dans les catégories',
+              budget.available,
+              strong: true,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CategoryInspector extends ConsumerWidget {
+  const _CategoryInspector({
+    required this.line,
+    required this.month,
+    required this.onOpenCategory,
+  });
+
+  final CategoryBudget line;
+  final Month month;
+  final ValueChanged<String> onOpenCategory;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final m = context.metrics;
+    final transactions =
+        (ref.watch(budgetDataProvider).value?.transactions ?? [])
+            .where(
+              (t) =>
+                  !t.deleted &&
+                  t.categoryId == line.category.id &&
+                  (t.date ?? '').startsWith(month.key),
+            )
+            .toList()
+          ..sort((a, b) => b.date!.compareTo(a.date!));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 20,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  Text(
+                    line.category.name,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  StatusBadge(statusLabel(line.status), line.status),
+                ],
+              ),
+            ),
+            IconAction(
+              icon: const PcIcon(PcIcons.x),
+              label: 'Fermer le détail de la catégorie',
+              size: 36,
+              onTap: () =>
+                  ref.read(selectedCategoryProvider.notifier).pick(null),
+            ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
+          children: [
+            const CapsLabel('Disponible'),
+            Amount(
+              line.available,
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w600,
+                color: line.available < 0 ? c.bad : c.text,
+              ),
+            ),
+          ],
+        ),
+        Column(
+          children: [
+            _KeyValue('Report de ${monthName(month.previous)}', line.carry),
+            _KeyValue('Attribué ce mois-ci', line.assigned),
+            _KeyValue('Activité', line.activity),
+          ],
+        ),
+        Material(
+          color: c.accent,
+          borderRadius: BorderRadius.circular(m.radius),
+          child: InkWell(
+            onTap: () => showAssign(context, categoryId: line.category.id),
+            borderRadius: BorderRadius.circular(m.radius),
+            child: Container(
+              constraints: BoxConstraints(minHeight: m.controlHeight + 4),
+              alignment: Alignment.center,
+              child: Text(
+                'Attribuer',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: c.onAccent,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: c.background,
+            borderRadius: BorderRadius.circular(m.radiusLarge),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
+                  const CapsLabel('Objectif'),
+                ],
+              ),
+              Amount.text(
+                goalText(line.category, month),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Meter(
+                percent: line.percent,
+                color: meterColor(c, line.status),
+                height: 6,
+              ),
+              Amount.text(
+                statusHint(line, month),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: hintColor(c, line.status),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            Row(
+              children: [
+                const Expanded(child: CapsLabel('Activité du mois')),
+                Tappable(
+                  onTap: () => onOpenCategory(line.category.id),
+                  child: SizedBox(
+                    height: 28,
+                    child: Center(
+                      child: Text(
+                        'Tout voir',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: c.accentText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            for (final t in transactions.take(4))
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: c.line)),
+                ),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        shortDate(t.date!),
+                        style: TextStyle(fontSize: 13, color: c.textTertiary),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        t.payee,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    Amount(t.amount, style: const TextStyle(fontSize: 13)),
+                  ],
+                ),
+              ),
+            if (transactions.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Aucune dépense ce mois-ci.',
+                  style: TextStyle(fontSize: 13, color: c.textTertiary),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

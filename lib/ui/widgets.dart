@@ -1,0 +1,352 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app/providers.dart';
+import '../budget/budget_math.dart';
+import '../core/money.dart';
+import '../theme/pecule_theme.dart';
+
+const peculeCurve = Cubic(0.2, 0.8, 0.2, 1);
+
+/// An amount of money: mono, tabular, and blurred while amounts are hidden.
+class Amount extends ConsumerWidget {
+  const Amount(this.cents, {super.key, this.style, this.plus = false})
+    : text = null;
+
+  /// A sentence that contains amounts: hidden with them, but set in the
+  /// surrounding font.
+  const Amount.text(String this.text, {super.key, this.style})
+    : cents = 0,
+      plus = false;
+
+  final int cents;
+  final String? text;
+  final TextStyle? style;
+  final bool plus;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(hideAmountsProvider);
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    final label = Text(
+      text ?? formatCents(cents, plus: plus),
+      style: text == null ? base.amount : base,
+      maxLines: 1,
+      softWrap: false,
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: hidden ? 7 : 0),
+      duration: const Duration(milliseconds: 320),
+      curve: peculeCurve,
+      builder: (context, sigma, child) => ImageFiltered(
+        enabled: sigma > 0.01,
+        imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: child,
+      ),
+      child: ExcludeSemantics(excluding: hidden, child: label),
+    );
+  }
+}
+
+/// Foreground and background of a category status.
+(Color, Color) statusColors(PeculeColors c, CategoryStatus status) {
+  return switch (status) {
+    CategoryStatus.over => (c.bad, c.badBackground),
+    CategoryStatus.under => (c.warn, c.warnBackground),
+    CategoryStatus.onTrack ||
+    CategoryStatus.funded ||
+    CategoryStatus.available => (c.ok, c.okBackground),
+    CategoryStatus.spent ||
+    CategoryStatus.empty => (c.textTertiary, c.surfaceMuted),
+  };
+}
+
+Color meterColor(PeculeColors c, CategoryStatus status) {
+  return switch (status) {
+    CategoryStatus.over => c.bad,
+    CategoryStatus.under => c.warn,
+    CategoryStatus.empty => c.textTertiary,
+    _ => c.accent,
+  };
+}
+
+Color hintColor(PeculeColors c, CategoryStatus status) {
+  return switch (status) {
+    CategoryStatus.over => c.bad,
+    CategoryStatus.under => c.warn,
+    _ => c.textTertiary,
+  };
+}
+
+/// The available amount of a category. Only the states that call for action
+/// get a filled background.
+class AvailableTag extends StatelessWidget {
+  const AvailableTag(this.line, {super.key, this.fontSize = 15});
+
+  final CategoryBudget line;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final status = line.status;
+    final (fg, bg) = statusColors(c, status);
+    final filled =
+        status == CategoryStatus.over || status == CategoryStatus.under;
+    final positive =
+        status == CategoryStatus.onTrack ||
+        status == CategoryStatus.funded ||
+        status == CategoryStatus.available;
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: filled ? bg : null,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: Amount(
+          line.available,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: FontWeight.w600,
+            color: filled
+                ? fg
+                : positive
+                ? c.ok
+                : c.textTertiary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class StatusBadge extends StatelessWidget {
+  const StatusBadge(this.label, this.status, {super.key});
+
+  final String label;
+  final CategoryStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg) = statusColors(context.colors, status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
+      ),
+    );
+  }
+}
+
+class Meter extends StatelessWidget {
+  const Meter({
+    super.key,
+    required this.percent,
+    required this.color,
+    this.height = 4,
+  });
+
+  final int percent;
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height / 2),
+      child: ColoredBox(
+        color: context.colors.surfaceMuted,
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: percent / 100),
+            duration: const Duration(milliseconds: 450),
+            curve: peculeCurve,
+            builder: (context, fill, _) => FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: fill.clamp(0, 1),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(height / 2),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small caps label above a block.
+class CapsLabel extends StatelessWidget {
+  const CapsLabel(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.77,
+        color: color ?? context.colors.textTertiary,
+      ),
+    );
+  }
+}
+
+/// A tappable area with the design's hover and focus feedback.
+class Tappable extends StatelessWidget {
+  const Tappable({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.radius,
+    this.semanticLabel,
+    this.selected,
+  });
+
+  final VoidCallback? onTap;
+  final Widget child;
+  final double? radius;
+  final String? semanticLabel;
+  final bool? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      selected: selected,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(radius ?? context.metrics.radius),
+          hoverColor: c.surfaceMuted.withValues(alpha: 0.6),
+          splashColor: c.surfaceMuted,
+          highlightColor: c.surfaceMuted.withValues(alpha: 0.6),
+          focusColor: c.accentSoft,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class IconAction extends StatelessWidget {
+  const IconAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.size = 44,
+    this.selected,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback? onTap;
+  final double size;
+  final bool? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Tappable(
+        onTap: onTap,
+        semanticLabel: label,
+        selected: selected,
+        child: SizedBox.square(
+          dimension: size,
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: context.colors.textSecondary),
+            child: Center(child: icon),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shows its child folded or unfolded, animating the height between both.
+class Fold extends StatelessWidget {
+  const Fold({super.key, required this.open, required this.child});
+
+  final bool open;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: open ? 1 : 0),
+      duration: const Duration(milliseconds: 260),
+      curve: peculeCurve,
+      builder: (context, factor, child) => factor == 0
+          ? const SizedBox(width: double.infinity)
+          : ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: factor,
+                child: child,
+              ),
+            ),
+      // A folded body must be out of reach of the keyboard and of screen
+      // readers, not just invisible.
+      child: ExcludeFocus(
+        excluding: !open,
+        child: ExcludeSemantics(excluding: !open, child: child),
+      ),
+    );
+  }
+}
+
+class PendingScreen extends StatelessWidget {
+  const PendingScreen(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 10,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              'Cet écran n’est pas encore disponible.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

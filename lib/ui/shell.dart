@@ -1,0 +1,516 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app/providers.dart';
+import '../theme/pecule_theme.dart';
+import 'budget/budget_screen.dart';
+import 'budget/category_screen.dart';
+import 'icons.dart';
+import 'widgets.dart';
+
+enum Destination {
+  budget('Budget', 'Budget', PcIcons.budget),
+  accounts('Comptes', 'Tous les comptes', PcIcons.accounts),
+  review('À valider', 'À valider', PcIcons.inbox),
+  scheduled('Planifiées', 'Planifiées', PcIcons.repeat),
+  reports('Stats', 'Statistiques', PcIcons.reports),
+  bank('Banque', 'Synchro bancaire', PcIcons.sync),
+  settings('Réglages', 'Réglages', PcIcons.settings);
+
+  const Destination(this.short, this.title, this.icon);
+
+  final String short;
+  final String title;
+  final String icon;
+}
+
+/// Below this width the app is laid out for a phone, with a bottom bar.
+const _railFrom = 600.0;
+
+/// From this width the rail becomes a sidebar with labels and accounts.
+const _sidebarFrom = 1100.0;
+
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  var _destination = Destination.budget;
+
+  void _go(Destination destination) {
+    setState(() => _destination = destination);
+  }
+
+  void _openCategory(String categoryId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoryScreen(categoryId: categoryId),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= _railFrom;
+    final theme = Theme.of(context);
+    final platform = theme.platform;
+    final desktop =
+        platform == TargetPlatform.linux ||
+        platform == TargetPlatform.macOS ||
+        platform == TargetPlatform.windows;
+    final metrics = PeculeMetrics.of(
+      form: desktop
+          ? PeculeForm.desktop
+          : wide
+          ? PeculeForm.tablet
+          : PeculeForm.phone,
+      ios: platform == TargetPlatform.iOS || platform == TargetPlatform.macOS,
+      wide: wide,
+    );
+
+    final screen = switch (_destination) {
+      Destination.budget => BudgetScreen(
+        wide: wide,
+        onOpenCategory: _openCategory,
+        onOpenReview: () => _go(Destination.review),
+      ),
+      _ => PendingScreen(_destination.title),
+    };
+
+    return Theme(
+      data: theme.copyWith(
+        extensions: [theme.extension<PeculeColors>()!, metrics],
+      ),
+      child: Builder(
+        builder: (context) => Scaffold(
+          body: wide
+              ? Row(
+                  children: [
+                    width >= _sidebarFrom
+                        ? _Sidebar(current: _destination, onGo: _go)
+                        : _Rail(current: _destination, onGo: _go),
+                    Expanded(child: screen),
+                  ],
+                )
+              : screen,
+          bottomNavigationBar: wide
+              ? null
+              : _BottomBar(current: _destination, onGo: _go),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavPill extends StatelessWidget {
+  const _NavPill({
+    required this.destination,
+    required this.selected,
+    required this.width,
+    required this.height,
+    required this.radius,
+  });
+
+  final Destination destination;
+  final bool selected;
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: width,
+      height: height,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? c.accentSoft : null,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: PcIcon(
+        destination.icon,
+        size: 24,
+        color: selected ? c.accentText : c.textTertiary,
+      ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.current, required this.onGo});
+
+  final Destination current;
+  final ValueChanged<Destination> onGo;
+
+  static const _tabs = [
+    Destination.budget,
+    Destination.accounts,
+    Destination.reports,
+    Destination.settings,
+  ];
+
+  /// Screens without a tab of their own light the tab they are reached from.
+  Destination get _lit => switch (current) {
+    Destination.review || Destination.scheduled => Destination.accounts,
+    Destination.bank => Destination.settings,
+    _ => current,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: context.metrics.navHeight,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final tab in _tabs)
+                  Expanded(
+                    child: Tappable(
+                      onTap: () => onGo(tab),
+                      selected: tab == _lit,
+                      child: SizedBox(
+                        height: 52,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          spacing: 3,
+                          children: [
+                            _NavPill(
+                              destination: tab,
+                              selected: tab == _lit,
+                              width: 56,
+                              height: 30,
+                              radius: 15,
+                            ),
+                            Text(
+                              tab == Destination.settings ? 'Plus' : tab.short,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: tab == _lit ? c.text : c.textTertiary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Rail extends ConsumerWidget {
+  const _Rail({required this.current, required this.onGo});
+
+  final Destination current;
+  final ValueChanged<Destination> onGo;
+
+  Widget _item(BuildContext context, Destination destination) {
+    final c = context.colors;
+    final selected = destination == current;
+    return Tappable(
+      onTap: () => onGo(destination),
+      selected: selected,
+      child: SizedBox(
+        width: 72,
+        height: 60,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 4,
+          children: [
+            _NavPill(
+              destination: destination,
+              selected: selected,
+              width: 56,
+              height: 32,
+              radius: 16,
+            ),
+            Text(
+              destination.short,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: selected ? c.text : c.textTertiary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final hidden = ref.watch(hideAmountsProvider);
+    return Container(
+      width: 80,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(right: BorderSide(color: c.line)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 12),
+          child: Column(
+            spacing: 4,
+            children: [
+              for (final destination in const [
+                Destination.budget,
+                Destination.accounts,
+                Destination.review,
+                Destination.scheduled,
+                Destination.reports,
+              ])
+                _item(context, destination),
+              const Spacer(),
+              IconAction(
+                icon: PcIcon(hidden ? PcIcons.eyeOff : PcIcons.eye, size: 24),
+                label: hidden
+                    ? 'Afficher les montants'
+                    : 'Masquer les montants',
+                selected: hidden,
+                size: 56,
+                onTap: ref.read(hideAmountsProvider.notifier).toggle,
+              ),
+              _item(context, Destination.bank),
+              _item(context, Destination.settings),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Sidebar extends ConsumerWidget {
+  const _Sidebar({required this.current, required this.onGo});
+
+  final Destination current;
+  final ValueChanged<Destination> onGo;
+
+  Widget _item(
+    BuildContext context, {
+    required String label,
+    required String icon,
+    required bool selected,
+    required VoidCallback onTap,
+    double height = 38,
+  }) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      selected: selected,
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: selected ? c.accentSoft : null,
+          borderRadius: BorderRadius.circular(context.metrics.radius),
+        ),
+        child: Row(
+          spacing: 10,
+          children: [
+            PcIcon(icon, color: selected ? c.accentText : c.text),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? c.accentText : c.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final hidden = ref.watch(hideAmountsProvider);
+    final data = ref.watch(budgetDataProvider).value;
+    final balances = <String, int>{};
+    for (final t in data?.transactions ?? const []) {
+      if (t.deleted || t.accountId == null) continue;
+      balances[t.accountId!] =
+          (balances[t.accountId!] ?? 0) + (t.amount as int);
+    }
+    final accounts = (data?.accounts ?? const []).where((a) => !a.deleted);
+
+    return Container(
+      width: 248,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(right: BorderSide(color: c.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: c.line)),
+            ),
+            child: Row(
+              spacing: 10,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.accent,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: PcIcon(PcIcons.budget, color: c.onAccent),
+                ),
+                const Text(
+                  'Pécule',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              children: [
+                for (final destination in const [
+                  Destination.budget,
+                  Destination.reports,
+                  Destination.accounts,
+                  Destination.review,
+                  Destination.scheduled,
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: _item(
+                      context,
+                      label: destination.title,
+                      icon: destination.icon,
+                      selected: destination == current,
+                      onTap: () => onGo(destination),
+                    ),
+                  ),
+                for (final (kind, label) in const [
+                  ('cash', 'Liquidités'),
+                  ('credit', 'Crédit'),
+                  ('tracking', 'Suivi'),
+                ])
+                  if (accounts.any((a) => a.kind == kind)) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 16, 10, 6),
+                      child: Row(
+                        children: [
+                          Expanded(child: CapsLabel(label)),
+                          Amount(
+                            accounts
+                                .where((a) => a.kind == kind)
+                                .fold(
+                                  0,
+                                  (sum, a) => sum + (balances[a.id] ?? 0),
+                                ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: c.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (final account in accounts.where((a) => a.kind == kind))
+                      SizedBox(
+                        height: 34,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Row(
+                            spacing: 10,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  account.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                              Amount(
+                                balances[account.id] ?? 0,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: (balances[account.id] ?? 0) < 0
+                                      ? c.bad
+                                      : c.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: c.line)),
+            ),
+            child: Column(
+              spacing: 2,
+              children: [
+                _item(
+                  context,
+                  label: hidden
+                      ? 'Afficher les montants'
+                      : 'Masquer les montants',
+                  icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
+                  selected: false,
+                  height: 44,
+                  onTap: ref.read(hideAmountsProvider.notifier).toggle,
+                ),
+                for (final destination in const [
+                  Destination.bank,
+                  Destination.settings,
+                ])
+                  _item(
+                    context,
+                    label: destination.title,
+                    icon: destination.icon,
+                    selected: destination == current,
+                    height: 44,
+                    onTap: () => onGo(destination),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

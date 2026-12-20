@@ -1,0 +1,139 @@
+import 'package:budget_app/core/money.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'harness.dart';
+
+const _phone = Size(390, 844);
+const _desktop = Size(1280, 824);
+
+Finder _assignTo(String category) =>
+    find.bySemanticsLabel(RegExp('Attribuer de l’argent à $category'));
+
+void main() {
+  testApp('phone shows the month, what is left and the categories', _phone, (
+    tester,
+  ) async {
+    expect(find.text('Décembre 2026'), findsOneWidget);
+    expect(find.text('RESTE À ATTRIBUER'), findsOneWidget);
+    expect(find.text(formatCents(18400)), findsOneWidget);
+    expect(find.text('CHARGES FIXES'), findsOneWidget);
+    expect(find.text('Loyer'), findsOneWidget);
+    expect(find.text('Tout dépensé'), findsWidgets);
+    expect(
+      find.text('Encore ${formatCents(1200)} d’ici la fin du mois'),
+      findsOneWidget,
+    );
+  });
+
+  testApp('assigning money updates the category and what is left', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, _assignTo('Abonnements'));
+    expect(find.text('Attribuer à Abonnements'), findsOneWidget);
+    expect(find.text('Saisir un montant'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '12');
+    await settle(tester);
+    await tapOn(tester, find.text('Attribuer ${formatCents(1200)}'));
+
+    expect(find.text('Attribuer à Abonnements'), findsNothing);
+    await scrollToTop(tester);
+    expect(find.text(formatCents(17200)), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Abonnements'), 100);
+    expect(
+      find.text('Dépensé ${formatCents(1798)} sur ${formatCents(3200)}'),
+      findsOneWidget,
+    );
+  });
+
+  testApp('typing an operator switches the operation', _phone, (tester) async {
+    await tapOn(tester, _assignTo('Courses'));
+    await tester.enterText(find.byType(TextField), '-80');
+    await settle(tester);
+
+    expect(find.text('Reprendre ${formatCents(8000)}'), findsOneWidget);
+    expect(
+      find.text('${formatCents(38000)} − 80 € = ${formatCents(30000)}'),
+      findsOneWidget,
+    );
+  });
+
+  testApp('filters keep only the matching categories', _phone, (tester) async {
+    await tapOn(tester, find.text('Dépassées'));
+
+    expect(find.text('Restaurants'), findsOneWidget);
+    expect(find.text('Loyer'), findsNothing);
+    expect(find.text('CHARGES FIXES'), findsNothing);
+  });
+
+  testApp('folding a group hides its categories', _phone, (tester) async {
+    await tapOn(tester, find.text('CHARGES FIXES'));
+
+    expect(find.text('Loyer').hitTestable(), findsNothing);
+    expect(find.text('Courses').hitTestable(), findsOneWidget);
+  });
+
+  testApp('a category opens its detail', _phone, (tester) async {
+    await tapOn(tester, find.text('Restaurants'));
+
+    expect(find.text('DISPONIBLE'), findsOneWidget);
+    expect(find.text('Dépassée'), findsOneWidget);
+    expect(find.text('La Table du Canal'), findsOneWidget);
+    expect(find.text('Report de novembre'), findsOneWidget);
+  });
+
+  testApp(
+    'desktop selects a category in the inspector and undoes',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      expect(
+        find.text('Sélectionnez une catégorie pour voir son détail.'),
+        findsOneWidget,
+      );
+      expect(find.text('Tous les comptes'), findsOneWidget);
+
+      await tapOn(tester, find.text('Courses'));
+      expect(find.text('Attribué ce mois-ci'), findsOneWidget);
+      expect(find.text('Biocoop'), findsOneWidget);
+
+      await tapOn(tester, _assignTo('Courses'));
+      await tester.enterText(find.byType(TextField), '20');
+      await settle(tester);
+      await tapOn(tester, find.text('Attribuer ${formatCents(2000)}'));
+      expect(find.text(formatCents(16400)), findsOneWidget);
+
+      await scrollToTop(tester);
+      expect(
+        find.bySemanticsLabel(RegExp('Annuler : Attribution à Courses')),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.text('Annuler'));
+      expect(find.text(formatCents(18400)), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'a window too narrow for the table falls back to the list',
+    const Size(748, 700),
+    (tester) async {
+      expect(find.text('CATÉGORIE'), findsNothing);
+      expect(find.text('Loyer'), findsOneWidget);
+      expect(find.text('Planifiées'), findsOneWidget);
+    },
+  );
+
+  testApp('hiding amounts takes them out of reach of screen readers', _phone, (
+    tester,
+  ) async {
+    expect(find.bySemanticsLabel(RegExp('184,00')), findsWidgets);
+    await tapOn(tester, find.bySemanticsLabel(RegExp('Masquer les montants')));
+
+    expect(find.bySemanticsLabel(RegExp('184,00')), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('Afficher les montants')),
+      findsOneWidget,
+    );
+  });
+}

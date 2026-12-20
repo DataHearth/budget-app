@@ -259,12 +259,14 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
       _ when _importing => ImportScreen(
         wide: wide,
+        desktop: desktop,
         accountId: _account,
         onExit: () => setState(() => _importing = false),
         onOpenReview: () => _showAcross(RegisterFilter.toReview),
         onOpenBudget: () => _go(Destination.budget),
         onOpenAccount: _openAccount,
         onOpenYnab: _openYnab,
+        onConnectBank: () => _openBank(connect: true),
       ),
       Destination.budget => BudgetScreen(
         wide: wide,

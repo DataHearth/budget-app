@@ -102,10 +102,14 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.busy = false,
+    this.onRefused,
   });
 
   final String label;
   final VoidCallback? onTap;
+
+  /// Pressed while it cannot be: to point at what holds it back.
+  final VoidCallback? onRefused;
 
   /// Doing what it was pressed for: it keeps its colour and turns a
   /// spinner, but cannot be pressed again.
@@ -132,7 +136,11 @@ class PrimaryButton extends StatelessWidget {
         color: lit ? c.accent : c.surfaceMuted,
         borderRadius: BorderRadius.circular(m.radius),
         child: InkWell(
-          onTap: enabled ? onTap : null,
+          onTap: enabled
+              ? onTap
+              : busy
+              ? null
+              : onRefused,
           borderRadius: BorderRadius.circular(m.radius),
           child: Container(
             constraints: BoxConstraints(minHeight: m.controlHeight + 4),

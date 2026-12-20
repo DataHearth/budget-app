@@ -7,6 +7,7 @@ import '../data/database.dart';
 import '../import/bank_api.dart';
 import '../import/bank_sync.dart';
 import '../import/classify.dart';
+import '../import/statement.dart';
 
 // Every user-facing sentence lives here, in French, the source language.
 
@@ -197,83 +198,252 @@ List<(String, int)> goalFills(CategoryBudget line) {
   ];
 }
 
-/// `9 lignes · 2 Ko`.
-String fileMeta(int lines, int bytes) {
-  final size = bytes < 1000
-      ? '$bytes octets'
-      : bytes < 1000000
-      ? '${(bytes / 1000).round()} Ko'
-      : '${(bytes / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mo';
-  return '${lines > 1 ? '$lines lignes' : '$lines ligne'} · $size';
-}
+/// The strings of the import of a bank file.
+abstract final class ImportLabels {
+  static const title = 'Importer un fichier';
+  static const exit = 'Retour aux comptes';
+  static const close = 'Fermer';
+  static const steps = 'Étapes';
+  static const cancel = 'Annuler';
+  static const back = 'Retour';
+  static const proceed = 'Continuer';
+  static const seePreview = 'Voir l’aperçu';
+  static const importShort = 'Importer';
+  static const busyShort = 'Import…';
+  static const busy = 'Import en cours…';
 
-String importAction(int count) => switch (count) {
-  0 => 'Rien à importer',
-  1 => 'Importer 1 opération',
-  _ => 'Importer $count opérations',
-};
+  /// The name of each step, short in the header and long under it.
+  static const stepFile = ('Fichier', 'Choisir le fichier');
+  static const stepColumns = ('Colonnes', 'Associer les colonnes');
+  static const stepDates = ('Format des dates', 'Régler le format des dates');
+  static const stepPreview = ('Aperçu', 'Vérifier avant d’importer');
+  static const stepDone = ('Terminé', 'Terminé');
 
-String missingColumns(List<String> missing) =>
-    'Il manque ${missing.join(', ')}. Associez ces colonnes pour continuer.';
+  static String stepLine(int step, int steps, String name) =>
+      'Étape $step sur $steps · $name';
 
-String lineStatusLabel(LineStatus status) => switch (status) {
-  LineStatus.fresh => 'Nouvelle',
-  LineStatus.match => 'Correspond à une saisie',
-  LineStatus.duplicate => 'Doublon',
-  LineStatus.unreadable => 'Illisible',
-};
+  static const dropTitle = 'Déposez un fichier bancaire ici';
+  static const pickTitle = 'Choisissez un fichier bancaire';
+  static const dropText =
+      'CSV, OFX, QFX ou QIF, exporté depuis le site de votre banque.';
+  static const statementFiles = 'Relevés bancaires';
+  static const browse = 'Parcourir';
+  static const browseDesktop = 'Parcourir…';
+  static const removeFile = 'Retirer le fichier';
+  static const unreadableFile = 'Ce fichier ne peut pas être lu.';
+  static const notStatement =
+      'Ce n’est pas un relevé bancaire : déposez un fichier CSV, OFX, QFX '
+      'ou QIF.';
+  static const noLines =
+      'Aucune ligne trouvée dans ce fichier. Vérifiez le type de fichier '
+      'choisi.';
 
-String lineStatusCount(LineStatus status, int count) {
-  final many = count > 1;
-  return switch (status) {
-    LineStatus.fresh => '$count ${many ? 'nouvelles' : 'nouvelle'}',
-    LineStatus.match =>
-      '$count ${many ? 'correspondent' : 'correspond'} à une saisie',
-    LineStatus.duplicate =>
-      '$count ${many ? 'doublons ignorés' : 'doublon ignoré'}',
-    LineStatus.unreadable =>
-      '$count ${many ? 'lignes illisibles' : 'ligne illisible'}',
+  static const fileType = 'Type de fichier';
+  static const structuredFormats = 'OFX · QFX';
+  static const structuredHelp = 'Fichiers structurés : rien à associer.';
+  static const qifHelp = 'Les dates peuvent demander un format.';
+  static const csvHelp =
+      'Vous associez les colonnes une fois, puis vous enregistrez le modèle.';
+  static const importInto = 'Importer dans';
+  static String synced(String bank) => '$bank · déjà synchronisé';
+  static const manual = 'Saisie manuelle';
+
+  static const noAccount = 'Aucun compte où importer';
+  static const noAccountText =
+      'Un fichier bancaire s’importe dans un compte du budget. Ajoutez-en '
+      'un, puis revenez ici.';
+  static const addAccount = 'Ajouter un compte';
+
+  static const detected = 'Détecté dans le fichier';
+  static const change = 'Modifier';
+  static const readingTitle = 'Lecture du fichier';
+  static const separatorTitle = 'Séparateur des colonnes';
+  static String separator(String name) => 'Séparateur : $name';
+  static const separators = {
+    ';': 'point-virgule',
+    ',': 'virgule',
+    '\t': 'tabulation',
   };
-}
+  static const encodingTitle = 'Encodage du fichier';
+  static String encoding(String name) => 'Encodage : $name';
+  static const encodings = {
+    StatementEncoding.utf8: 'UTF-8',
+    StatementEncoding.latin1: 'ISO-8859-1',
+  };
+  static const headerRow = 'La première ligne contient les titres';
+  static const amounts = 'Montants';
+  static const splitPhone = 'Deux colonnes';
+  static const splitWide = 'Débit et crédit séparés';
+  static const single = 'Une colonne';
+  static const fileColumns = 'Colonnes du fichier';
+  static const columnContent = 'Contenu de la colonne';
+  static String column(Object name) => 'Colonne $name';
+  static const emptyCell = '(vide)';
+  static const fields = {
+    CsvField.date: 'Date',
+    CsvField.label: 'Libellé / tiers',
+    CsvField.amount: 'Montant',
+    CsvField.debit: 'Débit (sortie)',
+    CsvField.credit: 'Crédit (entrée)',
+    CsvField.memo: 'Note',
+    CsvField.ignore: 'Ignorer',
+  };
+  static const needDate = 'la date';
+  static const needLabel = 'le libellé';
+  static const needSplit = 'le débit et le crédit';
+  static const needAmount = 'le montant';
+  static String missing(List<String> missing) =>
+      'Il manque ${missing.join(', ')}. Associez ces colonnes pour continuer.';
 
-/// `Du 28 nov. au 15 déc. 2026`, from two `YYYY-MM-DD` dates.
-String dateRange(String from, String to) {
-  final year = to.substring(0, 4);
-  if (from == to) return 'Le ${shortDate(to)} $year';
-  final sameYear = from.startsWith(year);
-  return 'Du ${shortDate(from)}${sameYear ? '' : ' ${from.substring(0, 4)}'} '
-      'au ${shortDate(to)} $year';
-}
+  static const dateFormat = 'Format des dates';
+  static const dateFormatOf = 'Format des dates du fichier';
+  static const dateOrders = {
+    DateOrder.dayFirst: 'JJ/MM/AAAA',
+    DateOrder.monthFirst: 'MM/JJ/AAAA',
+    DateOrder.yearFirst: 'AAAA-MM-JJ',
+  };
+  static String dateExample(String written, String read) =>
+      'Exemple lu : $written → ${shortDate(read)}';
+  static const datesUnread = 'Certaines dates ne se lisent pas avec ce format.';
+  static const decimal = 'Séparateur décimal';
+  static const decimalComma = 'Virgule (23,60)';
+  static const decimalPoint = 'Point (23.60)';
+  static const invert = 'Inverser le signe des montants';
+  static const invertHint = 'Si la banque note les dépenses en positif.';
+  static String savePreset(String name) =>
+      'Enregistrer comme modèle pour $name';
+  static String sample(int count) => count > 1
+      ? 'Aperçu des $count premières lignes'
+      : 'Aperçu de la première ligne';
 
-String linesRead(int count, {required int shown}) {
-  final read = count > 1
-      ? '$count lignes lues dans le fichier'
-      : '$count ligne lue dans le fichier';
-  return count > shown ? '$read, les $shown premières affichées.' : '$read.';
-}
+  static const live = 'Aperçu en direct';
+  static String liveText(int lines) =>
+      '${lines > 1 ? '$lines lignes' : '$lines ligne'} · mis à jour à chaque '
+      'réglage';
+  static const number = 'N°';
+  static const date = 'Date';
+  static const bankLabel = 'Libellé bancaire';
+  static const payee = 'Tiers';
+  static const amount = 'Montant';
+  static const state = 'État';
 
-String importDoneTitle(int added) => switch (added) {
-  0 => 'Aucune opération ajoutée',
-  1 => '1 opération ajoutée',
-  _ => '$added opérations ajoutées',
-};
+  static const misread =
+      'Des lignes sont illisibles avec ces réglages. Revenez à l’étape '
+      'précédente pour corriger le format des dates ou le séparateur décimal.';
+  static const importFailed =
+      'L’import n’a pas pu être enregistré. Rien n’a été modifié.';
+  static const outflows = 'Sorties';
+  static const inflows = 'Entrées';
+  static const dateUnread = 'Date illisible';
+  static const amountUnread = 'Montant illisible';
+  static const afterImport = 'Après l’import';
+  static const toReview = 'Envoyer dans «\u00A0À valider\u00A0»';
+  static const toReviewText =
+      'Vous vérifiez chaque opération avant qu’elle compte dans le budget.';
+  static const direct = 'Valider directement';
+  static const directText =
+      'Les opérations entrent tout de suite dans le budget, avec les '
+      'catégories de vos règles.';
 
-String importDoneText(
-  ImportCounts counts, {
-  required String account,
-  required bool toReview,
-  required bool presetSaved,
-}) {
-  String plural(int n, String one, String many) => '$n ${n > 1 ? many : one}';
-  return [
-    if (counts.added > 0)
-      'Dans $account${toReview ? ', en attente dans «\u00A0À valider\u00A0».' : ', déjà validées.'}',
-    if (counts.merged > 0)
-      '${plural(counts.merged, 'fusionnée', 'fusionnées')} avec votre saisie.',
-    '${plural(counts.duplicates, 'doublon ignoré', 'doublons ignorés')}, '
-        '${plural(counts.unreadable, 'ligne illisible', 'lignes illisibles')}.',
-    if (presetSaved) 'Modèle de colonnes enregistré.',
-  ].join(' ');
+  static const summaryFile = 'Fichier';
+  static const summaryType = 'Type';
+  static const summaryLines = 'Lignes';
+  static const summaryAccount = 'Compte';
+  static const summaryReview = 'À valider';
+  static const summaryDirect = 'Validation directe';
+  static const nextCsv =
+      'Vous associez les colonnes du fichier aux champs d’une opération.';
+  static const nextQif = 'Vous vérifiez le format des dates, puis l’aperçu.';
+  static const nextStructured =
+      'Ce format est structuré : vous passez directement à l’aperçu.';
+  static const nextMap =
+      'Vous vérifiez les lignes lues, les doublons et les lignes illisibles '
+      'avant d’importer.';
+  static const nextPreview =
+      'Les doublons sont ignorés. Les opérations déjà saisies à la main sont '
+      'fusionnées plutôt que dupliquées.';
+
+  static const openReview = 'Ouvrir «\u00A0À valider\u00A0»';
+  static const seeBudget = 'Voir le budget';
+  static const backToBudget = 'Retour au budget';
+  static const seeAccount = 'Voir le compte';
+  static const seeAccountWide = 'Voir les opérations du compte';
+  static const another = 'Autre fichier';
+
+  /// `9 lignes · 2 Ko`.
+  static String fileMeta(int lines, int bytes) {
+    final size = bytes < 1000
+        ? '$bytes octets'
+        : bytes < 1000000
+        ? '${(bytes / 1000).round()} Ko'
+        : '${(bytes / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mo';
+    return '${lines > 1 ? '$lines lignes' : '$lines ligne'} · $size';
+  }
+
+  static String action(int count) => switch (count) {
+    0 => 'Rien à importer',
+    1 => 'Importer 1 opération',
+    _ => 'Importer $count opérations',
+  };
+
+  static String status(LineStatus status) => switch (status) {
+    LineStatus.fresh => 'Nouvelle',
+    LineStatus.match => 'Correspond à une saisie',
+    LineStatus.duplicate => 'Doublon',
+    LineStatus.unreadable => 'Illisible',
+  };
+
+  /// What follows the count on a chip of the preview: `nouvelles`.
+  static String statusCount(LineStatus status, int count) {
+    final many = count > 1;
+    return switch (status) {
+      LineStatus.fresh => many ? 'nouvelles' : 'nouvelle',
+      LineStatus.match =>
+        '${many ? 'correspondent' : 'correspond'} à une saisie',
+      LineStatus.duplicate => many ? 'doublons ignorés' : 'doublon ignoré',
+      LineStatus.unreadable => many ? 'lignes illisibles' : 'ligne illisible',
+    };
+  }
+
+  /// `Du 28 nov. au 15 déc. 2026`, from two `YYYY-MM-DD` dates.
+  static String dateRange(String from, String to) {
+    final year = to.substring(0, 4);
+    if (from == to) return 'Le ${shortDate(to)} $year';
+    final sameYear = from.startsWith(year);
+    return 'Du ${shortDate(from)}${sameYear ? '' : ' ${from.substring(0, 4)}'} '
+        'au ${shortDate(to)} $year';
+  }
+
+  static String linesRead(int count, {required int shown}) {
+    final read = count > 1
+        ? '$count lignes lues dans le fichier'
+        : '$count ligne lue dans le fichier';
+    return count > shown ? '$read, les $shown premières affichées.' : '$read.';
+  }
+
+  static String doneTitle(int added) => switch (added) {
+    0 => 'Aucune opération ajoutée',
+    1 => '1 opération ajoutée',
+    _ => '$added opérations ajoutées',
+  };
+
+  static String doneText(
+    ImportCounts counts, {
+    required String account,
+    required bool toReview,
+    required bool presetSaved,
+  }) {
+    String plural(int n, String one, String many) => '$n ${n > 1 ? many : one}';
+    return [
+      if (counts.added > 0)
+        'Dans $account${toReview ? ', en attente dans «\u00A0À valider\u00A0».' : ', déjà validées.'}',
+      if (counts.merged > 0)
+        '${plural(counts.merged, 'fusionnée', 'fusionnées')} avec votre saisie.',
+      '${plural(counts.duplicates, 'doublon ignoré', 'doublons ignorés')}, '
+          '${plural(counts.unreadable, 'ligne illisible', 'lignes illisibles')}.',
+      if (presetSaved) 'Modèle de colonnes enregistré.',
+    ].join(' ');
+  }
 }
 
 /// Confirms what the transaction form just recorded.

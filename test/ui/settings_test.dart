@@ -401,7 +401,7 @@ void main() {
       await tapOn(tester, find.text('Continuer'));
       await tapOn(tester, find.text('Voir l’aperçu'));
       expect(find.text('Lidl'), findsOneWidget);
-      await tapOn(tester, find.text('Importer 1 opération'));
+      await tapOn(tester, find.text(ImportLabels.importShort));
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
       expect(
         find.textContaining('Courses · ${Prefs.ruleReason}'),

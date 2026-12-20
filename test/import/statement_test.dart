@@ -163,6 +163,44 @@ PCPAM
     expect(readQif(qif, DateOrder.dayFirst).first.readable, isFalse);
   });
 
+  test('the other separator may only group thousands', () {
+    int? comma(String text) => parseStatementAmount(text, decimalComma: true);
+    int? point(String text) => parseStatementAmount(text, decimalComma: false);
+    expect(comma('1.234,56'), 123456);
+    expect(comma('12.345.678'), 1234567800);
+    expect(comma('-23,60'), -2360);
+    expect(comma('23.60'), isNull);
+    expect(comma('1.23,4'), isNull);
+    expect(point('1,234.56'), 123456);
+    expect(point('-23.60'), -2360);
+    expect(point('23,60'), isNull);
+    expect(point('12,34,567'), isNull);
+  });
+
+  test('a line without a date or an amount is blank, not misread', () {
+    final rows = splitCsv(_bank, ';');
+    final settings = guessCsv(rows, ';');
+    final lines = readCsv(rows, settings);
+    expect([for (final l in lines) l.misread], [false, false, false, false]);
+    expect(lines[2].blank, isTrue);
+    expect(lines.first.dateText, '15/12/2026');
+
+    final point = readCsv(rows, settings.copyWith(decimalComma: false));
+    expect([for (final l in point) l.misread], [true, true, false, true]);
+    final american = readCsv(
+      rows,
+      settings.copyWith(dateOrder: DateOrder.monthFirst),
+    );
+    expect([for (final l in american) l.misread], [true, false, false, true]);
+
+    expect(readQif('D\nT\nPTITLE\n^\n', DateOrder.dayFirst).single.blank, true);
+    expect(readOfx('<STMTTRN><NAME>X</STMTTRN>').single.blank, isTrue);
+    expect(
+      readOfx('<STMTTRN><DTPOSTED>2026<TRNAMT>1</STMTTRN>').single.misread,
+      isTrue,
+    );
+  });
+
   test('bank labels become names', () {
     expect(payeeOf('CB MONOPRIX TOULOUSE 15/12'), 'Monoprix Toulouse');
     expect(payeeOf('PRLV SEPA EDF'), 'EDF');

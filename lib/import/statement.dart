@@ -43,6 +43,8 @@ class StatementLine {
     required this.amount,
     required this.label,
     this.memo = '',
+    this.dateText = '',
+    this.blank = false,
   });
 
   /// `YYYY-MM-DD`.
@@ -55,7 +57,17 @@ class StatementLine {
   final String label;
   final String memo;
 
+  /// The date as the file wrote it, to show how it was read.
+  final String dateText;
+
+  /// The file wrote neither a date nor an amount on the line: a title or a
+  /// total, which no setting would read.
+  final bool blank;
+
   bool get readable => date != null && amount != null;
+
+  /// Holds a date or an amount that the settings in use could not read.
+  bool get misread => !readable && !blank;
 }
 
 /// Reads a date written as three numbers in [order], whatever separates
@@ -94,14 +106,21 @@ DateOrder guessDateOrder(Iterable<String> dates) {
   return best;
 }
 
-/// Reads an amount whose decimal separator is known.
+/// Reads an amount whose decimal separator is known. The other separator
+/// may only group thousands: with the wrong convention, `23,60` and `23.60`
+/// are refused rather than read as 2 360.
 int? parseStatementAmount(String text, {required bool decimalComma}) {
   var digits = text.replaceAll(RegExp(r'[\s\u00A0\u202F€$£+]'), '');
   final negative = digits.startsWith('-') || digits.startsWith('\u2212');
   if (negative) digits = digits.substring(1);
-  digits = decimalComma
-      ? digits.replaceAll('.', '').replaceAll(',', '.')
-      : digits.replaceAll(',', '');
+  final (point, group) = decimalComma ? (',', '.') : ('.', ',');
+  final decimal = digits.indexOf(point);
+  final whole = decimal < 0 ? digits : digits.substring(0, decimal);
+  if (whole.contains(group) &&
+      !RegExp('^\\d{1,3}(${RegExp.escape(group)}\\d{3})+\$').hasMatch(whole)) {
+    return null;
+  }
+  digits = digits.replaceAll(group, '').replaceAll(point, '.');
   if (!RegExp(r'^(\d+\.?\d*|\.\d+)$').hasMatch(digits)) return null;
   final cents = (double.parse(digits) * 100).round();
   return negative ? -cents : cents;
@@ -337,14 +356,20 @@ List<StatementLine> readCsv(List<List<String>> rows, CsvSettings settings) {
     for (final row in settings.header ? rows.skip(1) : rows)
       () {
         final amount = amountOf(row);
+        final date = cellOf(row, CsvField.date);
         return StatementLine(
-          date: parseStatementDate(
-            cellOf(row, CsvField.date),
-            settings.dateOrder,
-          ),
+          date: parseStatementDate(date, settings.dateOrder),
           amount: amount == null || !settings.invert ? amount : -amount,
           label: cellOf(row, CsvField.label),
           memo: cellOf(row, CsvField.memo),
+          dateText: date,
+          blank:
+              date.isEmpty &&
+              [
+                CsvField.amount,
+                CsvField.debit,
+                CsvField.credit,
+              ].every((f) => cellOf(row, f).isEmpty),
         );
       }(),
   ];
@@ -376,6 +401,7 @@ List<StatementLine> readOfx(String text) {
         final posted = tag(block, 'DTPOSTED') ?? '';
         final name = tag(block, 'NAME') ?? '';
         final memo = tag(block, 'MEMO') ?? '';
+        final amount = tag(block, 'TRNAMT') ?? '';
         return StatementLine(
           date: posted.length < 8
               ? null
@@ -384,9 +410,11 @@ List<StatementLine> readOfx(String text) {
                   '${posted.substring(6, 8)}',
                   DateOrder.yearFirst,
                 ),
-          amount: _looseAmount(tag(block, 'TRNAMT') ?? ''),
+          amount: _looseAmount(amount),
           label: name.isEmpty ? memo : name,
           memo: name.isEmpty ? '' : memo,
+          dateText: posted,
+          blank: posted.isEmpty && amount.isEmpty,
         );
       }(),
   ];
@@ -438,6 +466,8 @@ List<StatementLine> readQif(String text, DateOrder order) => [
       amount: _looseAmount(r.amount),
       label: r.payee.isEmpty ? r.memo : r.payee,
       memo: r.payee.isEmpty ? '' : r.memo,
+      dateText: r.date,
+      blank: r.date.isEmpty && r.amount.isEmpty,
     ),
 ];
 

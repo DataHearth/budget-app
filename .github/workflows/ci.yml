@@ -61,9 +61,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete edge --cleanup-tag --yes || true
-          gh release create edge pecule-edge.apk \
-            --prerelease \
-            --target "$GITHUB_SHA" \
-            --title "Edge ${GITHUB_SHA::7}" \
-            --notes "Build $GITHUB_RUN_NUMBER of main at $GITHUB_SHA."
+          notes="Build $GITHUB_RUN_NUMBER of main at $GITHUB_SHA."
+          git tag -f edge "$GITHUB_SHA"
+          git push -f origin edge
+          if gh release view edge >/dev/null 2>&1; then
+            gh release upload edge pecule-edge.apk --clobber
+            gh release edit edge --title Edge --prerelease --notes "$notes"
+          else
+            gh release create edge pecule-edge.apk \
+              --prerelease \
+              --verify-tag \
+              --title Edge \
+              --notes "$notes"
+          fi

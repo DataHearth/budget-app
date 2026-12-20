@@ -1,0 +1,79 @@
+# Pécule
+
+Envelope budgeting app, in Flutter. The Dart package is `pecule` and the
+application id `io.github.datahearth.pecule`; the repository kept its original
+name, `budget-app`.
+
+## Commands
+
+The environment comes from the flake (loaded by direnv): Flutter, JDK 17, the
+Android SDK, treefmt.
+
+| Command                                | Purpose                                         |
+| -------------------------------------- | ----------------------------------------------- |
+| `flutter pub get`                      | Dependencies                                    |
+| `flutter analyze`                      | Static analysis                                 |
+| `flutter test`                         | All tests                                       |
+| `flutter test test/ui/setup_test.dart` | A single file                                   |
+| `nix fmt`                              | Formats Nix and Dart                            |
+| `flutter pub run build_runner build`   | Regenerates `lib/data/database.g.dart` (drift)  |
+| `flutter run -d linux`                 | Runs the desktop app                            |
+| `flutter build apk --debug`            | Local APK, installed with the `.debug` suffix   |
+
+`dart run build_runner` fails here ("version solving failed"): go through
+`flutter pub run`.
+
+CI (`.github/workflows/ci.yml`) requires `dart format`, `flutter analyze` and
+`flutter test` to pass, then on `main` publishes a signed APK as the `edge`
+release.
+
+## Architecture
+
+```
+lib/core      Month, amounts in cents: pure Dart, no dependency
+lib/budget    budget_math.dart: computes one month of budget, a pure function
+lib/data      drift database, journal, repository
+lib/app       Riverpod providers, the only link between data and UI
+lib/theme     colors, metrics and theme
+lib/ui        screens, one folder per area
+```
+
+- **The journal is the source of truth.** Every write to synced data goes
+  through `Journal.commit` (`lib/data/journal.dart`), which appends the
+  operations to the `ops` table and updates the projection table in the same
+  transaction. Never write to a projection table directly: undo and the merge
+  between devices are rebuilt from `ops`.
+- **Projection tables are written one field at a time**, starting from a row
+  that only has its id: every new column must be nullable or have a default.
+- **`BudgetRepository`** turns user actions into journal batches and exposes
+  `watch()`; the UI touches neither the database nor the journal.
+- **Amounts are integer cents**, months are `Month` values, dates are
+  `YYYY-MM-DD` strings.
+- **Every user-facing string lives in `lib/ui/labels.dart`**, in French.
+- **Widgets** come from `package:material_ui`, not
+  `package:flutter/material.dart`.
+
+## Changing the schema
+
+1. Edit the tables in `lib/data/database.dart`.
+2. Bump `schemaVersion` and add the step to `onUpgrade`.
+3. Regenerate `database.g.dart` and commit it with the change: CI does not
+   regenerate it.
+
+## Tests
+
+- UI tests go through `testApp` (`test/ui/harness.dart`): in-memory database,
+  demo budget, date pinned to 20 December 2026.
+- Use the harness's `settle` and `tapOn`, not `pumpAndSettle`: drift reads
+  complete outside the fake clock.
+
+## Conventions
+
+- Code, identifiers, comments, documentation and commit messages are in
+  English; only the app's user-facing text is in French (`lib/ui/labels.dart`
+  and the journal batch labels in `lib/data/budget_repository.dart`).
+- A commit message is one sentence in the imperative, without a prefix:
+  "Add transaction entry and the account register".
+- The Flutter version is pinned identically in `pubspec.yaml` and by
+  `flake.lock`; bump them together, along with the Android SDK versions in
+  `flake.nix`.

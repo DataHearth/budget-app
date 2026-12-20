@@ -1,8 +1,7 @@
 # Pécule
 
 Envelope budgeting app, in Flutter. The Dart package is `pecule` and the
-application id `io.github.datahearth.pecule`; the repository kept its original
-name, `budget-app`.
+application id `io.github.datahearth.pecule`.
 
 ## Commands
 

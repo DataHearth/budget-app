@@ -16,6 +16,53 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Collects the widget Flutter renders into on Wayland, wherever FlView keeps
+// it among its children.
+static void find_subsurface_renderer(GtkWidget* widget, gpointer result) {
+  if (g_strcmp0(G_OBJECT_TYPE_NAME(widget), "FlViewRendererSubsurface") == 0) {
+    *static_cast<GtkWidget**>(result) = widget;
+  } else if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), find_subsurface_renderer,
+                         result);
+  }
+}
+
+static gboolean rebuild_subsurface_cb(gpointer user_data) {
+  g_autoptr(GtkWidget) view = GTK_WIDGET(user_data);
+  GtkWidget* renderer = nullptr;
+  find_subsurface_renderer(view, &renderer);
+  if (renderer == nullptr || !gtk_widget_get_realized(renderer)) {
+    return G_SOURCE_REMOVE;
+  }
+
+  // FlView starts the engine from the renderer's "realize" signal, which must
+  // not run a second time.
+  guint realize = g_signal_lookup("realize", GTK_TYPE_WIDGET);
+  g_signal_handlers_block_matched(renderer, G_SIGNAL_MATCH_ID, realize, 0,
+                                  nullptr, nullptr, nullptr);
+  gtk_widget_unrealize(renderer);
+  gtk_widget_realize(renderer);
+  g_signal_handlers_unblock_matched(renderer, G_SIGNAL_MATCH_ID, realize, 0,
+                                    nullptr, nullptr, nullptr);
+  if (gtk_widget_get_visible(renderer) && gtk_widget_get_mapped(view)) {
+    gtk_widget_map(renderer);
+  }
+  gtk_widget_queue_resize(renderer);
+  return G_SOURCE_REMOVE;
+}
+
+// Works around a Flutter engine bug (seen in 3.50.1, still in master when
+// this was written): on Wayland the engine sets the buffer scale of the
+// surface it renders into once, when it creates it (setup() in
+// fl_subsurface_egl.cc), and keeps it when the window moves to a monitor of
+// another scale, so the frame is shown at the wrong size. Unrealizing the
+// renderer drops that surface and realizing it makes a new one at the current
+// scale. Remove once the engine follows scale changes itself.
+static void scale_factor_changed_cb(GtkWidget* view) {
+  // Deferred: GTK is still applying the new scale when it notifies.
+  g_idle_add(rebuild_subsurface_cb, g_object_ref(view));
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -53,6 +100,8 @@ static void my_application_activate(GApplication* application) {
   g_signal_connect_swapped(view, "first-frame", G_CALLBACK(first_frame_cb),
                            self);
   gtk_widget_realize(GTK_WIDGET(view));
+  g_signal_connect(view, "notify::scale-factor",
+                   G_CALLBACK(scale_factor_changed_cb), nullptr);
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 

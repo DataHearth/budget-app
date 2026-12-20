@@ -28,6 +28,9 @@ abstract final class PcIcons {
       'M17 2l4 4-4 4 M3 11V9a3 3 0 0 1 3-3h15 M7 22l-4-4 4-4 M21 13v2a3 3 0 0 1-3 3H3';
   static const inbox = 'M4 13l2-8h12l2 8v6H4z M4 13h5l1 2h4l1-2h5';
   static const clock = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3 2';
+  static const lock = 'M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z';
+  static const info =
+      'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v6 M12 7.5v.5';
   static const undo = 'M9 7L4 12l5 5 M4 12h11a5 5 0 0 1 0 10h-2';
 }
 

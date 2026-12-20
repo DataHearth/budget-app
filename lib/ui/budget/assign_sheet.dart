@@ -8,98 +8,8 @@ import '../../core/money.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
+import '../panel.dart';
 import '../widgets.dart';
-
-/// Opens a panel as a bottom sheet on a phone and as a dialog on wider
-/// layouts, over the view it was opened from.
-Future<void> showPanel(BuildContext context, WidgetBuilder builder) {
-  final c = context.colors;
-  final radius = context.metrics.radiusLarge;
-  if (MediaQuery.sizeOf(context).width < 600) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: c.surface,
-      barrierColor: c.scrim,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(radius + 4)),
-      ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: builder(context),
-      ),
-    );
-  }
-  return showDialog<void>(
-    context: context,
-    barrierColor: c.scrim,
-    builder: (context) => Dialog(
-      backgroundColor: c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: builder(context),
-      ),
-    ),
-  );
-}
-
-class PanelHeader extends StatelessWidget {
-  const PanelHeader({super.key, required this.title, this.subtitle});
-
-  final String title;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.colors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          IconAction(
-            icon: const PcIcon(PcIcons.x),
-            label: 'Fermer',
-            onTap: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 Future<void> showAssign(BuildContext context, {String? categoryId}) {
   return showPanel(context, (_) => AssignPanel(categoryId: categoryId));
@@ -414,7 +324,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: _PrimaryButton(
+          child: PrimaryButton(
             label: delta == 0
                 ? 'Saisir un montant'
                 : '${delta > 0 ? 'Attribuer' : 'Reprendre'} ${formatCents(delta.abs())}',
@@ -563,44 +473,6 @@ class _Effect extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final m = context.metrics;
-    final enabled = onTap != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      child: Material(
-        color: enabled ? c.accent : c.surfaceMuted,
-        borderRadius: BorderRadius.circular(m.radius),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(m.radius),
-          child: Container(
-            constraints: BoxConstraints(minHeight: m.controlHeight + 4),
-            alignment: Alignment.center,
-            child: Amount.text(
-              label,
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w600,
-                color: enabled ? c.onAccent : c.textTertiary,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

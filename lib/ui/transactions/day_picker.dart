@@ -52,7 +52,7 @@ class _DayPickerState extends State<_DayPicker> {
     final c = context.colors;
     final current = Month.of(widget.today);
     final days = DateTime(_month.year, _month.month + 1, 0).day;
-    final blanks = DateTime(_month.year, _month.month).weekday - 1;
+    final blanks = weekColumn(DateTime(_month.year, _month.month));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -94,7 +94,7 @@ class _DayPickerState extends State<_DayPicker> {
             physics: const NeverScrollableScrollPhysics(),
             childAspectRatio: 1.15,
             children: [
-              for (final day in const ['L', 'M', 'M', 'J', 'V', 'S', 'D'])
+              for (final day in inWeekOrder(Stats.weekHeads))
                 Center(child: ExcludeSemantics(child: CapsLabel(day))),
               for (var i = 0; i < blanks; i++) const SizedBox(),
               for (var day = 1; day <= days; day++)

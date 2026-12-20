@@ -165,8 +165,8 @@ class _PhoneBudget extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 6,
                         children: [
-                          Text(
-                            monthTitle(budget.month),
+                          _MonthName(
+                            budget: budget,
                             style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w600,
@@ -706,8 +706,8 @@ class _WideBudget extends ConsumerWidget {
                   constraints: const BoxConstraints(minHeight: 36),
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   alignment: Alignment.center,
-                  child: Text(
-                    monthTitle(month),
+                  child: _MonthName(
+                    budget: budget,
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
@@ -1451,6 +1451,36 @@ class _CategoryInspector extends ConsumerWidget {
                 ),
               ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The month shown, with the days it covers when budget months do not start
+/// on the 1st.
+class _MonthName extends StatelessWidget {
+  const _MonthName({required this.budget, required this.style});
+
+  final BudgetMonth budget;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Text(monthTitle(budget.month), style: style);
+    if (budget.startDay == 1) return title;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        title,
+        Text(
+          periodLabel(budget.period),
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.2,
+            color: context.colors.textTertiary,
+          ),
         ),
       ],
     );

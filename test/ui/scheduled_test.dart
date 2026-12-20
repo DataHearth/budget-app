@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/budget/schedule.dart';
+import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/ui/widgets.dart';
@@ -30,6 +31,9 @@ Future<void> _openPhoneList(WidgetTester tester) async {
   await tapOn(tester, find.text('Comptes'));
   await tapOn(tester, find.text('Planifiées'));
 }
+
+Future<void> _sundays(BudgetRepository repo) =>
+    repo.setSetting(SettingKey.weekStart, 'sunday', label: 'Semaine');
 
 void main() {
   testApp('the phone reaches it from the accounts and goes back', _phone, (
@@ -319,6 +323,31 @@ void main() {
       await tapOn(tester, find.text('Tout voir'));
       expect(find.text('Opérations planifiées'), findsOneWidget);
     },
+  );
+
+  testApp('weeks of the list start on the day the budget says', _tallPhone, (
+    tester,
+  ) async {
+    await _openPhoneList(tester);
+    expect(find.text('SEMAINE DU 27 DÉC.'), findsOneWidget);
+    expect(find.text('SEMAINE DU 28 DÉC.'), findsNothing);
+  }, prepare: _sundays);
+
+  testApp(
+    'the desktop calendar starts its weeks on the day the budget says',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Planifiées'));
+      final sunday = tester.getTopLeft(find.text('DIM.')).dx;
+      final monday = tester.getTopLeft(find.text('LUN.')).dx;
+      expect(sunday, lessThan(monday));
+      // 1 December 2026 is a Tuesday: third column once weeks start on Sunday.
+      final tuesday = tester.getTopLeft(find.text('MAR.')).dx;
+      final first = tester.getTopLeft(find.text('1er déc.')).dx;
+      expect((first - tuesday).abs(), lessThan(20));
+    },
+    prepare: _sundays,
   );
 
   testApp(

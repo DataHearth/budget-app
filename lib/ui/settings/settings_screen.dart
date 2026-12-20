@@ -892,6 +892,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
 
+    final weekStart = PickField<WeekStart>(
+      label: Prefs.weekStart,
+      options: [
+        for (final x in WeekStart.values) PickOption(x, weekStartLabel(x)),
+      ],
+      selected: settings.weekStart,
+      onPick: (x) => _act(
+        (r) =>
+            r.setSetting(SettingKey.weekStart, x.name, label: Prefs.weekStart),
+      ),
+    );
+    final monthStart = settings.monthStart;
+    Future<void> setMonthStart(MonthStart start) => _act(
+      (r) => r.setSetting(
+        SettingKey.monthStart,
+        monthStartValue(start),
+        label: Prefs.monthStart,
+      ),
+    );
+
     switch (s) {
       case SettingsSection.budget:
         return [
@@ -915,6 +935,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               currency,
               numbers,
+              PickField<MonthStartKind>(
+                label: Prefs.monthStart,
+                options: [
+                  for (final x in MonthStartKind.values)
+                    PickOption(x, monthStartLabel(x)),
+                ],
+                selected: monthStart.kind,
+                onPick: (x) => setMonthStart(
+                  x == MonthStartKind.first
+                      ? firstOfMonth
+                      : (
+                          kind: x,
+                          day: monthStart.day > 1 ? monthStart.day : 25,
+                        ),
+                ),
+              ),
+              if (monthStart.kind != MonthStartKind.first)
+                PickField<int>(
+                  label: monthStartDayLabel(monthStart.kind),
+                  options: [
+                    for (var d = 2; d <= lastMonthStart; d++)
+                      PickOption(d, dayOption(d)),
+                  ],
+                  selected: monthStart.day,
+                  onPick: (d) => setMonthStart((kind: monthStart.kind, day: d)),
+                ),
             ],
           ),
           SettingsBlock(
@@ -1089,7 +1135,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             note: Prefs.regionalNote,
             form: true,
             columns: columns,
-            children: [numbers, currency],
+            children: [numbers, currency, weekStart],
           ),
         ];
       case SettingsSection.display:

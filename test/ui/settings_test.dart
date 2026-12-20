@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
@@ -149,6 +150,42 @@ void main() {
     await tapOn(tester, _label(RegExp('^Annuler')));
     await tapOn(tester, _tab('Budget'));
     expect(find.text('184,00\u00A0€'), findsOneWidget);
+  });
+
+  testApp('the budget month and the week can start on another day', _phone, (
+    tester,
+  ) async {
+    expect(find.text('Décembre 2026'), findsOneWidget);
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text('Budget perso'));
+    expect(find.text('Votre jour de paie'), findsNothing);
+    await tapOn(tester, _label('${Prefs.monthStart}\u00A0: Le 1er. Modifier'));
+    await tapOn(tester, find.text('Jour de paie'));
+    expect(_undo(Prefs.monthStart), findsOneWidget);
+    await tapOn(tester, _label('Votre jour de paie\u00A0: Le 25. Modifier'));
+    await tapOn(tester, find.text('Le 26'));
+    await tapOn(tester, _tab('Budget'));
+    expect(find.text('Décembre 2026'), findsOneWidget);
+    expect(find.text('26 nov.\u00A0– 25 déc.'), findsOneWidget);
+
+    // From the 18th, the 20 December already belongs to January.
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text('Budget perso'));
+    await tapOn(tester, _label('Votre jour de paie\u00A0: Le 26. Modifier'));
+    await tapOn(tester, find.text('Le 18'));
+    await tapOn(tester, _tab('Budget'));
+    expect(find.text('Janvier 2027'), findsOneWidget);
+    expect(find.text('18 déc.\u00A0– 17 janv.'), findsOneWidget);
+
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text(Prefs.language));
+    await tapOn(tester, _label('${Prefs.weekStart}\u00A0: Lundi. Modifier'));
+    await tapOn(tester, find.text('Dimanche'));
+    expect(_undo(Prefs.weekStart), findsOneWidget);
+    expect(firstWeekday, DateTime.sunday);
+
+    await tapOn(tester, _undo(Prefs.weekStart));
+    expect(firstWeekday, DateTime.monday);
   });
 
   testApp('display choices apply to the whole app', _phone, (tester) async {
@@ -461,9 +498,7 @@ void main() {
   testApp('a budget set up here, once erased, is set up again', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('Créer un budget sur cet appareil'));
-    await tapOn(tester, find.text('Continuer'));
-    await tapOn(tester, find.text('Ouvrir mon budget'));
+    await setUpBudget(tester);
     await _open(tester, Prefs.data);
     await tapOn(tester, find.text(Prefs.deleteBudgetCta));
     await tester.enterText(_field(Prefs.untitled), Prefs.untitled);
@@ -724,9 +759,7 @@ void main() {
       await tester.enterText(_field('Budget perso'), 'Budget perso');
       await settle(tester);
       await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
-      await tapOn(tester, find.text('Créer un budget sur cet appareil'));
-      await tapOn(tester, find.text('Continuer'));
-      await tapOn(tester, find.text('Ouvrir mon budget'));
+      await setUpBudget(tester);
       expect(find.text(Prefs.locked), findsNothing);
       expect(find.text('Plus'), findsOneWidget);
     },

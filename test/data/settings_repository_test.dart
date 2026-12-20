@@ -387,18 +387,41 @@ void main() {
       expect(readSettings((await data()).settings), (
         name: null,
         format: defaultMoneyFormat,
+        weekStart: WeekStart.monday,
+        monthStart: firstOfMonth,
       ));
       await repo.setSetting(SettingKey.name, 'Budget perso', label: 'Nom');
       await repo.setSetting(SettingKey.currency, 'chf', label: 'Devise');
       await repo.setSetting(SettingKey.numbers, 'english', label: 'Format');
+      await repo.setSetting(SettingKey.weekStart, 'sunday', label: 'Semaine');
+      await repo.setSetting(
+        SettingKey.monthStart,
+        monthStartValue((kind: MonthStartKind.payday, day: 25)),
+        label: 'Mois',
+      );
       expect(readSettings((await data()).settings), (
         name: 'Budget perso',
         format: (currency: Currency.chf, style: NumberStyle.english),
+        weekStart: WeekStart.sunday,
+        monthStart: (kind: MonthStartKind.payday, day: 25),
       ));
       await repo.undo();
+      expect(readSettings((await data()).settings).monthStart, firstOfMonth);
+    });
+
+    test('a month start out of range falls back to the 1st', () async {
+      for (final value in ['payday:29', 'other:1', 'first:12', 'x:5', '25']) {
+        await repo.setSetting(SettingKey.monthStart, value, label: 'Mois');
+        expect(
+          readSettings((await data()).settings).monthStart,
+          firstOfMonth,
+          reason: value,
+        );
+      }
+      expect(monthStartValue(firstOfMonth), isNull);
       expect(
-        readSettings((await data()).settings).format.style,
-        NumberStyle.french,
+        monthStartValue((kind: MonthStartKind.other, day: 10)),
+        'other:10',
       );
     });
 

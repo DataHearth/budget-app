@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../core/month.dart';
 import '../data/database.dart';
+import 'settings.dart';
 
 enum CategoryStatus {
   /// More was spent than the category held.
@@ -112,9 +113,15 @@ class BudgetMonth {
     required this.income,
     required this.groups,
     this.uncategorized = const [],
+    this.startDay = 1,
   });
 
   final Month month;
+
+  /// The day of the calendar month budget months start on.
+  final int startDay;
+
+  ({DateTime first, DateTime last}) get period => monthPeriod(month, startDay);
 
   /// Income not yet given to a category; negative when more was assigned
   /// than there is.
@@ -328,7 +335,17 @@ int goalNeed(CategoryRow category, Month month, int carry) {
   }
 }
 
+/// The day of the calendar month the budget months of [data] start on.
+int monthStartDay(BudgetData data) =>
+    readSettings(data.settings).monthStart.day;
+
+/// The budget month [date], a `YYYY-MM-DD` key, belongs to in [data].
+Month budgetMonthOfDay(BudgetData data, String date) =>
+    budgetMonthOf(parseDay(date), monthStartDay(data));
+
 BudgetMonth computeBudget(BudgetData data, Month month) {
+  final startDay = monthStartDay(data);
+  Month monthOf(String date) => budgetMonthOf(parseDay(date), startDay);
   final budgetAccounts = {
     for (final a in data.accounts)
       if (!a.deleted && a.kind != 'tracking') a.id,
@@ -341,7 +358,7 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     if (t.deleted || date == null || !budgetAccounts.contains(t.accountId)) {
       continue;
     }
-    final m = Month.parse(date);
+    final m = monthOf(date);
     if (m.compareTo(first) < 0) first = m;
     if (t.inflow) {
       inflows[m] = (inflows[m] ?? 0) + t.amount;
@@ -364,7 +381,7 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
   final loose = uncategorized(data);
   final unexplained = <Month, int>{};
   for (final t in loose) {
-    final m = Month.parse(t.date!);
+    final m = monthOf(t.date!);
     unexplained[m] = (unexplained[m] ?? 0) + t.amount;
   }
 
@@ -401,13 +418,12 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     ..sort((a, b) => a.position.compareTo(b.position));
   return BudgetMonth(
     month: month,
+    startDay: startDay,
     toAssign: toAssign,
     income: inflows[month] ?? 0,
     uncategorized:
         loose
-            .where(
-              (t) => !t.pending && Month.parse(t.date!).compareTo(month) <= 0,
-            )
+            .where((t) => !t.pending && monthOf(t.date!).compareTo(month) <= 0)
             .toList()
           ..sort((a, b) => b.date!.compareTo(a.date!)),
     groups: [

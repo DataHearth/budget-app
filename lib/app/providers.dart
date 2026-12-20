@@ -31,9 +31,25 @@ final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// another day.
 final todayProvider = Provider<DateTime>((ref) => ref.watch(clockProvider)());
 
+/// The day of the calendar month budget months start on; the 1st until the
+/// budget is read.
+final monthStartProvider = Provider<int>(
+  (ref) => ref.watch(
+    budgetDataProvider.select(
+      (data) => data.value == null ? 1 : monthStartDay(data.value!),
+    ),
+  ),
+);
+
+/// The budget month of today.
+final currentMonthProvider = Provider<Month>(
+  (ref) =>
+      budgetMonthOf(ref.watch(todayProvider), ref.watch(monthStartProvider)),
+);
+
 class MonthNotifier extends Notifier<Month> {
   @override
-  Month build() => Month.of(ref.watch(todayProvider));
+  Month build() => ref.watch(currentMonthProvider);
 
   void show(Month month) => state = month;
 }

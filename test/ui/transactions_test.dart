@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
 
 import 'harness.dart';
 
@@ -41,6 +45,62 @@ void main() {
     expect(find.text('Marché'), findsOneWidget);
     expect(find.text(formatCents(-1234)), findsOneWidget);
   });
+
+  late BudgetRepository repo;
+
+  testApp(
+    'the category list shows what each holds in the budget month of the day',
+    _phone,
+    (tester) async {
+      final data = (await tester.runAsync(repo.load))!;
+      int restaurants(Month month) => computeBudget(data, month).categories
+          .firstWhere((l) => l.category.name == 'Restaurants')
+          .available;
+      // Overspent in December, which ends on the 17th; nothing carries over.
+      expect(restaurants(const Month(2026, 12)), lessThan(0));
+      expect(restaurants(const Month(2027, 1)), 0);
+
+      await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
+      await tapOn(tester, find.text('Sans catégorie'));
+      expect(find.text('Restaurants'), findsWidgets);
+      expect(
+        find.text(formatCents(restaurants(const Month(2026, 12)))),
+        findsNothing,
+      );
+    },
+    prepare: (r) async {
+      repo = r;
+      await r.setSetting(SettingKey.monthStart, 'payday:18', label: 'Mois');
+    },
+  );
+
+  testApp(
+    'filing a line shows what categories hold in its budget month',
+    _tallPhone,
+    (tester) async {
+      final data = (await tester.runAsync(repo.load))!;
+      int restaurants(Month month) => computeBudget(data, month).categories
+          .firstWhere((l) => l.category.name == 'Restaurants')
+          .available;
+      final november = restaurants(const Month(2026, 11));
+      final december = restaurants(const Month(2026, 12));
+      expect(november, isNot(december));
+
+      await tapOn(tester, find.bySemanticsLabel('Opérations à valider'));
+      // Dated the 14th, it belongs to November, which ends on that day.
+      await tapOn(tester, find.bySemanticsLabel('Catégoriser SNCF Connect'));
+      Finder inPicker(String text) => find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(text),
+      );
+      expect(inPicker(formatCents(november)), findsOneWidget);
+      expect(inPicker(formatCents(december)), findsNothing);
+    },
+    prepare: (r) async {
+      repo = r;
+      await r.setSetting(SettingKey.monthStart, 'other:15', label: 'Mois');
+    },
+  );
 
   testApp('an operation is pointed, then filtered out', _tallPhone, (
     tester,
@@ -142,9 +202,7 @@ void main() {
   testApp('without an account, the form asks for one first', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('Créer un budget sur cet appareil'));
-    await tapOn(tester, find.text('Continuer'));
-    await tapOn(tester, find.text('Ouvrir mon budget'));
+    await setUpBudget(tester);
     await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
     expect(find.text('Ajoutez d’abord un compte'), findsOneWidget);
     await tapOn(tester, find.text('Ajouter un compte'));

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
@@ -60,6 +61,7 @@ void testApp(
     final semantics = tester.ensureSemantics();
     clock = DateTime(2026, 12, 20);
     moneyFormat = defaultMoneyFormat;
+    firstWeekday = DateTime.monday;
 
     // Not closed at the end: closing completes outside the fake clock of
     // widget tests and would hang them. The in-memory database dies with the
@@ -99,6 +101,16 @@ void testApp(
       await tester.pump(Duration.zero);
     }
   }, variant: TargetPlatformVariant.only(platform));
+}
+
+/// Goes through the first-launch setup with every default: a budget from
+/// scratch, with all the starter groups and no bank.
+Future<void> setUpBudget(WidgetTester tester) async {
+  await tapOn(tester, find.text('Créer un budget sur cet appareil'));
+  await tapOn(tester, find.text('Continuer'));
+  await tapOn(tester, find.text('Continuer'));
+  await tapOn(tester, find.text('Plus tard'));
+  await tapOn(tester, find.text('Ouvrir mon budget'));
 }
 
 Future<void> tapOn(WidgetTester tester, Finder finder) async {

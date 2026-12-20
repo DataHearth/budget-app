@@ -222,14 +222,14 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
     final weeks = <String, (String, List<_Line>)>{};
     for (final line in lines) {
       final d = line.date;
-      final monday = DateTime(d.year, d.month, d.day - (d.weekday - 1));
+      final week = startOfWeek(d);
       final (key, label) = line.days > _farOff
           ? ('later', Planned.farOff)
           : (
-              dayKey(monday),
-              line.days < 7 && !monday.isAfter(today)
+              dayKey(week),
+              line.days < 7 && !week.isAfter(today)
                   ? Planned.thisWeek
-                  : Planned.weekOf(monday),
+                  : Planned.weekOf(week),
             );
       weeks.putIfAbsent(key, () => (label, [])).$2.add(line);
     }
@@ -1508,7 +1508,7 @@ class _Calendar extends StatelessWidget {
     }
     final first = _first(month);
     final shown = Month.of(first);
-    final lead = first.weekday - 1;
+    final lead = weekColumn(first);
     final length = DateTime(first.year, first.month + 1, 0).day;
     final weeks = ((lead + length) / 7).ceil();
     final start = DateTime(first.year, first.month, 1 - lead);
@@ -1687,7 +1687,7 @@ class _Calendar extends StatelessWidget {
                   Row(
                     spacing: 1,
                     children: [
-                      for (final head in weekdayHeads)
+                      for (final head in inWeekOrder(weekdayHeads))
                         Expanded(
                           child: Container(
                             color: c.background,

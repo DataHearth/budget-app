@@ -5,6 +5,7 @@ import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/budget/payees.dart';
 import 'package:pecule/budget/schedule.dart';
 import 'package:pecule/budget/settings.dart';
+import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
@@ -182,6 +183,32 @@ void main() {
     )..orderBy([(g) => OrderingTerm.asc(g.position)])).get();
     expect(groups.map((g) => g.name), ['Charges fixes', 'Quotidien']);
   });
+
+  test(
+    'the setup records the settings with the groups, in one action',
+    () async {
+      await repo.finishSetup(
+        const ['Quotidien'],
+        settings: {
+          SettingKey.name: 'Budget perso',
+          SettingKey.currency: 'chf',
+          SettingKey.weekStart: 'sunday',
+          SettingKey.monthStart: 'payday:25',
+        },
+      );
+      final settings = readSettings((await repo.load()).settings);
+      expect(settings.name, 'Budget perso');
+      expect(settings.format.currency, Currency.chf);
+      expect(settings.weekStart, WeekStart.sunday);
+      expect(settings.monthStart, (kind: MonthStartKind.payday, day: 25));
+      expect(await repo.undoable(), 'Création du budget');
+
+      await repo.undo();
+      final undone = await repo.load();
+      expect(readSettings(undone.settings).name, isNull);
+      expect(undone.groups.where((g) => !g.deleted), isEmpty);
+    },
+  );
 
   test('an account and its opening balance are undone together', () async {
     await repo.createAccount(

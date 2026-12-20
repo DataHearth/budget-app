@@ -37,7 +37,8 @@ class CategoryScreen extends ConsumerWidget {
               (t) =>
                   !t.deleted &&
                   t.categoryId == categoryId &&
-                  (t.date ?? '').startsWith(month.key),
+                  t.date != null &&
+                  budgetMonthOf(parseDay(t.date!), budget.startDay) == month,
             )
             .toList()
           ..sort((a, b) => b.date!.compareTo(a.date!));

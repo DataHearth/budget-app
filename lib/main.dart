@@ -6,11 +6,11 @@ import 'app/preferences.dart';
 import 'app/providers.dart';
 import 'budget/settings.dart';
 import 'core/money.dart';
+import 'core/month.dart';
 import 'data/demo_seed.dart';
 import 'theme/pecule_theme.dart';
 import 'ui/onboarding/onboarding_screen.dart';
 import 'ui/settings/lock.dart';
-import 'ui/settings/settings_screen.dart' show SettingsSection;
 import 'ui/shell.dart';
 
 Future<void> main() async {
@@ -49,7 +49,7 @@ class PeculeApp extends ConsumerWidget {
               media.textScaler.scale(1) * peculeTextScales[prefs.textSize],
             ),
           ),
-          child: _MoneyFormatScope(child: child!),
+          child: _FormatScope(child: child!),
         );
       },
       home: const _Home(),
@@ -57,28 +57,30 @@ class PeculeApp extends ConsumerWidget {
   }
 }
 
-/// Keeps [moneyFormat] on the budget's settings, and redraws every amount
-/// when they change: amounts are formatted by a plain function, which no
-/// widget would otherwise know to rebuild for.
-class _MoneyFormatScope extends ConsumerStatefulWidget {
-  const _MoneyFormatScope({required this.child});
+/// Keeps [moneyFormat] and [firstWeekday] on the budget's settings, and
+/// redraws every amount and calendar when they change: both are read by
+/// plain functions, which no widget would otherwise know to rebuild for.
+class _FormatScope extends ConsumerStatefulWidget {
+  const _FormatScope({required this.child});
 
   final Widget child;
 
   @override
-  ConsumerState<_MoneyFormatScope> createState() => _MoneyFormatScopeState();
+  ConsumerState<_FormatScope> createState() => _FormatScopeState();
 }
 
-class _MoneyFormatScopeState extends ConsumerState<_MoneyFormatScope> {
+class _FormatScopeState extends ConsumerState<_FormatScope> {
   @override
   void initState() {
     super.initState();
     ref.listenManual(budgetDataProvider, (_, next) {
       final data = next.value;
       if (data == null) return;
-      final format = readSettings(data.settings).format;
-      if (format == moneyFormat) return;
-      moneyFormat = format;
+      final settings = readSettings(data.settings);
+      final weekday = settings.weekStart.weekday;
+      if (settings.format == moneyFormat && weekday == firstWeekday) return;
+      moneyFormat = settings.format;
+      firstWeekday = weekday;
       void rebuild(Element element) {
         element.markNeedsBuild();
         element.visitChildren(rebuild);
@@ -104,7 +106,7 @@ class _HomeState extends ConsumerState<_Home> {
   var _setUp = false;
 
   /// Where the setup asked the budget to open.
-  ({Destination? destination, SettingsSection? section})? _opening;
+  SetupOpening? _opening;
 
   @override
   Widget build(BuildContext context) {
@@ -120,14 +122,16 @@ class _HomeState extends ConsumerState<_Home> {
     return LockGate(
       child: needsSetup && !_setUp
           ? OnboardingScreen(
-              onDone: ({destination, section}) => setState(() {
+              onDone: (opening) => setState(() {
                 _setUp = true;
-                _opening = (destination: destination, section: section);
+                _opening = opening;
               }),
             )
           : AppShell(
               destination: _opening?.destination,
               section: _opening?.section,
+              importing: _opening?.importing ?? false,
+              connectBank: _opening?.connectBank ?? false,
             ),
     );
   }

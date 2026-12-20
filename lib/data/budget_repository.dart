@@ -310,9 +310,16 @@ class BudgetRepository {
     return op == null;
   }
 
-  /// Ends the first-launch setup, creating the starter [groups] in order.
-  Future<void> finishSetup(List<String> groups) async {
-    final changes = <Change>[];
+  /// Ends the first-launch setup, creating the starter [groups] in order
+  /// and recording the budget [settings], by [SettingKey], in one action.
+  Future<void> finishSetup(
+    List<String> groups, {
+    Map<String, String> settings = const {},
+  }) async {
+    final changes = <Change>[
+      for (final MapEntry(:key, :value) in settings.entries)
+        Change(_settings, key, 'value', value),
+    ];
     for (final (position, name) in groups.indexed) {
       final id = _uuid.v4();
       changes.addAll([
@@ -321,7 +328,9 @@ class BudgetRepository {
         Change('category_groups', id, 'position', position),
       ]);
     }
-    if (changes.isNotEmpty) await _journal.commit('Groupes de départ', changes);
+    if (changes.isNotEmpty) {
+      await _journal.commit('Création du budget', changes);
+    }
     await _db
         .into(_db.meta)
         .insertOnConflictUpdate(

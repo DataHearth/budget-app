@@ -60,3 +60,50 @@ int daysBetween(DateTime from, DateTime to) => DateTime.utc(
   to.month,
   to.day,
 ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
+/// The weekday weeks start on, [DateTime.monday] or [DateTime.sunday]. Set
+/// from the budget's settings when they load or change, like `moneyFormat`.
+int firstWeekday = DateTime.monday;
+
+/// Where [date] falls in a week that starts on [firstWeekday]: 0 to 6.
+int weekColumn(DateTime date) => (date.weekday - firstWeekday) % 7;
+
+/// The first day of the week holding [date].
+DateTime startOfWeek(DateTime date) =>
+    DateTime(date.year, date.month, date.day - weekColumn(date));
+
+/// [mondayFirst], seven entries from Monday to Sunday, reordered to start on
+/// [firstWeekday].
+List<T> inWeekOrder<T>(List<T> mondayFirst) => [
+  for (var i = 0; i < 7; i++) mondayFirst[(firstWeekday - 1 + i) % 7],
+];
+
+/// The latest day a budget month can start on: every month has it.
+const lastMonthStart = 28;
+
+/// The budget month [date] belongs to, when budget months start on day
+/// [startDay] of the calendar month. A budget month is named after the
+/// calendar month most of its days fall in: starting on the 25th, December
+/// runs from 25 November to 24 December; starting on the 10th, it runs from
+/// 10 December to 9 January.
+Month budgetMonthOf(DateTime date, int startDay) {
+  final calendar = Month.of(date);
+  if (startDay <= 1) return calendar;
+  final opening = date.day >= startDay ? calendar : calendar.previous;
+  return startDay > 15 ? opening.next : opening;
+}
+
+/// The first and last days of budget [month], as [budgetMonthOf] counts them.
+({DateTime first, DateTime last}) monthPeriod(Month month, int startDay) {
+  if (startDay <= 1) {
+    return (
+      first: DateTime(month.year, month.month),
+      last: DateTime(month.year, month.month + 1, 0),
+    );
+  }
+  final opening = startDay > 15 ? month.previous : month;
+  return (
+    first: DateTime(opening.year, opening.month, startDay),
+    last: DateTime(opening.year, opening.month + 1, startDay - 1),
+  );
+}

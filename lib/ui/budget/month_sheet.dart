@@ -22,7 +22,7 @@ class _MonthPanel extends ConsumerWidget {
     final c = context.colors;
     final m = context.metrics;
     final shown = ref.watch(monthProvider);
-    final today = Month.of(ref.watch(todayProvider));
+    final today = ref.watch(currentMonthProvider);
     final data = ref.watch(budgetDataProvider).value;
     var first = today.previous.previous.previous;
     if (shown.compareTo(first) < 0) first = shown;

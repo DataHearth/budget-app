@@ -39,19 +39,31 @@ const defaultMoneyFormat = (currency: Currency.eur, style: NumberStyle.french);
 /// settings when they load or change.
 MoneyFormat moneyFormat = defaultMoneyFormat;
 
-/// Formats an amount in integer cents in [moneyFormat]: `1 234,56 €`.
+/// Formats an amount in integer cents in [format], [moneyFormat] by
+/// default: `1 234,56 €`.
 ///
 /// [plus] prefixes positive amounts with `+`; [bare] drops the currency.
-String formatCents(int cents, {bool plus = false, bool bare = false}) =>
-    _format(cents, plus: plus, bare: bare, decimals: true);
+String formatCents(
+  int cents, {
+  bool plus = false,
+  bool bare = false,
+  MoneyFormat? format,
+}) => _format(
+  cents,
+  plus: plus,
+  bare: bare,
+  decimals: true,
+  format: format ?? moneyFormat,
+);
 
 String _format(
   int cents, {
   required bool plus,
   required bool bare,
   required bool decimals,
+  required MoneyFormat format,
 }) {
-  final style = moneyFormat.style;
+  final style = format.style;
   final abs = cents.abs();
   final units = (abs ~/ 100).toString();
   final grouped = StringBuffer();
@@ -67,7 +79,7 @@ String _format(
       : plus && cents > 0
       ? '+'
       : '';
-  final currency = bare ? '' : '$_beforeCurrency${moneyFormat.currency.symbol}';
+  final currency = bare ? '' : '$_beforeCurrency${format.currency.symbol}';
   return '$sign$grouped$fraction$currency';
 }
 
@@ -99,7 +111,13 @@ int? parseCents(String input) {
 /// An amount rounded to whole units: `1 234 €`.
 String formatEuros(int cents) {
   final euros = (cents / 100).round() * 100;
-  return _format(euros, plus: false, bare: false, decimals: false);
+  return _format(
+    euros,
+    plus: false,
+    bare: false,
+    decimals: false,
+    format: moneyFormat,
+  );
 }
 
 /// An amount as a spreadsheet reads it in French: `-1234,56`, without

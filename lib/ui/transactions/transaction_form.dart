@@ -378,7 +378,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   void _pickCategory(BudgetData data) {
-    final budget = computeBudget(data, Month.of(_date));
+    final budget = computeBudget(data, budgetMonthOfDay(data, dayKey(_date)));
     showPicker<String?>(
       context,
       title: 'Catégorie',

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/database.dart';
 
@@ -61,6 +62,7 @@ BudgetMonth _budget({
   List<AssignmentRow> assignments = const [],
   List<TransactionRow> transactions = const [],
   Month month = _december,
+  String? monthStart,
 }) => computeBudget(
   BudgetData(
     groups: const [GroupRow(id: 'g', name: 'G', position: 0, deleted: false)],
@@ -72,11 +74,56 @@ BudgetMonth _budget({
       AccountRow(id: 'cash', name: 'Espèces', kind: 'cash', deleted: false),
     ],
     transactions: transactions,
+    settings: [
+      if (monthStart != null)
+        SettingRow(id: SettingKey.monthStart, value: monthStart),
+    ],
   ),
   month,
 );
 
 void main() {
+  test('budget months follow the day they start on', () {
+    final transactions = [
+      _txn('2026-11-24', 100000, inflow: true),
+      _txn('2026-11-25', 200000, inflow: true),
+      _txn('2026-12-20', -3000, category: 'food'),
+      _txn('2026-12-24', -4000, category: 'food'),
+      _txn('2026-12-25', -5000, category: 'food'),
+    ];
+    final calendar = _budget(
+      categories: [_category('food')],
+      transactions: transactions,
+    );
+    expect(calendar.startDay, 1);
+    expect(calendar.income, 0);
+    expect(calendar.categories.single.activity, -12000);
+
+    // From the 25th, December runs from 25 November to 24 December.
+    final payday = _budget(
+      categories: [_category('food')],
+      transactions: transactions,
+      monthStart: 'payday:25',
+    );
+    expect(payday.startDay, 25);
+    expect(payday.period, (
+      first: DateTime(2026, 11, 25),
+      last: DateTime(2026, 12, 24),
+    ));
+    expect(payday.income, 200000);
+    expect(payday.categories.single.activity, -7000);
+    expect(payday.toAssign, 300000);
+
+    final january = _budget(
+      categories: [_category('food')],
+      transactions: transactions,
+      month: const Month(2027, 1),
+      monthStart: 'payday:25',
+    );
+    expect(january.categories.single.activity, -5000);
+    expect(january.categories.single.carry, 0);
+  });
+
   test('to assign is income minus what categories received', () {
     final budget = _budget(
       categories: [_category('rent'), _category('food')],

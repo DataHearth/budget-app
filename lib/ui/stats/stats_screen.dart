@@ -121,7 +121,7 @@ class _Figures {
     : today = DateTime(now.year, now.month, now.day),
       month = Month.of(now),
       lines = spendingLines(data),
-      budget = computeBudget(data, Month.of(now));
+      budget = computeBudget(data, budgetMonthOfDay(data, dayKey(now)));
 
   final BudgetData data;
   final DateTime today;
@@ -1044,13 +1044,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final wd = f.weekdays;
     final top = wd.reduce(math.max);
     final best = wd.indexOf(top);
+    final order = inWeekOrder([for (var i = 0; i < 7; i++) i]);
     return ColumnSpec(
       max: top == 0 ? 1 : top.toDouble(),
       dim: true,
-      initial: best,
+      initial: order.indexOf(best),
       tipRoom: advanced,
       items: [
-        for (final (i, v) in wd.indexed)
+        for (final (i, v) in [for (final i in order) (i, wd[i])])
           ColumnItem(
             label: Stats.weekdayShort(i),
             a: v.toDouble(),
@@ -2473,7 +2474,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     Color tone(int v) => v > 0
         ? softColor(c, c.accent, (12 + 88 * math.sqrt(v / top)).round())
         : c.surfaceMuted;
-    final offset = date(1).weekday - 1;
+    final offset = weekColumn(date(1));
 
     Widget heat(double w) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2569,8 +2570,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           header: const [Stats.day, Stats.averageColumn],
           widths: const [56, 44],
           rows: [
-            for (final (i, v) in f.weekdays.indexed)
-              [Cell(Stats.weekday(i)), _cellMoney(v)],
+            for (final i in inWeekOrder([for (var i = 0; i < 7; i++) i]))
+              [Cell(Stats.weekday(i)), _cellMoney(f.weekdays[i])],
           ],
         ),
       ),
@@ -2664,7 +2665,7 @@ class _HeatGrid extends StatelessWidget {
       spacing: gap,
       runSpacing: gap,
       children: [
-        for (final head in Stats.weekHeads)
+        for (final head in inWeekOrder(Stats.weekHeads))
           SizedBox(
             width: cell,
             child: ExcludeSemantics(

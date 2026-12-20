@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 
 import 'harness.dart';
@@ -82,6 +83,33 @@ void main() {
     expect(find.text('La Table du Canal'), findsOneWidget);
     expect(find.text('Report de novembre'), findsOneWidget);
   });
+
+  testApp(
+    'a category lists the transactions of its budget month',
+    _phone,
+    (tester) async {
+      expect(find.text('12 déc.\u00A0– 11 janv.'), findsOneWidget);
+      await tapOn(tester, find.text('Courses'));
+      expect(find.text('Boulangerie'), findsWidgets);
+      // Dated the 11th, it belongs to November.
+      expect(find.text('Biocoop'), findsNothing);
+    },
+    prepare: (repo) =>
+        repo.setSetting(SettingKey.monthStart, 'other:12', label: 'Mois'),
+  );
+
+  testApp(
+    'the month list marks the budget month of today',
+    _phone,
+    (tester) async {
+      expect(find.text('Janvier 2027'), findsOneWidget);
+      await tapOn(tester, find.text('Janvier 2027'));
+      expect(find.text('Janvier 2027 · mois en cours'), findsOneWidget);
+      expect(find.text('Décembre 2026 · mois en cours'), findsNothing);
+    },
+    prepare: (repo) =>
+        repo.setSetting(SettingKey.monthStart, 'payday:18', label: 'Mois'),
+  );
 
   testApp(
     'desktop selects a category in the inspector and undoes',

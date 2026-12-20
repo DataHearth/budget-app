@@ -50,11 +50,23 @@ const _railFrom = 600.0;
 const _sidebarFrom = 1100.0;
 
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, this.destination, this.section});
+  const AppShell({
+    super.key,
+    this.destination,
+    this.section,
+    this.importing = false,
+    this.connectBank = false,
+  });
 
   /// Where the app opens, instead of the start screen of the preferences.
   final Destination? destination;
   final SettingsSection? section;
+
+  /// Opens on the import of a bank file, over [destination].
+  final bool importing;
+
+  /// Opens bank sync on the connection of a new bank.
+  final bool connectBank;
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
@@ -84,14 +96,14 @@ class _AppShellState extends ConsumerState<AppShell>
   RegisterFilter? _across;
 
   /// Set while a bank file is being imported, over whatever was shown.
-  bool _importing = false;
+  late bool _importing = widget.importing;
 
   /// Set while a YNAB budget is being taken over, over whatever was shown,
   /// which leaving it returns to.
   bool _ynab = false;
 
   /// Set when the bank screen is to open on the connection of a new bank.
-  bool _bankConnect = false;
+  late bool _bankConnect = widget.connectBank;
 
   /// Bank connections are synced on their frequency while the app stays
   /// open, not only when it starts or comes back to the front.

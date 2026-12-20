@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/ui/import/import_screen.dart';
@@ -427,11 +428,16 @@ void main() {
       _files(['$_eur.zip']),
     ],
     (tester) async {
+      await tapOn(tester, find.text(Onboard.create));
+      await tapOn(tester, find.text('1,234.56'));
+      await tapOn(tester, find.text(Onboard.next));
+      expect(find.text(Ynab.fromSetup), findsNothing);
+      await tapOn(tester, find.text(Onboard.import));
       await tapOn(tester, find.text(Ynab.fromSetup));
       expect(find.text(Ynab.title), findsOneWidget);
       expect(find.text(Prefs.more), findsNothing);
       await tapOn(tester, find.bySemanticsLabel(Ynab.exit));
-      expect(find.text('Pécule'), findsOneWidget);
+      expect(find.text(Onboard.startTitle), findsWidgets);
 
       await tapOn(tester, find.text(Ynab.fromSetup));
       await tapOn(tester, find.text(Ynab.pickFile));
@@ -441,6 +447,32 @@ void main() {
       await tapOn(tester, _button(Ynab.takeOver));
       await tapOn(tester, _button(Ynab.openBudget));
 
+      expect(find.text(Prefs.more), findsOneWidget);
+      expect(find.text('Courses'), findsWidgets);
+      // The formats chosen before the takeover apply to the budget taken.
+      expect(moneyFormat.style, NumberStyle.english);
+    },
+  );
+
+  testApp(
+    'leaving the takeover once done opens the budget taken over',
+    _phone,
+    seed: false,
+    overrides: [
+      _files(['$_eur.zip']),
+    ],
+    (tester) async {
+      await tapOn(tester, find.text(Onboard.create));
+      await tapOn(tester, find.text(Onboard.next));
+      await tapOn(tester, find.text(Onboard.import));
+      await tapOn(tester, find.text(Ynab.fromSetup));
+      await tapOn(tester, find.text(Ynab.pickFile));
+      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(tester, _button(Ynab.next));
+      await tapOn(tester, _button(Ynab.takeOver));
+      await tapOn(tester, find.bySemanticsLabel(Ynab.exit));
+
+      expect(find.text(Onboard.startTitle), findsNothing);
       expect(find.text(Prefs.more), findsOneWidget);
       expect(find.text('Courses'), findsWidgets);
     },

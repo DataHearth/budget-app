@@ -90,7 +90,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   /// Where [t] can be filed: « à attribuer » for money coming in, then
   /// every category with what it holds the month of the transaction.
   void _categorize(BudgetData data, TransactionRow t) {
-    final budget = computeBudget(data, Month.parse(t.date!));
+    final budget = computeBudget(data, budgetMonthOfDay(data, t.date!));
     showPicker<String?>(
       context,
       title: 'Catégorie pour ${_payee(t)}',

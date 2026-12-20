@@ -1,34 +1,64 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../budget/settings.dart';
+import '../../core/money.dart';
+import '../../core/month.dart';
+import '../../data/budget_repository.dart';
 import '../../theme/pecule_theme.dart';
+import '../flow.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
-import '../settings/settings_screen.dart' show SettingsSection;
+import '../settings/settings_screen.dart'
+    show SettingsSection, backupPickerProvider;
+import '../settings/settings_widgets.dart';
 import '../shell.dart' show Destination;
 import '../widgets.dart';
 import '../ynab/ynab_entry.dart';
 import '../ynab/ynab_screen.dart';
 
-const starterGroups = [
-  'Charges fixes',
-  'Quotidien',
-  'Objectifs d’épargne',
-  'Loisirs',
-];
+enum _Step { welcome, budget, start, bank, done }
 
-enum _Step { welcome, groups, done }
+enum _Start { scratch, import, restore }
 
 /// Where the app opens once set up, when not on its start screen.
-typedef SetupDone = void Function({
-  Destination? destination,
-  SettingsSection? section,
-});
+class SetupOpening {
+  const SetupOpening({
+    this.destination,
+    this.section,
+    this.importing = false,
+    this.connectBank = false,
+  });
 
-/// First launch: creates the budget on this device, with a few groups to
-/// start from, or takes one over from YNAB.
+  final Destination? destination;
+  final SettingsSection? section;
+
+  /// On the import of a bank file.
+  final bool importing;
+
+  /// On the connection of a new bank.
+  final bool connectBank;
+}
+
+typedef SetupDone = void Function(SetupOpening opening);
+
+/// A backup file picked to start from.
+typedef _Backup = ({String file, Map<String, Object?> content, String holds});
+
+/// The number formats in the order the setup offers them.
+const _numberStyles = [
+  NumberStyle.french,
+  NumberStyle.english,
+  NumberStyle.german,
+];
+
+/// First launch: settles the budget's name and formats, then starts it from
+/// a few groups, from a YNAB budget or from a backup, and points at where
+/// its transactions will come from.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, required this.onDone});
 
@@ -40,18 +70,142 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   var _step = _Step.welcome;
+
+  /// Which way the last move went, for the entrance of the next step; null
+  /// before any.
+  bool? _forward;
+
+  final _name = TextEditingController();
+  var _currency = Currency.eur;
+  var _numbers = NumberStyle.french;
+  var _week = WeekStart.monday;
+  var _monthKind = MonthStartKind.first;
+  var _monthDay = 25;
+
+  var _start = _Start.scratch;
   final _removed = <String>{};
+  _Backup? _backup;
+  var _backupBad = false;
 
   /// Set while a YNAB budget is taken over instead.
   var _ynab = false;
+  var _busy = false;
 
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _go(_Step step) => setState(() {
+    _forward = step.index > _step.index;
+    _step = step;
+  });
+
+  bool get _canBack =>
+      _step == _Step.budget || _step == _Step.start || _step == _Step.bank;
+
+  void _back() {
+    if (_canBack) _go(_Step.values[_step.index - 1]);
+  }
+
+  MonthStart get _monthStart => _monthKind == MonthStartKind.first
+      ? firstOfMonth
+      : (kind: _monthKind, day: _monthDay);
+
+  Map<String, String> _settings({bool name = true}) {
+    final typed = _name.text.trim();
+    final month = monthStartValue(_monthStart);
+    return {
+      if (name && typed.isNotEmpty) SettingKey.name: typed,
+      SettingKey.currency: _currency.name,
+      SettingKey.numbers: _numbers.name,
+      SettingKey.weekStart: _week.name,
+      SettingKey.monthStart: ?month,
+    };
+  }
+
+  /// Creates the budget as chosen. A restored backup brings its own
+  /// settings.
   Future<void> _create() async {
     final repo = await ref.read(repositoryProvider.future);
-    await repo.finishSetup([
-      for (final group in starterGroups)
-        if (!_removed.contains(group)) group,
-    ]);
-    if (mounted) setState(() => _step = _Step.done);
+    final backup = _backup;
+    if (_start == _Start.restore && backup != null) {
+      await repo.restore(backup.content);
+      await repo.finishSetup(const []);
+    } else {
+      await repo.finishSetup([
+        for (final group in Onboard.starterGroups)
+          if (!_removed.contains(group)) group,
+      ], settings: _settings());
+    }
+  }
+
+  Future<void> _finish(SetupOpening? opening) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _create();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (!mounted) return;
+    if (opening == null) {
+      _go(_Step.done);
+    } else {
+      widget.onDone(opening);
+    }
+  }
+
+  Future<void> _pickBackup() async {
+    final picked = await ref.read(backupPickerProvider)();
+    if (picked == null || !mounted) return;
+    try {
+      final content =
+          jsonDecode(utf8.decode(picked.bytes)) as Map<String, Object?>;
+      final tables = content['tables'];
+      if (content['format'] != backupFormat || tables is! Map) {
+        throw const FormatException();
+      }
+      int live(String table) => (tables[table] as List? ?? const [])
+          .whereType<Map>()
+          .where((r) => r['deleted'] != true && r['deleted'] != 1)
+          .length;
+      setState(() {
+        _backupBad = false;
+        _backup = (
+          file: picked.name,
+          content: content,
+          holds: Onboard.backupHolds(live('accounts'), live('categories')),
+        );
+      });
+    } catch (_) {
+      setState(() {
+        _backupBad = true;
+        _backup = null;
+      });
+    }
+  }
+
+  /// A YNAB budget taken over keeps its name unless one was typed; the
+  /// formats chosen here apply to it.
+  Future<void> _afterYnab(SetupOpening opening) async {
+    final repo = await ref.read(repositoryProvider.future);
+    await repo.finishSetup(
+      const [],
+      settings: _settings(name: _name.text.trim().isNotEmpty),
+    );
+    widget.onDone(opening);
+  }
+
+  /// Leaving the takeover before its end goes back to the choice, unless the
+  /// budget was taken over already.
+  Future<void> _leaveYnab() async {
+    final repo = await ref.read(repositoryProvider.future);
+    if (!await repo.needsSetup()) {
+      return _afterYnab(const SetupOpening(destination: Destination.budget));
+    }
+    if (mounted) setState(() => _ynab = false);
   }
 
   @override
@@ -62,22 +216,53 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final phone = width < 600;
     final desktop = width >= 1100;
     final padX = phone ? 20.0 : 32.0;
+    final platform = Theme.of(context).platform;
+    final apple =
+        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
 
     if (_ynab) {
       return YnabScreen(
         wide: !phone,
         setup: true,
-        onExit: () => setState(() => _ynab = false),
-        onOpenBudget: () => widget.onDone(destination: Destination.budget),
-        onOpenBank: () => widget.onDone(destination: Destination.bank),
-        onOpenDevices: () => widget.onDone(
-          destination: Destination.settings,
-          section: SettingsSection.devices,
+        onExit: _leaveYnab,
+        onOpenBudget: () =>
+            _afterYnab(const SetupOpening(destination: Destination.budget)),
+        onOpenBank: () =>
+            _afterYnab(const SetupOpening(destination: Destination.bank)),
+        onOpenDevices: () => _afterYnab(
+          const SetupOpening(
+            destination: Destination.settings,
+            section: SettingsSection.devices,
+          ),
         ),
       );
     }
 
+    final Widget? footer = switch (_step) {
+      _Step.welcome => null,
+      _Step.budget => PrimaryButton(
+        label: Onboard.next,
+        onTap: () => _go(_Step.start),
+      ),
+      _Step.start => PrimaryButton(
+        label: Onboard.next,
+        onTap: _start == _Start.restore && _backup == null
+            ? null
+            : () => _go(_Step.bank),
+      ),
+      _Step.bank => SecondaryButton(
+        label: Onboard.later,
+        onTap: _busy ? null : () => _finish(null),
+      ),
+      _Step.done => PrimaryButton(
+        label: Onboard.open,
+        onTap: () => widget.onDone(const SetupOpening()),
+      ),
+    };
+
+    // On a tablet the card is as tall as its step, up to the screen.
     final form = Column(
+      mainAxisSize: phone || desktop ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -85,12 +270,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Row(
             spacing: 8,
             children: [
-              // Once the budget exists there is no going back to undo it.
-              if (_step == _Step.groups)
+              // The budget exists once on the last step: there is nothing to
+              // go back to.
+              if (_canBack)
                 IconAction(
-                  icon: const PcIcon(PcIcons.back, size: 24),
-                  label: 'Retour',
-                  onTap: () => setState(() => _step = _Step.welcome),
+                  icon: PcIcon(apple ? PcIcons.chevL : PcIcons.back, size: 24),
+                  label: Onboard.back,
+                  onTap: _back,
                 )
               else
                 const SizedBox(width: 12, height: 44),
@@ -117,7 +303,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               SizedBox(
                 width: 52,
                 child: Text(
-                  '${_step.index + 1} sur ${_Step.values.length}',
+                  Onboard.stepOf(_step.index + 1, _Step.values.length),
                   textAlign: TextAlign.right,
                   style: TextStyle(fontSize: 12, color: c.textTertiary).amount,
                 ),
@@ -129,72 +315,416 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           fit: phone || desktop ? FlexFit.tight : FlexFit.loose,
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(padX, 16, padX, 24),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: peculeCurve,
-              child: KeyedSubtree(
-                key: ValueKey(_step),
-                child: switch (_step) {
-                  _Step.welcome => _Welcome(
-                    onCreate: () => setState(() => _step = _Step.groups),
-                    onYnab: () => setState(() => _ynab = true),
+            child: _Entrance(
+              key: ValueKey(_step),
+              from: switch (_forward) {
+                null => const Offset(0, 8),
+                true => const Offset(24, 0),
+                false => const Offset(-24, 0),
+              },
+              duration: Duration(milliseconds: _forward == null ? 300 : 260),
+              child: switch (_step) {
+                _Step.welcome => _Welcome(onCreate: () => _go(_Step.budget)),
+                _Step.budget => _budget(context),
+                _Step.start => _startChoice(context),
+                _Step.bank => _Bank(
+                  busy: _busy,
+                  onConnect: () => _finish(
+                    const SetupOpening(
+                      destination: Destination.bank,
+                      connectBank: true,
+                    ),
                   ),
-                  _Step.groups => _Groups(
-                    removed: _removed,
-                    onRemove: (g) => setState(() => _removed.add(g)),
-                    onRestore: () => setState(_removed.clear),
+                  onImport: () => _finish(
+                    const SetupOpening(
+                      destination: Destination.accounts,
+                      importing: true,
+                    ),
                   ),
-                  _Step.done => const _Done(),
-                },
-              ),
+                  onManual: () => _finish(null),
+                ),
+                _Step.done => const _Done(),
+              },
             ),
           ),
         ),
-        if (_step != _Step.welcome)
+        if (footer != null)
           Padding(
             padding: EdgeInsets.fromLTRB(padX, 12, padX, 24),
-            child: PrimaryButton(
-              label: _step == _Step.groups ? 'Continuer' : 'Ouvrir mon budget',
-              onTap: _step == _Step.groups ? _create : () => widget.onDone(),
-            ),
+            child: footer,
           ),
       ],
     );
 
-    return Scaffold(
-      backgroundColor: c.background,
-      body: SafeArea(
-        child: desktop
-            ? Row(
-                children: [
-                  Container(
-                    width: 420,
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      border: Border(right: BorderSide(color: c.line)),
+    return PopScope(
+      canPop: !_canBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        backgroundColor: c.background,
+        body: SafeArea(
+          child: desktop
+              ? Row(
+                  children: [
+                    Container(
+                      width: 420,
+                      decoration: BoxDecoration(
+                        color: c.surface,
+                        border: Border(right: BorderSide(color: c.line)),
+                      ),
+                      child: form,
                     ),
-                    child: form,
+                    const Expanded(child: _Method()),
+                  ],
+                )
+              : phone
+              ? ColoredBox(color: c.surface, child: form)
+              : Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: _Entrance(
+                      from: Offset.zero,
+                      scale: 0.97,
+                      duration: const Duration(milliseconds: 280),
+                      child: Container(
+                        width: 560,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: c.surface,
+                          border: Border.all(color: c.line),
+                          borderRadius: BorderRadius.circular(m.radiusLarge),
+                          boxShadow: _cardShadow(Theme.of(context).brightness),
+                        ),
+                        child: form,
+                      ),
+                    ),
                   ),
-                  const Expanded(child: _Method()),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _budget(BuildContext context) {
+    final c = context.colors;
+    final today = ref.watch(todayProvider);
+    final month = budgetMonthOf(today, _monthStart.day);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 18,
+      children: [
+        const _Title(Onboard.budgetTitle, Onboard.budgetText),
+        LabeledField(
+          label: Onboard.name,
+          controller: _name,
+          hint: Onboard.nameHint,
+        ),
+        _Labeled(
+          label: Onboard.currency,
+          children: [
+            SelectBox(
+              value: currencyLabel(_currency),
+              label: Onboard.currencyLabel,
+              width: double.infinity,
+              fontSize: 15,
+              onTap: () => showPicker<Currency>(
+                context,
+                title: Onboard.currency,
+                options: [
+                  for (final x in Currency.values)
+                    PickOption(x, currencyLabel(x)),
                 ],
-              )
-            : phone
-            ? ColoredBox(color: c.surface, child: form)
-            : Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Container(
-                    width: 560,
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      border: Border.all(color: c.line),
-                      borderRadius: BorderRadius.circular(m.radiusLarge),
+                selected: _currency,
+                onPick: (x) => setState(() => _currency = x),
+              ),
+            ),
+          ],
+        ),
+        _Labeled(
+          label: Onboard.numbers,
+          children: [
+            Segments<NumberStyle>(
+              label: Onboard.numbers,
+              fill: true,
+              options: [
+                for (final x in _numberStyles) (x, numberStyleLabel(x)),
+              ],
+              selected: _numbers,
+              onPick: (x) => setState(() => _numbers = x),
+            ),
+            Text.rich(
+              TextSpan(
+                text: Onboard.sample,
+                children: [
+                  TextSpan(
+                    text: formatCents(
+                      123456,
+                      format: (currency: _currency, style: _numbers),
                     ),
-                    child: form,
+                    style: TextStyle(
+                      color: c.text,
+                      fontWeight: FontWeight.w500,
+                    ).amount,
+                  ),
+                ],
+              ),
+              style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+            ),
+          ],
+        ),
+        _Labeled(
+          label: Onboard.weekStart,
+          children: [
+            Segments<WeekStart>(
+              label: Onboard.weekStart,
+              fill: true,
+              options: [
+                for (final x in WeekStart.values) (x, weekStartLabel(x)),
+              ],
+              selected: _week,
+              onPick: (x) => setState(() => _week = x),
+            ),
+          ],
+        ),
+        _Labeled(
+          label: Onboard.monthStart,
+          children: [
+            Segments<MonthStartKind>(
+              label: Onboard.monthStart,
+              fill: true,
+              options: [
+                for (final x in MonthStartKind.values) (x, monthStartLabel(x)),
+              ],
+              selected: _monthKind,
+              onPick: (x) => setState(() => _monthKind = x),
+            ),
+            Text(
+              Onboard.monthStartHint,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: c.textTertiary,
+              ),
+            ),
+          ],
+        ),
+        Fold(
+          open: _monthKind != MonthStartKind.first,
+          child: _Labeled(
+            label: monthStartDayLabel(_monthKind),
+            children: [
+              SelectBox(
+                value: dayOption(_monthDay),
+                label: monthStartDayLabel(_monthKind),
+                width: double.infinity,
+                fontSize: 15,
+                onTap: () => showPicker<int>(
+                  context,
+                  title: monthStartDayLabel(_monthKind),
+                  options: [
+                    for (var d = 2; d <= lastMonthStart; d++)
+                      PickOption(d, dayOption(d)),
+                  ],
+                  selected: _monthDay,
+                  onPick: (d) => setState(() => _monthDay = d),
+                ),
+              ),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  periodSentence(month, monthPeriod(month, _monthDay)),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: c.textSecondary,
                   ),
                 ),
               ),
-      ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _startChoice(BuildContext context) {
+    final c = context.colors;
+    final hint = TextStyle(fontSize: 12.5, height: 1.4, color: c.textTertiary);
+    void pick(_Start start) => setState(() => _start = start);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 18,
+      children: [
+        const _Title(Onboard.startTitle),
+        Semantics(
+          container: true,
+          label: Onboard.startTitle,
+          explicitChildNodes: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              _Choice(
+                title: Onboard.scratch,
+                text: Onboard.scratchText,
+                selected: _start == _Start.scratch,
+                onPick: () => pick(_Start.scratch),
+                child: _Groups(
+                  removed: _removed,
+                  onRemove: (g) => setState(() => _removed.add(g)),
+                  onRestore: () => setState(_removed.clear),
+                ),
+              ),
+              _Choice(
+                title: Onboard.import,
+                text: Onboard.importText,
+                selected: _start == _Start.import,
+                onPick: () => pick(_Start.import),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    YnabEntry(
+                      title: Ynab.fromSetup,
+                      text: Ynab.fromSetupText,
+                      onTap: () => setState(() => _ynab = true),
+                    ),
+                    Text(Onboard.importOther, style: hint),
+                  ],
+                ),
+              ),
+              _Choice(
+                title: Onboard.restore,
+                text: Onboard.restoreText,
+                selected: _start == _Start.restore,
+                onPick: () => pick(_Start.restore),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 10,
+                  children: [
+                    _DashedButton(
+                      label: _backup == null
+                          ? Onboard.pickBackup
+                          : Onboard.pickOther,
+                      onTap: _pickBackup,
+                    ),
+                    if (_backup case final backup?) ...[
+                      Semantics(
+                        liveRegion: true,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 8,
+                          children: [
+                            PcIcon(PcIcons.check, size: 16, color: c.ok),
+                            Expanded(
+                              child: Text(
+                                '${backup.file} · ${backup.holds}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.4,
+                                  fontWeight: FontWeight.w500,
+                                  color: c.text,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(Onboard.backupWins, style: hint),
+                    ],
+                    if (_backupBad) const WarnNote(Onboard.backupBad),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+List<BoxShadow> _cardShadow(Brightness brightness) =>
+    brightness == Brightness.dark
+    ? const [
+        BoxShadow(
+          color: Color(0x66000000),
+          blurRadius: 2,
+          offset: Offset(0, 1),
+        ),
+        BoxShadow(
+          color: Color(0x80000000),
+          blurRadius: 32,
+          offset: Offset(0, 12),
+        ),
+      ]
+    : const [
+        BoxShadow(
+          color: Color(0x0F14201C),
+          blurRadius: 2,
+          offset: Offset(0, 1),
+        ),
+        BoxShadow(
+          color: Color(0x1A14201C),
+          blurRadius: 28,
+          offset: Offset(0, 10),
+        ),
+      ];
+
+/// Fades its child in while moving it [from] that offset and growing it
+/// from [scale], once, when it first appears.
+class _Entrance extends StatefulWidget {
+  const _Entrance({
+    super.key,
+    required this.from,
+    required this.duration,
+    required this.child,
+    this.scale = 1,
+  });
+
+  final Offset from;
+  final double scale;
+  final Duration duration;
+  final Widget child;
+
+  @override
+  State<_Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<_Entrance>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  )..forward();
+  late final _t = CurvedAnimation(parent: _controller, curve: peculeCurve);
+
+  @override
+  void dispose() {
+    _t.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _t,
+      builder: (context, child) {
+        final t = _t.value;
+        return Opacity(
+          opacity: t.clamp(0, 1),
+          child: Transform.translate(
+            offset: widget.from * (1 - t),
+            child: Transform.scale(
+              scale: widget.scale + (1 - widget.scale) * t,
+              child: child,
+            ),
+          ),
+        );
+      },
+      child: widget.child,
     );
   }
 }
@@ -236,11 +766,39 @@ class _Title extends StatelessWidget {
   }
 }
 
+/// A control, or several, under the label of a field.
+class _Labeled extends StatelessWidget {
+  const _Labeled({required this.label, required this.children});
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: context.colors.textSecondary,
+            ),
+          ),
+        ),
+        ...children,
+      ],
+    );
+  }
+}
+
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.onCreate, required this.onYnab});
+  const _Welcome({required this.onCreate});
 
   final VoidCallback onCreate;
-  final VoidCallback onYnab;
 
   @override
   Widget build(BuildContext context) {
@@ -264,7 +822,7 @@ class _Welcome extends StatelessWidget {
         Semantics(
           header: true,
           child: const Text(
-            'Pécule',
+            Onboard.appName,
             style: TextStyle(
               fontSize: 34,
               height: 1,
@@ -274,69 +832,68 @@ class _Welcome extends StatelessWidget {
           ),
         ),
         Text(
-          'Votre budget vit sur cet appareil. Pas de compte à créer, pas de '
-          'serveur.',
+          Onboard.intro,
           style: TextStyle(
             fontSize: 15.5,
             height: 1.45,
             color: c.textSecondary,
           ),
         ),
-        Tappable(
-          onTap: onCreate,
-          radius: m.radiusLarge,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 76),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border: Border.all(color: c.line),
-              borderRadius: BorderRadius.circular(m.radiusLarge),
-            ),
-            child: Row(
-              spacing: 14,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.accent,
-                    borderRadius: BorderRadius.circular(m.radius),
+        Semantics(
+          container: true,
+          label: Onboard.ways,
+          explicitChildNodes: true,
+          child: Tappable(
+            onTap: onCreate,
+            radius: m.radiusLarge,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 76),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                border: Border.all(color: c.line),
+                borderRadius: BorderRadius.circular(m.radiusLarge),
+              ),
+              child: Row(
+                spacing: 14,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: c.accent,
+                      borderRadius: BorderRadius.circular(m.radius),
+                    ),
+                    child: PcIcon(PcIcons.plus, size: 24, color: c.onAccent),
                   ),
-                  child: PcIcon(PcIcons.plus, size: 24, color: c.onAccent),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      const Text(
-                        'Créer un budget sur cet appareil',
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        const Text(
+                          Onboard.create,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Vous partez de zéro, avec quelques groupes de départ.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.4,
-                          color: c.textSecondary,
+                        Text(
+                          Onboard.createText,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: c.textSecondary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
-              ],
+                  PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
+                ],
+              ),
             ),
           ),
-        ),
-        YnabEntry(
-          title: Ynab.fromSetup,
-          text: Ynab.fromSetupText,
-          onTap: onYnab,
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +905,7 @@ class _Welcome extends StatelessWidget {
             ),
             Expanded(
               child: Text(
-                'Rien ne quitte cet appareil.',
+                Onboard.private,
                 style: TextStyle(
                   fontSize: 12.5,
                   height: 1.45,
@@ -359,6 +916,129 @@ class _Welcome extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// One of the exclusive ways to start, which unfolds what it needs once
+/// picked.
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.title,
+    required this.text,
+    required this.selected,
+    required this.onPick,
+    required this.child,
+  });
+
+  final String title;
+  final String text;
+  final bool selected;
+  final VoidCallback onPick;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    final radius = BorderRadius.circular(m.radiusLarge);
+    const duration = Duration(milliseconds: 200);
+    return AnimatedContainer(
+      duration: duration,
+      decoration: BoxDecoration(
+        color: selected ? c.accentSoft : c.background,
+        borderRadius: radius,
+      ),
+      // Over the content, so that the thicker line of the chosen card does
+      // not shift what it holds.
+      foregroundDecoration: BoxDecoration(
+        border: Border.all(
+          color: selected ? c.accent : c.line,
+          width: selected ? 1.5 : 1,
+        ),
+        borderRadius: radius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            inMutuallyExclusiveGroup: true,
+            checked: selected,
+            child: Tappable(
+              onTap: onPick,
+              radius: m.radiusLarge,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    AnimatedContainer(
+                      duration: duration,
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: selected ? c.accent : c.textTertiary,
+                          width: 2,
+                        ),
+                      ),
+                      child: AnimatedScale(
+                        duration: duration,
+                        curve: peculeCurve,
+                        scale: selected ? 1 : 0,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: c.accent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            text,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              color: c.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Fold(
+            open: selected,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+              child: child,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -379,18 +1059,13 @@ class _Groups extends StatelessWidget {
     final c = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 18,
+      spacing: 10,
       children: [
-        const _Title(
-          'Vos groupes de départ',
-          'Ils rangent vos catégories. Retirez ceux qui ne vous parlent pas\u00A0: '
-              'tout se renomme et s’ajoute plus tard.',
-        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final group in starterGroups)
+            for (final group in Onboard.starterGroups)
               if (!removed.contains(group))
                 Container(
                   padding: const EdgeInsets.only(left: 12),
@@ -411,7 +1086,7 @@ class _Groups extends StatelessWidget {
                       ),
                       IconAction(
                         icon: const PcIcon(PcIcons.x, size: 16),
-                        label: 'Retirer $group',
+                        label: Onboard.removeGroup(group),
                         size: 36,
                         onTap: () => onRemove(group),
                       ),
@@ -431,7 +1106,7 @@ class _Groups extends StatelessWidget {
                 children: [
                   PcIcon(PcIcons.undo, size: 16, color: c.accentText),
                   Text(
-                    'Tout remettre',
+                    Onboard.restoreGroups,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -447,6 +1122,178 @@ class _Groups extends StatelessWidget {
   }
 }
 
+/// The button that asks for a file, drawn as a place to drop one.
+class _DashedButton extends StatelessWidget {
+  const _DashedButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    return CustomPaint(
+      foregroundPainter: _Dashes(color: c.textTertiary, radius: m.radius),
+      child: Material(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(m.radius),
+        child: Tappable(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              spacing: 12,
+              children: [
+                PcIcon(PcIcons.download, size: 24, color: c.accentText),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Dashes extends CustomPainter {
+  const _Dashes({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.5),
+          Radius.circular(radius),
+        ),
+      );
+    for (final metric in outline.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 7) {
+        canvas.drawPath(metric.extractPath(d, d + 4), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dashes old) => old.color != color || old.radius != radius;
+}
+
+class _Bank extends StatelessWidget {
+  const _Bank({
+    required this.busy,
+    required this.onConnect,
+    required this.onImport,
+    required this.onManual,
+  });
+
+  final bool busy;
+  final VoidCallback onConnect;
+  final VoidCallback onImport;
+  final VoidCallback onManual;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    Widget way(
+      String icon,
+      String title,
+      String text,
+      VoidCallback onTap, {
+      bool lead = false,
+    }) => Tappable(
+      onTap: busy ? null : onTap,
+      radius: 0,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 72),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          spacing: 12,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: lead ? c.accentSoft : c.surfaceMuted,
+                borderRadius: BorderRadius.circular(m.radius),
+              ),
+              child: PcIcon(icon, color: lead ? c.accentText : c.textSecondary),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 18,
+      children: [
+        const _Title(Onboard.bankTitle, Onboard.bankText),
+        LinedCard(
+          large: true,
+          children: [
+            way(
+              PcIcons.link,
+              Onboard.connect,
+              Onboard.connectText,
+              onConnect,
+              lead: true,
+            ),
+            way(
+              PcIcons.upload,
+              Onboard.importFile,
+              Onboard.importFileText,
+              onImport,
+            ),
+            way(PcIcons.edit, Onboard.manual, Onboard.manualText, onManual),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _Numbered extends StatelessWidget {
   const _Numbered(this.items);
 
@@ -455,81 +1302,75 @@ class _Numbered extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(context.metrics.radiusLarge),
-      ),
-      child: Column(
-        children: [
-          for (final (index, (title, text)) in items.indexed)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                border: index == 0
-                    ? null
-                    : Border(top: BorderSide(color: c.line)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: c.accentSoft,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '${index + 1}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: c.accentText,
-                      ).amount,
-                    ),
+    return LinedCard(
+      large: true,
+      children: [
+        for (final (index, (title, text)) in items.indexed)
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: c.accentSoft,
+                    shape: BoxShape.circle,
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          text,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.45,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: Text(
+                    '${index + 1}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c.accentText,
+                    ).amount,
                   ),
-                ],
-              ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        text,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.45,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
 
-class _Done extends StatelessWidget {
+/// What to do next: with accounts, as a restored budget has, the money to
+/// assign; without, the accounts to add first.
+class _Done extends ConsumerWidget {
   const _Done();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
+    final data = ref.watch(budgetDataProvider).value;
+    final toAssign = ref.watch(budgetMonthProvider).value?.toAssign ?? 0;
+    final accounts = data?.accounts.any((a) => !a.deleted) ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 18,
@@ -545,26 +1386,22 @@ class _Done extends StatelessWidget {
           ),
           child: PcIcon(PcIcons.check, size: 24, color: c.ok),
         ),
-        const _Title(
-          'Votre budget est prêt',
-          'Trois choses à faire ensuite, dans cet ordre.',
+        const _Title(Onboard.doneTitle, Onboard.doneText),
+        _Numbered(
+          accounts
+              ? [
+                  toAssign > 0
+                      ? Onboard.assign(formatCents(toAssign))
+                      : Onboard.assignLater,
+                  Onboard.review,
+                  Onboard.goals,
+                ]
+              : const [
+                  Onboard.addAccounts,
+                  Onboard.createCategories,
+                  Onboard.assignLater,
+                ],
         ),
-        const _Numbered([
-          (
-            'Ajouter vos comptes',
-            'Dans Comptes, avec leur solde d’aujourd’hui\u00A0: il devient votre '
-                '«\u00A0Reste à attribuer\u00A0».',
-          ),
-          (
-            'Créer vos catégories',
-            'Dans Réglages, sous chacun de vos groupes.',
-          ),
-          (
-            'Attribuer votre argent',
-            'Dans Budget, répartissez ce qui reste à attribuer entre vos '
-                'catégories.',
-          ),
-        ]),
       ],
     );
   }
@@ -573,114 +1410,110 @@ class _Done extends StatelessWidget {
 class _Method extends StatelessWidget {
   const _Method();
 
-  static const _lines = [
-    (
-      'Attribuer chaque euro disponible',
-      'Seul l’argent déjà présent sur vos comptes reçoit une catégorie. Rien '
-          'ne repose sur un revenu qui n’est pas encore arrivé.',
-    ),
-    (
-      'Financer les vraies dépenses à l’avance',
-      'Factures annuelles et réparations reçoivent un peu chaque mois\u00A0: '
-          'elles cessent d’être des surprises.',
-    ),
-    (
-      'Ajuster quand la vie s’en mêle',
-      'Une catégorie dépassée\u00A0? Déplacez de l’argent depuis une autre. Le '
-          'plan plie, il ne casse pas.',
-    ),
-    (
-      'Constituer un matelas',
-      'Visez de dépenser ce mois-ci ce que vous avez gagné le mois dernier, '
-          'et regardez vos jours d’avance augmenter.',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 72, vertical: 64),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 28,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  const CapsLabel('Le fonctionnement de Pécule'),
-                  Semantics(
-                    header: true,
-                    child: const Text(
-                      'Un plan pour l’argent que vous avez, pas pour celui '
-                      'que vous espérez.',
-                      style: TextStyle(
-                        fontSize: 26,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.5,
+    return Semantics(
+      container: true,
+      label: Onboard.method,
+      explicitChildNodes: true,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 72, vertical: 64),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 28,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    const CapsLabel(Onboard.method),
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        Onboard.methodTitle,
+                        style: TextStyle(
+                          fontSize: 26,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.5,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              Column(
-                children: [
-                  for (final (index, (title, text)) in _lines.indexed)
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        border: index == 0
-                            ? null
-                            : Border(top: BorderSide(color: c.line)),
+                  ],
+                ),
+                Column(
+                  children: [
+                    for (final (index, (title, text))
+                        in Onboard.methodLines.indexed)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        decoration: BoxDecoration(
+                          border: index == 0
+                              ? null
+                              : Border(top: BorderSide(color: c.line)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          spacing: 8,
+                          children: [
+                            SizedBox(
+                              width: 28,
+                              child: Text(
+                                Onboard.methodNumber(index),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.accentText,
+                                ).amount,
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 3,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    text,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      height: 1.5,
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: 28,
-                            child: Text(
-                              '${index + 1}',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: c.accentText,
-                              ).amount,
-                            ),
-                          ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 3,
-                              children: [
-                                Text(
-                                  title,
-                                  style: const TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  text,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    height: 1.5,
-                                    color: c.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                  ],
+                ),
+                Row(
+                  spacing: 8,
+                  children: [
+                    PcIcon(PcIcons.devices, size: 16, color: c.textTertiary),
+                    Expanded(
+                      child: Text(
+                        Onboard.free,
+                        style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                       ),
                     ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

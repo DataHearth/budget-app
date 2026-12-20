@@ -1,17 +1,32 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/providers.dart';
+import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/data/database.dart';
+import 'package:pecule/data/demo_seed.dart';
+import 'package:pecule/data/journal.dart';
+import 'package:pecule/main.dart';
+import 'package:pecule/ui/icons.dart';
+import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/panel.dart';
+import 'package:pecule/ui/settings/settings_screen.dart';
 
 import 'harness.dart';
 
 const _phone = Size(390, 844);
+const _tablet = Size(800, 1000);
 const _desktop = Size(1280, 824);
 
-Future<void> _setUp(WidgetTester tester) async {
-  await tapOn(tester, find.text('Créer un budget sur cet appareil'));
-  await tapOn(tester, find.text('Continuer'));
-  await tapOn(tester, find.text('Ouvrir mon budget'));
-}
+Future<void> _setUp(WidgetTester tester) => setUpBudget(tester);
 
 Future<void> _categories(WidgetTester tester) async {
   await tapOn(tester, find.text('Plus'));
@@ -21,31 +36,235 @@ Future<void> _categories(WidgetTester tester) async {
 /// A text field, found by its hint or by what it holds.
 Finder _field(String text) => find.widgetWithText(TextField, text);
 
+Finder _sample(String amount) =>
+    find.text('${Onboard.sample}$amount', findRichText: true);
+
+Finder _icon(String data) =>
+    find.byWidgetPredicate((w) => w is PcIcon && w.data == data);
+
+bool _enabled(WidgetTester tester, String label) =>
+    tester
+        .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, label))
+        .onTap !=
+    null;
+
+/// What the file dialog hands back when a backup is asked for.
+PickedFile? _picked;
+
 void main() {
-  testApp('a new device sets the budget up with the groups kept', _phone, (
+  testApp(
+    'a new device sets the budget up with its settings and groups',
+    _phone,
+    (tester) async {
+      expect(find.text(Onboard.appName), findsOneWidget);
+      expect(find.bySemanticsLabel(Onboard.back), findsNothing);
+      await tapOn(tester, find.text(Onboard.create));
+      expect(find.text('2 sur 5'), findsOneWidget);
+      expect(find.text(Onboard.budgetTitle), findsOneWidget);
+
+      await tester.enterText(_field(Onboard.nameHint), 'Budget de test');
+      await tapOn(tester, find.text(currencyLabel(Currency.eur)));
+      await tapOn(tester, find.text(currencyLabel(Currency.chf)));
+      expect(find.text(currencyLabel(Currency.chf)), findsOneWidget);
+      expect(_sample('1\u202F234,56\u00A0CHF'), findsOneWidget);
+      await tapOn(tester, find.text('1,234.56'));
+      expect(_sample('1,234.56\u00A0CHF'), findsOneWidget);
+      await tapOn(tester, find.text('Dimanche'));
+
+      expect(find.text('Votre jour de paie'), findsNothing);
+      await tapOn(tester, find.text('Jour de paie'));
+      expect(find.text('Votre jour de paie'), findsOneWidget);
+      expect(
+        find.text('Le mois de décembre ira du 25 novembre au 24 décembre.'),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.text('Le 25'));
+      await tapOn(tester, find.text('Le 5'));
+      expect(
+        find.text('Le mois de décembre ira du 5 décembre au 4 janvier.'),
+        findsOneWidget,
+      );
+
+      await tapOn(tester, find.text(Onboard.next));
+      expect(find.text('3 sur 5'), findsOneWidget);
+      expect(find.text(Onboard.startTitle), findsWidgets);
+      await tapOn(tester, find.bySemanticsLabel('Retirer Loisirs'));
+      expect(find.text('Loisirs'), findsNothing);
+
+      await tapOn(tester, find.text(Onboard.next));
+      expect(find.text('4 sur 5'), findsOneWidget);
+      expect(find.text(Onboard.bankTitle), findsOneWidget);
+      await tapOn(tester, find.text(Onboard.manual));
+      expect(find.text('5 sur 5'), findsOneWidget);
+      expect(find.text(Onboard.doneTitle), findsOneWidget);
+      expect(find.text(Onboard.addAccounts.$1), findsOneWidget);
+      // The budget exists from here: there is nothing to go back to.
+      expect(find.bySemanticsLabel(Onboard.back), findsNothing);
+
+      await tapOn(tester, find.text(Onboard.open));
+      expect(find.text('TOUT EST ATTRIBUÉ'), findsOneWidget);
+      expect(moneyFormat, (currency: Currency.chf, style: NumberStyle.english));
+      expect(firstWeekday, DateTime.sunday);
+      expect(find.text('Décembre 2026'), findsOneWidget);
+      expect(find.text('5 déc.\u00A0– 4 janv.'), findsOneWidget);
+      expect(
+        find.text(
+          'Aucune catégorie pour l’instant. Créez-les dans les réglages.',
+        ),
+        findsOneWidget,
+      );
+
+      await tapOn(tester, find.text('Plus'));
+      expect(find.text('Budget de test'), findsOneWidget);
+      await tapOn(tester, find.text(Prefs.budget).first);
+      expect(find.text('Jour de paie'), findsOneWidget);
+      expect(find.text('Le 5'), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(Prefs.backHome));
+      await tapOn(tester, find.text('Catégories'));
+      expect(find.widgetWithText(TextField, 'Charges fixes'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Loisirs'), findsNothing);
+    },
+    seed: false,
+  );
+
+  testApp('back goes over the steps and keeps what was chosen', _phone, (
     tester,
   ) async {
-    expect(find.text('Pécule'), findsOneWidget);
-    await tapOn(tester, find.text('Créer un budget sur cet appareil'));
-    expect(find.text('2 sur 3'), findsOneWidget);
+    await tapOn(tester, find.text(Onboard.create));
+    expect(_icon(PcIcons.back), findsOneWidget);
+    await tester.enterText(_field(Onboard.nameHint), 'Gardé');
+    await tapOn(tester, find.text('Autre jour'));
+    await tapOn(tester, find.text(Onboard.next));
+    await tapOn(tester, find.text(Onboard.restore));
+    await tapOn(tester, find.bySemanticsLabel(Onboard.back));
+    expect(find.text('2 sur 5'), findsOneWidget);
+    expect(_field('Gardé'), findsOneWidget);
+    expect(find.text('Jour de début'), findsOneWidget);
 
-    await tapOn(tester, find.bySemanticsLabel('Retirer Loisirs'));
-    expect(find.text('Loisirs'), findsNothing);
-    await tapOn(tester, find.text('Continuer'));
-    expect(find.text('Votre budget est prêt'), findsOneWidget);
+    await tapOn(tester, find.text(Onboard.next));
+    // The choice made is still the one picked.
+    expect(find.text(Onboard.pickBackup), findsOneWidget);
+    expect(_enabled(tester, Onboard.next), isFalse);
 
-    await tapOn(tester, find.text('Ouvrir mon budget'));
-    expect(find.text('TOUT EST ATTRIBUÉ'), findsOneWidget);
-    expect(
-      find.text(
-        'Aucune catégorie pour l’instant. Créez-les dans les réglages.',
-      ),
-      findsOneWidget,
-    );
+    // The system's back button goes back a step too, down to the first.
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('2 sur 5'), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel(Onboard.back));
+    expect(find.text('1 sur 5'), findsOneWidget);
+    expect(find.bySemanticsLabel(Onboard.back), findsNothing);
+  }, seed: false);
 
-    await _categories(tester);
-    expect(find.widgetWithText(TextField, 'Charges fixes'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Loisirs'), findsNothing);
+  testApp('a step slides in from the side the setup moves to', _phone, (
+    tester,
+  ) async {
+    double x() => tester.getTopLeft(find.text(Onboard.budgetTitle)).dx;
+    await tester.tap(find.text(Onboard.create));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    final coming = x();
+    await settle(tester);
+    final still = x();
+    expect(coming, greaterThan(still));
+
+    await tapOn(tester, find.text(Onboard.next));
+    await tester.tap(find.bySemanticsLabel(Onboard.back));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(x(), lessThan(still));
+    await settle(tester);
+    expect(x(), still);
+  }, seed: false);
+
+  testApp(
+    'on an Apple device, back is a chevron',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.text(Onboard.create));
+      expect(_icon(PcIcons.chevL), findsOneWidget);
+      expect(_icon(PcIcons.back), findsNothing);
+    },
+    seed: false,
+    platform: TargetPlatform.iOS,
+  );
+
+  testApp(
+    'a backup brings the budget it holds',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.text(Onboard.create));
+      await tapOn(tester, find.text(Onboard.next));
+      await tapOn(tester, find.text(Onboard.restore));
+      expect(_enabled(tester, Onboard.next), isFalse);
+      await tapOn(tester, find.text(Onboard.next));
+      expect(find.text('3 sur 5'), findsOneWidget);
+
+      _picked = (name: 'x.json', bytes: Uint8List.fromList([1, 2]));
+      await tapOn(tester, find.text(Onboard.pickBackup));
+      expect(find.text(Onboard.backupBad), findsOneWidget);
+      expect(_enabled(tester, Onboard.next), isFalse);
+
+      // JSON, but from something else.
+      _picked = (
+        name: 'autre.json',
+        bytes: Uint8List.fromList(utf8.encode('{"tables": {}}')),
+      );
+      await tapOn(tester, find.text(Onboard.pickBackup));
+      expect(find.text(Onboard.backupBad), findsOneWidget);
+      expect(find.textContaining('autre.json'), findsNothing);
+      expect(_enabled(tester, Onboard.next), isFalse);
+
+      _picked = await tester.runAsync(() async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final repo = BudgetRepository(db, await Journal.open(db));
+        await seedDemoBudget(repo);
+        final bytes = utf8.encode(jsonEncode(await repo.snapshot()));
+        await db.close();
+        return (
+          name: 'pecule-2026-12-19.json',
+          bytes: Uint8List.fromList(bytes),
+        );
+      });
+      await tapOn(tester, find.text(Onboard.pickBackup));
+      expect(find.text(Onboard.backupBad), findsNothing);
+      expect(find.textContaining('pecule-2026-12-19.json · '), findsOneWidget);
+      expect(find.text(Onboard.backupWins), findsOneWidget);
+      expect(_enabled(tester, Onboard.next), isTrue);
+
+      await tapOn(tester, find.text(Onboard.next));
+      await tapOn(tester, find.text(Onboard.later));
+      expect(find.text(Onboard.doneTitle), findsOneWidget);
+      expect(find.text(Onboard.assign(formatCents(18400)).$2), findsOneWidget);
+      expect(find.text(Onboard.review.$1), findsOneWidget);
+
+      await tapOn(tester, find.text(Onboard.open));
+      expect(find.text('Loyer'), findsOneWidget);
+      await tapOn(tester, find.text('Plus'));
+      expect(find.text('Budget perso'), findsOneWidget);
+    },
+    seed: false,
+    overrides: [backupPickerProvider.overrideWithValue(() async => _picked)],
+  );
+
+  testApp('the bank step leads to bank sync', _phone, (tester) async {
+    await tapOn(tester, find.text(Onboard.create));
+    await tapOn(tester, find.text(Onboard.next));
+    await tapOn(tester, find.text(Onboard.next));
+    await tapOn(tester, find.text(Onboard.connect));
+    expect(find.text(BankLabels.appIntro), findsOneWidget);
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text('Catégories'));
+    expect(find.widgetWithText(TextField, 'Quotidien'), findsOneWidget);
+  }, seed: false);
+
+  testApp('the bank step leads to the import of a file', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text(Onboard.create));
+    await tapOn(tester, find.text(Onboard.next));
+    await tapOn(tester, find.text(Onboard.next));
+    await tapOn(tester, find.text(Onboard.importFile));
+    expect(find.text(ImportLabels.noAccount), findsOneWidget);
   }, seed: false);
 
   testApp(
@@ -53,11 +272,80 @@ void main() {
     _desktop,
     (tester) async {
       expect(find.text('LE FONCTIONNEMENT DE PÉCULE'), findsOneWidget);
+      expect(find.bySemanticsLabel(Onboard.method), findsOneWidget);
+      for (final n in ['01', '02', '03', '04']) {
+        expect(find.text(n), findsOneWidget);
+      }
+      expect(find.text(Onboard.free), findsOneWidget);
       await _setUp(tester);
       expect(find.text('Ajouter un compte'), findsOneWidget);
     },
     seed: false,
     platform: TargetPlatform.linux,
+  );
+
+  testWidgets('on a tablet, the card pops in', (tester) async {
+    tester.view.physicalSize = _tablet;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = AppDatabase(NativeDatabase.memory());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: const PeculeApp(),
+      ),
+    );
+    for (
+      var i = 0;
+      i < 50 && find.text(Onboard.create).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
+    final card = find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          (w.decoration! as BoxDecoration).boxShadow != null,
+    );
+    final popping = tester.getRect(card).width;
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(popping, lessThan(559));
+    expect(tester.getRect(card).width, 560);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(Duration.zero);
+  });
+
+  testApp('on a tablet, the setup is a raised card', _tablet, (tester) async {
+    final card = find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          (w.decoration! as BoxDecoration).boxShadow != null,
+    );
+    expect(card, findsOneWidget);
+    expect(tester.getSize(card).width, 560);
+    await _setUp(tester);
+  }, seed: false);
+
+  testApp(
+    'weeks start on the day the budget says',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
+      await tapOn(tester, find.text(longDate(DateTime(2026, 12, 20))));
+      final sunday = tester.getCenter(find.text('D')).dx;
+      final monday = tester.getCenter(find.text('L')).dx;
+      expect(sunday, lessThan(monday));
+      final sixth = find.bySemanticsLabel(longDate(DateTime(2026, 12, 6)));
+      expect(tester.getCenter(sixth).dx, closeTo(sunday, 1));
+    },
+    prepare: (repo) =>
+        repo.setSetting(SettingKey.weekStart, 'sunday', label: 'Semaine'),
   );
 
   testApp('a cash account brings its balance to assign', _phone, (

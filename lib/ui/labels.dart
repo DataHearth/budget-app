@@ -1,6 +1,7 @@
 import '../app/preferences.dart';
 import '../budget/budget_math.dart';
 import '../budget/schedule.dart';
+import '../budget/settings.dart';
 import '../core/money.dart';
 import '../core/month.dart';
 import '../data/database.dart';
@@ -67,6 +68,37 @@ String dayMonthYear(DateTime date) => '${dayMonth(date)} ${date.year}';
 
 /// `janv.`.
 String shortMonth(DateTime date) => _shortMonthNames[date.month - 1];
+
+/// `25 nov. – 24 déc.`: the days of a budget month that does not start on
+/// the 1st.
+String periodLabel(({DateTime first, DateTime last}) period) =>
+    '${dayMonth(period.first)}\u00A0– ${dayMonth(period.last)}';
+
+String weekStartLabel(WeekStart start) => switch (start) {
+  WeekStart.monday => 'Lundi',
+  WeekStart.sunday => 'Dimanche',
+};
+
+String monthStartLabel(MonthStartKind kind) => switch (kind) {
+  MonthStartKind.first => 'Le 1er',
+  MonthStartKind.payday => 'Jour de paie',
+  MonthStartKind.other => 'Autre jour',
+};
+
+/// The label of the field holding the day a budget month starts on.
+String monthStartDayLabel(MonthStartKind kind) =>
+    kind == MonthStartKind.payday ? 'Votre jour de paie' : 'Jour de début';
+
+/// `Le 25`.
+String dayOption(int day) => 'Le ${dayOfMonth(day)}';
+
+/// What a budget month covers once it starts on another day than the 1st.
+String periodSentence(Month month, ({DateTime first, DateTime last}) period) =>
+    'Le mois de ${monthName(month)} ira du ${_longDayMonth(period.first)} au '
+    '${_longDayMonth(period.last)}.';
+
+String _longDayMonth(DateTime day) =>
+    '${dayOfMonth(day.day)} ${_monthNames[day.month - 1]}';
 
 /// `20 décembre 2026`.
 String longDate(DateTime date) =>
@@ -542,7 +574,7 @@ abstract final class Planned {
 
   static String undo(String label) => 'Annuler\u00A0: $label';
 
-  static String weekOf(DateTime monday) => 'Semaine du ${dayMonth(monday)}';
+  static String weekOf(DateTime first) => 'Semaine du ${dayMonth(first)}';
 
   static String count(int count, DateTime until) => switch (count) {
     0 => 'Aucune opération prévue d’ici le ${dayMonth(until)}',
@@ -1191,7 +1223,7 @@ abstract final class Prefs {
   static const devices = 'Appareils et synchro';
   static const devicesSummary = 'Synchro à venir · sauvegardes';
   static const language = 'Langue et formats';
-  static const languageSummary = 'Français · formats des montants';
+  static const languageSummary = 'Français · formats régionaux';
   static const categories = 'Catégories';
   static String categoriesSummary(int groups, int categories) =>
       '${_plural(groups, 'groupe', 'groupes')} · '
@@ -1215,6 +1247,8 @@ abstract final class Prefs {
   static const currencyLabel = 'Devise';
   static const numbers = 'Format des nombres';
   static const numbersLabel = 'Format des nombres';
+  static const weekStart = 'Premier jour de la semaine';
+  static const monthStart = 'Début du mois budgétaire';
   static const upkeep = 'Entretien';
   static const exportBudget = 'Exporter le budget';
   static const exportBudgetDesc =
@@ -1277,9 +1311,9 @@ abstract final class Prefs {
   static const frenchOnly =
       'Pécule n’existe qu’en français pour l’instant : les traductions '
       'viendront avec la contribution d’autres langues.';
-  static const regional = 'Formats des montants';
+  static const regional = 'Formats régionaux';
   static const regionalNote =
-      'S’appliquent à tous les montants de l’application.';
+      'Montants et calendriers, dans toute l’application.';
 
   static const addGroup = 'Groupe';
   static const addCategory = 'Catégorie';
@@ -2197,4 +2231,138 @@ abstract final class BankLabels {
   static const manualChoiceText =
       'Saisissez les opérations vous-même ou importez des fichiers CSV, OFX, '
       'QFX et QIF.';
+}
+
+/// The strings of the first-launch setup.
+abstract final class Onboard {
+  static const starterGroups = [
+    'Charges fixes',
+    'Quotidien',
+    'Objectifs d’épargne',
+    'Loisirs',
+  ];
+
+  static const back = 'Retour';
+  static String stepOf(int step, int count) => '$step sur $count';
+
+  static const appName = 'Pécule';
+  static const intro =
+      'Votre budget vit sur cet appareil. Pas de compte à créer, pas de '
+      'serveur.';
+  static const ways = 'Comment commencer';
+  static const create = 'Créer un budget sur cet appareil';
+  static const createText = 'Vous partez de zéro ou d’un import.';
+  static const private = 'Rien ne quitte cet appareil.';
+
+  static const budgetTitle = 'Votre budget';
+  static const budgetText = 'Tout se modifie plus tard dans les réglages.';
+  static const name = 'Nom';
+  static const nameHint = 'Budget perso';
+  static const currency = 'Devise';
+  static const currencyLabel = 'Devise du budget';
+  static const numbers = 'Format des nombres';
+  static const sample = 'Les montants s’afficheront ainsi\u00A0: ';
+  static const weekStart = 'Premier jour de la semaine';
+  static const monthStart = 'Début du mois budgétaire';
+  static const monthStartHint =
+      'Choisissez votre jour de paie si vous raisonnez d’une paie à l’autre.';
+
+  static const startTitle = 'Par où commencer\u00A0?';
+  static const scratch = 'Partir de zéro';
+  static const scratchText =
+      'Quelques groupes de départ, à renommer à votre goût.';
+  static String removeGroup(String group) => 'Retirer $group';
+  static const restoreGroups = 'Tout remettre';
+  static const import = 'Importer depuis une autre application de budget';
+  static const importText =
+      'Catégories, comptes, attributions et historique suivent.';
+  static const importOther =
+      'Une autre application\u00A0? Créez le budget, puis importez ses '
+      'opérations en CSV depuis l’écran Comptes.';
+  static const restore = 'Restaurer une sauvegarde Pécule';
+  static const restoreText =
+      'Reprendre exactement là où une copie de secours s’est arrêtée.';
+  static const pickBackup = 'Choisir un fichier de sauvegarde';
+  static const pickOther = 'Choisir un autre fichier';
+  static String backupHolds(int accounts, int categories) =>
+      '${_plural(accounts, 'compte', 'comptes')}, '
+      '${_plural(categories, 'catégorie', 'catégories')}';
+  static const backupBad = 'Ce fichier n’est pas une sauvegarde de Pécule.';
+  static const backupWins =
+      'Le nom, la devise et les formats de la sauvegarde remplacent ceux de '
+      'l’étape précédente.';
+  static const next = 'Continuer';
+
+  static const bankTitle = 'Récupérer vos opérations';
+  static const bankText =
+      'Vous validez chaque ligne bancaire avant qu’elle n’entre dans le '
+      'budget.';
+  static const connect = 'Connecter une banque';
+  static const connectText =
+      'Automatique et en lecture seule, via Enable Banking.';
+  static const importFile = 'Importer un fichier';
+  static const importFileText =
+      'CSV, OFX, QFX ou QIF téléchargé depuis votre banque.';
+  static const manual = 'Plus tard, je saisis à la main';
+  static const manualText =
+      'Vous pourrez connecter une banque à tout moment depuis les réglages.';
+  static const later = 'Plus tard';
+
+  static const doneTitle = 'Votre budget est prêt';
+  static const doneText = 'Trois choses à faire ensuite, dans cet ordre.';
+  static const open = 'Ouvrir mon budget';
+  static const addAccounts = (
+    'Ajouter vos comptes',
+    'Dans Comptes, avec leur solde d’aujourd’hui\u00A0: il devient votre '
+        '«\u00A0Reste à attribuer\u00A0».',
+  );
+  static const createCategories = (
+    'Créer vos catégories',
+    'Dans Réglages, sous chacun de vos groupes.',
+  );
+  static const assignLater = (
+    'Attribuer votre argent',
+    'Dans Budget, répartissez ce qui reste à attribuer entre vos catégories.',
+  );
+  static (String, String) assign(String amount) => (
+    'Attribuer votre argent',
+    'Répartissez les $amount qui restent à attribuer entre vos catégories.',
+  );
+  static const review = (
+    'Valider les lignes bancaires',
+    'Validez ce que votre banque a envoyé et corrigez la catégorie quand la '
+        'suggestion tombe à côté.',
+  );
+  static const goals = (
+    'Fixer des objectifs',
+    'Indiquez à chaque catégorie combien il lui faut, et pour quand.',
+  );
+
+  static const method = 'Le fonctionnement de Pécule';
+  static const methodTitle =
+      'Un plan pour l’argent que vous avez, pas pour celui que vous espérez.';
+  static const methodLines = [
+    (
+      'Attribuer chaque euro disponible',
+      'Seul l’argent déjà présent sur vos comptes reçoit une catégorie. Rien '
+          'ne repose sur un revenu qui n’est pas encore arrivé.',
+    ),
+    (
+      'Financer les vraies dépenses à l’avance',
+      'Factures annuelles et réparations reçoivent un peu chaque mois\u00A0: '
+          'elles cessent d’être des surprises.',
+    ),
+    (
+      'Ajuster quand la vie s’en mêle',
+      'Une catégorie dépassée\u00A0? Déplacez de l’argent depuis une autre. Le '
+          'plan plie, il ne casse pas.',
+    ),
+    (
+      'Constituer un matelas',
+      'Visez de dépenser ce mois-ci ce que vous avez gagné le mois dernier, '
+          'et regardez vos jours d’avance augmenter.',
+    ),
+  ];
+  static String methodNumber(int index) => '${index + 1}'.padLeft(2, '0');
+  static const free = 'Logiciel libre. Vos données restent sur cet appareil.';
 }

@@ -7,8 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/providers.dart';
+import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/stats/charts.dart';
 import 'package:pecule/ui/stats/stats_cards.dart';
@@ -64,6 +67,8 @@ Future<TestGesture> _mouse(WidgetTester tester) async {
   return mouse;
 }
 
+late BudgetRepository statsRepo;
+
 void main() {
   testApp('the simple view sums up the month from the journal', _phone, (
     tester,
@@ -92,6 +97,29 @@ void main() {
     expect(find.text(Stats.exportView), findsNothing);
     expect(_label(Stats.exportView), findsNothing);
   }, prepare: addHistory);
+
+  testApp(
+    'what categories hold is read in the budget month of today',
+    _phone,
+    (tester) async {
+      final data = (await tester.runAsync(statsRepo.load))!;
+      String held(Month month) {
+        final budget = computeBudget(data, month);
+        return Stats.heldSay(budget.overspent.length, budget.categories.length);
+      }
+
+      // From the 18th, today is in January, where nothing is overspent yet.
+      expect(held(const Month(2027, 1)), isNot(held(_december)));
+      await _openStats(tester);
+      await tester.scrollUntilVisible(find.text(Stats.held), 300);
+      expect(_inCard(held(const Month(2027, 1))), findsOneWidget);
+      expect(_inCard(held(_december)), findsNothing);
+    },
+    prepare: (repo) async {
+      statsRepo = repo;
+      await repo.setSetting(SettingKey.monthStart, 'payday:18', label: 'Mois');
+    },
+  );
 
   testApp('a slice of the ring is picked from its line', _phone, (
     tester,
@@ -261,6 +289,59 @@ void main() {
     },
     platform: TargetPlatform.linux,
     prepare: addHistory,
+  );
+
+  testApp(
+    'the habits start their weeks on the day the budget says',
+    _phone,
+    (tester) async {
+      await _openStats(tester);
+      await _advanced(tester);
+      await tapOn(tester, find.text('Habitudes'));
+      double x(Finder f) => tester.getTopLeft(f).dx;
+      expect(x(find.text('D').first), lessThan(x(find.text('L').first)));
+      // 1 December 2026 is a Tuesday: third column once weeks start on Sunday.
+      final first = find.bySemanticsLabel(RegExp('^Mardi 1er'));
+      final third = find.bySemanticsLabel(RegExp('^Mardi 8'));
+      expect(x(first), closeTo(x(third), 1));
+      final sunday = x(find.bySemanticsLabel(RegExp('^Dimanche 6')));
+      final monday = x(find.bySemanticsLabel(RegExp('^Lundi 7')));
+      expect(sunday, lessThan(monday));
+      expect(x(first) - sunday, closeTo(2 * (monday - sunday), 1));
+      await tester.scrollUntilVisible(
+        find.text(Stats.byWeekday),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byWidgetPredicate(
+                (w) => w is ListView && w.key is PageStorageKey<String>,
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(
+        x(find.bySemanticsLabel(RegExp('^Dimanche : '))),
+        lessThan(x(find.bySemanticsLabel(RegExp('^Lundi : ')))),
+      );
+
+      final card = find.ancestor(
+        of: find.text(Stats.byWeekday),
+        matching: find.byType(StatCardView),
+      );
+      await tapOn(
+        tester,
+        find.descendant(of: card, matching: find.text(Stats.showTable)),
+      );
+      double y(String day) => tester
+          .getTopLeft(find.descendant(of: card, matching: find.text(day)))
+          .dy;
+      expect(y('Dimanche'), lessThan(y('Lundi')));
+    },
+    prepare: (repo) async {
+      await addHistory(repo);
+      await repo.setSetting(SettingKey.weekStart, 'sunday', label: 'Semaine');
+    },
   );
 
   testApp('a day of the month is read from the calendar', _phone, (

@@ -71,12 +71,46 @@ class BudgetRepository {
   }
 
   Future<void> assign(CategoryRow category, Month month, int amount) {
+    return _journal.commit(
+      'Attribution à ${category.name}',
+      _assignment(category, month, amount),
+    );
+  }
+
+  List<Change> _assignment(CategoryRow category, Month month, int amount) {
     final row = '${category.id}|${month.key}';
-    return _journal.commit('Attribution à ${category.name}', [
+    return [
       Change('assignments', row, 'category_id', category.id),
       Change('assignments', row, 'month', month.key),
       Change('assignments', row, 'amount', amount),
-    ]);
+    ];
+  }
+
+  /// Takes [amount] out of what [from] is assigned in [month] and adds it to
+  /// what [to] is assigned, as a single action. Without [from] the money
+  /// comes from « à attribuer »; without [to] it goes back there.
+  Future<void> moveMoney(
+    Month month, {
+    CategoryRow? from,
+    CategoryRow? to,
+    required int amount,
+  }) async {
+    if (amount == 0 || from?.id == to?.id) return;
+    final assigned = {
+      for (final a in await (_db.select(
+        _db.assignments,
+      )..where((a) => a.month.equals(month.key))).get())
+        a.categoryId: a.amount,
+    };
+    await _journal.commit(
+      'Déplacement vers ${to?.name ?? 'le reste à attribuer'}',
+      [
+        if (from != null)
+          ..._assignment(from, month, (assigned[from.id] ?? 0) - amount),
+        if (to != null)
+          ..._assignment(to, month, (assigned[to.id] ?? 0) + amount),
+      ],
+    );
   }
 
   Future<String> createGroup(String name, {required int position}) async {

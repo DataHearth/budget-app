@@ -136,4 +136,42 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testApp('an overspent category is covered in one tap', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Restaurants'));
+    await tapOn(tester, find.text('Couvrir'));
+    expect(find.text('Couvrir un dépassement'), findsOneWidget);
+    expect(find.textContaining('Couvre tout, il restera'), findsWidgets);
+
+    await tapOn(tester, find.text('Reste à attribuer'));
+    expect(find.text('Couvrir un dépassement'), findsNothing);
+    expect(find.text('Dépassée'), findsNothing);
+    expect(find.text('Tout dépensé'), findsOneWidget);
+    expect(find.text('Couvrir'), findsNothing);
+  });
+
+  testApp('money moves from one category to another', _phone, (tester) async {
+    await tapOn(tester, find.text('Courses'));
+    await tapOn(tester, find.text('Déplacer'));
+    expect(find.text('Déplacer de l’argent'), findsOneWidget);
+    expect(find.text('Choisir la destination'), findsOneWidget);
+
+    await tapOn(tester, find.text('Choisir…'));
+    expect(find.text('Déplacer vers'), findsOneWidget);
+    await tapOn(tester, find.text('Abonnements').last);
+    await tapOn(tester, find.text('Compléter l’objectif'));
+    await tapOn(tester, find.text('Déplacer ${formatCents(1200)}'));
+
+    expect(find.text('Déplacer de l’argent'), findsNothing);
+    await tapOn(tester, find.bySemanticsLabel('Retour au budget'));
+    await scrollToTop(tester);
+    expect(find.text(formatCents(18400)), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Abonnements'), 100);
+    expect(
+      find.text('Dépensé ${formatCents(1798)} sur ${formatCents(3200)}'),
+      findsOneWidget,
+    );
+  });
 }

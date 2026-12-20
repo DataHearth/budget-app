@@ -8,7 +8,7 @@ import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../widgets.dart';
-import 'assign_sheet.dart';
+import 'category_actions.dart';
 
 /// Everything about one category for the month shown: what is available and
 /// why, its goal, its recent months and the month's transactions.
@@ -158,29 +158,7 @@ class CategoryScreen extends ConsumerWidget {
                                 color: hintColor(c, line.status),
                               ),
                             ),
-                            Material(
-                              color: c.accent,
-                              borderRadius: BorderRadius.circular(m.radius),
-                              child: InkWell(
-                                onTap: () =>
-                                    showAssign(context, categoryId: categoryId),
-                                borderRadius: BorderRadius.circular(m.radius),
-                                child: Container(
-                                  constraints: BoxConstraints(
-                                    minHeight: m.controlHeight,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Attribuer',
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: c.onAccent,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            CategoryActions(line),
                           ],
                         ),
                       ),

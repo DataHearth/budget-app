@@ -102,6 +102,35 @@ void main() {
     expect((row.amount, row.cleared, row.transferId), (-500, false, null));
   });
 
+  test('moving money changes both categories in one action', () async {
+    const month = Month(2026, 12);
+    final group = await repo.createGroup('Quotidien', position: 0);
+    await repo.createCategory('Courses', groupId: group, position: 0);
+    await repo.createCategory('Loisirs', groupId: group, position: 1);
+    final [food, fun] = await (db.select(
+      db.categories,
+    )..orderBy([(c) => OrderingTerm.asc(c.position)])).get();
+    await repo.assign(food, month, 30000);
+
+    // Undoing the first assignment of a category leaves its row behind,
+    // emptied; the budget reads no category on it and skips it.
+    Future<Map<String, int>> assigned() async => {
+      for (final a in await db.select(db.assignments).get())
+        if (a.categoryId != null) a.categoryId!: a.amount,
+    };
+
+    await repo.moveMoney(month, from: food, to: fun, amount: 4000);
+    expect(await assigned(), {food.id: 26000, fun.id: 4000});
+    expect(await repo.undoable(), 'Déplacement vers Loisirs');
+
+    await repo.moveMoney(month, from: fun, amount: 1000);
+    expect(await assigned(), {food.id: 26000, fun.id: 3000});
+
+    await repo.undo();
+    await repo.undo();
+    expect(await assigned(), {food.id: 30000});
+  });
+
   group('transactions', () {
     late String bank;
     late String savings;

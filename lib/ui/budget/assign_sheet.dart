@@ -297,7 +297,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                     runSpacing: 8,
                     children: [
                       for (final (label, amount) in quick)
-                        _QuickAmount(
+                        QuickAmount(
                           label: label,
                           amount: amount,
                           onTap: () => _fill(amount),
@@ -306,12 +306,12 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                   ),
                 Column(
                   children: [
-                    _Effect(
+                    EffectRow(
                       label: 'Reste à attribuer',
                       before: budget.toAssign,
                       after: budget.toAssign - delta,
                     ),
-                    _Effect(
+                    EffectRow(
                       label: 'Disponible · ${line.category.name}',
                       before: line.available,
                       after: line.available + delta,
@@ -379,8 +379,10 @@ class _OpButton extends StatelessWidget {
   }
 }
 
-class _QuickAmount extends StatelessWidget {
-  const _QuickAmount({
+/// A suggested amount, filled in the field when tapped.
+class QuickAmount extends StatelessWidget {
+  const QuickAmount({
+    super.key,
     required this.label,
     required this.amount,
     required this.onTap,
@@ -429,8 +431,10 @@ class _QuickAmount extends StatelessWidget {
   }
 }
 
-class _Effect extends StatelessWidget {
-  const _Effect({
+/// What an amount was and what it becomes once the panel is applied.
+class EffectRow extends StatelessWidget {
+  const EffectRow({
+    super.key,
     required this.label,
     required this.before,
     required this.after,

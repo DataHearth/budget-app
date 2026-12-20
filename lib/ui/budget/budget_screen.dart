@@ -9,6 +9,7 @@ import '../icons.dart';
 import '../labels.dart';
 import '../widgets.dart';
 import 'assign_sheet.dart';
+import 'category_actions.dart';
 import 'month_sheet.dart';
 import 'uncategorized.dart';
 
@@ -1169,26 +1170,7 @@ class _CategoryInspector extends ConsumerWidget {
             _KeyValue('Activité', line.activity),
           ],
         ),
-        Material(
-          color: c.accent,
-          borderRadius: BorderRadius.circular(m.radius),
-          child: InkWell(
-            onTap: () => showAssign(context, categoryId: line.category.id),
-            borderRadius: BorderRadius.circular(m.radius),
-            child: Container(
-              constraints: BoxConstraints(minHeight: m.controlHeight + 4),
-              alignment: Alignment.center,
-              child: Text(
-                'Attribuer',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: c.onAccent,
-                ),
-              ),
-            ),
-          ),
-        ),
+        CategoryActions(line),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(

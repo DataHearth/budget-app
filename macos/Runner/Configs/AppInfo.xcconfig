@@ -8,7 +8,7 @@
 PRODUCT_NAME = budget_app
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = dev.datahearth.budgetApp
+PRODUCT_BUNDLE_IDENTIFIER = io.github.datahearth.budgetApp
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 dev.datahearth. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 io.github.datahearth. All rights reserved.

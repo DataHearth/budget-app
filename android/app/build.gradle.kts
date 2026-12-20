@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "dev.datahearth.budget_app"
+    namespace = "io.github.datahearth.budget_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -17,7 +17,7 @@ android {
     val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
 
     defaultConfig {
-        applicationId = "dev.datahearth.budget_app"
+        applicationId = "io.github.datahearth.budget_app"
         // Builds made without the release key install next to the edge APK
         // instead of clashing with its signature.
         if (keystorePassword == null) applicationIdSuffix = ".debug"

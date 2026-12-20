@@ -59,6 +59,9 @@ abstract final class PcIcons {
   static const link =
       'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1';
   static const user = 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M4 21a8 8 0 0 1 16 0';
+  static const star =
+      'M12 4l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z';
+  static const flag = 'M6 21V4 M6 4h11l-2 4 2 4H6';
 }
 
 class _PathSink extends PathProxy {
@@ -101,6 +104,7 @@ class PcIcon extends StatelessWidget {
     this.size = 20,
     this.color,
     this.stroke = 1.8,
+    this.fill = false,
   });
 
   final String data;
@@ -112,6 +116,9 @@ class PcIcon extends StatelessWidget {
   /// Defaults to the colour of the surrounding text.
   final Color? color;
 
+  /// Painted inside its outline too, as a closed shape such as a star.
+  final bool fill;
+
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
@@ -121,6 +128,7 @@ class PcIcon extends StatelessWidget {
           _pathOf(data),
           color ?? DefaultTextStyle.of(context).style.color ?? Colors.black,
           stroke,
+          fill,
         ),
       ),
     );
@@ -128,15 +136,17 @@ class PcIcon extends StatelessWidget {
 }
 
 class _IconPainter extends CustomPainter {
-  const _IconPainter(this.path, this.color, this.stroke);
+  const _IconPainter(this.path, this.color, this.stroke, this.fill);
 
   final Path path;
   final Color color;
   final double stroke;
+  final bool fill;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24);
+    if (fill) canvas.drawPath(path, Paint()..color = color);
     canvas.drawPath(
       path,
       Paint()
@@ -150,5 +160,8 @@ class _IconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_IconPainter old) =>
-      old.path != path || old.color != color || old.stroke != stroke;
+      old.path != path ||
+      old.color != color ||
+      old.stroke != stroke ||
+      old.fill != fill;
 }

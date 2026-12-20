@@ -33,13 +33,30 @@ const _categoriesBeforeNotes =
     'hidden INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, '
     'goal_kind TEXT, goal_amount INTEGER, goal_day INTEGER, goal_month TEXT)';
 
-/// Takes out of today's schema what version 8 brought.
-void _dropVersion8(Database raw) => raw
-  ..execute('ALTER TABLE categories DROP COLUMN goal_repeat')
-  ..execute('ALTER TABLE categories DROP COLUMN goal_snoozed')
-  ..execute('ALTER TABLE categories DROP COLUMN note')
-  ..execute('ALTER TABLE categories DROP COLUMN account_id')
-  ..execute('DROP TABLE month_notes');
+/// The accounts as versions 2 to 8 kept them.
+const _accountsBeforePins =
+    'CREATE TABLE accounts (id TEXT NOT NULL PRIMARY KEY, '
+    "name TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT 'cash', "
+    'type TEXT, deleted INTEGER NOT NULL DEFAULT 0)';
+
+/// Takes out of today's schema what version 9 brought.
+void _dropVersion9(Database raw) => raw
+  ..execute('ALTER TABLE accounts DROP COLUMN pinned')
+  ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
+  ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
+  ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
+  ..execute('ALTER TABLE transactions DROP COLUMN flag');
+
+/// Takes out of today's schema what versions 8 and later brought.
+void _dropVersion8(Database raw) {
+  _dropVersion9(raw);
+  raw
+    ..execute('ALTER TABLE categories DROP COLUMN goal_repeat')
+    ..execute('ALTER TABLE categories DROP COLUMN goal_snoozed')
+    ..execute('ALTER TABLE categories DROP COLUMN note')
+    ..execute('ALTER TABLE categories DROP COLUMN account_id')
+    ..execute('DROP TABLE month_notes');
+}
 
 void main() {
   late AppDatabase db;
@@ -271,6 +288,7 @@ void main() {
 
   test('a database from before pointing is upgraded in place', () async {
     final raw = sqlite3.openInMemory()
+      ..execute(_accountsBeforePins)
       ..execute(_transactionsBeforePointing)
       ..execute(_categoriesBeforeNotes)
       ..execute("INSERT INTO transactions (id, amount) VALUES ('t1', -500)")
@@ -289,6 +307,7 @@ void main() {
         '${_transactionsBeforePointing.substring(0, _transactionsBeforePointing.length - 1)}, '
         'cleared INTEGER NOT NULL DEFAULT 0, transfer_id TEXT)',
       )
+      ..execute(_accountsBeforePins)
       ..execute(_categoriesBeforeNotes)
       ..execute("INSERT INTO transactions (id, amount) VALUES ('t1', -500)")
       ..execute('PRAGMA user_version = 3');
@@ -681,7 +700,7 @@ void main() {
       today: DateTime(2026, 12, 20),
     );
     expect((await oldRepo.watch().first).scheduled.single.day, 5);
-    expect(raw.select('PRAGMA user_version').single.values.single, 8);
+    expect(raw.select('PRAGMA user_version').single.values.single, 9);
   });
 
   test('a database from before bank sync is upgraded', () async {
@@ -728,7 +747,7 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.bankConnections.single.bank, 'Banque test');
     expect(data.bankLinks.single.accountId, account);
-    expect(raw.select('PRAGMA user_version').single.values.single, 8);
+    expect(raw.select('PRAGMA user_version').single.values.single, 9);
   });
 
   test('a database from before settings and payees is upgraded', () async {
@@ -762,7 +781,7 @@ void main() {
       (data.payees.single.name, data.payees.single.suggest),
       ('EDF', false),
     );
-    expect(raw.select('PRAGMA user_version').single.values.single, 8);
+    expect(raw.select('PRAGMA user_version').single.values.single, 9);
   });
 
   group('scheduled transactions', () {

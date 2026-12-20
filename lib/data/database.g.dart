@@ -2456,8 +2456,52 @@ class $AccountsTable extends Accounts
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
   @override
-  List<GeneratedColumn> get $columns => [id, name, kind, type, deleted];
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _closedOnMeta = const VerificationMeta(
+    'closedOn',
+  );
+  @override
+  late final GeneratedColumn<String> closedOn = GeneratedColumn<String>(
+    'closed_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reconciledOnMeta = const VerificationMeta(
+    'reconciledOn',
+  );
+  @override
+  late final GeneratedColumn<String> reconciledOn = GeneratedColumn<String>(
+    'reconciled_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    kind,
+    type,
+    deleted,
+    pinned,
+    closedOn,
+    reconciledOn,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2499,6 +2543,27 @@ class $AccountsTable extends Accounts
         deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
       );
     }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    }
+    if (data.containsKey('closed_on')) {
+      context.handle(
+        _closedOnMeta,
+        closedOn.isAcceptableOrUnknown(data['closed_on']!, _closedOnMeta),
+      );
+    }
+    if (data.containsKey('reconciled_on')) {
+      context.handle(
+        _reconciledOnMeta,
+        reconciledOn.isAcceptableOrUnknown(
+          data['reconciled_on']!,
+          _reconciledOnMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2528,6 +2593,18 @@ class $AccountsTable extends Accounts
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
       )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
+      closedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}closed_on'],
+      ),
+      reconciledOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reconciled_on'],
+      ),
     );
   }
 
@@ -2548,12 +2625,25 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   /// is derived from it. Null on accounts created before it was recorded.
   final String? type;
   final bool deleted;
+
+  /// Listed first in its family.
+  final bool pinned;
+
+  /// `YYYY-MM-DD` the account was closed on; null while it is open. A closed
+  /// account keeps its history but is folded away from the lists.
+  final String? closedOn;
+
+  /// `YYYY-MM-DD` of the last reconciliation with the bank's statement.
+  final String? reconciledOn;
   const AccountRow({
     required this.id,
     required this.name,
     required this.kind,
     this.type,
     required this.deleted,
+    required this.pinned,
+    this.closedOn,
+    this.reconciledOn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2565,6 +2655,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       map['type'] = Variable<String>(type);
     }
     map['deleted'] = Variable<bool>(deleted);
+    map['pinned'] = Variable<bool>(pinned);
+    if (!nullToAbsent || closedOn != null) {
+      map['closed_on'] = Variable<String>(closedOn);
+    }
+    if (!nullToAbsent || reconciledOn != null) {
+      map['reconciled_on'] = Variable<String>(reconciledOn);
+    }
     return map;
   }
 
@@ -2575,6 +2672,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       kind: Value(kind),
       type: type == null && nullToAbsent ? const Value.absent() : Value(type),
       deleted: Value(deleted),
+      pinned: Value(pinned),
+      closedOn: closedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedOn),
+      reconciledOn: reconciledOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reconciledOn),
     );
   }
 
@@ -2589,6 +2693,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       kind: serializer.fromJson<String>(json['kind']),
       type: serializer.fromJson<String?>(json['type']),
       deleted: serializer.fromJson<bool>(json['deleted']),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      closedOn: serializer.fromJson<String?>(json['closedOn']),
+      reconciledOn: serializer.fromJson<String?>(json['reconciledOn']),
     );
   }
   @override
@@ -2600,6 +2707,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'kind': serializer.toJson<String>(kind),
       'type': serializer.toJson<String?>(type),
       'deleted': serializer.toJson<bool>(deleted),
+      'pinned': serializer.toJson<bool>(pinned),
+      'closedOn': serializer.toJson<String?>(closedOn),
+      'reconciledOn': serializer.toJson<String?>(reconciledOn),
     };
   }
 
@@ -2609,12 +2719,18 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     String? kind,
     Value<String?> type = const Value.absent(),
     bool? deleted,
+    bool? pinned,
+    Value<String?> closedOn = const Value.absent(),
+    Value<String?> reconciledOn = const Value.absent(),
   }) => AccountRow(
     id: id ?? this.id,
     name: name ?? this.name,
     kind: kind ?? this.kind,
     type: type.present ? type.value : this.type,
     deleted: deleted ?? this.deleted,
+    pinned: pinned ?? this.pinned,
+    closedOn: closedOn.present ? closedOn.value : this.closedOn,
+    reconciledOn: reconciledOn.present ? reconciledOn.value : this.reconciledOn,
   );
   AccountRow copyWithCompanion(AccountsCompanion data) {
     return AccountRow(
@@ -2623,6 +2739,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       kind: data.kind.present ? data.kind.value : this.kind,
       type: data.type.present ? data.type.value : this.type,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      closedOn: data.closedOn.present ? data.closedOn.value : this.closedOn,
+      reconciledOn: data.reconciledOn.present
+          ? data.reconciledOn.value
+          : this.reconciledOn,
     );
   }
 
@@ -2633,13 +2754,25 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('name: $name, ')
           ..write('kind: $kind, ')
           ..write('type: $type, ')
-          ..write('deleted: $deleted')
+          ..write('deleted: $deleted, ')
+          ..write('pinned: $pinned, ')
+          ..write('closedOn: $closedOn, ')
+          ..write('reconciledOn: $reconciledOn')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, kind, type, deleted);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    kind,
+    type,
+    deleted,
+    pinned,
+    closedOn,
+    reconciledOn,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2648,7 +2781,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.name == this.name &&
           other.kind == this.kind &&
           other.type == this.type &&
-          other.deleted == this.deleted);
+          other.deleted == this.deleted &&
+          other.pinned == this.pinned &&
+          other.closedOn == this.closedOn &&
+          other.reconciledOn == this.reconciledOn);
 }
 
 class AccountsCompanion extends UpdateCompanion<AccountRow> {
@@ -2657,6 +2793,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
   final Value<String> kind;
   final Value<String?> type;
   final Value<bool> deleted;
+  final Value<bool> pinned;
+  final Value<String?> closedOn;
+  final Value<String?> reconciledOn;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -2664,6 +2803,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     this.kind = const Value.absent(),
     this.type = const Value.absent(),
     this.deleted = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.closedOn = const Value.absent(),
+    this.reconciledOn = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -2672,6 +2814,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     this.kind = const Value.absent(),
     this.type = const Value.absent(),
     this.deleted = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.closedOn = const Value.absent(),
+    this.reconciledOn = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<AccountRow> custom({
@@ -2680,6 +2825,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Expression<String>? kind,
     Expression<String>? type,
     Expression<bool>? deleted,
+    Expression<bool>? pinned,
+    Expression<String>? closedOn,
+    Expression<String>? reconciledOn,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2688,6 +2836,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       if (kind != null) 'kind': kind,
       if (type != null) 'type': type,
       if (deleted != null) 'deleted': deleted,
+      if (pinned != null) 'pinned': pinned,
+      if (closedOn != null) 'closed_on': closedOn,
+      if (reconciledOn != null) 'reconciled_on': reconciledOn,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2698,6 +2849,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Value<String>? kind,
     Value<String?>? type,
     Value<bool>? deleted,
+    Value<bool>? pinned,
+    Value<String?>? closedOn,
+    Value<String?>? reconciledOn,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -2706,6 +2860,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       kind: kind ?? this.kind,
       type: type ?? this.type,
       deleted: deleted ?? this.deleted,
+      pinned: pinned ?? this.pinned,
+      closedOn: closedOn ?? this.closedOn,
+      reconciledOn: reconciledOn ?? this.reconciledOn,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2728,6 +2885,15 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (closedOn.present) {
+      map['closed_on'] = Variable<String>(closedOn.value);
+    }
+    if (reconciledOn.present) {
+      map['reconciled_on'] = Variable<String>(reconciledOn.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2742,6 +2908,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
           ..write('kind: $kind, ')
           ..write('type: $type, ')
           ..write('deleted: $deleted, ')
+          ..write('pinned: $pinned, ')
+          ..write('closedOn: $closedOn, ')
+          ..write('reconciledOn: $reconciledOn, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2905,6 +3074,30 @@ class $TransactionsTable extends Transactions
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _reconciledMeta = const VerificationMeta(
+    'reconciled',
+  );
+  @override
+  late final GeneratedColumn<bool> reconciled = GeneratedColumn<bool>(
+    'reconciled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reconciled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _flagMeta = const VerificationMeta('flag');
+  @override
+  late final GeneratedColumn<String> flag = GeneratedColumn<String>(
+    'flag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2920,6 +3113,8 @@ class $TransactionsTable extends Transactions
     pending,
     bankLabel,
     deleted,
+    reconciled,
+    flag,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3010,6 +3205,18 @@ class $TransactionsTable extends Transactions
         deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
       );
     }
+    if (data.containsKey('reconciled')) {
+      context.handle(
+        _reconciledMeta,
+        reconciled.isAcceptableOrUnknown(data['reconciled']!, _reconciledMeta),
+      );
+    }
+    if (data.containsKey('flag')) {
+      context.handle(
+        _flagMeta,
+        flag.isAcceptableOrUnknown(data['flag']!, _flagMeta),
+      );
+    }
     return context;
   }
 
@@ -3071,6 +3278,14 @@ class $TransactionsTable extends Transactions
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
       )!,
+      reconciled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reconciled'],
+      )!,
+      flag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}flag'],
+      ),
     );
   }
 
@@ -3110,6 +3325,14 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// The line as the bank wrote it; empty on a transaction entered by hand.
   final String bankLabel;
   final bool deleted;
+
+  /// Cleared and checked against the bank's balance: locked, it can no longer
+  /// be uncleared.
+  final bool reconciled;
+
+  /// The colour of the marker the user put on it (`red`, `blue`); null
+  /// without one.
+  final String? flag;
   const TransactionRow({
     required this.id,
     this.accountId,
@@ -3124,6 +3347,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.pending,
     required this.bankLabel,
     required this.deleted,
+    required this.reconciled,
+    this.flag,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3149,6 +3374,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     map['pending'] = Variable<bool>(pending);
     map['bank_label'] = Variable<String>(bankLabel);
     map['deleted'] = Variable<bool>(deleted);
+    map['reconciled'] = Variable<bool>(reconciled);
+    if (!nullToAbsent || flag != null) {
+      map['flag'] = Variable<String>(flag);
+    }
     return map;
   }
 
@@ -3173,6 +3402,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       pending: Value(pending),
       bankLabel: Value(bankLabel),
       deleted: Value(deleted),
+      reconciled: Value(reconciled),
+      flag: flag == null && nullToAbsent ? const Value.absent() : Value(flag),
     );
   }
 
@@ -3195,6 +3426,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       pending: serializer.fromJson<bool>(json['pending']),
       bankLabel: serializer.fromJson<String>(json['bankLabel']),
       deleted: serializer.fromJson<bool>(json['deleted']),
+      reconciled: serializer.fromJson<bool>(json['reconciled']),
+      flag: serializer.fromJson<String?>(json['flag']),
     );
   }
   @override
@@ -3214,6 +3447,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'pending': serializer.toJson<bool>(pending),
       'bankLabel': serializer.toJson<String>(bankLabel),
       'deleted': serializer.toJson<bool>(deleted),
+      'reconciled': serializer.toJson<bool>(reconciled),
+      'flag': serializer.toJson<String?>(flag),
     };
   }
 
@@ -3231,6 +3466,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     bool? pending,
     String? bankLabel,
     bool? deleted,
+    bool? reconciled,
+    Value<String?> flag = const Value.absent(),
   }) => TransactionRow(
     id: id ?? this.id,
     accountId: accountId.present ? accountId.value : this.accountId,
@@ -3245,6 +3482,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     pending: pending ?? this.pending,
     bankLabel: bankLabel ?? this.bankLabel,
     deleted: deleted ?? this.deleted,
+    reconciled: reconciled ?? this.reconciled,
+    flag: flag.present ? flag.value : this.flag,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
     return TransactionRow(
@@ -3265,6 +3504,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       pending: data.pending.present ? data.pending.value : this.pending,
       bankLabel: data.bankLabel.present ? data.bankLabel.value : this.bankLabel,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      reconciled: data.reconciled.present
+          ? data.reconciled.value
+          : this.reconciled,
+      flag: data.flag.present ? data.flag.value : this.flag,
     );
   }
 
@@ -3283,7 +3526,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('transferId: $transferId, ')
           ..write('pending: $pending, ')
           ..write('bankLabel: $bankLabel, ')
-          ..write('deleted: $deleted')
+          ..write('deleted: $deleted, ')
+          ..write('reconciled: $reconciled, ')
+          ..write('flag: $flag')
           ..write(')'))
         .toString();
   }
@@ -3303,6 +3548,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     pending,
     bankLabel,
     deleted,
+    reconciled,
+    flag,
   );
   @override
   bool operator ==(Object other) =>
@@ -3320,7 +3567,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.transferId == this.transferId &&
           other.pending == this.pending &&
           other.bankLabel == this.bankLabel &&
-          other.deleted == this.deleted);
+          other.deleted == this.deleted &&
+          other.reconciled == this.reconciled &&
+          other.flag == this.flag);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
@@ -3337,6 +3586,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<bool> pending;
   final Value<String> bankLabel;
   final Value<bool> deleted;
+  final Value<bool> reconciled;
+  final Value<String?> flag;
   final Value<int> rowid;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -3352,6 +3603,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.pending = const Value.absent(),
     this.bankLabel = const Value.absent(),
     this.deleted = const Value.absent(),
+    this.reconciled = const Value.absent(),
+    this.flag = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -3368,6 +3621,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.pending = const Value.absent(),
     this.bankLabel = const Value.absent(),
     this.deleted = const Value.absent(),
+    this.reconciled = const Value.absent(),
+    this.flag = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<TransactionRow> custom({
@@ -3384,6 +3639,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<bool>? pending,
     Expression<String>? bankLabel,
     Expression<bool>? deleted,
+    Expression<bool>? reconciled,
+    Expression<String>? flag,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3400,6 +3657,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (pending != null) 'pending': pending,
       if (bankLabel != null) 'bank_label': bankLabel,
       if (deleted != null) 'deleted': deleted,
+      if (reconciled != null) 'reconciled': reconciled,
+      if (flag != null) 'flag': flag,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3418,6 +3677,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<bool>? pending,
     Value<String>? bankLabel,
     Value<bool>? deleted,
+    Value<bool>? reconciled,
+    Value<String?>? flag,
     Value<int>? rowid,
   }) {
     return TransactionsCompanion(
@@ -3434,6 +3695,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       pending: pending ?? this.pending,
       bankLabel: bankLabel ?? this.bankLabel,
       deleted: deleted ?? this.deleted,
+      reconciled: reconciled ?? this.reconciled,
+      flag: flag ?? this.flag,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3480,6 +3743,12 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
+    if (reconciled.present) {
+      map['reconciled'] = Variable<bool>(reconciled.value);
+    }
+    if (flag.present) {
+      map['flag'] = Variable<String>(flag.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3502,6 +3771,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('pending: $pending, ')
           ..write('bankLabel: $bankLabel, ')
           ..write('deleted: $deleted, ')
+          ..write('reconciled: $reconciled, ')
+          ..write('flag: $flag, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7575,6 +7846,9 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<String> kind,
   Value<String?> type,
   Value<bool> deleted,
+  Value<bool> pinned,
+  Value<String?> closedOn,
+  Value<String?> reconciledOn,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -7583,6 +7857,9 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<String> kind,
   Value<String?> type,
   Value<bool> deleted,
+  Value<bool> pinned,
+  Value<String?> closedOn,
+  Value<String?> reconciledOn,
   Value<int> rowid,
 });
 
@@ -7617,6 +7894,21 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<bool> get deleted => $composableBuilder(
     column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get closedOn => $composableBuilder(
+    column: $table.closedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reconciledOn => $composableBuilder(
+    column: $table.reconciledOn,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7654,6 +7946,21 @@ class $$AccountsTableOrderingComposer
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get closedOn => $composableBuilder(
+    column: $table.closedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reconciledOn => $composableBuilder(
+    column: $table.reconciledOn,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -7679,6 +7986,17 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<String> get closedOn =>
+      $composableBuilder(column: $table.closedOn, builder: (column) => column);
+
+  GeneratedColumn<String> get reconciledOn => $composableBuilder(
+    column: $table.reconciledOn,
+    builder: (column) => column,
+  );
 }
 
 class $$AccountsTableTableManager
@@ -7717,6 +8035,9 @@ class $$AccountsTableTableManager
                 Value<String> kind = const Value.absent(),
                 Value<String?> type = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<String?> closedOn = const Value.absent(),
+                Value<String?> reconciledOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -7724,6 +8045,9 @@ class $$AccountsTableTableManager
                 kind: kind,
                 type: type,
                 deleted: deleted,
+                pinned: pinned,
+                closedOn: closedOn,
+                reconciledOn: reconciledOn,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7733,6 +8057,9 @@ class $$AccountsTableTableManager
                 Value<String> kind = const Value.absent(),
                 Value<String?> type = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<String?> closedOn = const Value.absent(),
+                Value<String?> reconciledOn = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -7740,6 +8067,9 @@ class $$AccountsTableTableManager
                 kind: kind,
                 type: type,
                 deleted: deleted,
+                pinned: pinned,
+                closedOn: closedOn,
+                reconciledOn: reconciledOn,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7788,6 +8118,8 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<bool> pending,
       Value<String> bankLabel,
       Value<bool> deleted,
+      Value<bool> reconciled,
+      Value<String?> flag,
       Value<int> rowid,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -7805,6 +8137,8 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<bool> pending,
       Value<String> bankLabel,
       Value<bool> deleted,
+      Value<bool> reconciled,
+      Value<String?> flag,
       Value<int> rowid,
     });
 
@@ -7879,6 +8213,16 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<bool> get deleted => $composableBuilder(
     column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reconciled => $composableBuilder(
+    column: $table.reconciled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get flag => $composableBuilder(
+    column: $table.flag,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7956,6 +8300,16 @@ class $$TransactionsTableOrderingComposer
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get reconciled => $composableBuilder(
+    column: $table.reconciled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get flag => $composableBuilder(
+    column: $table.flag,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -8009,6 +8363,14 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get reconciled => $composableBuilder(
+    column: $table.reconciled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get flag =>
+      $composableBuilder(column: $table.flag, builder: (column) => column);
 }
 
 class $$TransactionsTableTableManager
@@ -8055,6 +8417,8 @@ class $$TransactionsTableTableManager
                 Value<bool> pending = const Value.absent(),
                 Value<String> bankLabel = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
+                Value<bool> reconciled = const Value.absent(),
+                Value<String?> flag = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -8070,6 +8434,8 @@ class $$TransactionsTableTableManager
                 pending: pending,
                 bankLabel: bankLabel,
                 deleted: deleted,
+                reconciled: reconciled,
+                flag: flag,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8087,6 +8453,8 @@ class $$TransactionsTableTableManager
                 Value<bool> pending = const Value.absent(),
                 Value<String> bankLabel = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
+                Value<bool> reconciled = const Value.absent(),
+                Value<String?> flag = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -8102,6 +8470,8 @@ class $$TransactionsTableTableManager
                 pending: pending,
                 bankLabel: bankLabel,
                 deleted: deleted,
+                reconciled: reconciled,
+                flag: flag,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

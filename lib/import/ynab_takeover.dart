@@ -98,6 +98,7 @@ BudgetData ynabBudget(
             kind: kindOfType(type),
             type: type,
             deleted: false,
+            pinned: false,
           );
         }(),
   ];
@@ -155,6 +156,7 @@ BudgetData ynabBudget(
             pending: false,
             bankLabel: '',
             deleted: false,
+            reconciled: false,
           );
         }(),
   ];
@@ -277,6 +279,7 @@ BudgetData _from(BudgetData whole, Month first, String Function() newId) {
             pending: false,
             bankLabel: '',
             deleted: false,
+            reconciled: false,
           ),
   ];
   final assigned = {

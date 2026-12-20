@@ -58,6 +58,7 @@ TransactionRow _txn(
   cleared: false,
   transferId: transfer,
   deleted: false,
+  reconciled: false,
 );
 
 BudgetData _data({
@@ -69,8 +70,20 @@ BudgetData _data({
   categories: categories,
   assignments: assignments,
   accounts: const [
-    AccountRow(id: 'bank', name: 'Banque', kind: 'cash', deleted: false),
-    AccountRow(id: 'visa', name: 'Visa', kind: 'credit', deleted: false),
+    AccountRow(
+      id: 'bank',
+      name: 'Banque',
+      kind: 'cash',
+      deleted: false,
+      pinned: false,
+    ),
+    AccountRow(
+      id: 'visa',
+      name: 'Visa',
+      kind: 'credit',
+      deleted: false,
+      pinned: false,
+    ),
   ],
   transactions: transactions,
   settings: const [],

@@ -218,6 +218,11 @@ void main() {
     await beforeRepo.createCategory('Courses', groupId: group, position: 0);
     await before.close();
     raw
+      ..execute('ALTER TABLE accounts DROP COLUMN pinned')
+      ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
+      ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
+      ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
+      ..execute('ALTER TABLE transactions DROP COLUMN flag')
       ..execute('ALTER TABLE categories DROP COLUMN goal_repeat')
       ..execute('ALTER TABLE categories DROP COLUMN goal_snoozed')
       ..execute('ALTER TABLE categories DROP COLUMN note')
@@ -238,6 +243,6 @@ void main() {
     expect(data.categories.first.note, 'Marché');
     expect(data.monthNotes.single.note, 'Prime');
     expect(data.categories.where((c) => c.accountId != null), hasLength(1));
-    expect(raw.select('PRAGMA user_version').single.values.single, 8);
+    expect(raw.select('PRAGMA user_version').single.values.single, 9);
   });
 }

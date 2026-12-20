@@ -61,6 +61,7 @@ TransactionRow _txn(
   cleared: false,
   transferId: transfer,
   deleted: false,
+  reconciled: false,
 );
 
 BudgetMonth _budget({
@@ -75,9 +76,27 @@ BudgetMonth _budget({
     categories: categories,
     assignments: assignments,
     accounts: const [
-      AccountRow(id: 'bank', name: 'Banque', kind: 'cash', deleted: false),
-      AccountRow(id: 'pea', name: 'PEA', kind: 'tracking', deleted: false),
-      AccountRow(id: 'cash', name: 'Espèces', kind: 'cash', deleted: false),
+      AccountRow(
+        id: 'bank',
+        name: 'Banque',
+        kind: 'cash',
+        deleted: false,
+        pinned: false,
+      ),
+      AccountRow(
+        id: 'pea',
+        name: 'PEA',
+        kind: 'tracking',
+        deleted: false,
+        pinned: false,
+      ),
+      AccountRow(
+        id: 'cash',
+        name: 'Espèces',
+        kind: 'cash',
+        deleted: false,
+        pinned: false,
+      ),
     ],
     transactions: transactions,
     settings: [

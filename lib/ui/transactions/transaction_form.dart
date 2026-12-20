@@ -43,7 +43,9 @@ Future<void> showTransactionForm(
 }) async {
   final data = ref.read(budgetDataProvider).value;
   if (data == null) return;
-  if (!data.accounts.any((a) => !a.deleted)) return _askForAccount(context);
+  if (!data.accounts.any((a) => !a.deleted && a.closedOn == null)) {
+    return _askForAccount(context);
+  }
   if (MediaQuery.sizeOf(context).width < 600) {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -176,7 +178,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     super.initState();
     _payeeFocus.addListener(() => setState(() {}));
     final data = ref.read(budgetDataProvider).value!;
-    final accounts = data.accounts.where((a) => !a.deleted).toList();
+    final accounts = data.accounts
+        .where((a) => !a.deleted && a.closedOn == null)
+        .toList();
     _date = _today;
     if (widget.scheduled case final s?) {
       _planned = s;
@@ -430,7 +434,11 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         }
       }),
       options: [
-        for (final account in data.accounts.where((a) => !a.deleted))
+        for (final account in data.accounts.where(
+          (a) =>
+              !a.deleted &&
+              (a.closedOn == null || a.id == (destination ? _to : _account)),
+        ))
           PickOption(
             account.id,
             account.name,

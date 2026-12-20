@@ -139,6 +139,16 @@ class Accounts extends Table {
   TextColumn get type => text().nullable()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
+  /// Listed first in its family.
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+
+  /// `YYYY-MM-DD` the account was closed on; null while it is open. A closed
+  /// account keeps its history but is folded away from the lists.
+  TextColumn get closedOn => text().nullable()();
+
+  /// `YYYY-MM-DD` of the last reconciliation with the bank's statement.
+  TextColumn get reconciledOn => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -174,6 +184,14 @@ class Transactions extends Table {
   /// The line as the bank wrote it; empty on a transaction entered by hand.
   TextColumn get bankLabel => text().withDefault(const Constant(''))();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  /// Cleared and checked against the bank's balance: locked, it can no longer
+  /// be uncleared.
+  BoolColumn get reconciled => boolean().withDefault(const Constant(false))();
+
+  /// The colour of the marker the user put on it (`red`, `blue`); null
+  /// without one.
+  TextColumn get flag => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -336,7 +354,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -365,6 +383,13 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(categories, categories.note);
         await m.addColumn(categories, categories.accountId);
         await m.createTable(monthNotes);
+      }
+      if (from < 9) {
+        await m.addColumn(accounts, accounts.pinned);
+        await m.addColumn(accounts, accounts.closedOn);
+        await m.addColumn(accounts, accounts.reconciledOn);
+        await m.addColumn(transactions, transactions.reconciled);
+        await m.addColumn(transactions, transactions.flag);
       }
     },
   );

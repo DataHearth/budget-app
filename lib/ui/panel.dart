@@ -406,19 +406,29 @@ class ChoicePill extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.count,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
+  /// How many things the choice holds, after its label.
+  final int? count;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final style = TextStyle(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w600,
+      color: selected ? c.accentText : c.text,
+    );
     return Tappable(
       onTap: onTap,
       radius: 999,
       selected: selected,
+      semanticLabel: count == null ? null : '$label, $count',
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
@@ -433,12 +443,16 @@ class ChoicePill extends StatelessWidget {
         ),
         child: Center(
           widthFactor: 1,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: selected ? c.accentText : c.text,
+          child: ExcludeSemantics(
+            excluding: count != null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Text(label, style: style),
+                if (count case final n?)
+                  Text('$n', style: style.copyWith(fontSize: 12).amount),
+              ],
             ),
           ),
         ),

@@ -108,6 +108,15 @@ int? parseCents(String input) {
   return (double.parse(text) * 100).round();
 }
 
+/// Like [parseCents], with a leading minus for an amount below zero.
+int? parseSignedCents(String input) {
+  final text = input.trim().replaceAll(_minus, '-');
+  final negative = text.startsWith('-');
+  final cents = parseCents(negative ? text.substring(1) : text);
+  if (cents == null) return null;
+  return negative ? -cents : cents;
+}
+
 /// An amount rounded to whole units: `1 234 €`.
 String formatEuros(int cents) {
   final euros = (cents / 100).round() * 100;

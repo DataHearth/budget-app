@@ -110,7 +110,7 @@ void main() {
     expect(find.text(Prefs.footer), findsOneWidget);
 
     await tapOn(tester, find.text(Prefs.review));
-    expect(find.text('À valider · 5'), findsOneWidget);
+    expect(find.bySemanticsLabel('À valider, 5'), findsOneWidget);
 
     await tapOn(tester, find.text('Plus'));
     await tapOn(tester, find.text(Prefs.scheduled));
@@ -349,8 +349,9 @@ void main() {
     expect(
       _label(
         RegExp(
-          '^SNCF Connect\nÀ valider · Transport et carburant · '
-          '${Prefs.ruleReason} · Visa Premier',
+          '^SNCF Connect\nTransport et carburant · '
+          '${Prefs.ruleReason} · Visa Premier · CB SNCF INTERNET PARIS\n'
+          'À valider',
         ),
       ),
       findsOneWidget,

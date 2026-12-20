@@ -95,6 +95,12 @@ class _AppShellState extends ConsumerState<AppShell>
   /// filter they open on.
   RegisterFilter? _across;
 
+  /// Set when the account opened is to show its reconciliation first.
+  var _reconcile = false;
+
+  /// The account a bank file is imported into, when one was chosen.
+  String? _importInto;
+
   /// Set while a bank file is being imported, over whatever was shown.
   late bool _importing = widget.importing;
 
@@ -178,6 +184,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _category = null;
       _account = null;
       _across = null;
+      _reconcile = false;
       _importing = false;
       _ynab = false;
       _section = null;
@@ -208,23 +215,28 @@ class _AppShellState extends ConsumerState<AppShell>
     });
   }
 
-  void _import() => setState(() => _importing = true);
+  void _import([String? accountId]) => setState(() {
+    _importing = true;
+    _importInto = accountId ?? _account;
+  });
 
   void _showAcross(RegisterFilter filter) {
     setState(() {
       _destination = Destination.accounts;
       _account = null;
       _across = filter;
+      _reconcile = false;
       _importing = false;
       _ynab = false;
     });
   }
 
-  void _openAccount(String accountId) {
+  void _openAccount(String accountId, {bool reconcile = false}) {
     setState(() {
       _destination = Destination.accounts;
       _account = accountId;
       _across = null;
+      _reconcile = reconcile;
       _importing = false;
       _ynab = false;
     });
@@ -274,7 +286,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _ when _importing => ImportScreen(
         wide: wide,
         desktop: desktop,
-        accountId: _account,
+        accountId: _importInto,
         onExit: () => setState(() => _importing = false),
         onOpenReview: () => _showAcross(RegisterFilter.toReview),
         onOpenBudget: () => _go(Destination.budget),
@@ -318,23 +330,28 @@ class _AppShellState extends ConsumerState<AppShell>
         key: ValueKey(_account),
         accountId: _account!,
         wide: wide,
-        onBack: () => _go(Destination.accounts),
+        desktop: sidebar,
+        reconcile: _reconcile,
+        // The sidebar lists the accounts and leads back to them.
+        onBack: sidebar ? null : () => _go(Destination.accounts),
+        onGone: () => _go(Destination.accounts),
         onImport: _import,
         onOpenBank: _openBank,
       ),
-      // The sidebar already lists the accounts: there, « tous les comptes »
-      // is their transactions in one list.
-      Destination.accounts when sidebar || _across != null => RegisterScreen(
+      Destination.accounts when _across != null => RegisterScreen(
         key: ValueKey(_across),
-        filter: _across ?? RegisterFilter.all,
+        filter: _across!,
         wide: wide,
-        onBack: sidebar ? null : () => _go(Destination.accounts),
+        desktop: sidebar,
+        onBack: wide ? null : () => _go(Destination.accounts),
         onImport: _import,
         onOpenBank: _openBank,
       ),
       Destination.accounts => AccountsScreen(
         wide: wide,
+        desktop: sidebar,
         onOpen: _openAccount,
+        onReconcile: (id) => _openAccount(id, reconcile: true),
         onShowAcross: _showAcross,
         onImport: _import,
         onOpenScheduled: () => _go(Destination.scheduled),
@@ -387,6 +404,8 @@ class _AppShellState extends ConsumerState<AppShell>
                         ? _Sidebar(
                             current: _destination,
                             account: _account,
+                            across: _across,
+                            onShowAcross: _showAcross,
                             onGo: _go,
                             onOpenAccount: _openAccount,
                             onAdd: _addTransaction,
@@ -394,6 +413,8 @@ class _AppShellState extends ConsumerState<AppShell>
                           )
                         : _Rail(
                             current: _destination,
+                            across: _across,
+                            onShowAcross: _showAcross,
                             onGo: _go,
                             onAdd: _addTransaction,
                           ),
@@ -416,14 +437,14 @@ class _AppShellState extends ConsumerState<AppShell>
 
 class _NavPill extends StatelessWidget {
   const _NavPill({
-    required this.destination,
+    required this.icon,
     required this.selected,
     required this.width,
     required this.height,
     required this.radius,
   });
 
-  final Destination destination;
+  final String icon;
   final bool selected;
   final double width;
   final double height;
@@ -442,7 +463,7 @@ class _NavPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
       ),
       child: PcIcon(
-        destination.icon,
+        icon,
         size: 24,
         color: selected ? c.accentText : c.textTertiary,
       ),
@@ -509,7 +530,7 @@ class _BottomBar extends StatelessWidget {
                           spacing: 3,
                           children: [
                             _NavPill(
-                              destination: tab,
+                              icon: tab.icon,
                               selected: tab == _lit,
                               width: 56,
                               height: 30,
@@ -569,19 +590,46 @@ class _AddButton extends StatelessWidget {
 }
 
 class _Rail extends ConsumerWidget {
-  const _Rail({required this.current, required this.onGo, required this.onAdd});
+  const _Rail({
+    required this.current,
+    required this.across,
+    required this.onGo,
+    required this.onShowAcross,
+    required this.onAdd,
+  });
 
   final Destination current;
+  final RegisterFilter? across;
   final ValueChanged<Destination> onGo;
+  final ValueChanged<RegisterFilter> onShowAcross;
   final VoidCallback onAdd;
 
-  Widget _item(BuildContext context, Destination destination, {int count = 0}) {
+  bool get _reviewing =>
+      current == Destination.accounts && across == RegisterFilter.toReview;
+
+  Widget _item(BuildContext context, Destination destination) => _entry(
+    context,
+    label: destination.short,
+    icon: destination.icon,
+    selected:
+        destination == current &&
+        (destination != Destination.accounts || !_reviewing),
+    onTap: () => onGo(destination),
+  );
+
+  Widget _entry(
+    BuildContext context, {
+    required String label,
+    required String icon,
+    required bool selected,
+    required VoidCallback onTap,
+    int count = 0,
+  }) {
     final c = context.colors;
-    final selected = destination == current;
     final item = Tappable(
-      onTap: () => onGo(destination),
+      onTap: onTap,
       selected: selected,
-      semanticLabel: count > 0 ? reviewEntry(destination.short, count) : null,
+      semanticLabel: count > 0 ? reviewEntry(label, count) : null,
       child: SizedBox(
         width: 72,
         height: 60,
@@ -590,14 +638,14 @@ class _Rail extends ConsumerWidget {
           spacing: 4,
           children: [
             _NavPill(
-              destination: destination,
+              icon: icon,
               selected: selected,
               width: 56,
               height: 32,
               radius: 16,
             ),
             Text(
-              destination.short,
+              label,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -640,17 +688,18 @@ class _Rail extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _AddButton(onTap: onAdd),
               ),
-              for (final destination in const [
-                Destination.budget,
-                Destination.accounts,
-                Destination.scheduled,
-                Destination.reports,
-              ])
-                _item(
-                  context,
-                  destination,
-                  count: destination == Destination.accounts ? waiting : 0,
-                ),
+              _item(context, Destination.budget),
+              _item(context, Destination.accounts),
+              _entry(
+                context,
+                label: AccountLabels.review,
+                icon: PcIcons.inbox,
+                selected: _reviewing,
+                count: waiting,
+                onTap: () => onShowAcross(RegisterFilter.toReview),
+              ),
+              _item(context, Destination.scheduled),
+              _item(context, Destination.reports),
               const Spacer(),
               IconAction(
                 icon: PcIcon(hidden ? PcIcons.eyeOff : PcIcons.eye, size: 24),
@@ -675,6 +724,8 @@ class _Sidebar extends ConsumerWidget {
   const _Sidebar({
     required this.current,
     required this.account,
+    required this.across,
+    required this.onShowAcross,
     required this.onGo,
     required this.onOpenAccount,
     required this.onAdd,
@@ -683,6 +734,8 @@ class _Sidebar extends ConsumerWidget {
 
   final Destination current;
   final String? account;
+  final RegisterFilter? across;
+  final ValueChanged<RegisterFilter> onShowAcross;
   final ValueChanged<Destination> onGo;
   final ValueChanged<String> onOpenAccount;
   final VoidCallback onAdd;
@@ -758,7 +811,18 @@ class _Sidebar extends ConsumerWidget {
     final balances = data == null
         ? const <String, int>{}
         : accountBalances(data);
-    final accounts = (data?.accounts ?? const []).where((a) => !a.deleted);
+    final reviewing =
+        current == Destination.accounts && across == RegisterFilter.toReview;
+    final open = [
+      for (final a in data?.accounts ?? const <AccountRow>[])
+        if (!a.deleted && a.closedOn == null) a,
+    ];
+    final accounts = [
+      for (final a in open)
+        if (a.pinned) a,
+      for (final a in open)
+        if (!a.pinned) a,
+    ];
     final attention = ref.watch(accountAttentionProvider);
     final connections = (data?.bankConnections ?? const []).where(
       (b) => !b.deleted,
@@ -870,21 +934,30 @@ class _Sidebar extends ConsumerWidget {
                   Destination.budget,
                   Destination.reports,
                   Destination.accounts,
+                  null,
                   Destination.scheduled,
                 ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: _item(
-                      context,
-                      label: destination.title,
-                      icon: destination.icon,
-                      selected:
-                          destination == current &&
-                          (destination != Destination.accounts ||
-                              account == null),
-                      onTap: () => onGo(destination),
-                      count: destination == Destination.accounts ? waiting : 0,
-                    ),
+                    child: destination == null
+                        ? _item(
+                            context,
+                            label: AccountLabels.review,
+                            icon: PcIcons.inbox,
+                            selected: reviewing,
+                            onTap: () => onShowAcross(RegisterFilter.toReview),
+                            count: waiting,
+                          )
+                        : _item(
+                            context,
+                            label: destination.title,
+                            icon: destination.icon,
+                            selected:
+                                destination == current &&
+                                (destination != Destination.accounts ||
+                                    (account == null && !reviewing)),
+                            onTap: () => onGo(destination),
+                          ),
                   ),
                 for (final (kind, label) in const [
                   ('cash', 'Liquidités'),

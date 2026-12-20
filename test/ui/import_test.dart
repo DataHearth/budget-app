@@ -75,14 +75,14 @@ Future<BudgetData> _data(WidgetTester tester) async {
 /// Opens the import from the accounts, as a phone or a tablet reaches it.
 Future<void> _openFromAccounts(WidgetTester tester) async {
   await tapOn(tester, find.text('Comptes'));
-  await tapOn(tester, find.bySemanticsLabel('Importer un fichier bancaire'));
+  await tapOn(tester, find.text('Importer un fichier'));
 }
 
 /// Opens the import from the register of the current account, in the
 /// sidebar of a desktop.
 Future<void> _openFromSidebar(WidgetTester tester) async {
   await tapOn(tester, find.text('Compte courant'));
-  await tapOn(tester, find.bySemanticsLabel('Importer un fichier bancaire'));
+  await tapOn(tester, find.text('Importer un fichier'));
 }
 
 /// What desktop_drop's Linux plugin sends while a file is dragged over the
@@ -239,7 +239,7 @@ void main() {
       expect(find.text(ImportLabels.seeAccount), findsOneWidget);
 
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
-      expect(find.text('À valider · 7'), findsOneWidget);
+      expect(find.bySemanticsLabel('À valider, 7'), findsOneWidget);
       expect(
         _undo('Import de 3 opérations dans Compte courant'),
         findsOneWidget,

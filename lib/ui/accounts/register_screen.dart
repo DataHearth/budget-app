@@ -1,13 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/bank_sync.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
 import '../../core/month.dart';
-import '../../data/budget_repository.dart';
 import '../../data/database.dart';
-import '../../import/bank_sync.dart';
 import '../../import/rules.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
@@ -15,50 +14,63 @@ import '../labels.dart';
 import '../panel.dart';
 import '../transactions/transaction_form.dart';
 import '../widgets.dart';
-import 'accounts_screen.dart';
-import 'attention_banner.dart';
-
-const _noCategory = 'Sans catégorie';
-
-String _payee(TransactionRow t) => t.payee.isEmpty ? 'Sans tiers' : t.payee;
+import 'account_widgets.dart';
+import 'register_panels.dart';
+import 'register_rows.dart';
 
 enum RegisterFilter {
   all('Toutes'),
   toReview('À valider'),
   uncleared('Non pointées'),
-  uncategorised('Sans catégorie');
+  uncategorised('Sans catégorie'),
+  flagged('Marquées');
 
   const RegisterFilter(this.label);
 
   final String label;
 }
 
-/// The transactions of one account, or of all of them, most recent first.
-/// Bank lines are approved, merged or rejected from their row.
+/// The transactions of one account, or of all the accounts of the budget,
+/// most recent first. Bank lines are approved, merged or rejected from their
+/// row. A phone lists them by day; a tablet shows a table whose selected
+/// line opens beside it; a desktop shows a dense table, edited in place,
+/// whose lines can be ticked to act on several at once.
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({
     super.key,
     required this.wide,
+    this.desktop = false,
     this.onBack,
+    this.onGone,
     this.onImport,
     this.onOpenBank,
     this.accountId,
     this.filter = RegisterFilter.all,
+    this.reconcile = false,
   });
 
   /// Null for the transactions of every account.
   final String? accountId;
   final bool wide;
+  final bool desktop;
 
   /// Null where the screen is reached from the navigation itself.
   final VoidCallback? onBack;
-  final VoidCallback? onImport;
+
+  /// Leaves the account once it is closed or deleted.
+  final VoidCallback? onGone;
+
+  /// Imports a bank file into the account given, if any.
+  final ValueChanged<String?>? onImport;
 
   /// Offered where nothing waits for a review: syncing brings new lines.
   final VoidCallback? onOpenBank;
 
   /// The filter the screen opens with.
   final RegisterFilter filter;
+
+  /// Opens on the reconciliation of the account.
+  final bool reconcile;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -68,6 +80,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _search = TextEditingController();
   late var _filter = widget.filter;
   var _upcomingOpen = false;
+  var _running = false;
+
+  /// The transaction opened beside the table, or edited in place.
+  String? _selected;
+
+  /// The transactions ticked on a desktop.
+  final _checked = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reconcile) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reconcile());
+    }
+  }
 
   @override
   void dispose() {
@@ -75,54 +102,38 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
+  Future<void> _reconcile() async {
+    final data = await ref.read(budgetDataProvider.future);
+    final account = data.accounts
+        .where((a) => a.id == widget.accountId && !a.deleted)
+        .firstOrNull;
+    if (account == null || !mounted) return;
+    await showReconcile(context, account);
+  }
+
   String _categoryOf(BudgetData data, TransactionRow t) {
-    if (t.transferId != null) return 'Virement';
+    if (t.transferId != null) return RegisterLabels.transfer;
     final account = data.accounts.where((a) => a.id == t.accountId).firstOrNull;
     if (account?.kind == 'tracking') return '';
-    if (t.inflow) return 'À attribuer';
+    if (t.inflow) return RegisterLabels.inflow;
     final category = data.categories
         .where((c) => c.id == t.categoryId)
         .firstOrNull;
     if (category != null) return category.name;
-    return t.payee == openingPayee ? '' : _noCategory;
+    return t.payee == openingPayee ? '' : RegisterLabels.noCategory;
   }
 
-  /// Where [t] can be filed: « à attribuer » for money coming in, then
-  /// every category with what it holds the month of the transaction.
-  void _categorize(BudgetData data, TransactionRow t) {
-    final budget = computeBudget(data, budgetMonthOfDay(data, t.date!));
-    showPicker<String?>(
-      context,
-      title: 'Catégorie pour ${_payee(t)}',
-      selected: t.inflow ? null : t.categoryId,
-      options: [
-        if (t.amount > 0)
-          const PickOption(
-            null,
-            'À attribuer',
-            subtitle: 'Un revenu à répartir dans le budget',
-          ),
-        for (final group in budget.groups)
-          for (final (index, c) in group.categories.indexed)
-            PickOption(
-              c.category.id,
-              c.category.name,
-              header: index == 0 ? group.group.name : null,
-              amount: c.available,
-            ),
-      ],
-      onPick: (id) async {
-        final category = data.categories.where((c) => c.id == id).firstOrNull;
-        (await ref.read(repositoryProvider.future))
-            .categorize(t, category: category, inflow: category == null);
-      },
-    );
-  }
+  void _setFilter(RegisterFilter filter) => setState(() {
+    _filter = filter;
+    _selected = null;
+    _checked.clear();
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final wide = widget.wide;
+    final desktop = wide && widget.desktop;
     final data = ref.watch(budgetDataProvider).value;
     final account = data?.accounts
         .where((a) => a.id == widget.accountId && !a.deleted)
@@ -130,9 +141,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (data == null || (account == null && widget.accountId != null)) {
       return const PendingScreen('Compte introuvable');
     }
+    final now = ref.read(clockProvider)();
+    final today = ref.watch(todayProvider);
+    final kinds = {for (final a in data.accounts) a.id: a.kind};
+    // Across accounts, the list is the budget's: what is only tracked stays
+    // on its own account.
     bool here(TransactionRow t) =>
-        !t.deleted && (account == null || t.accountId == account.id);
-    final counted = data.transactions.where(here);
+        !t.deleted &&
+        (account == null
+            ? kinds[t.accountId] != 'tracking'
+            : t.accountId == account.id);
+    final counted = data.transactions.where(here).toList();
     final cleared = counted.fold(
       0,
       (sum, t) => sum + (t.cleared ? t.amount : 0),
@@ -144,11 +163,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       for (final d in data.duplicates)
         if (here(d.bank)) d.bank.id: d.entered,
     };
+    int newestFirst(TransactionRow a, TransactionRow b) {
+      final byDate = (b.date ?? '').compareTo(a.date ?? '');
+      return byDate != 0 ? byDate : b.id.compareTo(a.id);
+    }
+
     final all = [...counted, ...data.duplicates.map((d) => d.bank).where(here)]
-      ..sort((a, b) {
-        final byDate = (b.date ?? '').compareTo(a.date ?? '');
-        return byDate != 0 ? byDate : b.id.compareTo(a.id);
-      });
+      ..sort(newestFirst);
+    final running = <String, int>{};
+    var sum = 0;
+    for (final t in counted.toList()..sort((a, b) => newestFirst(b, a))) {
+      sum += t.amount;
+      running[t.id] = sum;
+    }
 
     // A bank line is asked for under « à valider » until it is approved, so
     // that nothing is counted twice.
@@ -156,23 +183,32 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       for (final t in uncategorized(data))
         if (!t.pending) t.id,
     };
-    final attention = ref.watch(accountAttentionProvider);
-    final asked = account == null
-        ? totalAttention(attention.values)
-        : attention[account.id] ?? (toReview: 0, uncategorized: 0);
+    final names = {for (final a in data.accounts) a.id: a.name};
+    RegisterLine lineOf(TransactionRow t) => RegisterLine(
+      t: t,
+      category: _categoryOf(data, t),
+      account: account == null ? names[t.accountId] : null,
+      duplicateOf: entered[t.id],
+      byRule:
+          t.pending &&
+          t.categoryId != null &&
+          ruleFor(t.bankLabel, data.payees)?.categoryId == t.categoryId,
+      running: running[t.id],
+    );
     final ready = [
       for (final t in all)
         if (t.pending &&
             !entered.containsKey(t.id) &&
-            _categoryOf(data, t) != _noCategory)
+            _categoryOf(data, t) != RegisterLabels.noCategory)
           t,
     ];
-    final names = {for (final a in data.accounts) a.id: a.name};
+    final toReview = all.where((t) => t.pending).length;
     bool matches(RegisterFilter filter, TransactionRow t) => switch (filter) {
       RegisterFilter.all => true,
       RegisterFilter.toReview => t.pending,
       RegisterFilter.uncleared => !t.cleared,
       RegisterFilter.uncategorised => loose.contains(t.id),
+      RegisterFilter.flagged => t.flag != null,
     };
     final query = _search.text.trim().toLowerCase();
     final shown = [
@@ -182,15 +218,31 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 '${t.payee} ${t.memo} ${t.bankLabel} ${_categoryOf(data, t)}'
                     .toLowerCase()
                     .contains(query)))
-          t,
+          lineOf(t),
     ];
-    final byDay = <String, List<TransactionRow>>{};
-    for (final t in shown) {
-      byDay.putIfAbsent(t.date ?? '', () => []).add(t);
-    }
-    final thisYear = '${ref.watch(todayProvider).year}';
+    final actions = RegisterActions(context, ref, data);
+    final linked = account == null
+        ? null
+        : accountFacts(
+            data,
+            lastSyncs: {
+              for (final e
+                  in (ref.watch(bankDeviceProvider).value?.times ?? const {})
+                      .entries)
+                e.key: e.value.success,
+            },
+          )[account.id];
 
     void add() => showTransactionForm(context, ref, accountId: account?.id);
+    final importable = account == null
+        ? data.accounts.any((a) => !a.deleted && a.kind != 'tracking')
+        : account.kind != 'tracking';
+    final onImport = widget.onImport == null || !importable
+        ? null
+        : () => widget.onImport!(account?.id);
+    final onReconcile = account == null
+        ? null
+        : () => showReconcile(context, account);
     final undoable = ref.watch(undoableProvider).value;
     final undo = undoable == null
         ? null
@@ -200,285 +252,163 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
-
-    Widget figure(String label, int cents, {bool strong = false}) =>
-        MergeSemantics(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
-            children: [
-              CapsLabel(label),
-              Amount(
-                cents,
-                style: TextStyle(
-                  fontSize: strong ? (wide ? 16 : 26) : 14,
-                  height: 1.1,
-                  fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
-                  color: cents < 0
-                      ? c.bad
-                      : strong
-                      ? c.text
-                      : c.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        );
-
-    final tools = [
-      Semantics(
-        label: 'Rechercher une opération',
-        child: TextField(
-          controller: _search,
-          onChanged: (_) => setState(() {}),
-          style: const TextStyle(fontSize: 14.5),
-          decoration: fieldDecoration(context, hint: 'Tiers, note ou catégorie')
-              .copyWith(
-                prefixIcon: Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 8),
-                  child: PcIcon(
-                    PcIcons.search,
-                    size: 18,
-                    color: c.textTertiary,
-                  ),
-                ),
-                prefixIconConstraints: const BoxConstraints(),
-              ),
-        ),
-      ),
-      const SizedBox(height: 10),
-      Semantics(
-        label: 'Filtrer les opérations',
-        container: true,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            spacing: 8,
-            children: [
-              for (final filter in RegisterFilter.values)
-                ChoicePill(
-                  label: switch (all.where((t) => matches(filter, t)).length) {
-                    final n when filter != RegisterFilter.all && n > 0 =>
-                      '${filter.label} · $n',
-                    _ => filter.label,
-                  },
-                  selected: filter == _filter,
-                  onTap: () => setState(() => _filter = filter),
-                ),
-            ],
-          ),
-        ),
-      ),
-      const SizedBox(height: 14),
-    ];
-
-    final list = [
-      if (_filter == RegisterFilter.all || _filter == RegisterFilter.uncleared)
-        AttentionBanner(
-          asked: asked,
-          onShowReview: () => setState(() => _filter = RegisterFilter.toReview),
-          onShowUncategorized: () =>
-              setState(() => _filter = RegisterFilter.uncategorised),
-        ),
-      ...tools,
-      if (upcoming(data, accountId: account?.id) case final soon
-          when soon.isNotEmpty)
-        _Upcoming(
-          scheduled: soon.take(5).toList(),
-          wide: wide,
-          open: _upcomingOpen,
-          onToggle: () => setState(() => _upcomingOpen = !_upcomingOpen),
-        ),
-      if (_filter == RegisterFilter.toReview && ready.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: SecondaryButton(
-            label: reviewReady(ready.length),
-            onTap: () async =>
-                (await ref.read(repositoryProvider.future)).approve(ready),
-          ),
-        ),
-      if (shown.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Column(
-            spacing: 8,
-            children: [
-              Text(
-                all.isEmpty
-                    ? 'Aucune opération pour l’instant.'
-                    : _filter == RegisterFilter.toReview && query.isEmpty
-                    ? 'Tout est validé.'
-                    : 'Aucune opération ne correspond.',
-                style: TextStyle(fontSize: 14, color: c.textSecondary),
-              ),
-              if (_filter == RegisterFilter.toReview &&
-                  query.isEmpty &&
-                  widget.onOpenBank != null)
-                Tappable(
-                  onTap: widget.onOpenBank,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: c.line),
-                      borderRadius: BorderRadius.circular(
-                        context.metrics.radius,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: [
-                        const PcIcon(PcIcons.sync, size: 16),
-                        Text(
-                          BankLabels.title,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (all.isNotEmpty)
-                Tappable(
-                  onTap: () => setState(() {
-                    _search.clear();
-                    _filter = RegisterFilter.all;
-                  }),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      'Effacer les filtres',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: c.accentText,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      for (final MapEntry(key: day, value: rows) in byDay.entries) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-          child: CapsLabel(
-            day.isEmpty
-                ? 'Sans date'
-                : day.startsWith(thisYear)
-                ? shortDate(day)
-                : '${shortDate(day)} ${Month.parse(day).year}',
-            color: c.textSecondary,
-          ),
-        ),
-        Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border: Border.all(color: c.line),
-            borderRadius: BorderRadius.circular(context.metrics.radiusLarge),
-          ),
-          child: Column(
-            children: [
-              for (final (index, t) in rows.indexed)
-                _Row(
-                  transaction: t,
-                  category: _categoryOf(data, t),
-                  account: account == null ? names[t.accountId] : null,
-                  duplicateOf: entered[t.id],
-                  byRule:
-                      t.pending &&
-                      t.categoryId != null &&
-                      ruleFor(t.bankLabel, data.payees)?.categoryId ==
-                          t.categoryId,
-                  onCategorize: () => _categorize(data, t),
-                  first: index == 0,
-                ),
-            ],
-          ),
-        ),
-      ],
-    ];
-
-    final linkedBank = account == null
+    final manage = account == null
         ? null
-        : linkedBankOf(
-            account.id,
-            connections: data.bankConnections,
-            links: data.bankLinks,
+        : IconAction(
+            icon: const PcIcon(PcIcons.more, stroke: 2.6),
+            label: AccountLabels.manage,
+            onTap: () => showAccountOptions(
+              context,
+              ref,
+              account,
+              balance: balance,
+              onGone: widget.onGone ?? widget.onBack,
+            ),
           );
-    final title = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 2,
+    final back = widget.onBack == null
+        ? null
+        : IconAction(
+            icon: const PcIcon(PcIcons.back, size: 24),
+            label: RegisterLabels.back,
+            onTap: widget.onBack,
+          );
+
+    final syncText = account == null
+        ? RegisterLabels.allMeta
+        : linked?.lastSync != null || (linked?.linked ?? false)
+        ? linked!.line(now)
+        : RegisterLabels.manualMeta;
+    final reconcileText = account == null
+        ? null
+        : account.reconciledOn == null
+        ? RegisterLabels.neverReconciled
+        : RegisterLabels.reconciledOn(account.reconciledOn!, today);
+    final identity = account == null
+        ? RegisterLabels.allSub
+        : [?linked?.bank, accountType(account)].join(' · ');
+    Widget meta(String text, double size) => Row(
+      spacing: 6,
       children: [
-        Semantics(
-          header: true,
+        SyncDot(linked: linked?.linked ?? false),
+        Flexible(
           child: Text(
-            account?.name ?? 'Toutes les opérations',
+            text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: wide ? 18 : 19,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
-            ),
+            style: TextStyle(fontSize: size, color: c.textTertiary),
           ),
-        ),
-        Text(
-          account == null
-              ? 'Tous les comptes'
-              : '${accountType(account)} · ${accountSource(linkedBank)}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, color: c.textTertiary),
         ),
       ],
     );
-    final back = widget.onBack == null
-        ? const SizedBox(width: 4)
-        : IconAction(
-            icon: const PcIcon(PcIcons.back, size: 24),
-            label: 'Retour aux comptes',
-            onTap: widget.onBack,
-          );
-    final delete = account == null
-        ? null
-        : IconAction(
-            icon: const PcIcon(PcIcons.trash),
-            label: 'Supprimer ${account.name}',
-            onTap: () async {
-              if (await deleteAccount(context, ref, account)) {
-                widget.onBack?.call();
-              }
-            },
-          );
 
-    // Tracking accounts stay out of the budget, and so out of imports.
-    final importable = account == null
-        ? data.accounts.any((a) => !a.deleted && a.kind != 'tracking')
-        : account.kind != 'tracking';
-    final import = widget.onImport == null || !importable
-        ? null
-        : IconAction(
-            icon: const PcIcon(PcIcons.upload),
-            label: 'Importer un fichier bancaire',
-            onTap: widget.onImport,
-          );
+    final chips = Semantics(
+      label: RegisterLabels.filters,
+      container: true,
+      child: Row(
+        spacing: wide ? 6 : 8,
+        children: [
+          for (final filter in RegisterFilter.values)
+            if (filter != RegisterFilter.toReview ||
+                toReview > 0 ||
+                _filter == filter)
+              ChoicePill(
+                label: filter.label,
+                count: filter == RegisterFilter.all
+                    ? null
+                    : switch (all.where((t) => matches(filter, t)).length) {
+                        0 => null,
+                        final n => n,
+                      },
+                selected: filter == _filter,
+                onTap: () => _setFilter(filter),
+              ),
+        ],
+      ),
+    );
+    final search = Semantics(
+      label: RegisterLabels.search,
+      child: TextField(
+        controller: _search,
+        onChanged: (_) => setState(() {}),
+        style: TextStyle(fontSize: wide ? 13.5 : 14.5),
+        decoration: fieldDecoration(context, hint: RegisterLabels.searchHint)
+            .copyWith(
+              prefixIcon: Padding(
+                padding: EdgeInsets.only(left: wide ? 10 : 12, right: 8),
+                child: PcIcon(
+                  PcIcons.search,
+                  size: wide ? 16 : 18,
+                  color: c.textTertiary,
+                ),
+              ),
+              prefixIconConstraints: const BoxConstraints(),
+            ),
+      ),
+    );
+    final upcomingFold = switch (upcoming(data, accountId: account?.id)) {
+      final soon when soon.isNotEmpty => _Upcoming(
+        scheduled: soon.take(5).toList(),
+        wide: wide,
+        open: _upcomingOpen,
+        onToggle: () => setState(() => _upcomingOpen = !_upcomingOpen),
+      ),
+      _ => null,
+    };
+    final approveReady = _filter == RegisterFilter.toReview && ready.isNotEmpty
+        ? Padding(
+            padding: EdgeInsets.only(bottom: wide ? 10 : 14),
+            child: SecondaryButton(
+              label: reviewReady(ready.length),
+              onTap: () => actions.approve(ready),
+            ),
+          )
+        : null;
+    final empty = shown.isEmpty
+        ? _Empty(
+            text: all.isEmpty
+                ? RegisterLabels.empty
+                : _filter == RegisterFilter.toReview && query.isEmpty
+                ? RegisterLabels.allReviewed
+                : RegisterLabels.noMatch,
+            onOpenBank: _filter == RegisterFilter.toReview && query.isEmpty
+                ? widget.onOpenBank
+                : null,
+            onClear: all.isEmpty
+                ? null
+                : () {
+                    _search.clear();
+                    _setFilter(RegisterFilter.all);
+                  },
+          )
+        : null;
 
     final Widget body;
     if (wide) {
+      final selected = shown.where((l) => l.t.id == _selected).firstOrNull;
+      final columns = tableColumns(desktop: desktop, running: _running);
+      final checked = [
+        for (final l in shown)
+          if (_checked.contains(l.t.id)) l.t,
+      ];
+      final figure = TextStyle(fontSize: 14, color: c.textSecondary);
+      Widget sumOf(String label, Widget amount) => MergeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 1,
+          children: [CapsLabel(label), amount],
+        ),
+      );
+      final op = Text(
+        '+',
+        style: TextStyle(fontSize: 14, color: c.textTertiary),
+      );
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             height: 72,
-            padding: const EdgeInsets.only(left: 8, right: 20),
+            padding: EdgeInsets.only(left: back == null ? 20 : 8, right: 20),
             decoration: BoxDecoration(
               color: c.surface,
               border: Border(bottom: BorderSide(color: c.line)),
@@ -486,45 +416,252 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: Row(
               spacing: 16,
               children: [
-                back,
-                Flexible(child: title),
-                Container(width: 1, height: 36, color: c.line),
-                figure('Pointé', cleared),
-                figure('Non pointé', balance - cleared),
-                figure('Solde courant', balance, strong: true),
-                const Spacer(),
-                ?undo,
-                ?import,
-                ?delete,
-                SizedBox(
-                  width: 190,
-                  // Left to itself the button takes the height of the bar.
-                  height: context.metrics.controlHeight + 4,
-                  child: PrimaryButton(label: 'Nouvelle opération', onTap: add),
+                ?back,
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 3,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          account?.name ?? RegisterLabels.allTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                      meta(
+                        [
+                          if (account != null) identity,
+                          syncText,
+                          ?reconcileText,
+                        ].join(' · '),
+                        12.5,
+                      ),
+                    ],
+                  ),
+                ),
+                Row(
+                  spacing: 12,
+                  children: [
+                    sumOf(
+                      RegisterLabels.cleared,
+                      Amount(cleared, style: figure),
+                    ),
+                    op,
+                    sumOf(
+                      RegisterLabels.uncleared,
+                      Amount(balance - cleared, style: figure),
+                    ),
+                    Text(
+                      '=',
+                      style: TextStyle(fontSize: 14, color: c.textTertiary),
+                    ),
+                    sumOf(
+                      RegisterLabels.balance,
+                      Amount(
+                        balance,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: balance < 0 ? c.bad : c.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (undo != null || manage != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [?undo, ?manage],
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    ToolButton(
+                      label: RegisterLabels.newOne,
+                      icon: PcIcons.plus,
+                      kind: ToolKind.primary,
+                      onTap: add,
+                    ),
+                    if (onImport != null)
+                      ToolButton(
+                        label: RegisterLabels.importFile,
+                        icon: PcIcons.upload,
+                        onTap: onImport,
+                      ),
+                    if (onReconcile != null)
+                      ToolButton(
+                        label: RegisterLabels.reconcile,
+                        icon: PcIcons.lock,
+                        onTap: onReconcile,
+                      ),
+                    if (toReview > 0 && _filter != RegisterFilter.toReview)
+                      ToolButton(
+                        label: RegisterLabels.reviewShort(toReview),
+                        icon: PcIcons.inbox,
+                        kind: ToolKind.warn,
+                        onTap: () => _setFilter(RegisterFilter.toReview),
+                      ),
+                    const Spacer(),
+                    SizedBox(
+                      width: 260,
+                      height: context.metrics.controlHeight,
+                      child: search,
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: chips,
+                      ),
+                    ),
+                    if (desktop)
+                      Semantics(
+                        toggled: _running,
+                        child: Tappable(
+                          onTap: () => setState(() => _running = !_running),
+                          child: Container(
+                            height: context.metrics.controlHeight - 2,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: _running ? c.accentSoft : null,
+                              border: _running
+                                  ? null
+                                  : Border.all(color: c.line),
+                              borderRadius: BorderRadius.circular(
+                                context.metrics.radius,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 6,
+                              children: [
+                                PcIcon(
+                                  PcIcons.reports,
+                                  size: 16,
+                                  color: _running
+                                      ? c.accentText
+                                      : c.textSecondary,
+                                ),
+                                Text(
+                                  RegisterLabels.running,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _running
+                                        ? c.accentText
+                                        : c.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
+          if (desktop && checked.isNotEmpty)
+            _BulkBar(
+              checked: checked,
+              actions: actions,
+              month: Month.of(today),
+              onClear: () => setState(_checked.clear),
+            ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Align(
-                  alignment: Alignment.topLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: list,
-                    ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                    children: [
+                      ?upcomingFold,
+                      ?approveReady,
+                      TableHead(
+                        columns: columns,
+                        allChecked:
+                            shown.isNotEmpty && checked.length == shown.length,
+                        onCheckAll: (on) => setState(() {
+                          _checked.clear();
+                          if (on) _checked.addAll(shown.map((l) => l.t.id));
+                        }),
+                      ),
+                      for (final line in shown)
+                        if (desktop && line.t.id == _selected)
+                          InlineEditor(
+                            key: ValueKey(line.t.id),
+                            line: line,
+                            columns: columns,
+                            actions: actions,
+                            onDone: () => setState(() => _selected = null),
+                          )
+                        else
+                          RegisterTableRow(
+                            key: ValueKey(line.t.id),
+                            line: line,
+                            columns: columns,
+                            actions: actions,
+                            selected: line.t.id == _selected,
+                            checked: _checked.contains(line.t.id),
+                            onSelect: () =>
+                                setState(() => _selected = line.t.id),
+                            onCheck: (on) => setState(
+                              () => on
+                                  ? _checked.add(line.t.id)
+                                  : _checked.remove(line.t.id),
+                            ),
+                          ),
+                      ?empty,
+                    ],
                   ),
                 ),
+                if (!desktop && selected != null)
+                  LineDetail(
+                    key: ValueKey(selected.t.id),
+                    line: selected,
+                    accountName: names[selected.t.accountId],
+                    actions: actions,
+                    onClose: () => setState(() => _selected = null),
+                  ),
               ],
             ),
           ),
         ],
       );
     } else {
+      final byDay = <String, List<RegisterLine>>{};
+      for (final line in shown) {
+        byDay.putIfAbsent(line.t.date ?? '', () => []).add(line);
+      }
+      final thisYear = '${today.year}';
+      final card = BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(context.metrics.radiusLarge),
+      );
+      final small = TextStyle(fontSize: 12.5, color: c.textSecondary);
       body = SafeArea(
         bottom: false,
         child: Column(
@@ -533,15 +670,41 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             Container(
               height: context.metrics.barHeight,
               margin: const EdgeInsets.only(top: 12),
-              padding: const EdgeInsets.only(left: 4, right: 8),
+              padding: EdgeInsets.only(left: back == null ? 16 : 4, right: 8),
               child: Row(
-                spacing: 4,
+                spacing: 2,
                 children: [
-                  back,
-                  Expanded(child: title),
+                  ?back,
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 1,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            account?.name ?? RegisterLabels.allTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          identity,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: c.textTertiary),
+                        ),
+                      ],
+                    ),
+                  ),
                   ?undo,
-                  ?import,
-                  ?delete,
+                  ?manage,
                 ],
               ),
             ),
@@ -550,33 +713,183 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      border: Border.all(color: c.line),
-                      borderRadius: BorderRadius.circular(
-                        context.metrics.radiusLarge,
-                      ),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                    decoration: card,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
+                      spacing: 8,
                       children: [
-                        figure('Solde courant', balance, strong: true),
-                        Row(
-                          spacing: 24,
-                          children: [
-                            figure('Pointé', cleared),
-                            figure('Non pointé', balance - cleared),
-                          ],
+                        MergeSemantics(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 3,
+                            children: [
+                              const CapsLabel(RegisterLabels.balance),
+                              Amount(
+                                balance,
+                                style: TextStyle(
+                                  fontSize: 26,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w600,
+                                  color: balance < 0 ? c.bad : c.text,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        MergeSemantics(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              Text(RegisterLabels.cleared, style: small),
+                              Amount(
+                                cleared,
+                                style: small.copyWith(color: c.text),
+                              ),
+                              Text('+', style: small),
+                              Text(RegisterLabels.uncleared, style: small),
+                              Amount(
+                                balance - cleared,
+                                style: small.copyWith(color: c.text),
+                              ),
+                            ],
+                          ),
+                        ),
+                        meta([syncText, ?reconcileText].join(' · '), 12),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  PrimaryButton(label: 'Ajouter une opération', onTap: add),
                   const SizedBox(height: 14),
-                  ...list,
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        flex: 12,
+                        child: ToolButton(
+                          label: RegisterLabels.add,
+                          icon: PcIcons.plus,
+                          kind: ToolKind.primary,
+                          height: 44,
+                          padding: 8,
+                          onTap: add,
+                        ),
+                      ),
+                      if (onReconcile != null)
+                        Expanded(
+                          flex: 10,
+                          child: ToolButton(
+                            label: RegisterLabels.reconcile,
+                            icon: PcIcons.lock,
+                            height: 44,
+                            padding: 8,
+                            onTap: onReconcile,
+                          ),
+                        ),
+                      if (onImport != null)
+                        Expanded(
+                          flex: 10,
+                          child: ToolButton(
+                            label: RegisterLabels.importShort,
+                            icon: PcIcons.upload,
+                            height: 44,
+                            padding: 8,
+                            onTap: onImport,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (toReview > 0 && _filter != RegisterFilter.toReview) ...[
+                    const SizedBox(height: 14),
+                    Material(
+                      color: c.warnBackground,
+                      borderRadius: BorderRadius.circular(
+                        context.metrics.radius,
+                      ),
+                      child: InkWell(
+                        onTap: () => _setFilter(RegisterFilter.toReview),
+                        borderRadius: BorderRadius.circular(
+                          context.metrics.radius,
+                        ),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          padding: const EdgeInsets.only(left: 14, right: 12),
+                          child: Row(
+                            spacing: 10,
+                            children: [
+                              PcIcon(PcIcons.inbox, color: c.warn),
+                              Expanded(
+                                child: Text(
+                                  RegisterLabels.reviewLines(toReview),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.warn,
+                                  ),
+                                ),
+                              ),
+                              PcIcon(PcIcons.chevR, size: 16, color: c.warn),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  search,
+                  const SizedBox(height: 14),
+                  // The row runs to the edges of the screen as it scrolls;
+                  // a pill is as tall as a control.
+                  SizedBox(
+                    height: context.metrics.controlHeight,
+                    child: LayoutBuilder(
+                      builder: (context, box) => OverflowBox(
+                        minWidth: box.maxWidth + 32,
+                        maxWidth: box.maxWidth + 32,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: chips,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  ?upcomingFold,
+                  ?approveReady,
+                  ?empty,
+                  for (final MapEntry(key: day, value: lines)
+                      in byDay.entries) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                      child: CapsLabel(
+                        day.isEmpty
+                            ? RegisterLabels.noDate
+                            : day.startsWith(thisYear)
+                            ? shortDate(day)
+                            : '${shortDate(day)} ${Month.parse(day).year}',
+                        color: c.textSecondary,
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: card,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final (index, line) in lines.indexed)
+                            PhoneRow(
+                              key: ValueKey(line.t.id),
+                              line: line,
+                              actions: actions,
+                              first: index == 0,
+                              onMenu: () =>
+                                  showLineMenu(context, line, actions),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -594,158 +907,150 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 }
 
-class _Row extends ConsumerWidget {
-  const _Row({
-    required this.transaction,
-    required this.category,
-    required this.account,
-    required this.duplicateOf,
-    required this.byRule,
-    required this.onCategorize,
-    required this.first,
+/// What a desktop does with the transactions ticked in its table.
+class _BulkBar extends StatelessWidget {
+  const _BulkBar({
+    required this.checked,
+    required this.actions,
+    required this.month,
+    required this.onClear,
   });
 
-  final TransactionRow transaction;
-  final String category;
-
-  /// Named on the row when the list mixes accounts.
-  final String? account;
-
-  /// The transaction entered by hand that this bank line seems to repeat.
-  final TransactionRow? duplicateOf;
-
-  /// A bank line waiting for a review whose category its payee's rule gave.
-  final bool byRule;
-  final VoidCallback onCategorize;
-  final bool first;
+  final List<TransactionRow> checked;
+  final RegisterActions actions;
+  final Month month;
+  final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.colors;
-    final t = transaction;
-    final payee = _payee(t);
-    final entered = duplicateOf;
-    final unfiled = category == _noCategory;
-    final detail = [
-      if (entered != null)
-        'Doublon possible de votre saisie du ${shortDate(entered.date!)}'
-      else if (t.pending)
-        'À valider',
-      category,
-      if (byRule) Prefs.ruleReason,
-      ?account,
-      t.memo,
-      if (t.pending) t.bankLabel,
-    ].where((s) => s.isNotEmpty).join(' · ');
-    Future<void> act(
-      Future<void> Function(BudgetRepository repo) action,
-    ) async => action(await ref.read(repositoryProvider.future));
-    final actions = [
-      if (entered != null) ...[
-        _RowAction(
-          'Fusionner',
-          payee,
-          onTap: () => act((repo) => repo.mergeDuplicate(t, entered)),
-        ),
-        _RowAction(
-          'Garder les deux',
-          payee,
-          onTap: () => act((repo) => repo.approve([t])),
-        ),
-      ] else if (unfiled)
-        _RowAction('Catégoriser', payee, onTap: onCategorize)
-      else if (t.pending)
-        _RowAction(
-          'Valider',
-          payee,
-          onTap: () => act((repo) => repo.approve([t])),
-        ),
-      if (t.pending)
-        _RowAction(
-          'Rejeter',
-          payee,
-          color: c.bad,
-          onTap: () => act((repo) => repo.reject([t])),
-        ),
-    ];
-    return Container(
-      constraints: const BoxConstraints(minHeight: 60),
-      decoration: BoxDecoration(
-        border: first ? null : Border(top: BorderSide(color: c.line)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    final m = context.metrics;
+    Widget button(
+      String label,
+      String icon,
+      VoidCallback onTap, {
+      Color? color,
+    }) => Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(6),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          height: m.controlHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
             children: [
-              IconAction(
-                icon: PcIcon(
-                  t.cleared ? PcIcons.check : PcIcons.circle,
-                  size: 18,
-                  color: t.cleared ? c.ok : c.textTertiary,
-                ),
-                label: t.cleared ? 'Dépointer $payee' : 'Pointer $payee',
-                selected: t.cleared,
-                onTap: () => act((repo) => repo.setCleared(t, !t.cleared)),
-              ),
-              Expanded(
-                child: Tappable(
-                  onTap: () =>
-                      showTransactionForm(context, ref, transaction: t),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 10, 14, 10),
-                    child: Row(
-                      spacing: 12,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 3,
-                            children: [
-                              Text(
-                                payee,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              if (detail.isNotEmpty)
-                                Text(
-                                  detail,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: t.pending || unfiled
-                                        ? c.warn
-                                        : c.textTertiary,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Amount(
-                          t.amount,
-                          plus: true,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: t.amount > 0 ? c.ok : c.text,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              PcIcon(icon, size: 16, color: color ?? c.text),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: color ?? c.text,
                 ),
               ),
             ],
           ),
-          if (actions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(40, 0, 8, 6),
-              child: Wrap(spacing: 4, children: actions),
+        ),
+      ),
+    );
+    return Semantics(
+      container: true,
+      label: RegisterLabels.selected(checked.length),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+        padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: c.text,
+          borderRadius: BorderRadius.circular(m.radius),
+        ),
+        child: Row(
+          spacing: 8,
+          children: [
+            ExcludeSemantics(
+              child: Text(
+                RegisterLabels.selected(checked.length),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: c.background,
+                ),
+              ),
+            ),
+            const Spacer(),
+            button(
+              RegisterLabels.categorize,
+              PcIcons.chevD,
+              () => actions.categorizeMany(checked, month),
+            ),
+            button(
+              RegisterLabels.flag,
+              PcIcons.flag,
+              () => actions.flagMany(checked),
+            ),
+            button(
+              RegisterLabels.clear,
+              PcIcons.check,
+              () => actions.clearMany(checked),
+            ),
+            button(RegisterLabels.delete, PcIcons.trash, () {
+              onClear();
+              actions.delete(checked);
+            }, color: c.bad),
+            IconAction(
+              icon: PcIcon(PcIcons.x, size: 16, color: c.background),
+              label: RegisterLabels.unselectAll,
+              size: m.controlHeight,
+              onTap: onClear,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.text, this.onOpenBank, this.onClear});
+
+  final String text;
+  final VoidCallback? onOpenBank;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        spacing: 8,
+        children: [
+          Text(text, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          if (onOpenBank != null)
+            ToolButton(
+              label: BankLabels.title,
+              icon: PcIcons.sync,
+              onTap: onOpenBank,
+            ),
+          if (onClear != null)
+            Tappable(
+              onTap: onClear,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                alignment: Alignment.center,
+                child: Text(
+                  RegisterLabels.clearFilters,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: c.accentText,
+                  ),
+                ),
+              ),
             ),
         ],
       ),
@@ -902,7 +1207,7 @@ class _Upcoming extends StatelessWidget {
     }
 
     return Container(
-      margin: EdgeInsets.only(bottom: wide ? 14 : 16),
+      margin: EdgeInsets.only(bottom: wide ? 6 : 16),
       decoration: BoxDecoration(
         color: c.surface,
         border: Border.all(color: c.line),
@@ -918,41 +1223,6 @@ class _Upcoming extends StatelessWidget {
             child: Column(children: [for (final s in scheduled) row(s)]),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// One of the things a row lets the user do without opening it.
-class _RowAction extends StatelessWidget {
-  const _RowAction(this.label, this.payee, {required this.onTap, this.color});
-
-  final String label;
-  final String payee;
-  final VoidCallback onTap;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tappable(
-      onTap: onTap,
-      semanticLabel: '$label $payee',
-      child: Container(
-        constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Center(
-          widthFactor: 1,
-          child: ExcludeSemantics(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: color ?? context.colors.accentText,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

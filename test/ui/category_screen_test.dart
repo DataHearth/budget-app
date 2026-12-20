@@ -155,7 +155,7 @@ void main() {
         expect(find.text(column), findsOneWidget);
       }
       expect(find.text('Quotidien'), findsOneWidget);
-      expect(find.text('À valider'), findsOneWidget);
+      expect(find.text('À valider'), findsNWidgets(2));
       expect(
         find.text('5 opérations · ${formatCents(-20207)}'),
         findsOneWidget,

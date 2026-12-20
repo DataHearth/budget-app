@@ -472,12 +472,9 @@ void main() {
     await settle(tester);
     await tapOn(tester, find.text('Créer le compte'));
 
-    await tapOn(
-      tester,
-      find.byWidgetPredicate(
-        (w) => w is Tooltip && w.message == 'Supprimer Livret',
-      ),
-    );
+    await tapOn(tester, find.text('Livret'));
+    await tapOn(tester, find.bySemanticsLabel('Gérer le compte'));
+    await tapOn(tester, find.text('Supprimer le compte'));
     await tapOn(tester, find.text('Supprimer'));
     expect(find.text('Livret'), findsNothing);
     expect(find.text('Aucun compte pour l’instant'), findsOneWidget);

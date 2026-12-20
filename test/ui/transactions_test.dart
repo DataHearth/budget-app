@@ -193,8 +193,8 @@ void main() {
       await tapOn(tester, find.text('Annuler'));
 
       expect(find.text('Intérêts'), findsOneWidget);
-      expect(find.text('À attribuer'), findsOneWidget);
-      expect(find.text(formatCents(25000, plus: true)), findsOneWidget);
+      expect(find.text('Revenu · à attribuer'), findsOneWidget);
+      expect(find.text(formatCents(25000)), findsWidgets);
     },
     platform: TargetPlatform.linux,
   );
@@ -222,7 +222,7 @@ void main() {
     expect(find.text(formatCents(16000)), findsOneWidget);
 
     await tapOn(tester, find.text('1 opération sans catégorie'));
-    expect(find.text('Toutes les opérations'), findsOneWidget);
+    expect(find.text('Tous les comptes'), findsOneWidget);
     expect(find.text('Marché'), findsOneWidget);
     expect(find.text('EDF'), findsNothing);
     await tapOn(tester, find.bySemanticsLabel('Catégoriser Marché'));

@@ -178,15 +178,43 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
       );
     }
     final hint = switch (_type.$2) {
-      'cash' => 'Compté dans le budget\u00A0: son solde s’ajoute au «\u00A0Reste à attribuer\u00A0».',
-      'credit' => 'Compté dans le budget. Saisissez ce que vous devez aujourd’hui\u00A0: ce sera une dette.',
-      _ => 'Suivi seulement\u00A0: visible dans votre patrimoine net, jamais dans le budget.',
+      'cash' => AccountLabels.cashHint,
+      'credit' => AccountLabels.creditHint,
+      _ => AccountLabels.trackingHint,
     };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: 'Ajouter un compte'),
+        if (widget.onConnectBank == null)
+          const PanelHeader(title: 'Ajouter un compte')
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            child: Row(
+              spacing: 4,
+              children: [
+                IconAction(
+                  icon: const PcIcon(PcIcons.back),
+                  label: AccountLabels.back,
+                  onTap: () => setState(() => _choosing = true),
+                ),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      BankLabels.manualChoice,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),

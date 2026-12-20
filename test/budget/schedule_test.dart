@@ -91,8 +91,20 @@ void main() {
   });
 
   test('upcoming leaves out deleted rows and deleted accounts', () {
-    const live = AccountRow(id: 'a', name: 'A', kind: 'cash', deleted: false);
-    const gone = AccountRow(id: 'b', name: 'B', kind: 'cash', deleted: true);
+    const live = AccountRow(
+      id: 'a',
+      name: 'A',
+      kind: 'cash',
+      deleted: false,
+      pinned: false,
+    );
+    const gone = AccountRow(
+      id: 'b',
+      name: 'B',
+      kind: 'cash',
+      deleted: true,
+      pinned: false,
+    );
     final data = BudgetData(
       groups: const [],
       categories: const [],

@@ -308,7 +308,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (data == null) return const SizedBox();
     final accounts = [
       for (final a in data.accounts)
-        if (!a.deleted && a.kind != 'tracking') a,
+        if (!a.deleted && a.closedOn == null && a.kind != 'tracking') a,
     ];
     if (accounts.isEmpty) {
       return _frame(

@@ -84,6 +84,29 @@ class MoneyMove {
   final String order;
 }
 
+/// What one reconciliation did, enough to take it back.
+class Reconciliation {
+  const Reconciliation({
+    required this.batch,
+    required this.account,
+    required this.locked,
+    required this.adjustment,
+    required this.previous,
+  });
+
+  final String batch;
+  final String account;
+
+  /// The transactions it locked, the adjustment included.
+  final List<String> locked;
+
+  /// The transaction that made both balances agree, if one was needed.
+  final String? adjustment;
+
+  /// The date of the reconciliation before this one.
+  final String? previous;
+}
+
 /// Marks a file written by [BudgetRepository.snapshot].
 const backupFormat = 'pecule-backup';
 
@@ -652,7 +675,8 @@ class BudgetRepository {
       'memo': input.memo,
       'category_id': input.categoryId,
       'inflow': input.inflow,
-      'cleared': input.cleared,
+      // A reconciled transaction was checked cleared against the bank.
+      'cleared': (existing?.reconciled ?? false) || input.cleared,
       'transfer_id': otherId,
       if (existing == null && input.pending) 'pending': true,
       if (existing == null && input.bankLabel.isNotEmpty)
@@ -916,9 +940,205 @@ class BudgetRepository {
     ];
   }
 
-  Future<void> setCleared(TransactionRow transaction, bool cleared) {
-    return _journal.commit('Pointage de ${transaction.payee}', [
+  /// A reconciled transaction stays cleared: it is left out.
+  Future<void> setCleared(TransactionRow transaction, bool cleared) async {
+    if (transaction.reconciled || transaction.cleared == cleared) return;
+    await _journal.commit('Pointage de ${transaction.payee}', [
       Change('transactions', transaction.id, 'cleared', cleared),
+    ]);
+  }
+
+  /// Clears or unclears every one of [transactions] that can be, as a single
+  /// action.
+  Future<void> setClearedMany(
+    List<TransactionRow> transactions,
+    bool cleared,
+  ) async {
+    final moved = [
+      for (final t in transactions)
+        if (!t.reconciled && t.cleared != cleared) t,
+    ];
+    if (moved.isEmpty) return;
+    await _journal.commit(
+      moved.length == 1
+          ? 'Pointage de ${_named(moved.single)}'
+          : 'Pointage de ${moved.length} opérations',
+      [for (final t in moved) Change('transactions', t.id, 'cleared', cleared)],
+    );
+  }
+
+  /// Puts a marker of [color] on each of [transactions], or takes theirs off
+  /// when it is null, as a single action. With [keep], a transaction that
+  /// already carries a marker keeps its colour.
+  Future<void> setFlag(
+    List<TransactionRow> transactions,
+    String? color, {
+    bool keep = false,
+  }) async {
+    final changed = [
+      for (final t in transactions)
+        if (t.flag != color && !(keep && t.flag != null)) t,
+    ];
+    if (changed.isEmpty) return;
+    final what = changed.length == 1
+        ? _named(changed.single)
+        : '${changed.length} opérations';
+    await _journal.commit(
+      color == null ? 'Marqueur retiré de $what' : 'Marqueur sur $what',
+      [for (final t in changed) Change('transactions', t.id, 'flag', color)],
+    );
+  }
+
+  /// Files every one of [transactions] under [category], or under « à
+  /// attribuer » when [inflow], as a single action. Transfers between two
+  /// accounts keep no category and are left out.
+  Future<void> categorizeMany(
+    List<TransactionRow> transactions, {
+    CategoryRow? category,
+    bool inflow = false,
+  }) async {
+    final changes = [
+      for (final t in transactions)
+        if (t.transferId == null)
+          ..._changes(t.id, t, {'category_id': category?.id, 'inflow': inflow}),
+    ];
+    if (changes.isEmpty) return;
+    final count = {for (final c in changes) c.row}.length;
+    await _journal.commit(
+      count == 1
+          ? 'Catégorie de ${_named(transactions.firstWhere((t) => t.transferId == null))}'
+          : 'Catégorie de $count opérations',
+      changes,
+    );
+  }
+
+  /// Deletes [transactions], and the other half of the transfers among
+  /// them, as a single action.
+  Future<void> deleteTransactions(List<TransactionRow> transactions) async {
+    if (transactions.isEmpty) return;
+    final gone = {
+      for (final t in transactions) ...[t.id, ?t.transferId],
+    };
+    await _journal.commit(
+      transactions.length == 1
+          ? 'Suppression de ${_named(transactions.single)}'
+          : 'Suppression de ${transactions.length} opérations',
+      [for (final id in gone) Change('transactions', id, 'deleted', true)],
+    );
+  }
+
+  /// Records a copy of [transaction], not cleared and without a marker, as
+  /// a new transaction: the other half of a transfer is copied with it.
+  Future<String> duplicateTransaction(TransactionRow transaction) async {
+    final mirror = await _transaction(transaction.transferId);
+    final id = _uuid.v4();
+    final changes = await _transactionChanges(
+      id,
+      TransactionInput(
+        accountId: transaction.accountId!,
+        date: transaction.date!,
+        amount: transaction.amount,
+        payee: transaction.payee,
+        memo: transaction.memo,
+        categoryId: transaction.categoryId,
+        inflow: transaction.inflow,
+        transferAccountId: mirror?.accountId,
+      ),
+      null,
+    );
+    await _journal.commit('Duplication de ${_named(transaction)}', changes);
+    return id;
+  }
+
+  /// Locks every cleared transaction of [account] after the user checked its
+  /// cleared balance against the bank's. A non-zero [adjustment] is first
+  /// recorded as a cleared transaction, so that both balances agree. The
+  /// account remembers [today] as its last reconciliation. A single action.
+  Future<Reconciliation> reconcile(
+    AccountRow account, {
+    int adjustment = 0,
+    required DateTime today,
+  }) async {
+    final cleared =
+        await (_db.select(_db.transactions)..where(
+              (t) =>
+                  t.accountId.equals(account.id) &
+                  t.deleted.equals(false) &
+                  t.cleared.equals(true) &
+                  t.reconciled.equals(false),
+            ))
+            .get();
+    // A bank line set aside as a duplicate counts nowhere: it is not locked.
+    final (counted, _) = splitDuplicates(cleared);
+    final adjustmentId = adjustment == 0 ? null : _uuid.v4();
+    final locked = [for (final t in counted) t.id, ?adjustmentId];
+    final batch = await _journal.commit('Rapprochement de ${account.name}', [
+      if (adjustmentId != null) ...[
+        Change('transactions', adjustmentId, 'deleted', false),
+        Change('transactions', adjustmentId, 'account_id', account.id),
+        Change('transactions', adjustmentId, 'date', dayKey(today)),
+        Change('transactions', adjustmentId, 'amount', adjustment),
+        Change('transactions', adjustmentId, 'payee', adjustmentPayee),
+        // On an account of the budget the gap is money that appeared or
+        // vanished: it goes to « à attribuer », like an opening balance.
+        Change(
+          'transactions',
+          adjustmentId,
+          'inflow',
+          account.kind != 'tracking',
+        ),
+        Change('transactions', adjustmentId, 'cleared', true),
+      ],
+      for (final id in locked) Change('transactions', id, 'reconciled', true),
+      Change('accounts', account.id, 'reconciled_on', dayKey(today)),
+    ]);
+    return Reconciliation(
+      batch: batch,
+      account: account.id,
+      locked: locked,
+      adjustment: adjustmentId,
+      previous: account.reconciledOn,
+    );
+  }
+
+  /// Unlocks what [done] locked, takes its adjustment back out and gives the
+  /// account its previous reconciliation date, as a single action. Actions
+  /// taken since on other fields stay.
+  Future<void> undoReconcile(Reconciliation done) async {
+    final account = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.id.equals(done.account))).getSingle();
+    await _journal.revert(done.batch, 'Annulation : rapprochement', [
+      for (final id in done.locked)
+        if (id != done.adjustment)
+          Change('transactions', id, 'reconciled', false),
+      if (done.adjustment case final id?)
+        Change('transactions', id, 'deleted', true),
+      Change('accounts', account.id, 'reconciled_on', done.previous),
+    ]);
+  }
+
+  Future<void> setPinned(AccountRow account, bool pinned) async {
+    if (account.pinned == pinned) return;
+    await _journal.commit(
+      pinned
+          ? 'Épinglage de ${account.name}'
+          : 'Fin de l’épinglage de ${account.name}',
+      [Change('accounts', account.id, 'pinned', pinned)],
+    );
+  }
+
+  /// Folds [account] away from the lists on [today]. Its transactions stay
+  /// where they are.
+  Future<void> closeAccount(AccountRow account, {required DateTime today}) {
+    return _journal.commit('Clôture de ${account.name}', [
+      Change('accounts', account.id, 'closed_on', dayKey(today)),
+    ]);
+  }
+
+  Future<void> reopenAccount(AccountRow account) {
+    return _journal.commit('Réouverture de ${account.name}', [
+      Change('accounts', account.id, 'closed_on', null),
     ]);
   }
 
@@ -1401,7 +1621,15 @@ class BudgetRepository {
       for (final MapEntry(key: id, value: row) in wanted.entries) {
         final now = held[id];
         for (final MapEntry(key: column, value: info) in columns.entries) {
-          var value = row[column];
+          // A backup from before a column existed does not name it: a new
+          // row keeps the column's default, a held one goes back to it.
+          if (!row.containsKey(column) && now == null) continue;
+          var value = row.containsKey(column)
+              ? row[column]
+              : switch (info.defaultValue) {
+                  Constant(:final value) => value,
+                  _ => null,
+                };
           if (info.type == DriftSqlType.bool && value is int) {
             value = value == 1;
           }

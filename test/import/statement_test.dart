@@ -34,6 +34,7 @@ TransactionRow _row(
   pending: pending,
   bankLabel: bankLabel,
   deleted: deleted,
+  reconciled: false,
 );
 
 void main() {

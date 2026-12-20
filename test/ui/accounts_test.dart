@@ -1,0 +1,163 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pecule/core/money.dart';
+
+import 'harness.dart';
+
+const _phone = Size(390, 844);
+const _tallPhone = Size(390, 1400);
+const _tablet = Size(1024, 800);
+const _desktop = Size(1280, 800);
+
+double _top(WidgetTester tester, String text) =>
+    tester.getTopLeft(find.text(text)).dy;
+
+void main() {
+  testApp(
+    'the phone leads to what waits, what is planned and imports',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      expect(find.text('5 lignes bancaires en attente'), findsOneWidget);
+      expect(find.textContaining('Prochaine'), findsOneWidget);
+
+      await tapOn(tester, find.text('Planifiées'));
+      expect(find.bySemanticsLabel('Retour aux comptes'), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
+
+      await tapOn(tester, find.text('Importer un fichier'));
+      expect(find.text('Étape 1 sur 4 · Choisir le fichier'), findsOneWidget);
+    },
+  );
+
+  testApp('a pinned account comes first, in the list and the sidebar', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Comptes'));
+    expect(_top(tester, 'Compte courant'), lessThan(_top(tester, 'Livret A')));
+    expect(find.textContaining('Manuel'), findsWidgets);
+
+    await tapOn(tester, find.bySemanticsLabel('Épingler Livret A'));
+    expect(find.bySemanticsLabel('Désépingler Livret A'), findsOneWidget);
+    expect(_top(tester, 'Livret A'), lessThan(_top(tester, 'Compte courant')));
+
+    await tapOn(tester, find.bySemanticsLabel('Désépingler Livret A'));
+    expect(_top(tester, 'Compte courant'), lessThan(_top(tester, 'Livret A')));
+  });
+
+  testApp(
+    'an account at zero is closed, out of the lists, and reopened',
+    _tallPhone,
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Compte courant'));
+      await tapOn(tester, find.bySemanticsLabel('Gérer le compte'));
+      expect(
+        find.text('Ramenez son solde à zéro pour le clôturer.'),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.text('Clôturer le compte'));
+      expect(find.text('Gérer le compte'), findsOneWidget);
+      await tester.tapAt(const Offset(195, 40));
+      await settle(tester);
+      await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
+
+      await tapOn(tester, find.text('Livret A'));
+      await tapOn(tester, find.bySemanticsLabel('Gérer le compte'));
+      await tapOn(tester, find.text('Clôturer le compte'));
+      expect(find.text('Livret A'), findsNothing);
+      expect(find.text('Comptes clôturés'.toUpperCase()), findsOneWidget);
+      expect(find.text('Rouvrir'), findsNothing);
+
+      await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
+      await tapOn(tester, find.text('Compte'));
+      expect(find.text('Livret A'), findsNothing);
+      await tapOn(tester, find.text('Visa Premier').last);
+      await tapOn(tester, find.bySemanticsLabel('Annuler'));
+
+      await tapOn(tester, find.text('Comptes clôturés'.toUpperCase()));
+      expect(find.textContaining('Clôturé en décembre 2026'), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel('Rouvrir Livret A'));
+      expect(find.text('Livret A'), findsOneWidget);
+      expect(find.text('Comptes clôturés'.toUpperCase()), findsNothing);
+    },
+  );
+
+  testApp('a tablet previews the account selected beside the list', _tablet, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Comptes'));
+    expect(find.bySemanticsLabel('Compte sélectionné'), findsOneWidget);
+    expect(find.text('Ouvrir les opérations'), findsOneWidget);
+    expect(find.text('Dernières opérations'.toUpperCase()), findsOneWidget);
+    expect(find.text('La Table du Canal'), findsOneWidget);
+
+    await tapOn(tester, find.text('Livret A'));
+    expect(find.text('Aucune opération pour l’instant.'), findsOneWidget);
+    expect(find.text('La Table du Canal'), findsNothing);
+
+    await tapOn(tester, find.text('PEA'));
+    expect(find.text('Non, suivi seulement'), findsOneWidget);
+    expect(find.text('Importer'), findsNothing);
+
+    await tapOn(tester, find.text('Visa Premier'));
+    await tapOn(tester, find.text('Rapprocher'));
+    expect(find.text('Rapprocher Visa Premier'), findsOneWidget);
+    expect(find.text('Oui, c’est le même'), findsOneWidget);
+    await tapOn(tester, find.text('Annuler et revenir aux opérations'));
+    expect(find.text('Steam'), findsOneWidget);
+    expect(find.text('Ouvrir les opérations'), findsNothing);
+
+    await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
+    await tapOn(tester, find.text('Ouvrir les opérations'));
+    expect(find.text('Nouvelle opération'), findsOneWidget);
+    expect(find.text('La Table du Canal'), findsOneWidget);
+  });
+
+  testApp(
+    'a desktop lists each family as a table, opened with a double click',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Tous les comptes'));
+      for (final column in ['Compte', 'Type', 'Synchro', 'Rappr.']) {
+        expect(find.text(column.toUpperCase()), findsOneWidget);
+      }
+      expect(find.text('Jamais'), findsNWidgets(5));
+      expect(find.bySemanticsLabel('Compte sélectionné'), findsOneWidget);
+
+      await tapOn(tester, find.text('Visa Premier').last);
+      expect(find.text('Steam'), findsOneWidget);
+      expect(find.text('Nouvelle opération').hitTestable(), findsOneWidget);
+
+      final row = find.text('Livret A').last;
+      await tester.tap(row);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(row);
+      await settle(tester);
+      expect(find.text('Rapprocher'), findsOneWidget);
+      expect(find.text('Aucune opération pour l’instant.'), findsOneWidget);
+      expect(find.text(formatCents(0)), findsWidgets);
+
+      await tapOn(tester, find.bySemanticsLabel('Gérer le compte'));
+      await tapOn(tester, find.text('Clôturer le compte'));
+      expect(find.text('1 compte clôturé masqué'), findsOneWidget);
+      expect(find.text('Livret A'), findsNothing);
+      await tapOn(tester, find.text('Afficher'));
+      expect(find.text('Livret A'), findsOneWidget);
+      expect(find.text('Masquer'), findsOneWidget);
+    },
+  );
+
+  testApp('the manual step of a new account goes back to the choice', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Comptes'));
+    await tapOn(tester, find.bySemanticsLabel('Ajouter un compte').first);
+    await tapOn(tester, find.text('Compte manuel'));
+    expect(find.text('Compte manuel'), findsOneWidget);
+    expect(find.text('Créer le compte'), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Retour'));
+    expect(find.text('Connecter une banque'), findsOneWidget);
+  });
+}

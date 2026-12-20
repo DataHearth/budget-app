@@ -268,10 +268,7 @@ void main() {
     (tester) async {
       _asked.clear();
       await tapOn(tester, find.text('Compte courant'));
-      await tapOn(
-        tester,
-        find.bySemanticsLabel('Importer un fichier bancaire'),
-      );
+      await tapOn(tester, find.text('Importer un fichier'));
       await tapOn(tester, find.text(Ynab.fromImport));
       expect(find.text(Ynab.wideTitle), findsOneWidget);
       expect(find.text(Ynab.steps[2]), findsOneWidget);
@@ -362,10 +359,7 @@ void main() {
           .text;
 
       await tapOn(tester, find.text('Compte courant'));
-      await tapOn(
-        tester,
-        find.bySemanticsLabel('Importer un fichier bancaire'),
-      );
+      await tapOn(tester, find.text('Importer un fichier'));
       await tapOn(tester, find.text(Ynab.fromImport));
       await tapOn(tester, find.text(Ynab.pickFile));
       await tapOn(tester, _button(Ynab.readContent));
@@ -395,10 +389,7 @@ void main() {
     ],
     (tester) async {
       await tapOn(tester, find.text('Comptes'));
-      await tapOn(
-        tester,
-        find.bySemanticsLabel('Importer un fichier bancaire').first,
-      );
+      await tapOn(tester, find.text('Importer un fichier'));
       await tapOn(tester, find.text(Ynab.fromImport));
       await tapOn(tester, find.text(Ynab.pickFile));
       expect(find.text(Ynab.noPlan), findsOneWidget);

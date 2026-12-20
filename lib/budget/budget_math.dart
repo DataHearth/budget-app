@@ -205,6 +205,10 @@ class BudgetData {
 /// Payee of the transaction that brings a new account to its balance.
 const openingPayee = 'Solde de départ';
 
+/// Payee of the transaction a reconciliation adds when the cleared balance
+/// and the bank's differ.
+const adjustmentPayee = 'Ajustement de rapprochement';
+
 /// The group a credit account's payment category is created in when the
 /// budget has none yet.
 const cardGroupName = 'Paiements carte';

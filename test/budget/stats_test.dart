@@ -60,6 +60,7 @@ TransactionRow _txn(
   cleared: false,
   transferId: transfer,
   deleted: deleted,
+  reconciled: false,
 );
 
 ScheduledRow _planned(
@@ -137,11 +138,41 @@ final _data = BudgetData(
     _assign('emerg', '2026-12', 30000),
   ],
   accounts: const [
-    AccountRow(id: 'bank', name: 'Banque', kind: 'cash', deleted: false),
-    AccountRow(id: 'card', name: 'Carte', kind: 'credit', deleted: false),
-    AccountRow(id: 'savings', name: 'Livret', kind: 'cash', deleted: false),
-    AccountRow(id: 'pea', name: 'PEA', kind: 'tracking', deleted: false),
-    AccountRow(id: 'loan', name: 'Prêt', kind: 'tracking', deleted: false),
+    AccountRow(
+      id: 'bank',
+      name: 'Banque',
+      kind: 'cash',
+      deleted: false,
+      pinned: false,
+    ),
+    AccountRow(
+      id: 'card',
+      name: 'Carte',
+      kind: 'credit',
+      deleted: false,
+      pinned: false,
+    ),
+    AccountRow(
+      id: 'savings',
+      name: 'Livret',
+      kind: 'cash',
+      deleted: false,
+      pinned: false,
+    ),
+    AccountRow(
+      id: 'pea',
+      name: 'PEA',
+      kind: 'tracking',
+      deleted: false,
+      pinned: false,
+    ),
+    AccountRow(
+      id: 'loan',
+      name: 'Prêt',
+      kind: 'tracking',
+      deleted: false,
+      pinned: false,
+    ),
   ],
   transactions: [
     _txn('2026-10-01', 100000, inflow: true, payee: openingPayee),

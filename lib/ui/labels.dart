@@ -207,9 +207,6 @@ String reviewCount(int count) => switch (count) {
 String reviewEntry(String label, int count) =>
     '$label, ${reviewCount(count).toLowerCase()}';
 
-String reviewLines(int count) =>
-    count > 1 ? '$count opérations à valider' : '1 opération à valider';
-
 /// What an account asks for, in a few words; empty when it asks nothing.
 String attentionLabel(Attention attention) => [
   if (attention.toReview > 0) '${attention.toReview} à valider',
@@ -2044,10 +2041,6 @@ abstract final class Ynab {
       'vérifiés avant la reprise.';
 }
 
-/// Where the transactions of an account come from: its bank, or the hand.
-String accountSource(String? linkedBank) =>
-    linkedBank == null ? 'Manuel' : BankLabels.linkedTo(linkedBank);
-
 String _two(int n) => n.toString().padLeft(2, '0');
 
 String _clock(DateTime at) => '${_two(at.hour)}:${_two(at.minute)}';
@@ -2548,4 +2541,236 @@ abstract final class Onboard {
   ];
   static String methodNumber(int index) => '${index + 1}'.padLeft(2, '0');
   static const free = 'Logiciel libre. Vos données restent sur cet appareil.';
+}
+
+/// The strings of the accounts overview and of the panel that adds one.
+abstract final class AccountLabels {
+  static const title = 'Comptes';
+  static const netWorth = 'Patrimoine net';
+  static const assets = 'Actifs';
+  static const debts = 'Dettes';
+  static const add = 'Ajouter un compte';
+  static const importFile = 'Importer un fichier';
+  static const importShort = 'Importer';
+  static const importSub = 'CSV, OFX, QFX ou QIF de votre banque';
+  static const review = 'À valider';
+  static const nothingToReview = 'Rien à valider';
+  static const manual = 'Manuel';
+  static const manualAccount = 'Compte manuel';
+  static const noBank = 'Sans banque liée';
+  static const never = 'Jamais';
+  static const closedFold = 'Comptes clôturés';
+  static const reopen = 'Rouvrir';
+  static const show = 'Afficher';
+  static const hide = 'Masquer';
+  static const selected = 'Compte sélectionné';
+  static const synced = 'Synchronisé';
+  static const balance = 'Solde courant';
+  static const cleared = 'Solde pointé';
+  static const uncleared = 'Non pointé';
+  static const lastSync = 'Dernière synchro';
+  static const lastReconcile = 'Dernier rapprochement';
+  static const inBudget = 'Compté dans le budget';
+  static const counted = 'Oui';
+  static const trackedOnly = 'Non, suivi seulement';
+  static const open = 'Ouvrir les opérations';
+  static const reconcile = 'Rapprocher';
+  static const recent = 'Dernières opérations';
+  static const noTransaction = 'Aucune opération pour l’instant.';
+  static const addOne = 'En ajouter une';
+  static const back = 'Retour';
+  static const manage = 'Gérer le compte';
+  static const close = 'Clôturer le compte';
+  static const closeText =
+      'Il quitte les listes et garde son historique. Vous pourrez le rouvrir.';
+  static const closeBlocked = 'Ramenez son solde à zéro pour le clôturer.';
+  static const reopenAccount = 'Rouvrir le compte';
+  static const delete = 'Supprimer le compte';
+
+  /// The columns of the desktop table.
+  static const columns = (
+    account: 'Compte',
+    type: 'Type',
+    sync: 'Synchro',
+    cleared: 'Pointé',
+    uncleared: 'Non pointé',
+    balance: 'Solde',
+    reconciled: 'Rappr.',
+  );
+
+  static const cashHint =
+      'Compté dans le budget\u00A0: son solde s’ajoute au «\u00A0Reste à '
+      'attribuer\u00A0».';
+  static const creditHint =
+      'Les dépenses par carte sont mises de côté automatiquement dans une '
+      'catégorie de paiement dédiée.';
+  static const trackingHint =
+      'Suivi seulement\u00A0: visible dans votre patrimoine net, jamais dans '
+      'le budget.';
+
+  static String reviewSub(int count) => switch (count) {
+    0 => nothingToReview,
+    1 => '1 ligne bancaire en attente',
+    _ => '$count lignes bancaires en attente',
+  };
+
+  static String syncedAgo(String ago) => 'Synchronisé $ago';
+
+  static String manualLine(String type) => '$type · $manual';
+
+  static String pin(String name) => 'Épingler $name';
+
+  static String unpin(String name) => 'Désépingler $name';
+
+  /// `Épargne · Clôturé en mars 2025`.
+  static String closedLine(String type, String closedOn) {
+    final month = Month.parse(closedOn);
+    return '$type · Clôturé en ${monthName(month)} ${month.year}';
+  }
+
+  static String hiddenClosed(int count) =>
+      count > 1 ? '$count comptes clôturés masqués' : '1 compte clôturé masqué';
+
+  /// `20 déc.`, `30 nov. 2025`: the day of the last reconciliation.
+  static String reconciledDay(String? day, DateTime today) {
+    if (day == null) return never;
+    return day.startsWith('${today.year}')
+        ? shortDate(day)
+        : '${shortDate(day)} ${day.substring(0, 4)}';
+  }
+}
+
+/// The strings of the transactions of an account, or of all of them.
+abstract final class RegisterLabels {
+  static const allTitle = 'Tous les comptes';
+  static const allSub = 'Liquidités et crédit';
+  static const allMeta = 'Tous les comptes du budget';
+  static const back = 'Retour aux comptes';
+  static const cleared = 'Pointé';
+  static const uncleared = 'Non pointé';
+  static const balance = 'Solde courant';
+  static const add = 'Ajouter';
+  static const newOne = 'Nouvelle opération';
+  static const reconcile = 'Rapprocher';
+  static const importShort = 'Importer';
+  static const importFile = 'Importer un fichier';
+  static const search = 'Rechercher une opération';
+  static const searchHint = 'Tiers, note ou catégorie';
+  static const filters = 'Filtrer les opérations';
+  static const running = 'Solde cumulé';
+  static const noDate = 'Sans date';
+  static const noPayee = 'Sans tiers';
+  static const noCategory = 'Sans catégorie';
+  static const inflow = 'Revenu · à attribuer';
+  static const transfer = 'Virement';
+  static const pending = 'À valider';
+  static const empty = 'Aucune opération pour l’instant.';
+  static const noMatch = 'Aucune opération ne correspond.';
+  static const allReviewed = 'Tout est validé.';
+  static const clearFilters = 'Effacer les filtres';
+
+  static const flagColumn = 'Marqueur';
+  static const clearedColumn = 'Pointage';
+  static const date = 'Date';
+  static const payee = 'Tiers';
+  static const category = 'Catégorie';
+  static const memo = 'Note';
+  static const amount = 'Montant';
+  static const outflow = 'Sortie';
+  static const inflowColumn = 'Entrée';
+  static const runningColumn = 'Solde';
+
+  static const selectAll = 'Tout sélectionner';
+  static const unselectAll = 'Tout désélectionner';
+  static const categorize = 'Catégoriser…';
+  static const categorizeTitle = 'Catégoriser la sélection';
+  static const flag = 'Marquer';
+  static const unflag = 'Démarquer';
+  static const clear = 'Pointer';
+  static const unclear = 'Dépointer';
+  static const delete = 'Supprimer';
+  static const edit = 'Modifier';
+  static const duplicate = 'Dupliquer';
+  static const addFlag = 'Ajouter un marqueur';
+  static const removeFlag = 'Retirer le marqueur';
+  static const cancel = 'Annuler';
+  static const save = 'Enregistrer';
+
+  static const detail = 'Détail de l’opération';
+  static const closeDetail = 'Fermer le détail';
+  static const state = 'État';
+  static const origin = 'Origine';
+  static const none = 'Aucune';
+  static const fromBank = 'Importée de la banque';
+  static const byHand = 'Saisie à la main';
+  static const bankLabel = 'Libellé bancaire';
+  static const isCleared = 'Pointée';
+  static const isUncleared = 'Non pointée';
+  static const isReconciled = 'Rapprochée';
+
+  static const manualMeta = 'Compte manuel';
+  static const neverReconciled = 'Jamais rapproché';
+  static const reconciledToday = 'Rapproché aujourd’hui';
+
+  static String reconciledOn(String day, DateTime today) => day == dayKey(today)
+      ? reconciledToday
+      : 'Rapproché le ${AccountLabels.reconciledDay(day, today)}';
+
+  static String reviewLines(int count) => count > 1
+      ? '$count lignes bancaires à valider'
+      : '1 ligne bancaire à valider';
+
+  static String reviewShort(int count) => '$count à valider';
+
+  static String selected(int count) =>
+      count > 1 ? '$count sélectionnées' : '1 sélectionnée';
+
+  static String select(String payee) => 'Sélectionner $payee';
+
+  static String actions(String payee) => 'Actions pour $payee';
+
+  static String clearOne(String payee) => 'Pointer $payee';
+
+  static String unclearOne(String payee) => 'Dépointer $payee';
+
+  static String locked(String payee) => '$payee rapprochée, verrouillée';
+
+  static String duplicateOf(String date) =>
+      'Doublon possible de votre saisie du ${shortDate(date)}';
+
+  // Reconciliation.
+  static String reconcileTitle(String account) => 'Rapprocher $account';
+  static const question =
+      'Le solde pointé affiché par votre banque est-il exactement '
+      'celui-ci\u00A0?';
+  static const questionHelp =
+      'Seules les opérations pointées comptent. Une fois rapprochées, elles '
+      'sont verrouillées.';
+  static const differs = 'Non, il diffère';
+  static const same = 'Oui, c’est le même';
+  static const backToList = 'Annuler et revenir aux opérations';
+  static const bankBalance = 'Solde affiché par votre banque';
+  static const gapPending = 'Écart\u00A0: à calculer';
+  static const noGap = 'Aucun écart';
+  static const gapHelp =
+      'Une opération d’ajustement de ce montant sera ajoutée pour que les '
+      'deux soldes correspondent.';
+  static const noGapHelp =
+      'Les deux soldes correspondent déjà, revenez en arrière pour confirmer.';
+  static const enterHelp =
+      'Saisissez le solde tel que votre banque l’affiche aujourd’hui.';
+  static const notAmount = 'Ce n’est pas un montant.';
+  static const stepBack = 'Retour';
+  static const adjust = 'Créer l’ajustement';
+  static const reconciled = 'Compte rapproché';
+  static const undoReconcile = 'Annuler le rapprochement';
+  static const finish = 'Terminer';
+
+  static String gap(int cents) =>
+      'Écart\u00A0: ${formatCents(cents, plus: true)}';
+
+  static String reconciledText(int cleared, int locked) =>
+      'Le solde pointé de ${formatCents(cleared)} correspond à votre banque. '
+      '$locked opération${locked > 1 ? 's' : ''} '
+      'verrouillée${locked > 1 ? 's' : ''}.';
 }

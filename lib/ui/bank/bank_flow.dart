@@ -828,7 +828,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     final data = ref.watch(budgetDataProvider).value;
     final accounts = [
       for (final a in data?.accounts ?? const <AccountRow>[])
-        if (!a.deleted) a,
+        if (!a.deleted && a.closedOn == null) a,
     ];
     final names = {for (final a in accounts) a.id: a.name};
     return Column(

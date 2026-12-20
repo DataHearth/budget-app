@@ -33,6 +33,13 @@ void main() {
     expect(parseCents('abc'), isNull);
   });
 
+  test('a typed amount may be below zero', () {
+    expect(parseSignedCents('-12,5'), -1250);
+    expect(parseSignedCents('\u22121 234,56'), -123456);
+    expect(parseSignedCents(' 7 '), 700);
+    expect(parseSignedCents('-'), isNull);
+  });
+
   test('whole euros round to the nearest euro', () {
     expect(formatEuros(143872), '1\u202F439\u00A0€');
     expect(formatEuros(-6449), '\u221264\u00A0€');

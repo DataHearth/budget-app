@@ -247,7 +247,7 @@ void main() {
       expect(data.bankLinks.length, 2);
 
       await tapOn(tester, find.text(BankLabels.openReview));
-      expect(find.text('À valider · 6'), findsOneWidget);
+      expect(find.bySemanticsLabel('À valider, 6'), findsOneWidget);
     },
     prepare: (r) async => repo = r,
     overrides: overrides(),
@@ -290,7 +290,7 @@ void main() {
       await tapOn(tester, find.text(BankLabels.sync));
       expect(find.text(BankLabels.added(1)), findsWidgets);
       await tapOn(tester, find.text(BankLabels.toReview).first);
-      expect(find.text('À valider · 6'), findsOneWidget);
+      expect(find.bySemanticsLabel('À valider, 6'), findsOneWidget);
 
       await tapOn(tester, find.text(Prefs.bank).first);
       api.fail = BankProblem.unreachable;
@@ -455,15 +455,11 @@ void main() {
     _phone,
     (tester) async {
       await tapOn(tester, find.text('Comptes'));
-      expect(
-        find.text('Compte courant · Lié à Banque Populaire'),
-        findsOneWidget,
-      );
+      expect(find.textContaining(RegExp('^Synchronisé|^Jamais')), findsOne);
       await tapOn(tester, find.text('Compte courant'));
-      expect(
-        find.text('Compte courant · Lié à Banque Populaire'),
-        findsOneWidget,
-      );
+      expect(find.text('Banque Populaire · Compte courant'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^À valider')), findsNothing);
+      await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
       await tapOn(tester, find.text('À valider'));
       expect(find.text('Tout est validé.'), findsOneWidget);
       await tapOn(tester, find.text(BankLabels.title));

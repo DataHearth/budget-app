@@ -21,11 +21,6 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
   const month = Month(2026, 12);
   final previous = month.previous;
 
-  final bank = await repo.createAccount('Compte courant', kind: 'cash');
-  final savings = await repo.createAccount('Livret A', kind: 'cash');
-  final card = await repo.createAccount('Visa Premier', kind: 'credit');
-  await repo.createAccount('PEA', kind: 'tracking');
-
   const groups = <(String, List<_Cat>)>[
     (
       'Charges fixes',
@@ -212,6 +207,13 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
       carried += cat.$3;
     }
   }
+
+  // After the groups: the card's payment category goes in a group of its
+  // own, which comes last.
+  final bank = await repo.createAccount('Compte courant', kind: 'cash');
+  final savings = await repo.createAccount('Livret A', kind: 'cash');
+  final card = await repo.createAccount('Visa Premier', kind: 'credit');
+  await repo.createAccount('PEA', kind: 'tracking');
 
   // Money assigned the month before stands in for the carry-overs of the
   // mock-ups; the opening balance is sized so that 184,00 € is left to

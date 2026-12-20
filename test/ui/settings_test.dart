@@ -99,7 +99,7 @@ void main() {
     for (final s in SettingsSection.values) {
       expect(find.text(s.title), findsWidgets);
     }
-    expect(find.text('4 groupes · 17 catégories'), findsOneWidget);
+    expect(find.text('5 groupes · 18 catégories'), findsOneWidget);
     expect(find.text('23 tiers · 5 règles'), findsOneWidget);
 
     // Without a connection, the bank sync entry says so, and leads to it.
@@ -692,7 +692,7 @@ void main() {
     expect(_label(Prefs.sections), findsOneWidget);
     expect(find.text(Prefs.budgetSummary), findsOneWidget);
     await tapOn(tester, find.text(Prefs.categories));
-    expect(find.text('4 groupes · 17 catégories'), findsOneWidget);
+    expect(find.text('5 groupes · 18 catégories'), findsOneWidget);
     expect(find.text(Prefs.dragTouch), findsOneWidget);
     // The hint ends the line of the buttons when there is room.
     expect(

@@ -84,6 +84,29 @@ class Categories extends Table {
   /// `YYYY-MM` a target must be reached by, or a yearly goal falls due.
   TextColumn get goalMonth => text().nullable()();
 
+  /// A target that starts again, a year later, once its month has passed.
+  BoolColumn get goalRepeat => boolean().withDefault(const Constant(false))();
+
+  /// `YYYY-MM` the goal asks nothing in.
+  TextColumn get goalSnoozed => text().nullable()();
+
+  TextColumn get note => text().nullable()();
+
+  /// The credit account this category keeps the money of its bill for:
+  /// spending on the card moves here from the category it is filed under.
+  TextColumn get accountId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// What the user wrote about one month of the budget.
+@DataClassName('MonthNoteRow')
+class MonthNotes extends Table {
+  /// `YYYY-MM`.
+  TextColumn get id => text()();
+  TextColumn get note => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -293,6 +316,7 @@ class BankLinks extends Table {
     Payees,
     BankConnections,
     BankLinks,
+    MonthNotes,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -312,7 +336,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -334,6 +358,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 7) {
         await m.createTable(bankConnections);
         await m.createTable(bankLinks);
+      }
+      if (from < 8) {
+        await m.addColumn(categories, categories.goalRepeat);
+        await m.addColumn(categories, categories.goalSnoozed);
+        await m.addColumn(categories, categories.note);
+        await m.addColumn(categories, categories.accountId);
+        await m.createTable(monthNotes);
       }
     },
   );

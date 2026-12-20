@@ -25,6 +25,9 @@ enum CategoryStatus {
 
   /// Money left, in a category without a goal.
   available,
+
+  /// The money kept for the bill of a credit card.
+  card,
 }
 
 class CategoryBudget {
@@ -56,11 +59,15 @@ class CategoryBudget {
 
   bool get hasGoal => category.goalKind != null && category.goalAmount != null;
 
+  /// Keeps the money of a credit card's bill instead of being spent from.
+  bool get isCard => category.accountId != null;
+
   bool get _savesTowardsAmount =>
       hasGoal &&
       (category.goalKind == 'target' || category.goalKind == 'balance');
 
   CategoryStatus get status {
+    if (isCard) return CategoryStatus.card;
     if (available < 0) return CategoryStatus.over;
     if (missing > 0) return CategoryStatus.under;
     if (_savesTowardsAmount) return CategoryStatus.onTrack;
@@ -77,6 +84,7 @@ class CategoryBudget {
     switch (status) {
       case CategoryStatus.over:
       case CategoryStatus.spent:
+      case CategoryStatus.card:
         return 100;
       case CategoryStatus.empty:
         return 0;
@@ -169,6 +177,7 @@ class BudgetData {
     this.settings = const [],
     this.bankConnections = const [],
     this.bankLinks = const [],
+    this.monthNotes = const [],
   });
 
   final List<GroupRow> groups;
@@ -190,10 +199,15 @@ class BudgetData {
   final List<SettingRow> settings;
   final List<BankConnectionRow> bankConnections;
   final List<BankLinkRow> bankLinks;
+  final List<MonthNoteRow> monthNotes;
 }
 
 /// Payee of the transaction that brings a new account to its balance.
 const openingPayee = 'Solde de départ';
+
+/// The group a credit account's payment category is created in when the
+/// budget has none yet.
+const cardGroupName = 'Paiements carte';
 
 /// The transactions of budget accounts that say neither where the money came
 /// from nor what it was spent on. A transfer between two budget accounts needs
@@ -314,22 +328,40 @@ Attention totalAttention(Iterable<Attention> accounts) => accounts.fold(
   ),
 );
 
+/// The month the goal of [category] falls due for [month]: a repeating
+/// target moves on a year at a time once its month has passed.
+Month? goalDueMonth(CategoryRow category, Month month) {
+  final key = category.goalMonth;
+  if (key == null) return null;
+  var due = Month.parse(key);
+  if (category.goalKind == 'target' && category.goalRepeat) {
+    while (due.compareTo(month) < 0) {
+      due = Month(due.year + 1, due.month);
+    }
+  }
+  return due;
+}
+
 /// What the goal of [category] asks to assign in [month], given what the
-/// category carried over; 0 without a goal.
+/// category carried over; 0 without a goal, or in the month it is paused.
 int goalNeed(CategoryRow category, Month month, int carry) {
   final amount = category.goalAmount;
-  if (amount == null) return 0;
+  if (amount == null || category.goalSnoozed == month.key) return 0;
   switch (category.goalKind) {
     case 'monthly':
       return amount;
     case 'yearly':
       return (amount / 12).ceil();
     case 'target':
-      final due = category.goalMonth;
+      final due = goalDueMonth(category, month);
       final monthsLeft = due == null
           ? 1
-          : math.max(1, month.monthsUntil(Month.parse(due)) + 1);
+          : math.max(1, month.monthsUntil(due) + 1);
       return math.max(0, ((amount - carry) / monthsLeft).ceil());
+    case 'balance':
+      // No date to spread it over: the reserve asks this month for all it
+      // lacks, as YNAB's « have a balance of » does.
+      return math.max(0, amount - carry);
     default:
       return 0;
   }
@@ -350,9 +382,21 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     for (final a in data.accounts)
       if (!a.deleted && a.kind != 'tracking') a.id,
   };
+  final payment = {
+    for (final c in data.categories)
+      if (!c.deleted && c.accountId != null) c.accountId!: c.id,
+  };
+  final accountOf = {
+    for (final t in data.transactions)
+      if (!t.deleted) t.id: t.accountId,
+  };
   final activity = <(String, Month), int>{};
   final inflows = <Month, int>{};
   Month first = month;
+  void add(String category, Month m, int amount) {
+    activity[(category, m)] = (activity[(category, m)] ?? 0) + amount;
+  }
+
   for (final t in data.transactions) {
     final date = t.date;
     if (t.deleted || date == null || !budgetAccounts.contains(t.accountId)) {
@@ -363,8 +407,17 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     if (t.inflow) {
       inflows[m] = (inflows[m] ?? 0) + t.amount;
     } else if (t.categoryId != null) {
-      final key = (t.categoryId!, m);
-      activity[key] = (activity[key] ?? 0) + t.amount;
+      add(t.categoryId!, m, t.amount);
+    }
+    // What a card spends from a category is owed to the bank: it goes to
+    // the card's payment category, and paying the card takes it out.
+    final card = payment[t.accountId];
+    if (card != null &&
+        !t.inflow &&
+        t.categoryId != card &&
+        (t.categoryId != null ||
+            budgetAccounts.contains(accountOf[t.transferId]))) {
+      add(card, m, -t.amount);
     }
   }
   final assigned = <(String, Month), int>{};
@@ -449,4 +502,130 @@ Map<String, int> accountBalances(BudgetData data) {
     balances[account] = (balances[account] ?? 0) + t.amount;
   }
   return balances;
+}
+
+/// The earliest month [data] holds a transaction or an assignment in.
+Month? firstBudgetMonth(BudgetData data) {
+  final startDay = monthStartDay(data);
+  Month? first;
+  void see(Month m) {
+    if (first == null || m.compareTo(first!) < 0) first = m;
+  }
+
+  for (final t in data.transactions) {
+    if (!t.deleted && t.date != null) {
+      see(budgetMonthOf(parseDay(t.date!), startDay));
+    }
+  }
+  for (final a in data.assignments) {
+    if (a.month != null) see(Month.parse(a.month!));
+  }
+  return first;
+}
+
+/// How many months the averages look back over.
+const averageMonths = 6;
+
+/// The budgets of the months before [month], latest first: [averageMonths]
+/// of them at most, and none from before the budget's first month.
+List<BudgetMonth> pastBudgets(BudgetData data, Month month) {
+  final first = firstBudgetMonth(data);
+  if (first == null) return const [];
+  return [
+    for (
+      var m = month.previous, i = 0;
+      i < averageMonths && m.compareTo(first) >= 0;
+      m = m.previous, i++
+    )
+      computeBudget(data, m),
+  ];
+}
+
+/// What [category] holds in [budget], or null when it is not there.
+CategoryBudget? lineOf(BudgetMonth budget, String category) =>
+    budget.categories.where((l) => l.category.id == category).firstOrNull;
+
+/// What [category] was assigned on average over [past], or null without
+/// any past month.
+int? averageAssigned(List<BudgetMonth> past, String category) {
+  if (past.isEmpty) return null;
+  final sum = past.fold(0, (s, b) => s + (lineOf(b, category)?.assigned ?? 0));
+  return (sum / past.length).round();
+}
+
+/// What [category] spent on average over [past], refunds left aside, or
+/// null without any past month.
+int? averageSpent(List<BudgetMonth> past, String category) {
+  if (past.isEmpty) return null;
+  final sum = past.fold(
+    0,
+    (s, b) => s + math.max(0, -(lineOf(b, category)?.activity ?? 0)),
+  );
+  return (sum / past.length).round();
+}
+
+/// The ways auto-assign can set the amounts of a month, in the order they
+/// are offered.
+enum AutoAssign {
+  /// Gives each goal what it lacks this month.
+  goals,
+
+  /// What each category was assigned the month before.
+  lastMonth,
+
+  /// What each category spent the month before.
+  spentLastMonth,
+
+  /// What each category was assigned on average.
+  averageAssigned,
+
+  /// What each category spent on average.
+  averageSpent,
+
+  /// Nothing.
+  reset,
+
+  /// Takes back what is left in each category.
+  emptyAvailable,
+}
+
+/// One category whose amount auto-assign changes, and the amount it sets.
+typedef AutoChange = ({CategoryBudget line, int target});
+
+/// What [option] would assign to the categories of [budget], given the
+/// [past] months, latest first: only the categories it changes. Card
+/// payment categories are left alone, and an option that needs a past
+/// month changes nothing without one.
+List<AutoChange> autoAssign(
+  BudgetMonth budget,
+  List<BudgetMonth> past,
+  AutoAssign option,
+) {
+  final last = past.firstOrNull;
+  int target(CategoryBudget line) {
+    final id = line.category.id;
+    return switch (option) {
+      AutoAssign.goals =>
+        line.status == CategoryStatus.under
+            ? line.assigned + line.missing
+            : line.assigned,
+      AutoAssign.lastMonth =>
+        last == null ? line.assigned : lineOf(last, id)?.assigned ?? 0,
+      AutoAssign.spentLastMonth =>
+        last == null
+            ? line.assigned
+            : math.max(0, -(lineOf(last, id)?.activity ?? 0)),
+      AutoAssign.averageAssigned => averageAssigned(past, id) ?? line.assigned,
+      AutoAssign.averageSpent => averageSpent(past, id) ?? line.assigned,
+      AutoAssign.reset => 0,
+      AutoAssign.emptyAvailable => line.assigned - math.max(0, line.available),
+    };
+  }
+
+  return [
+    for (final line in budget.categories)
+      if (!line.isCard)
+        if (target(line) case final t when t != line.assigned)
+          (line: line, target: t),
+  ];
 }

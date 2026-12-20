@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/ui/budget/keypad.dart';
 
 import 'harness.dart';
 
@@ -10,6 +11,16 @@ const _desktop = Size(1280, 824);
 
 Finder _assignTo(String category) =>
     find.bySemanticsLabel(RegExp('Attribuer de l’argent à $category'));
+
+/// Types [keys] on the keypad of a touch screen.
+Future<void> _type(WidgetTester tester, String keys) async {
+  for (final key in keys.split('')) {
+    await tapOn(
+      tester,
+      find.descendant(of: find.byType(AmountKeypad), matching: find.text(key)),
+    );
+  }
+}
 
 void main() {
   testApp('phone shows the month, what is left and the categories', _phone, (
@@ -33,9 +44,9 @@ void main() {
     await tapOn(tester, _assignTo('Abonnements'));
     expect(find.text('Attribuer à Abonnements'), findsOneWidget);
     expect(find.text('Saisir un montant'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
 
-    await tester.enterText(find.byType(TextField), '12');
-    await settle(tester);
+    await _type(tester, '12');
     await tapOn(tester, find.text('Attribuer ${formatCents(1200)}'));
 
     expect(find.text('Attribuer à Abonnements'), findsNothing);
@@ -48,16 +59,36 @@ void main() {
     );
   });
 
-  testApp('typing an operator switches the operation', _phone, (tester) async {
+  testApp(
+    'typing an operator switches the operation',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, _assignTo('Courses'));
+      expect(find.byType(AmountKeypad), findsNothing);
+      expect(find.textContaining('tapez + − * /'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '-80');
+      await settle(tester);
+
+      expect(find.text('Reprendre ${formatCents(8000)}'), findsOneWidget);
+      expect(
+        find.text('${formatCents(38000)} − 80 € = ${formatCents(30000)}'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testApp('the keypad picks the operation and erases', _phone, (tester) async {
     await tapOn(tester, _assignTo('Courses'));
-    await tester.enterText(find.byType(TextField), '-80');
-    await settle(tester);
+    await tapOn(tester, find.bySemanticsLabel('Reprendre'));
+    await _type(tester, '805');
+    await tapOn(tester, find.bySemanticsLabel('Effacer le dernier chiffre'));
 
     expect(find.text('Reprendre ${formatCents(8000)}'), findsOneWidget);
-    expect(
-      find.text('${formatCents(38000)} − 80 € = ${formatCents(30000)}'),
-      findsOneWidget,
-    );
+    await tapOn(tester, find.text('Reprendre ${formatCents(8000)}'));
+    expect(find.text('Attribuer à Courses'), findsNothing);
+    await scrollToTop(tester);
+    expect(find.text(formatCents(26400)), findsOneWidget);
   });
 
   testApp('filters keep only the matching categories', _phone, (tester) async {
@@ -80,8 +111,9 @@ void main() {
 
     expect(find.text('DISPONIBLE'), findsOneWidget);
     expect(find.text('Dépassée'), findsOneWidget);
-    expect(find.text('La Table du Canal'), findsOneWidget);
     expect(find.text('Report de novembre'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('La Table du Canal'), 200);
+    expect(find.text('La Table du Canal'), findsOneWidget);
   });
 
   testApp(
@@ -90,6 +122,7 @@ void main() {
     (tester) async {
       expect(find.text('12 déc.\u00A0– 11 janv.'), findsOneWidget);
       await tapOn(tester, find.text('Courses'));
+      await tester.scrollUntilVisible(find.text('ACTIVITÉ DU MOIS'), 200);
       expect(find.text('Boulangerie'), findsWidgets);
       // Dated the 11th, it belongs to November.
       expect(find.text('Biocoop'), findsNothing);
@@ -176,6 +209,7 @@ void main() {
     await tapOn(tester, find.text('Reste à attribuer'));
     expect(find.text('Couvrir un dépassement'), findsNothing);
     expect(find.text('Dépassée'), findsNothing);
+    await scrollToTop(tester);
     expect(find.text('Tout dépensé'), findsOneWidget);
     expect(find.text('Couvrir'), findsNothing);
   });
@@ -216,7 +250,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.enterText(find.byType(TextField), '75');
+    await tester.enterText(find.widgetWithText(TextField, '0,00'), '75');
     await settle(tester);
     expect(
       find.text(
@@ -229,12 +263,15 @@ void main() {
     expect(find.text('le 23'), findsOneWidget);
     await tapOn(tester, find.text('Enregistrer'));
 
-    expect(find.text('${formatCents(7500)} chaque mois'), findsOneWidget);
+    await scrollToTop(tester);
     expect(find.text('À compléter'), findsOneWidget);
+    // Under the amount available, and again under the goal.
     expect(
       find.text('Encore ${formatCents(1500)} d’ici le 23'),
-      findsOneWidget,
+      findsNWidgets(2),
     );
+    await tester.scrollUntilVisible(find.text('OBJECTIF'), 100);
+    expect(find.text('${formatCents(7500)} chaque mois'), findsOneWidget);
 
     await tapOn(tester, find.text('Compléter ce mois : ${formatCents(1500)}'));
     expect(find.text('À compléter'), findsNothing);

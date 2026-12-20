@@ -25,6 +25,7 @@ CategoryRow _category(
   goalKind: goalKind,
   goalAmount: goalAmount,
   goalMonth: goalMonth,
+  goalRepeat: false,
 );
 
 AssignmentRow _assign(String category, String month, int amount) =>

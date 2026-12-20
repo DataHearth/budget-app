@@ -1,0 +1,186 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pecule/core/money.dart';
+import 'package:pecule/ui/budget/keypad.dart';
+import 'package:pecule/ui/budget/move_sheet.dart';
+
+import 'harness.dart';
+
+const _phone = Size(390, 844);
+const _desktop = Size(1280, 824);
+
+Future<void> _type(WidgetTester tester, String keys) async {
+  for (final key in keys.split('')) {
+    await tapOn(
+      tester,
+      find.descendant(of: find.byType(AmountKeypad), matching: find.text(key)),
+    );
+  }
+}
+
+void main() {
+  test('the keypad types two decimals and seven figures at most', () {
+    var entry = '';
+    for (final key in ['0', '0', '1', '2', ',', '5', '0', '9']) {
+      entry = typeKey(entry, key);
+    }
+    expect(entry, '12,50');
+    expect(typeKey('', ','), '0,');
+    expect(typeKey('1,5', ','), '1,5');
+    expect(typeKey('1234567', '8'), '1234567');
+    expect(typeKey('12,5', eraseKey), '12,');
+    expect(typeKey('', eraseKey), '');
+  });
+
+  testApp('auto-assign previews an option, then applies it', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.bySemanticsLabel('Attribution automatique'));
+    expect(find.text('Choisir une option'), findsOneWidget);
+    expect(find.text('Comme le mois dernier'), findsOneWidget);
+    expect(
+      find.text('Reprendre les montants attribués en novembre'),
+      findsOneWidget,
+    );
+
+    await tapOn(tester, find.text('Remettre les montants à zéro'));
+    // Every category but the card payment, and one already at zero.
+    expect(find.text('16 CATÉGORIES MODIFIÉES'), findsOneWidget);
+    expect(find.text('et 11 autres'), findsOneWidget);
+    expect(find.text(formatCents(228700)), findsOneWidget);
+
+    await tapOn(tester, find.text('Appliquer à 16 catégories'));
+    expect(find.text('Appliquer à 16 catégories'), findsNothing);
+    await scrollToTop(tester);
+    expect(find.text(formatCents(228700)), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Attribution automatique'));
+    // Nothing was spent in November: those two options now match.
+    expect(find.text('Aucun changement'), findsNWidgets(3));
+  });
+
+  testApp(
+    'the inspector completes the goals in one tap',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      expect(find.text('ATTRIBUTION AUTOMATIQUE'), findsOneWidget);
+      await tapOn(tester, find.text('Compléter les objectifs'));
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Annuler : Attribution automatique : compléter les objectifs'),
+        ),
+        findsOneWidget,
+      );
+
+      await tapOn(tester, find.text('Moyenne attribuée'));
+      expect(find.text('Options d’attribution automatique'), findsNothing);
+      expect(find.text('Appliquer à', findRichText: false), findsNothing);
+      expect(find.textContaining('Appliquer à'), findsOneWidget);
+      await tapOn(tester, find.text('Annuler').last);
+      expect(find.textContaining('Appliquer à'), findsNothing);
+    },
+  );
+
+  testApp(
+    'a move is listed, then given back',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Courses'));
+      await tapOn(tester, find.text('Déplacer').first);
+      await tapOn(tester, find.text('Choisir…'));
+      await tapOn(tester, find.text('Abonnements').last);
+      await tester.enterText(find.widgetWithText(TextField, '0,00'), '12');
+      await settle(tester);
+      await tapOn(tester, find.text('Déplacer ${formatCents(1200)}'));
+
+      // Courses, still in the inspector, now lacks what it gave.
+      final short = find.text('Compléter ce mois : ${formatCents(1200)}');
+      expect(short, findsOneWidget);
+      await scrollToTop(tester);
+      await tapOn(tester, find.text('Derniers déplacements'));
+      expect(find.text('Décembre 2026'), findsWidgets);
+      expect(find.text('Courses'), findsWidgets);
+      final undo = find.bySemanticsLabel(
+        'Annuler le déplacement de ${formatCents(1200)} vers Abonnements',
+      );
+      expect(undo, findsOneWidget);
+      await tapOn(tester, undo);
+      expect(undo, findsNothing);
+      await tapOn(tester, find.text('Terminé'));
+      expect(short, findsNothing);
+    },
+  );
+
+  testApp(
+    'a month without moves says so',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.bySemanticsLabel('Mois suivant'));
+      await tapOn(tester, find.text('Derniers déplacements'));
+      expect(find.text('Janvier 2027'), findsWidgets);
+      expect(find.text('Aucun déplacement ce mois-ci.'), findsOneWidget);
+    },
+  );
+
+  testApp('the month panel copies the budget and keeps a note', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.bySemanticsLabel(RegExp('^Choisir un mois')));
+    await tester.enterText(
+      find.bySemanticsLabel(RegExp('Prime ce mois-ci')),
+      'Prime de fin d’année',
+    );
+    await tapOn(tester, find.text('Terminé'));
+
+    await tapOn(tester, find.bySemanticsLabel(RegExp('^Choisir un mois')));
+    expect(find.text('Prime de fin d’année'), findsOneWidget);
+    await tapOn(tester, find.text('Copier ce budget vers janvier 2027'));
+    expect(find.text('Janvier 2027'), findsOneWidget);
+    expect(find.text('Choisir un mois'), findsNothing);
+    // January held only what was scheduled; it now has December's amounts.
+    expect(find.text('Trop attribué'), findsNothing);
+    expect(find.textContaining(formatCents(203090)), findsWidgets);
+
+    await tapOn(tester, find.bySemanticsLabel(RegExp('^Choisir un mois')));
+    expect(find.text('Prime de fin d’année'), findsNothing);
+  });
+
+  testApp('the cover panel says when nothing is overspent', _phone, (
+    tester,
+  ) async {
+    for (final name in ['Restaurants', 'Maison']) {
+      await tester.scrollUntilVisible(find.text(name), 100);
+      await tapOn(tester, find.text(name));
+      await tapOn(tester, find.text('Couvrir'));
+      await tapOn(tester, find.text('Reste à attribuer'));
+      await tapOn(tester, find.bySemanticsLabel('Retour au budget'));
+    }
+
+    // Nothing else is overspent: no button leads there any more.
+    showCover(tester.element(find.text('Maison')), categoryId: '');
+    await settle(tester);
+    expect(
+      find.text('Aucune catégorie n’est dépassée ce mois-ci.'),
+      findsOneWidget,
+    );
+    await tapOn(tester, find.text('Terminé'));
+    expect(find.text('Couvrir un dépassement'), findsNothing);
+  });
+
+  testApp('the move panel takes its amount from the keypad', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Courses'));
+    await tapOn(tester, find.text('Déplacer'));
+    expect(find.widgetWithText(TextField, '0,00'), findsNothing);
+    await tapOn(tester, find.text('Choisir…'));
+    // A card's payment category is filled by its spending, not by hand.
+    expect(find.text('Visa Premier'), findsNothing);
+    await tapOn(tester, find.text('Abonnements').last);
+    await _type(tester, '12');
+    await tapOn(tester, find.text('Déplacer ${formatCents(1200)}'));
+    expect(find.text('Déplacer de l’argent'), findsNothing);
+  });
+}

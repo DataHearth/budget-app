@@ -112,6 +112,7 @@ String statusLabel(CategoryStatus status) => switch (status) {
   CategoryStatus.empty => 'Vide',
   CategoryStatus.funded => 'Financée',
   CategoryStatus.available => 'Disponible',
+  CategoryStatus.card => 'Paiement',
 };
 
 /// When the goal falls due, worded to follow « d’ici » or « pour ».
@@ -123,9 +124,8 @@ String? goalDue(CategoryRow category, Month month) {
       return day == 1 ? 'le 1er' : 'le $day';
     case 'yearly':
     case 'target':
-      final due = category.goalMonth;
-      if (due == null) return null;
-      final m = Month.parse(due);
+      final m = goalDueMonth(category, month);
+      if (m == null) return null;
       return '${monthName(m)} ${m.year}';
     default:
       return null;
@@ -154,6 +154,8 @@ String statusHint(CategoryBudget line, Month month) {
       return 'Encore ${formatCents(line.missing)}${due == null ? '' : ' d’ici $due'}';
     case CategoryStatus.onTrack:
       return '${line.percent} % de ${formatCents(line.category.goalAmount!)}${due == null ? '' : ' · $due'}';
+    case CategoryStatus.card:
+      return 'Réservé au prochain prélèvement de la carte';
     case CategoryStatus.spent:
       return 'Tout dépensé';
     case CategoryStatus.empty:
@@ -228,6 +230,187 @@ List<(String, int)> goalFills(CategoryBudget line) {
       ('Compléter ce mois', line.missing),
     if (whole > 0) ('Atteindre l’objectif', whole),
   ];
+}
+
+/// `juil.`: the month under a bar of a chart.
+String shortMonthName(Month month) => _shortMonthNames[month.month - 1];
+
+/// The strings of the budget, of a category and of the panels that move
+/// money.
+abstract final class BudgetLabels {
+  static const done = 'Terminé';
+  static const cancel = 'Annuler';
+  static const save = 'Enregistrer';
+  static const delete = 'Supprimer';
+
+  static const autoAssign = 'Attribution automatique';
+  static const autoTool = 'Attribution auto';
+  static const autoOptions = 'Options d’attribution automatique';
+  static const movesTool = 'Derniers déplacements';
+  static const noChange = 'Aucun changement';
+  static const preview = 'Aperçu';
+  static const nothingWouldChange = 'Rien ne changerait';
+  static const toAssignAfter = 'Reste à attribuer ensuite';
+  static const pickOption = 'Choisir une option';
+  static const nothingToApply = 'Rien à appliquer';
+
+  static (String, String) autoOption(AutoAssign option, Month month) {
+    final previous = monthName(month.previous);
+    return switch (option) {
+      AutoAssign.goals => (
+        'Compléter les objectifs',
+        'Donner à chaque objectif ce qui lui manque',
+      ),
+      AutoAssign.lastMonth => (
+        'Comme le mois dernier',
+        'Reprendre les montants attribués en $previous',
+      ),
+      AutoAssign.spentLastMonth => (
+        'Dépensé le mois dernier',
+        'Attribuer ce qui a été dépensé en $previous',
+      ),
+      AutoAssign.averageAssigned => (
+        'Moyenne attribuée',
+        'Votre moyenne sur les $averageMonths derniers mois',
+      ),
+      AutoAssign.averageSpent => (
+        'Dépense moyenne',
+        'Ce que vous dépensez vraiment, sur $averageMonths mois',
+      ),
+      AutoAssign.reset => (
+        'Remettre les montants à zéro',
+        'Tous les montants attribués repassent à zéro',
+      ),
+      AutoAssign.emptyAvailable => (
+        'Vider le disponible',
+        'Renvoyer l’argent non dépensé vers le reste à attribuer',
+      ),
+    };
+  }
+
+  static String autoBatch(AutoAssign option, Month month) =>
+      '$autoAssign : ${autoOption(option, month).$1.toLowerCase()}';
+
+  static String changed(int count) =>
+      count == 1 ? '1 catégorie modifiée' : '$count catégories modifiées';
+
+  static String others(int count) =>
+      count == 1 ? 'et 1 autre' : 'et $count autres';
+
+  static String applyTo(int count) =>
+      count == 1 ? 'Appliquer à 1 catégorie' : 'Appliquer à $count catégories';
+
+  static const from = 'De :';
+  static const to = 'Vers :';
+  static const noMoves = 'Aucun déplacement ce mois-ci.';
+
+  /// `Aujourd’hui, 11 h 58`, `Hier, 19 h 12` or `12 déc.`.
+  static String movedAt(DateTime at, DateTime now) {
+    final time = '${at.hour} h ${at.minute.toString().padLeft(2, '0')}';
+    final days = daysBetween(at, now);
+    if (days == 0) return 'Aujourd’hui, $time';
+    if (days == 1) return 'Hier, $time';
+    return dayMonth(at);
+  }
+
+  static String undoMove(int amount, String to) =>
+      'Annuler le déplacement de ${formatCents(amount)} vers $to';
+
+  static String copyTo(Month month) =>
+      'Copier ce budget vers ${monthName(month)} ${month.year}';
+  static String copyBatch(Month month) =>
+      'Copie du budget vers ${monthName(month)} ${month.year}';
+  static String monthNote(Month month) =>
+      'Note de ${monthName(month)} ${month.year}';
+  static const monthNoteHint =
+      'Prime ce mois-ci, révision de la voiture, départ dans deux semaines…';
+
+  static const options = 'Options de la catégorie';
+  static const rename = 'Renommer';
+  static const renameSub = 'Changer le nom de cette catégorie';
+  static const moveGroup = 'Déplacer vers un autre groupe';
+  static String inGroup(String group) => 'Actuellement dans $group';
+  static const pickGroup = 'Déplacer vers un groupe';
+  static const hide = 'Masquer la catégorie';
+  static const hideSub = 'Conserve l’historique, la retire du budget';
+  static const remove = 'Supprimer la catégorie';
+  static const removeSub = 'Son argent retourne dans « Reste à attribuer »';
+  static const renameTitle = 'Renommer la catégorie';
+  static const name = 'Nom';
+  static const nameHint = 'Nom de la catégorie';
+  static String removeTitle(String name) => 'Supprimer « $name » ?';
+
+  /// What deleting a category does, given what it holds and how many
+  /// transactions of the month it has.
+  static String removeText(int available, int transactions) => [
+    if (available > 0)
+      'Les ${formatCents(available)} disponibles retournent dans « Reste à attribuer ».',
+    if (available < 0)
+      'Le dépassement de ${formatCents(-available)} sera retiré de « Reste à attribuer ».',
+    if (transactions == 1)
+      'Son opération de ce mois devra changer de catégorie.',
+    if (transactions > 1)
+      'Ses $transactions opérations de ce mois devront changer de catégorie.',
+    'L’objectif et la note sont supprimés.',
+  ].join(' ');
+
+  static const detail = 'Détail du disponible';
+  static const available = 'Disponible';
+  static const noGoalHint =
+      'Un objectif indique combien attribuer chaque mois.';
+  static const history = '6 derniers mois';
+  static const assigned = 'Attribué';
+  static const spent = 'Dépensé';
+
+  static String historyNote(int spent, int assigned) => spent > 0
+      ? 'En moyenne, ${formatCents(spent)} dépensés et ${formatCents(assigned)} attribués par mois.'
+      : 'Aucune dépense en six mois — ${formatCents(assigned)} mis de côté par mois en moyenne.';
+
+  static String historyLabel(Month first, Month last, String note) =>
+      'Attribué et dépensé par mois, de ${monthName(first)} à ${monthName(last)}. $note';
+
+  static const monthActivity = 'Activité du mois';
+  static const add = 'Ajouter';
+  static const noActivity = 'Aucune dépense dans cette catégorie ce mois-ci.';
+  static String pending(String account) =>
+      'En attente de validation · $account';
+  static const note = 'Note';
+  static const noteHint = 'À quoi sert cet argent, rappels…';
+
+  static const backToBudget = 'Budget';
+  static const thisMonth = 'Ce mois-ci';
+  static const threeMonths = '3 mois';
+  static const twelveMonths = '12 mois';
+  static const period = 'Période';
+  static String count(int n) => n > 1 ? '$n opérations' : '$n opération';
+  static const addTransaction = 'Ajouter une opération';
+  static const noTransactions =
+      'Aucune opération dans cette catégorie sur cette période.';
+  static const date = 'Date';
+  static const payee = 'Tiers';
+  static const account = 'Compte';
+  static const memo = 'Note';
+  static const amount = 'Montant';
+  static const toReview = 'À valider';
+  static String previous(String name) => 'Catégorie précédente : $name';
+  static String next(String name) => 'Catégorie suivante : $name';
+
+  static const repeat = 'Recommencer une fois atteint';
+  static const repeatSub = 'Pour une dépense qui revient chaque année';
+  static const snooze = 'Mettre en pause ce mois-ci';
+  static String snoozeSub(Month next) =>
+      'Ne plus rien demander avant ${monthName(next)} ${next.year}';
+  static const snoozed = 'En pause : rien n’est demandé ce mois-ci.';
+
+  static const nothingOver = 'Aucune catégorie n’est dépassée ce mois-ci.';
+
+  static const fillGoal = 'Compléter l’objectif';
+  static const likeLastMonth = 'Comme le mois dernier';
+  static const averageSpent = 'Dépense moyenne';
+  static const typeOperator =
+      ' · tapez + − * / dans le champ pour changer d’opération';
+  static const eraseDigit = 'Effacer le dernier chiffre';
+  static const comma = 'Virgule';
 }
 
 /// The strings of the import of a bank file.

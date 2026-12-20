@@ -12,9 +12,11 @@ import '../icons.dart';
 import '../labels.dart';
 import '../widgets.dart';
 import 'assign_sheet.dart';
+import 'auto_sheet.dart';
 import 'category_actions.dart';
 import 'goal_sheet.dart';
 import 'month_sheet.dart';
+import 'moves_sheet.dart';
 import 'uncategorized.dart';
 
 class _Collapsed extends Notifier<Set<String>> {
@@ -36,7 +38,7 @@ bool _passes(BudgetFilter filter, CategoryBudget line) => switch (filter) {
   BudgetFilter.all => true,
   BudgetFilter.under => line.status == CategoryStatus.under,
   BudgetFilter.over => line.status == CategoryStatus.over,
-  BudgetFilter.withBalance => line.available > 0,
+  BudgetFilter.withBalance => line.available > 0 && !line.isCard,
 };
 
 /// Width the table and its inspector need next to each other. A window
@@ -154,32 +156,39 @@ class _PhoneBudget extends ConsumerWidget {
             padding: const EdgeInsets.only(left: 8, right: 8),
             child: Row(
               children: [
-                Tappable(
-                  onTap: () => showMonthPicker(context),
-                  semanticLabel: 'Choisir un mois',
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: SizedBox(
-                      height: 44,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 6,
-                        children: [
-                          _MonthName(
-                            budget: budget,
-                            style: const TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.3,
-                            ),
+                // Four buttons beside the month leave too little room on a
+                // 320 px phone: the month shrinks rather than overflow.
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Tappable(
+                      onTap: () => showMonthPicker(context),
+                      semanticLabel: 'Choisir un mois',
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: SizedBox(
+                          height: 44,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 6,
+                            children: [
+                              _MonthName(
+                                budget: budget,
+                                style: const TextStyle(
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              PcIcon(PcIcons.chevD, color: c.textTertiary),
+                            ],
                           ),
-                          PcIcon(PcIcons.chevD, color: c.textTertiary),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const Spacer(),
                 const _HideAmountsAction(),
                 Stack(
                   children: [
@@ -195,6 +204,11 @@ class _PhoneBudget extends ConsumerWidget {
                         child: IgnorePointer(child: CountBadge(waiting)),
                       ),
                   ],
+                ),
+                IconAction(
+                  icon: const PcIcon(PcIcons.bolt, size: 24),
+                  label: BudgetLabels.autoAssign,
+                  onTap: () => showAutoAssign(context),
                 ),
               ],
             ),
@@ -315,7 +329,7 @@ class _BannerButton extends StatelessWidget {
       color: tone.buttonBg,
       borderRadius: BorderRadius.circular(radius),
       child: InkWell(
-        onTap: () => showAssign(context),
+        onTap: () => showAutoAssign(context),
         borderRadius: BorderRadius.circular(radius),
         child: Container(
           height: height,
@@ -826,7 +840,12 @@ class _WideBudget extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        Tappable(
+                        _Tool(
+                          icon: PcIcons.undo,
+                          label: BudgetLabels.cancel,
+                          semanticLabel: undoable == null
+                              ? 'Rien à annuler'
+                              : 'Annuler : $undoable',
                           onTap: undoable == null
                               ? null
                               : () async {
@@ -835,38 +854,16 @@ class _WideBudget extends ConsumerWidget {
                                   );
                                   await repo.undo();
                                 },
-                          semanticLabel: undoable == null
-                              ? 'Rien à annuler'
-                              : 'Annuler : $undoable',
-                          child: Container(
-                            constraints: BoxConstraints(
-                              minHeight: m.controlHeight,
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 6,
-                              children: [
-                                PcIcon(
-                                  PcIcons.undo,
-                                  size: 16,
-                                  color: undoable == null
-                                      ? c.line
-                                      : c.textSecondary,
-                                ),
-                                Text(
-                                  'Annuler',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: undoable == null
-                                        ? c.textTertiary
-                                        : c.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        ),
+                        _Tool(
+                          icon: PcIcons.clock,
+                          label: BudgetLabels.movesTool,
+                          onTap: () => showMoves(context),
+                        ),
+                        _Tool(
+                          icon: PcIcons.bolt,
+                          label: BudgetLabels.autoTool,
+                          onTap: () => showAutoAssign(context),
                         ),
                       ],
                     ),
@@ -915,6 +912,50 @@ class _WideBudget extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One of the tools above the table of the wide layout.
+class _Tool extends StatelessWidget {
+  const _Tool({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.semanticLabel,
+  });
+
+  final String icon;
+  final String label;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final enabled = onTap != null;
+    return Tappable(
+      onTap: onTap,
+      semanticLabel: semanticLabel,
+      child: Container(
+        constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            PcIcon(icon, size: 16, color: enabled ? c.textSecondary : c.line),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: enabled ? c.textSecondary : c.textTertiary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1191,6 +1232,7 @@ class _MonthSummary extends ConsumerWidget {
             ),
           ],
         ),
+        if (data != null) _AutoBlock(data: data, budget: budget),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 4,
@@ -1261,6 +1303,82 @@ class _MonthSummary extends ConsumerWidget {
               ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// The quickest ways to fill the month, under its summary: completing the
+/// goals is done at once, the others open auto-assign on their preview.
+class _AutoBlock extends ConsumerWidget {
+  const _AutoBlock({required this.data, required this.budget});
+
+  final BudgetData data;
+  final BudgetMonth budget;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final m = context.metrics;
+    final plans = autoPlans(data, budget);
+    Widget button(AutoAssign option, {bool amount = true}) {
+      final changes = plans[option]!;
+      return Tappable(
+        onTap: option == AutoAssign.goals
+            ? changes.isEmpty
+                  ? null
+                  : () => applyAuto(ref, budget.month, option, changes)
+            : () => showAutoAssign(context, option: option),
+        child: Container(
+          constraints: BoxConstraints(minHeight: m.controlHeight + 4),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(m.radius),
+          ),
+          child: Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Text(
+                  BudgetLabels.autoOption(option, budget.month).$1,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              // What completing the goals adds, but what the month would
+              // hold in all for the other options.
+              if (amount)
+                Amount(
+                  option == AutoAssign.goals
+                      ? autoDelta(changes)
+                      : budget.assigned + autoDelta(changes),
+                  style: TextStyle(fontSize: 13, color: c.textSecondary),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Row(
+          spacing: 8,
+          children: [
+            PcIcon(PcIcons.bolt, size: 16, color: c.textTertiary),
+            const CapsLabel(BudgetLabels.autoAssign),
+          ],
+        ),
+        button(AutoAssign.goals),
+        button(AutoAssign.lastMonth),
+        button(AutoAssign.spentLastMonth),
+        button(AutoAssign.averageAssigned),
+        button(AutoAssign.reset, amount: false),
       ],
     );
   }

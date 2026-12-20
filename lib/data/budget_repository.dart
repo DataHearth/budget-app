@@ -14,6 +14,7 @@ import '../import/classify.dart';
 import '../import/rules.dart';
 import '../import/statement.dart';
 import 'database.dart';
+import 'hlc.dart';
 import 'journal.dart';
 
 /// What the user entered for one transaction. [amount] is signed: negative
@@ -54,6 +55,35 @@ class TransactionInput {
   final String bankLabel;
 }
 
+/// Money taken from one category, or from « à attribuer » when [from] is
+/// null, and given to another, or back to « à attribuer » when [to] is
+/// null, by one action of this device.
+class MoneyMove {
+  const MoneyMove({
+    required this.batch,
+    required this.label,
+    required this.month,
+    required this.from,
+    required this.to,
+    required this.amount,
+    required this.at,
+    required this.order,
+  });
+
+  final String batch;
+  final String label;
+  final Month month;
+  final String? from;
+  final String? to;
+
+  /// Positive.
+  final int amount;
+  final DateTime at;
+
+  /// Sorts moves in the order they were made.
+  final String order;
+}
+
 /// Marks a file written by [BudgetRepository.snapshot].
 const backupFormat = 'pecule-backup';
 
@@ -79,6 +109,7 @@ class BudgetRepository {
       _db.payees,
       _db.bankConnections,
       _db.bankLinks,
+      _db.monthNotes,
     };
     return _db
         .customSelect('SELECT 1', readsFrom: tables)
@@ -102,6 +133,7 @@ class BudgetRepository {
       settings: await _db.select(_db.budgetSettings).get(),
       bankConnections: await _db.select(_db.bankConnections).get(),
       bankLinks: await _db.select(_db.bankLinks).get(),
+      monthNotes: await _db.select(_db.monthNotes).get(),
     );
   }
 
@@ -115,13 +147,164 @@ class BudgetRepository {
     );
   }
 
-  List<Change> _assignment(CategoryRow category, Month month, int amount) {
-    final row = '${category.id}|${month.key}';
+  List<Change> _assignment(CategoryRow category, Month month, int amount) =>
+      _assignmentOf(category.id, month, amount);
+
+  List<Change> _assignmentOf(String category, Month month, int amount) {
+    final row = '$category|${month.key}';
     return [
-      Change('assignments', row, 'category_id', category.id),
+      Change('assignments', row, 'category_id', category),
       Change('assignments', row, 'month', month.key),
       Change('assignments', row, 'amount', amount),
     ];
+  }
+
+  /// Sets what each category of [amounts], by id, is assigned in [month],
+  /// as a single action that one undo reverts. Leaves out the amounts that
+  /// do not change.
+  Future<void> assignMany(
+    Month month,
+    Map<String, int> amounts, {
+    required String label,
+  }) async {
+    final held = {
+      for (final a in await (_db.select(
+        _db.assignments,
+      )..where((a) => a.month.equals(month.key))).get())
+        a.categoryId: a.amount,
+    };
+    final changes = [
+      for (final MapEntry(key: id, value: amount) in amounts.entries)
+        if ((held[id] ?? 0) != amount) ..._assignmentOf(id, month, amount),
+    ];
+    if (changes.isEmpty) return;
+    await _journal.commit(label, changes);
+  }
+
+  /// Assigns in [to] what every live category is assigned in [from], as a
+  /// single action. Card payment categories are left out: nothing is
+  /// assigned to them.
+  Future<void> copyAssignments(
+    Month from,
+    Month to, {
+    required String label,
+  }) async {
+    final source = {
+      for (final a in await (_db.select(
+        _db.assignments,
+      )..where((a) => a.month.equals(from.key))).get())
+        a.categoryId: a.amount,
+    };
+    await assignMany(to, {
+      for (final c in await _db.select(_db.categories).get())
+        if (!c.deleted && c.accountId == null) c.id: source[c.id] ?? 0,
+    }, label: label);
+  }
+
+  /// The moves of money of [month] made on this device and still standing,
+  /// latest first: each action that took money from one category, or from
+  /// « à attribuer », and gave it to one other.
+  Future<List<MoneyMove>> moves(Month month) async {
+    final touched =
+        await (_db.select(_db.ops)..where(
+              (o) =>
+                  o.entity.equals('assignments') &
+                  o.field.equals('amount') &
+                  o.row.like('%|${month.key}'),
+            ))
+            .get();
+    final standing =
+        await (_db.select(_db.batches)..where(
+              (b) =>
+                  b.id.isIn({for (final o in touched) o.batch}) &
+                  b.undoes.isNull() &
+                  b.undone.equals(false),
+            ))
+            .get();
+    final moves = <MoneyMove>[];
+    for (final batch in standing) {
+      final ops =
+          await (_db.select(_db.ops)
+                ..where((o) => o.batch.equals(batch.id))
+                ..orderBy([(o) => OrderingTerm.asc(o.id)]))
+              .get();
+      if (ops.any(
+        (o) => o.entity != 'assignments' || !o.row.endsWith('|${month.key}'),
+      )) {
+        continue;
+      }
+      final deltas = <String, int>{};
+      for (final o in ops.where((o) => o.field == 'amount')) {
+        final category = o.row.substring(0, o.row.lastIndexOf('|'));
+        final value = jsonDecode(o.value) as int? ?? 0;
+        final prev = jsonDecode(o.prev ?? 'null') as int? ?? 0;
+        deltas[category] = (deltas[category] ?? 0) + value - prev;
+      }
+      final given = deltas.entries.where((e) => e.value > 0).toList();
+      final taken = deltas.entries.where((e) => e.value < 0).toList();
+      if (given.length > 1 || taken.length > 1) continue;
+      if (given.isEmpty && taken.isEmpty) continue;
+      if (given.isNotEmpty &&
+          taken.isNotEmpty &&
+          given.single.value != -taken.single.value) {
+        continue;
+      }
+      moves.add(
+        MoneyMove(
+          batch: batch.id,
+          label: batch.label,
+          month: month,
+          from: taken.firstOrNull?.key,
+          to: given.firstOrNull?.key,
+          amount: given.firstOrNull?.value ?? -taken.single.value,
+          at: DateTime.fromMillisecondsSinceEpoch(
+            Hlc.parse(ops.first.id).millis,
+          ),
+          order: ops.first.id,
+        ),
+      );
+    }
+    return moves..sort((a, b) => b.order.compareTo(a.order));
+  }
+
+  /// Gives back the money of [move], from what the categories hold now,
+  /// and takes the move off [moves]. A single action.
+  Future<void> revertMove(MoneyMove move) async {
+    final held = {
+      for (final a in await (_db.select(
+        _db.assignments,
+      )..where((a) => a.month.equals(move.month.key))).get())
+        a.categoryId: a.amount,
+    };
+    await _journal.revert(move.batch, 'Annulation : ${move.label}', [
+      if (move.to case final to?)
+        ..._assignmentOf(to, move.month, (held[to] ?? 0) - move.amount),
+      if (move.from case final from?)
+        ..._assignmentOf(from, move.month, (held[from] ?? 0) + move.amount),
+    ]);
+  }
+
+  Future<void> setCategoryNote(CategoryRow category, String note) async {
+    final text = note.trim().isEmpty ? null : note;
+    if (category.note == text) return;
+    await _journal.commit('Note de ${category.name}', [
+      Change('categories', category.id, 'note', text),
+    ]);
+  }
+
+  Future<void> setMonthNote(
+    Month month,
+    String note, {
+    required String label,
+  }) async {
+    final text = note.trim().isEmpty ? null : note;
+    final held = await (_db.select(
+      _db.monthNotes,
+    )..where((n) => n.id.equals(month.key))).getSingleOrNull();
+    if (held?.note == text) return;
+    await _journal.commit(label, [
+      Change('month_notes', month.key, 'note', text),
+    ]);
   }
 
   /// Takes [amount] out of what [from] is assigned in [month] and adds it to
@@ -197,6 +380,7 @@ class BudgetRepository {
     final id = _uuid.v4();
     final opening = _uuid.v4();
     await _journal.commit('Nouveau compte $name', [
+      if (kind == 'credit') ...await _cardCategories([(id, name)]),
       Change('accounts', id, 'deleted', false),
       Change('accounts', id, 'name', name),
       Change('accounts', id, 'kind', kind),
@@ -236,12 +420,95 @@ class BudgetRepository {
                   s.deleted.equals(false),
             ))
             .get();
+    final card =
+        await (_db.select(_db.categories)..where(
+              (c) => c.accountId.equals(account.id) & c.deleted.equals(false),
+            ))
+            .get();
     await _journal.commit('Suppression de ${account.name}', [
       for (final t in transactions)
         Change('transactions', t.id, 'deleted', true),
       for (final s in scheduled) Change(_scheduled, s.id, 'deleted', true),
+      for (final c in card) Change('categories', c.id, 'deleted', true),
       Change('accounts', account.id, 'deleted', true),
     ]);
+  }
+
+  /// The changes that give each credit account of [accounts], by id and
+  /// name, the category its bill is paid from, in the group of card
+  /// payments: the one already holding such categories, else the one named
+  /// [cardGroupName], else a new one at the end.
+  // Fixed ids, not random ones: two paired devices that each add the payment
+  // category of the same card, or the group that holds them, write the same
+  // rows, and their journals merge into one category instead of two.
+  static const cardGroupId = 'card-payments';
+  static String cardCategoryId(String account) => 'card-$account';
+
+  Future<List<Change>> _cardCategories(List<(String, String)> accounts) async {
+    if (accounts.isEmpty) return const [];
+    final groups = [
+      for (final g in await _db.select(_db.categoryGroups).get())
+        if (!g.deleted) g,
+    ];
+    final categories = [
+      for (final c in await _db.select(_db.categories).get())
+        if (!c.deleted) c,
+    ];
+    final live = {for (final g in groups) g.id};
+    final changes = <Change>[];
+    var group =
+        categories
+            .where((c) => c.accountId != null && live.contains(c.groupId))
+            .firstOrNull
+            ?.groupId ??
+        groups.where((g) => g.name == cardGroupName).firstOrNull?.id;
+    if (group == null) {
+      group = cardGroupId;
+      changes.addAll([
+        Change('category_groups', group, 'deleted', false),
+        Change('category_groups', group, 'name', cardGroupName),
+        Change(
+          'category_groups',
+          group,
+          'position',
+          groups.fold(-1, (top, g) => g.position > top ? g.position : top) + 1,
+        ),
+      ]);
+    }
+    var position =
+        categories
+            .where((c) => c.groupId == group)
+            .fold(-1, (top, c) => c.position > top ? c.position : top) +
+        1;
+    for (final (account, name) in accounts) {
+      final id = cardCategoryId(account);
+      changes.addAll([
+        Change('categories', id, 'deleted', false),
+        Change('categories', id, 'name', name),
+        Change('categories', id, 'group_id', group),
+        Change('categories', id, 'position', position++),
+        Change('categories', id, 'account_id', account),
+      ]);
+    }
+    return changes;
+  }
+
+  /// Gives the credit accounts that have none, such as those of a budget
+  /// from before card payment categories, the category their bill is paid
+  /// from, as a single action. Returns how many were created.
+  Future<int> ensureCardCategories() async {
+    final paid = {
+      for (final c in await _db.select(_db.categories).get())
+        if (!c.deleted && c.accountId != null) c.accountId,
+    };
+    final missing = [
+      for (final a in await _db.select(_db.accounts).get())
+        if (!a.deleted && a.kind == 'credit' && !paid.contains(a.id))
+          (a.id, a.name),
+    ];
+    if (missing.isEmpty) return 0;
+    await _journal.commit(cardGroupName, await _cardCategories(missing));
+    return missing.length;
   }
 
   Future<void> renameGroup(GroupRow group, String name) {
@@ -264,12 +531,16 @@ class BudgetRepository {
     int? amount,
     int? day,
     String? month,
+    bool repeat = false,
+    String? snoozed,
   }) async {
     final fields = <String, (Object?, Object?)>{
       'goal_kind': (category.goalKind, kind),
       'goal_amount': (category.goalAmount, kind == null ? null : amount),
       'goal_day': (category.goalDay, kind == null ? null : day),
       'goal_month': (category.goalMonth, kind == null ? null : month),
+      'goal_repeat': (category.goalRepeat, kind == 'target' ? repeat : false),
+      'goal_snoozed': (category.goalSnoozed, kind == null ? null : snoozed),
     };
     final changes = [
       for (final MapEntry(key: field, value: (held, wanted)) in fields.entries)
@@ -1066,9 +1337,44 @@ class BudgetRepository {
     final settings = {
       for (final r in await _rows(_db.budgetSettings)) r['id']! as String: r,
     }..[SettingKey.name] = {'id': SettingKey.name, 'value': name};
+    // YNAB's own card payment categories are not taken over: each credit
+    // account gets one of Pécule's, which starts empty.
+    final cards = [
+      for (final a in budget.accounts)
+        if (!a.deleted && a.kind == 'credit') a,
+    ];
+    final cardGroup = GroupRow(
+      id: cardGroupId,
+      name: cardGroupName,
+      position:
+          budget.groups.fold(
+            -1,
+            (top, g) => g.position > top ? g.position : top,
+          ) +
+          1,
+      deleted: false,
+    );
     await _replace({
-      'category_groups': [for (final r in budget.groups) row(r.toJson())],
-      'categories': [for (final r in budget.categories) row(r.toJson())],
+      'category_groups': [
+        for (final r in budget.groups) row(r.toJson()),
+        if (cards.isNotEmpty) row(cardGroup.toJson()),
+      ],
+      'categories': [
+        for (final r in budget.categories) row(r.toJson()),
+        for (final (i, a) in cards.indexed)
+          row(
+            CategoryRow(
+              id: cardCategoryId(a.id),
+              groupId: cardGroup.id,
+              name: a.name,
+              position: i,
+              hidden: false,
+              deleted: false,
+              goalRepeat: false,
+              accountId: a.id,
+            ).toJson(),
+          ),
+      ],
       'assignments': [for (final r in budget.assignments) row(r.toJson())],
       'accounts': [for (final r in budget.accounts) row(r.toJson())],
       'transactions': [for (final r in budget.transactions) row(r.toJson())],
@@ -1281,6 +1587,7 @@ class BudgetRepository {
       Change(_connections, id, 'consent_days', days < 1 ? 1 : days),
     ];
     final kept = <String>{};
+    final cards = <(String, String)>[];
     for (final plan in plans) {
       final remote = plan.account;
       final String accountId;
@@ -1292,6 +1599,9 @@ class BudgetRepository {
         case NewAccount():
           accountId = _uuid.v4();
           final (type, kind) = accountTypeOfBank(remote.type);
+          if (kind == 'credit') {
+            cards.add((accountId, remote.name.isEmpty ? type : remote.name));
+          }
           final opening = openings[remote.hash] ?? 0;
           final openingId = _uuid.v4();
           changes.addAll([
@@ -1350,6 +1660,7 @@ class BudgetRepository {
         changes.add(Change(_links, l.id, 'deleted', true));
       }
     }
+    changes.addAll(await _cardCategories(cards));
     await _journal.commit(
       connectionId == null
           ? 'Connexion de ${bank.name}'

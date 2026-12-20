@@ -31,10 +31,12 @@ enum _Kind {
 /// changing [transaction], or for changing the [scheduled] one: full screen
 /// on a phone, a dialog otherwise. A new transaction is [planned] when it is
 /// asked for from the scheduled ones: it then starts tomorrow, every month.
+/// A new transaction starts in [categoryId] when given.
 Future<void> showTransactionForm(
   BuildContext context,
   WidgetRef ref, {
   String? accountId,
+  String? categoryId,
   TransactionRow? transaction,
   ScheduledRow? scheduled,
   bool planned = false,
@@ -51,6 +53,7 @@ Future<void> showTransactionForm(
           body: SafeArea(
             child: _TransactionForm(
               accountId: accountId,
+              categoryId: categoryId,
               transaction: transaction,
               scheduled: scheduled,
               planned: planned,
@@ -75,6 +78,7 @@ Future<void> showTransactionForm(
         constraints: const BoxConstraints(maxWidth: 520),
         child: _TransactionForm(
           accountId: accountId,
+          categoryId: categoryId,
           transaction: transaction,
           scheduled: scheduled,
           planned: planned,
@@ -123,6 +127,7 @@ Future<void> _askForAccount(BuildContext context) {
 class _TransactionForm extends ConsumerStatefulWidget {
   const _TransactionForm({
     required this.accountId,
+    required this.categoryId,
     required this.transaction,
     required this.scheduled,
     required this.planned,
@@ -130,6 +135,7 @@ class _TransactionForm extends ConsumerStatefulWidget {
   });
 
   final String? accountId;
+  final String? categoryId;
   final TransactionRow? transaction;
   final ScheduledRow? scheduled;
   final bool planned;
@@ -205,6 +211,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 : last,
           );
       _account = widget.accountId ?? last?.accountId ?? accounts.first.id;
+      _category = widget.categoryId;
       return;
     }
     var row = opened;
@@ -397,7 +404,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 subtitle: 'À ranger plus tard',
               ),
         for (final group in budget.groups)
-          for (final (index, line) in group.categories.indexed)
+          for (final (index, line)
+              in group.categories.where((l) => !l.isCard).indexed)
             PickOption(
               line.category.id,
               line.category.name,

@@ -9,15 +9,50 @@ import 'move_sheet.dart';
 /// What can be done with the money of a category. Covering comes first when
 /// the category is overspent.
 class CategoryActions extends StatelessWidget {
-  const CategoryActions(this.line, {super.key});
+  const CategoryActions(this.line, {super.key, this.inline = false});
 
   final CategoryBudget line;
+
+  /// In a bar: each button as wide as its label, with its icon.
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final id = line.category.id;
     final over = line.available < 0;
+    if (inline) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (over)
+            _Action(
+              label: 'Couvrir',
+              icon: PcIcons.shield,
+              background: c.bad,
+              foreground: c.surface,
+              padding: 14,
+              onTap: () => showCover(context, categoryId: id),
+            ),
+          _Action(
+            label: 'Attribuer',
+            icon: PcIcons.plus,
+            background: over ? null : c.accent,
+            foreground: over ? c.text : c.onAccent,
+            padding: 14,
+            onTap: () => showAssign(context, categoryId: id),
+          ),
+          _Action(
+            label: 'Déplacer',
+            icon: PcIcons.swap,
+            foreground: c.text,
+            padding: 14,
+            onTap: () => showMove(context, categoryId: id),
+          ),
+        ],
+      );
+    }
     // Three buttons with their icons do not fit the inspector of the wide
     // layout; the labels alone do.
     return LayoutBuilder(
@@ -67,7 +102,10 @@ class _Action extends StatelessWidget {
     required this.foreground,
     required this.onTap,
     this.background,
+    this.padding = 8,
   });
+
+  final double padding;
 
   final String label;
   final String? icon;
@@ -97,8 +135,9 @@ class _Action extends StatelessWidget {
           borderRadius: radius,
           child: Container(
             constraints: BoxConstraints(minHeight: m.controlHeight + 4),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: EdgeInsets.symmetric(horizontal: padding),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 6,
               children: [

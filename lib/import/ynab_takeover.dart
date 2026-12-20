@@ -124,6 +124,7 @@ BudgetData ynabBudget(
           goalAmount: c.goal?.amount,
           goalDay: c.goal?.day,
           goalMonth: c.goal?.month,
+          goalRepeat: false,
         ),
   ];
   final keptCategories = {

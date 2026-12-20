@@ -98,6 +98,9 @@ class _AppShellState extends ConsumerState<AppShell>
   /// Set while a bank file is being imported, over whatever was shown.
   late bool _importing = widget.importing;
 
+  /// The category opened over the budget, which keeps its place beneath.
+  String? _category;
+
   /// Set while a YNAB budget is being taken over, over whatever was shown,
   /// which leaving it returns to.
   bool _ynab = false;
@@ -166,11 +169,13 @@ class _AppShellState extends ConsumerState<AppShell>
   Future<void> _enterDue() async {
     final repo = await ref.read(repositoryProvider.future);
     await repo.enterDue(ref.read(todayProvider));
+    await repo.ensureCardCategories();
   }
 
   void _go(Destination destination) {
     setState(() {
       _destination = destination;
+      _category = null;
       _account = null;
       _across = null;
       _importing = false;
@@ -231,13 +236,10 @@ class _AppShellState extends ConsumerState<AppShell>
     showTransactionForm(context, ref, accountId: _account);
   }
 
-  void _openCategory(String categoryId) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CategoryScreen(categoryId: categoryId),
-      ),
-    );
-  }
+  void _openCategory(String categoryId) =>
+      setState(() => _category = categoryId);
+
+  void _closeCategory() => setState(() => _category = null);
 
   @override
   Widget build(BuildContext context) {
@@ -280,13 +282,37 @@ class _AppShellState extends ConsumerState<AppShell>
         onOpenYnab: _openYnab,
         onConnectBank: () => _openBank(connect: true),
       ),
-      Destination.budget => BudgetScreen(
-        wide: wide,
-        onOpenCategory: _openCategory,
-        onOpenReview: () => _showAcross(RegisterFilter.toReview),
-        onOpenUncategorized: () => _showAcross(RegisterFilter.uncategorised),
-        onOpenScheduled: () => _go(Destination.scheduled),
-        onManageCategories: () => _openSettings(SettingsSection.categories),
+      Destination.budget => IndexedStack(
+        index: _category == null ? 0 : 1,
+        sizing: StackFit.expand,
+        children: [
+          BudgetScreen(
+            wide: wide,
+            onOpenCategory: _openCategory,
+            onOpenReview: () => _showAcross(RegisterFilter.toReview),
+            onOpenUncategorized: () =>
+                _showAcross(RegisterFilter.uncategorised),
+            onOpenScheduled: () => _go(Destination.scheduled),
+            onManageCategories: () => _openSettings(SettingsSection.categories),
+          ),
+          if (_category case final id?)
+            PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (popped, _) {
+                if (!popped) _closeCategory();
+              },
+              child: CategoryScreen(
+                key: ValueKey(id),
+                categoryId: id,
+                wide: wide,
+                desktop: desktop,
+                onBack: _closeCategory,
+                onOpen: _openCategory,
+              ),
+            )
+          else
+            const SizedBox.shrink(),
+        ],
       ),
       Destination.accounts when _account != null => RegisterScreen(
         key: ValueKey(_account),

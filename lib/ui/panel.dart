@@ -103,10 +103,14 @@ class PrimaryButton extends StatelessWidget {
     required this.onTap,
     this.busy = false,
     this.onRefused,
+    this.danger = false,
   });
 
   final String label;
   final VoidCallback? onTap;
+
+  /// Destroys something: filled with the alert colour.
+  final bool danger;
 
   /// Pressed while it cannot be: to point at what holds it back.
   final VoidCallback? onRefused;
@@ -126,14 +130,22 @@ class PrimaryButton extends StatelessWidget {
       style: TextStyle(
         fontSize: 14.5,
         fontWeight: FontWeight.w600,
-        color: lit ? c.onAccent : c.textTertiary,
+        color: !lit
+            ? c.textTertiary
+            : danger
+            ? c.surface
+            : c.onAccent,
       ),
     );
     return Semantics(
       button: true,
       enabled: enabled,
       child: Material(
-        color: lit ? c.accent : c.surfaceMuted,
+        color: !lit
+            ? c.surfaceMuted
+            : danger
+            ? c.bad
+            : c.accent,
         borderRadius: BorderRadius.circular(m.radius),
         child: InkWell(
           onTap: enabled
@@ -195,10 +207,18 @@ class _SyncSpinnerState extends State<SyncSpinner>
 }
 
 class SecondaryButton extends StatelessWidget {
-  const SecondaryButton({super.key, required this.label, required this.onTap});
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
 
   final String label;
   final VoidCallback? onTap;
+
+  /// Destroys something: written in the alert colour.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +235,11 @@ class SecondaryButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            color: danger ? c.bad : null,
+          ),
         ),
       ),
     );

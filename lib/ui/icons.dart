@@ -10,6 +10,9 @@ abstract final class PcIcons {
   static const reports = 'M4 20V10 M10 20V4 M16 20v-7 M21 20H3';
   static const settings = 'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M16 5v4 M8 15v4';
   static const plus = 'M12 5v14 M5 12h14';
+  static const bolt = 'M13 3L5 13h6l-1 8 8-10h-6z';
+  static const more = 'M5 12h.01 M12 12h.01 M19 12h.01';
+  static const backspace = 'M9 5h12v14H9l-6-7z M13 10l4 4 M17 10l-4 4';
   static const upload = 'M12 16V5 M7 9l5-5 5 5 M4 20h16';
   static const search = 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4';
   static const warn = 'M12 4l9 16H3z M12 10v4 M12 17v.5';
@@ -92,10 +95,19 @@ Path _pathOf(String data) {
 }
 
 class PcIcon extends StatelessWidget {
-  const PcIcon(this.data, {super.key, this.size = 20, this.color});
+  const PcIcon(
+    this.data, {
+    super.key,
+    this.size = 20,
+    this.color,
+    this.stroke = 1.8,
+  });
 
   final String data;
   final double size;
+
+  /// On the 24-unit grid of the icon.
+  final double stroke;
 
   /// Defaults to the colour of the surrounding text.
   final Color? color;
@@ -108,6 +120,7 @@ class PcIcon extends StatelessWidget {
         painter: _IconPainter(
           _pathOf(data),
           color ?? DefaultTextStyle.of(context).style.color ?? Colors.black,
+          stroke,
         ),
       ),
     );
@@ -115,10 +128,11 @@ class PcIcon extends StatelessWidget {
 }
 
 class _IconPainter extends CustomPainter {
-  const _IconPainter(this.path, this.color);
+  const _IconPainter(this.path, this.color, this.stroke);
 
   final Path path;
   final Color color;
+  final double stroke;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -127,7 +141,7 @@ class _IconPainter extends CustomPainter {
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
+        ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..color = color,
@@ -136,5 +150,5 @@ class _IconPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_IconPainter old) =>
-      old.path != path || old.color != color;
+      old.path != path || old.color != color || old.stroke != stroke;
 }

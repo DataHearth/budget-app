@@ -66,6 +66,7 @@ class Amount extends ConsumerWidget {
     CategoryStatus.available => (c.ok, c.okBackground),
     CategoryStatus.spent ||
     CategoryStatus.empty => (c.textTertiary, c.surfaceMuted),
+    CategoryStatus.card => (c.info, c.infoBackground),
   };
 }
 
@@ -74,6 +75,7 @@ Color meterColor(PeculeColors c, CategoryStatus status) {
     CategoryStatus.over => c.bad,
     CategoryStatus.under => c.warn,
     CategoryStatus.empty => c.textTertiary,
+    CategoryStatus.card => c.info,
     _ => c.accent,
   };
 }
@@ -100,7 +102,9 @@ class AvailableTag extends StatelessWidget {
     final status = line.status;
     final (fg, bg) = statusColors(c, status);
     final filled =
-        status == CategoryStatus.over || status == CategoryStatus.under;
+        status == CategoryStatus.over ||
+        status == CategoryStatus.under ||
+        status == CategoryStatus.card;
     final positive =
         status == CategoryStatus.onTrack ||
         status == CategoryStatus.funded ||

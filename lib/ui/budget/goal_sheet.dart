@@ -114,6 +114,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
   String? _kind;
   int? _day;
   Month? _due;
+  var _repeat = false;
+  var _snooze = false;
   var _pickingDay = false;
 
   @override
@@ -147,6 +149,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
       _due = category.goalMonth == null
           ? null
           : Month.parse(category.goalMonth!);
+      _repeat = category.goalRepeat;
+      _snooze = category.goalSnoozed == month.key;
       if (category.goalAmount != null) {
         _amount.text = formatCents(
           category.goalAmount!,
@@ -158,20 +162,28 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
     final dated = kind == 'yearly' || kind == 'target';
     final due = dated ? _due ?? _defaultDue(kind, month) : null;
     final amount = parseCents(_amount.text) ?? 0;
+    final snoozed = _snooze
+        ? month.key
+        : category.goalSnoozed == month.key
+        ? null
+        : category.goalSnoozed;
     final preview = category.copyWith(
       goalKind: Value(kind),
       goalAmount: Value(amount),
       goalDay: Value(kind == 'monthly' ? _day : null),
       goalMonth: Value(due?.key),
+      goalRepeat: kind == 'target' && _repeat,
+      goalSnoozed: Value(snoozed),
     );
     final missing = math.max(
       0,
       goalNeed(preview, month, line.carry) - line.assigned,
     );
-    final plan = amount == 0
+    final wide = MediaQuery.sizeOf(context).width >= 600;
+    final plan = _snooze
+        ? BudgetLabels.snoozed
+        : amount == 0
         ? 'Le budget vous indiquera quoi attribuer chaque mois.'
-        : kind == 'balance'
-        ? 'Le budget suit votre progression vers ce niveau.'
         : missing > 0
         ? 'Attribuez ${formatCents(missing)} ce mois-ci pour tenir le rythme.'
         : 'Objectif tenu. Rien de plus à attribuer ce mois-ci.';
@@ -187,6 +199,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
           amount: amount,
           day: preview.goalDay,
           month: preview.goalMonth,
+          repeat: preview.goalRepeat,
+          snoozed: preview.goalSnoozed,
         );
       }
       if (context.mounted) Navigator.of(context).pop();
@@ -351,6 +365,24 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                       ),
                     ],
                   ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (kind == 'target')
+                      _Toggle(
+                        label: BudgetLabels.repeat,
+                        description: BudgetLabels.repeatSub,
+                        on: _repeat,
+                        onTap: () => setState(() => _repeat = !_repeat),
+                      ),
+                    _Toggle(
+                      label: BudgetLabels.snooze,
+                      description: BudgetLabels.snoozeSub(month.next),
+                      on: _snooze,
+                      onTap: () => setState(() => _snooze = !_snooze),
+                    ),
+                  ],
+                ),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -406,9 +438,18 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                 Expanded(
                   child: SecondaryButton(
                     label: 'Supprimer l’objectif',
+                    danger: true,
                     onTap: () => save(remove: true),
                   ),
+                )
+              else if (wide)
+                Expanded(
+                  child: SecondaryButton(
+                    label: BudgetLabels.cancel,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
                 ),
+              if (wide && line.hasGoal) const Spacer(flex: 1),
               Expanded(
                 child: PrimaryButton(
                   label: 'Enregistrer',
@@ -419,6 +460,87 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A setting that is on or off, with a switch at the end of its line.
+class _Toggle extends StatelessWidget {
+  const _Toggle({
+    required this.label,
+    required this.description,
+    required this.on,
+    required this.onTap,
+  });
+
+  final String label;
+  final String description;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      toggled: on,
+      child: Tappable(
+        onTap: onTap,
+        radius: 0,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.line)),
+          ),
+          child: Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 1,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      description,
+                      style: TextStyle(fontSize: 12, color: c.textTertiary),
+                    ),
+                  ],
+                ),
+              ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 46,
+                height: 28,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: on ? c.accent : c.line,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 200),
+                  curve: peculeCurve,
+                  alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: on ? c.onAccent : c.textTertiary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

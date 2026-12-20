@@ -10,6 +10,7 @@ import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
+import 'keypad.dart';
 
 Future<void> showAssign(BuildContext context, {String? categoryId}) {
   return showPanel(context, (_) => AssignPanel(categoryId: categoryId));
@@ -134,22 +135,32 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
     final month = budget.month;
     final result = _result(line.assigned);
     final delta = result - line.assigned;
-    final previous = ref
-        .watch(budgetDataProvider)
-        .value
-        ?.assignments
-        .where(
-          (a) =>
-              a.categoryId == line.category.id && a.month == month.previous.key,
-        )
-        .firstOrNull
-        ?.amount;
+    final data = ref.watch(budgetDataProvider).value;
+    final past = data == null
+        ? const <BudgetMonth>[]
+        : pastBudgets(data, month);
+    final id = line.category.id;
+    final last = past.isEmpty ? null : lineOf(past.first, id)?.assigned ?? 0;
+    final average = averageSpent(past, id);
     final quick = [
-      ...goalFills(line),
-      if (previous != null) ('Comme le mois dernier', previous - line.assigned),
+      (BudgetLabels.fillGoal, line.missing),
+      if (last != null) (BudgetLabels.likeLastMonth, last - line.assigned),
+      if (average != null) (BudgetLabels.averageSpent, average - line.assigned),
     ].where((q) => q.$2 > 0).toList();
     final entry = _entry.text.isEmpty ? '0' : _entry.text;
     final unit = _op.isFactor ? '' : ' ${moneyFormat.currency.symbol}';
+    final calc = Amount.text(
+      '${formatCents(line.assigned)} ${_op.sign} $entry$unit = ${formatCents(result)}',
+      style: TextStyle(
+        fontSize: m.touch ? 13 : 12.5,
+        fontWeight: FontWeight.w600,
+        color: result < 0 ? c.bad : c.text,
+      ),
+    );
+    final calcLabel = Text(
+      'Attribué :',
+      style: TextStyle(fontSize: m.touch ? 13 : 12.5, color: c.textSecondary),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -214,85 +225,99 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                     ],
                   ),
                 ),
-                Row(
-                  spacing: 10,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: c.surfaceMuted,
-                        borderRadius: BorderRadius.circular(m.radius),
+                if (m.touch) ...[
+                  AmountDisplay(
+                    entry: _entry.text,
+                    sign: _op.sign,
+                    unit: !_op.isFactor,
+                  ),
+                  Transform.translate(
+                    offset: const Offset(0, -6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 4,
+                      children: [
+                        calcLabel,
+                        Flexible(child: calc),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  Row(
+                    spacing: 10,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: c.surfaceMuted,
+                          borderRadius: BorderRadius.circular(m.radius),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 2,
+                          children: [
+                            for (final op in _Op.values)
+                              _OpButton(
+                                op: op,
+                                selected: op == _op,
+                                onTap: () => setState(() => _op = op),
+                              ),
+                          ],
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 2,
-                        children: [
-                          for (final op in _Op.values)
-                            _OpButton(
-                              op: op,
-                              selected: op == _op,
-                              onTap: () => setState(() => _op = op),
+                      Expanded(
+                        child: TextField(
+                          controller: _entry,
+                          autofocus: true,
+                          onChanged: _onChanged,
+                          onSubmitted: (_) => _apply(line),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            LengthLimitingTextInputFormatter(12),
+                          ],
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 20).amount,
+                          decoration: InputDecoration(
+                            labelText: _op.fieldLabel,
+                            hintText: '0',
+                            suffixText: _op.isFactor
+                                ? null
+                                : '\u00A0${moneyFormat.currency.symbol}',
+                            isDense: true,
+                            filled: true,
+                            fillColor: c.surface,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(m.radius),
+                              borderSide: BorderSide(color: c.line),
                             ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: TextField(
-                        controller: _entry,
-                        autofocus: true,
-                        onChanged: _onChanged,
-                        onSubmitted: (_) => _apply(line),
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: [LengthLimitingTextInputFormatter(12)],
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(fontSize: 20).amount,
-                        decoration: InputDecoration(
-                          labelText: _op.fieldLabel,
-                          hintText: '0',
-                          suffixText: _op.isFactor
-                              ? null
-                              : '\u00A0${moneyFormat.currency.symbol}',
-                          isDense: true,
-                          filled: true,
-                          fillColor: c.surface,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(m.radius),
-                            borderSide: BorderSide(color: c.line),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(m.radius),
-                            borderSide: BorderSide(color: c.line),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(m.radius),
-                            borderSide: BorderSide(color: c.accent, width: 2),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(m.radius),
+                              borderSide: BorderSide(color: c.line),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(m.radius),
+                              borderSide: BorderSide(color: c.accent, width: 2),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                Row(
-                  spacing: 6,
-                  children: [
-                    Text(
-                      'Attribué :',
-                      style: TextStyle(fontSize: 12.5, color: c.textSecondary),
-                    ),
-                    Flexible(
-                      child: Amount.text(
-                        '${formatCents(line.assigned)} ${_op.sign} $entry$unit = ${formatCents(result)}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: result < 0 ? c.bad : c.text,
-                        ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      calcLabel,
+                      calc,
+                      Text(
+                        BudgetLabels.typeOperator,
+                        style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
                 if (quick.isNotEmpty)
                   Wrap(
                     spacing: 8,
@@ -305,6 +330,19 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                           onTap: () => _fill(amount),
                         ),
                     ],
+                  ),
+                if (m.touch)
+                  AmountKeypad(
+                    onKey: (key) =>
+                        setState(() => _entry.text = typeKey(_entry.text, key)),
+                    operators: [
+                      for (final op in _Op.values)
+                        (sign: op.sign, label: op.verb),
+                    ],
+                    operator: _op.sign,
+                    onOperator: (sign) => setState(
+                      () => _op = _Op.values.firstWhere((o) => o.sign == sign),
+                    ),
                   ),
                 Column(
                   children: [
@@ -506,45 +544,46 @@ class _CategoryPicker extends StatelessWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
             children: [
-              for (final group in budget.groups) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
-                  child: CapsLabel(group.group.name),
-                ),
-                for (final line in group.categories)
-                  Tappable(
-                    onTap: () => onPick(line.category.id),
-                    child: Container(
-                      constraints: BoxConstraints(
-                        minHeight: context.metrics.controlHeight + 4,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              line.category.name,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
+              for (final group in budget.groups)
+                if (group.categories.any((l) => !l.isCard)) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
+                    child: CapsLabel(group.group.name),
+                  ),
+                  for (final line in group.categories.where((l) => !l.isCard))
+                    Tappable(
+                      onTap: () => onPick(line.category.id),
+                      child: Container(
+                        constraints: BoxConstraints(
+                          minHeight: context.metrics.controlHeight + 4,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          spacing: 12,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                line.category.name,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                          ),
-                          Amount(
-                            line.available,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: line.available < 0
-                                  ? c.bad
-                                  : c.textSecondary,
+                            Amount(
+                              line.available,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: line.available < 0
+                                    ? c.bad
+                                    : c.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
             ],
           ),
         ),

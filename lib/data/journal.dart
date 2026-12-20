@@ -163,6 +163,19 @@ class Journal {
     return true;
   }
 
+  /// Reverts batch [id], which need not be the latest, with [changes]: the
+  /// caller works them out from what the fields hold now, since restoring
+  /// what they held before [id] would also wipe the actions taken since.
+  /// The batch then counts as undone. A single action.
+  Future<void> revert(String id, String label, List<Change> changes) {
+    return _db.transaction(() async {
+      await _commit(label, changes, undoes: id);
+      await (_db.update(_db.batches)..where((b) => b.id.equals(id))).write(
+        const BatchesCompanion(undone: Value(true)),
+      );
+    });
+  }
+
   Future<BatchRow?> _lastBatch() {
     return (_db.select(_db.batches)
           ..where((b) => b.undoes.isNull() & b.undone.equals(false))

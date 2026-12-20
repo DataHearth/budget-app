@@ -9,6 +9,7 @@ import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
+import 'note_field.dart';
 
 Future<void> showMonthPicker(BuildContext context) {
   return showPanel(context, (_) => const _MonthPanel());
@@ -32,32 +33,117 @@ class _MonthPanel extends ConsumerWidget {
       for (var month = first; month.compareTo(last) <= 0; month = month.next)
         month,
     ];
+    final note =
+        data?.monthNotes.where((n) => n.id == shown.key).firstOrNull?.note ??
+        '';
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PanelHeader(title: 'Choisir un mois'),
         Flexible(
-          child: ListView(
-            shrinkWrap: true,
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
-            children: [
-              for (final month in months)
-                _MonthRow(
-                  month: month,
-                  isToday: month == today,
-                  selected: month == shown,
-                  toAssign: data == null
-                      ? null
-                      : computeBudget(data, month).toAssign,
-                  onTap: () {
-                    ref.read(monthProvider.notifier).show(month);
-                    Navigator.of(context).pop();
-                  },
-                  colors: c,
-                  metrics: m,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final month in months)
+                  _MonthRow(
+                    month: month,
+                    isToday: month == today,
+                    selected: month == shown,
+                    toAssign: data == null
+                        ? null
+                        : computeBudget(data, month).toAssign,
+                    onTap: () {
+                      ref.read(monthProvider.notifier).show(month);
+                      Navigator.of(context).pop();
+                    },
+                    colors: c,
+                    metrics: m,
+                  ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 16,
+                    children: [
+                      Tappable(
+                        onTap: () async {
+                          final repo = await ref.read(
+                            repositoryProvider.future,
+                          );
+                          await repo.copyAssignments(
+                            shown,
+                            shown.next,
+                            label: BudgetLabels.copyBatch(shown.next),
+                          );
+                          ref.read(monthProvider.notifier).show(shown.next);
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                        child: Container(
+                          constraints: BoxConstraints(
+                            minHeight: m.controlHeight,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: c.line),
+                            borderRadius: BorderRadius.circular(m.radius),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            spacing: 8,
+                            children: [
+                              const PcIcon(PcIcons.repeat, size: 16),
+                              Flexible(
+                                child: Text(
+                                  BudgetLabels.copyTo(shown.next),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      NoteField(
+                        key: ValueKey(shown),
+                        label: Text(
+                          BudgetLabels.monthNote(shown),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                        name: BudgetLabels.monthNote(shown),
+                        hint: BudgetLabels.monthNoteHint,
+                        initial: note,
+                        onSave: (repo, text) => repo.setMonthNote(
+                          shown,
+                          text,
+                          label: BudgetLabels.monthNote(shown),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-            ],
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: PrimaryButton(
+            label: BudgetLabels.done,
+            onTap: () => Navigator.of(context).pop(),
           ),
         ),
       ],

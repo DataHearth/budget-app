@@ -126,3 +126,11 @@ final undoableProvider = FutureProvider<String?>((ref) async {
 final needsSetupProvider = FutureProvider<bool>((ref) async {
   return (await ref.watch(repositoryProvider.future)).needsSetup();
 });
+
+/// The moves of money of the month shown, latest first. Recomputed after
+/// every write, like [undoableProvider].
+final movesProvider = FutureProvider<List<MoneyMove>>((ref) async {
+  ref.watch(budgetDataProvider);
+  final month = ref.watch(monthProvider);
+  return (await ref.watch(repositoryProvider.future)).moves(month);
+});

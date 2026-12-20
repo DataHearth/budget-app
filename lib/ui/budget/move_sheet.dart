@@ -11,6 +11,7 @@ import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 import 'assign_sheet.dart';
+import 'keypad.dart';
 
 /// Stands for « à attribuer » where a category id is expected.
 const _pool = '';
@@ -101,7 +102,9 @@ class _MovePanelState extends ConsumerState<MovePanel> {
           ),
         for (final group in budget.groups)
           for (final (i, line)
-              in group.categories.where((l) => l.category.id != other).indexed)
+              in group.categories
+                  .where((l) => l.category.id != other && !l.isCard)
+                  .indexed)
             PickOption(
               line.category.id,
               line.category.name,
@@ -140,6 +143,11 @@ class _MovePanelState extends ConsumerState<MovePanel> {
     final amount = parseCents(_entry.text) ?? 0;
     final movable = from.available > 0 ? from.available : 0;
     final valid = to != null && _from != _to && amount > 0 && amount <= movable;
+    final c = context.colors;
+    final touch = context.metrics.touch;
+    final tooMuch = amount > movable
+        ? 'Il n’y a que ${formatCents(movable)} à déplacer.'
+        : null;
     final quick = [
       ('Tout', movable),
       if (to != null)
@@ -196,18 +204,25 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                     ),
                   ],
                 ),
-                LabeledField(
-                  label: 'Montant à déplacer',
-                  controller: _entry,
-                  hint: '0,00',
-                  amount: true,
-                  autofocus: true,
-                  error: amount > movable
-                      ? 'Il n’y a que ${formatCents(movable)} à déplacer.'
-                      : null,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => apply(),
-                ),
+                if (touch) ...[
+                  AmountDisplay(entry: _entry.text),
+                  if (tooMuch != null)
+                    Text(
+                      tooMuch,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: c.bad),
+                    ),
+                ] else
+                  LabeledField(
+                    label: 'Montant à déplacer',
+                    controller: _entry,
+                    hint: '0,00',
+                    amount: true,
+                    autofocus: true,
+                    error: tooMuch,
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => apply(),
+                  ),
                 if (quick.isNotEmpty)
                   Wrap(
                     spacing: 8,
@@ -220,6 +235,11 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                           onTap: () => _fill(cents),
                         ),
                     ],
+                  ),
+                if (touch)
+                  AmountKeypad(
+                    onKey: (key) =>
+                        setState(() => _entry.text = typeKey(_entry.text, key)),
                   ),
                 if (to != null)
                   Column(
@@ -336,90 +356,141 @@ class CoverPanel extends ConsumerWidget {
     final m = context.metrics;
     final budget = ref.watch(budgetMonthProvider).value;
     if (budget == null) return const SizedBox(height: 120);
-    final over = _side(budget, categoryId);
+    final opened = _side(budget, categoryId);
+    final over = opened != null && opened.available < 0
+        ? opened
+        : budget.overspent.map((l) => _side(budget, l.category.id)).firstOrNull;
     final short = over == null ? 0 : -over.available;
+    final wide = MediaQuery.sizeOf(context).width >= 600;
     final sources = [
       if (budget.toAssign > 0) _side(budget, _pool)!,
       ...[
         for (final line in budget.categories)
-          if (line.available > 0 && line.category.id != categoryId)
+          if (line.available > 0 &&
+              !line.isCard &&
+              line.category.id != over?.row?.id)
             _side(budget, line.category.id)!,
       ]..sort((a, b) => b.available.compareTo(a.available)),
     ];
+
+    if (over == null || short <= 0) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PanelHeader(title: 'Couvrir un dépassement'),
+          Container(
+            margin: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.okBackground,
+              borderRadius: BorderRadius.circular(m.radiusLarge),
+            ),
+            child: Row(
+              spacing: 12,
+              children: [
+                PcIcon(PcIcons.check, size: 24, color: c.ok),
+                Expanded(
+                  child: Text(
+                    BudgetLabels.nothingOver,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: c.ok,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: PrimaryButton(
+              label: BudgetLabels.done,
+              onTap: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PanelHeader(title: 'Couvrir un dépassement'),
-        if (over == null || short <= 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Text(
-              'Aucun dépassement à couvrir.',
-              style: TextStyle(fontSize: 14, color: c.textSecondary),
-            ),
-          )
-        else ...[
-          Container(
-            margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: c.badBackground,
-              borderRadius: BorderRadius.circular(m.radiusLarge),
-            ),
-            child: Row(
-              spacing: 12,
-              children: [
-                PcIcon(PcIcons.warn, size: 24, color: c.bad),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Amount.text(
-                        '${over.name} : dépassement de ${formatCents(short)}',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.bad,
-                        ),
+        Container(
+          margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: c.badBackground,
+            borderRadius: BorderRadius.circular(m.radiusLarge),
+          ),
+          child: Row(
+            spacing: 12,
+            children: [
+              PcIcon(PcIcons.warn, size: 24, color: c.bad),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Amount.text(
+                      '${over.name} : dépassement de ${formatCents(short)}',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.bad,
                       ),
-                      Text(
-                        sources.isEmpty
-                            ? 'Il ne reste d’argent nulle part ce mois-ci.'
-                            : 'Prenez ce montant là où il reste de l’argent.',
-                        style: TextStyle(fontSize: 12.5, color: c.bad),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      sources.isEmpty
+                          ? 'Il ne reste d’argent nulle part ce mois-ci.'
+                          : 'Prenez ce montant là où il reste de l’argent.',
+                      style: TextStyle(fontSize: 12.5, color: c.bad),
+                    ),
+                  ],
                 ),
+              ),
+            ],
+          ),
+        ),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final source in sources)
+                  _CoverRow(
+                    source: source,
+                    short: short,
+                    onTap: () async {
+                      final take = source.available < short
+                          ? source.available
+                          : short;
+                      await _move(ref, from: source, to: over, amount: take);
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                  ),
               ],
             ),
           ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final source in sources)
-                    _CoverRow(
-                      source: source,
-                      short: short,
-                      onTap: () async {
-                        final take = source.available < short
-                            ? source.available
-                            : short;
-                        await _move(ref, from: source, to: over, amount: take);
-                        if (context.mounted) Navigator.of(context).pop();
-                      },
-                    ),
-                ],
+        ),
+        if (wide)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                width: 140,
+                child: SecondaryButton(
+                  label: BudgetLabels.cancel,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
               ),
             ),
           ),
-        ],
       ],
     );
   }

@@ -26,6 +26,21 @@ const _transactionsBeforePointing =
     'inflow INTEGER NOT NULL DEFAULT 0, '
     'deleted INTEGER NOT NULL DEFAULT 0)';
 
+/// The categories as every version before 8 kept them.
+const _categoriesBeforeNotes =
+    'CREATE TABLE categories (id TEXT NOT NULL PRIMARY KEY, group_id TEXT, '
+    "name TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, "
+    'hidden INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, '
+    'goal_kind TEXT, goal_amount INTEGER, goal_day INTEGER, goal_month TEXT)';
+
+/// Takes out of today's schema what version 8 brought.
+void _dropVersion8(Database raw) => raw
+  ..execute('ALTER TABLE categories DROP COLUMN goal_repeat')
+  ..execute('ALTER TABLE categories DROP COLUMN goal_snoozed')
+  ..execute('ALTER TABLE categories DROP COLUMN note')
+  ..execute('ALTER TABLE categories DROP COLUMN account_id')
+  ..execute('DROP TABLE month_notes');
+
 void main() {
   late AppDatabase db;
   late BudgetRepository repo;
@@ -244,6 +259,7 @@ void main() {
       )
       ..execute("INSERT INTO accounts (id, name) VALUES ('a1', 'Livret A')")
       ..execute(_transactionsBeforePointing)
+      ..execute(_categoriesBeforeNotes)
       ..execute('PRAGMA user_version = 1');
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final old = AppDatabase(NativeDatabase.opened(raw));
@@ -256,6 +272,7 @@ void main() {
   test('a database from before pointing is upgraded in place', () async {
     final raw = sqlite3.openInMemory()
       ..execute(_transactionsBeforePointing)
+      ..execute(_categoriesBeforeNotes)
       ..execute("INSERT INTO transactions (id, amount) VALUES ('t1', -500)")
       ..execute('PRAGMA user_version = 2');
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -272,6 +289,7 @@ void main() {
         '${_transactionsBeforePointing.substring(0, _transactionsBeforePointing.length - 1)}, '
         'cleared INTEGER NOT NULL DEFAULT 0, transfer_id TEXT)',
       )
+      ..execute(_categoriesBeforeNotes)
       ..execute("INSERT INTO transactions (id, amount) VALUES ('t1', -500)")
       ..execute('PRAGMA user_version = 3');
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -636,6 +654,7 @@ void main() {
       ),
     );
     await before.close();
+    _dropVersion8(raw);
     raw
       ..execute('DROP TABLE scheduled_transactions')
       ..execute('DROP TABLE budget_settings')
@@ -662,7 +681,7 @@ void main() {
       today: DateTime(2026, 12, 20),
     );
     expect((await oldRepo.watch().first).scheduled.single.day, 5);
-    expect(raw.select('PRAGMA user_version').single.values.single, 7);
+    expect(raw.select('PRAGMA user_version').single.values.single, 8);
   });
 
   test('a database from before bank sync is upgraded', () async {
@@ -675,6 +694,7 @@ void main() {
     final beforeRepo = BudgetRepository(before, await Journal.open(before));
     final account = await beforeRepo.createAccount('Courant', kind: 'cash');
     await before.close();
+    _dropVersion8(raw);
     raw
       ..execute('DROP TABLE bank_connections')
       ..execute('DROP TABLE bank_links')
@@ -708,7 +728,7 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.bankConnections.single.bank, 'Banque test');
     expect(data.bankLinks.single.accountId, account);
-    expect(raw.select('PRAGMA user_version').single.values.single, 7);
+    expect(raw.select('PRAGMA user_version').single.values.single, 8);
   });
 
   test('a database from before settings and payees is upgraded', () async {
@@ -722,6 +742,7 @@ void main() {
     final beforeRepo = BudgetRepository(before, await Journal.open(before));
     await beforeRepo.createAccount('Courant', kind: 'cash');
     await before.close();
+    _dropVersion8(raw);
     raw
       ..execute('DROP TABLE budget_settings')
       ..execute('DROP TABLE payees')
@@ -741,7 +762,7 @@ void main() {
       (data.payees.single.name, data.payees.single.suggest),
       ('EDF', false),
     );
-    expect(raw.select('PRAGMA user_version').single.values.single, 7);
+    expect(raw.select('PRAGMA user_version').single.values.single, 8);
   });
 
   group('scheduled transactions', () {

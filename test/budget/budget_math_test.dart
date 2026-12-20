@@ -12,6 +12,9 @@ CategoryRow _category(
   int? goalAmount,
   String? goalMonth,
   bool hidden = false,
+  bool goalRepeat = false,
+  String? goalSnoozed,
+  String? accountId,
 }) => CategoryRow(
   id: id,
   groupId: 'g',
@@ -22,6 +25,9 @@ CategoryRow _category(
   goalKind: goalKind,
   goalAmount: goalAmount,
   goalMonth: goalMonth,
+  goalRepeat: goalRepeat,
+  goalSnoozed: goalSnoozed,
+  accountId: accountId,
 );
 
 AssignmentRow _assign(String category, String month, int amount) =>

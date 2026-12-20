@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "io.github.datahearth" "\0"
-            VALUE "FileDescription", "budget_app" "\0"
+            VALUE "FileDescription", "Pecule" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "budget_app" "\0"
+            VALUE "InternalName", "pecule" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 io.github.datahearth. All rights reserved." "\0"
-            VALUE "OriginalFilename", "budget_app.exe" "\0"
-            VALUE "ProductName", "budget_app" "\0"
+            VALUE "OriginalFilename", "pecule.exe" "\0"
+            VALUE "ProductName", "Pecule" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

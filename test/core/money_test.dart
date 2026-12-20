@@ -1,5 +1,5 @@
-import 'package:budget_app/core/money.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/core/money.dart';
 
 void main() {
   test('groups thousands and keeps two decimals', () {

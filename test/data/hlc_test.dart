@@ -1,5 +1,5 @@
-import 'package:budget_app/data/hlc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/data/hlc.dart';
 
 void main() {
   test('packed form round-trips and sorts like the clock', () {

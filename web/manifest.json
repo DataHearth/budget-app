@@ -1,11 +1,11 @@
 {
-    "name": "budget_app",
-    "short_name": "budget_app",
+    "name": "Pécule",
+    "short_name": "Pécule",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Appli de budget",
+    "description": "Envelope budgeting app",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

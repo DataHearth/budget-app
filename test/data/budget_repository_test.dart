@@ -1,11 +1,11 @@
-import 'package:budget_app/budget/budget_math.dart';
-import 'package:budget_app/core/month.dart';
-import 'package:budget_app/data/budget_repository.dart';
-import 'package:budget_app/data/database.dart';
-import 'package:budget_app/data/journal.dart';
 import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/data/database.dart';
+import 'package:pecule/data/journal.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 const _transactionsBeforePointing =

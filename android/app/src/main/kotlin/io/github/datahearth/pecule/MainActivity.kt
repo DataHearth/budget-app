@@ -1,4 +1,4 @@
-package io.github.datahearth.budget_app
+package io.github.datahearth.pecule
 
 import io.flutter.embedding.android.FlutterActivity
 

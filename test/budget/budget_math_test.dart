@@ -1,7 +1,7 @@
-import 'package:budget_app/budget/budget_math.dart';
-import 'package:budget_app/core/month.dart';
-import 'package:budget_app/data/database.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/database.dart';
 
 const _december = Month(2026, 12);
 

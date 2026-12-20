@@ -1,6 +1,6 @@
-import 'package:budget_app/core/money.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/core/money.dart';
 
 import 'harness.dart';
 

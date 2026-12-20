@@ -1,17 +1,17 @@
 import 'dart:io';
 
-import 'package:budget_app/app/providers.dart';
-import 'package:budget_app/data/budget_repository.dart';
-import 'package:budget_app/data/database.dart';
-import 'package:budget_app/data/demo_seed.dart';
-import 'package:budget_app/data/journal.dart';
-import 'package:budget_app/main.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/providers.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/data/database.dart';
+import 'package:pecule/data/demo_seed.dart';
+import 'package:pecule/data/journal.dart';
+import 'package:pecule/main.dart';
 
 Future<void> loadFonts() async {
   for (final (family, files) in const [

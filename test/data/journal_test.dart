@@ -1,8 +1,8 @@
-import 'package:budget_app/data/database.dart';
-import 'package:budget_app/data/hlc.dart';
-import 'package:budget_app/data/journal.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/data/database.dart';
+import 'package:pecule/data/hlc.dart';
+import 'package:pecule/data/journal.dart';
 
 void main() {
   late AppDatabase db;

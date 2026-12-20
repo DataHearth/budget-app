@@ -1,0 +1,401 @@
+import 'dart:convert';
+
+import '../core/month.dart';
+import '../data/database.dart';
+import 'bank_api.dart';
+import 'rsa.dart';
+
+/// How often a connection is synced without being asked.
+enum BankFrequency {
+  manual(null),
+  every6h(Duration(hours: 6)),
+  daily(Duration(days: 1));
+
+  const BankFrequency(this.interval);
+
+  final Duration? interval;
+}
+
+BankFrequency frequencyOf(String? name) => BankFrequency.values.firstWhere(
+  (f) => f.name == name,
+  orElse: () => BankFrequency.every6h,
+);
+
+/// How long after a failed attempt the automatic sync tries again.
+const bankRetryAfter = Duration(hours: 1);
+
+/// Whether a connection synced last at [lastSuccess], and last tried at
+/// [lastAttempt], is due for an automatic sync at [now].
+bool bankSyncDue({
+  required BankFrequency frequency,
+  required DateTime? lastSuccess,
+  required DateTime? lastAttempt,
+  required DateTime now,
+}) {
+  final interval = frequency.interval;
+  if (interval == null) return false;
+  if (lastAttempt != null && now.difference(lastAttempt) < bankRetryAfter) {
+    return false;
+  }
+  return lastSuccess == null || now.difference(lastSuccess) >= interval;
+}
+
+/// Lines a bank books late can still arrive dated before the last sync:
+/// each sync asks again for this many days before it.
+const bankOverlapDays = 7;
+
+/// The first day to ask a linked account's transactions for, given when
+/// the account was last read in full, and from which day. A start moved
+/// earlier since then is read again from its new day.
+String bankSyncFrom({required String since, LinkSync? last}) {
+  if (last == null || since.compareTo(last.since) < 0) return since;
+  final back = dayKey(
+    last.success.subtract(const Duration(days: bankOverlapDays)),
+  );
+  return back.compareTo(since) > 0 ? back : since;
+}
+
+/// `FR76 •••• 4417`: enough to tell accounts apart, not to pay into one.
+String? maskIban(String? iban) {
+  final compact = iban?.replaceAll(RegExp(r'\s'), '') ?? '';
+  if (compact.length < 8) return null;
+  return '${compact.substring(0, 4)} •••• '
+      '${compact.substring(compact.length - 4)}';
+}
+
+/// The type an account created for a bank account gets, from its ISO 20022
+/// cash account type, and its kind.
+(String, String) accountTypeOfBank(String cashType) => switch (cashType) {
+  'SVGS' => ('Épargne', 'cash'),
+  'CARD' => ('Carte de crédit', 'credit'),
+  'LOAN' => ('Prêt', 'tracking'),
+  'CASH' => ('Espèces', 'cash'),
+  _ => ('Compte courant', 'cash'),
+};
+
+/// The application this device signs its requests to the aggregator with.
+/// Kept on this device only: the private key is never journaled, so never
+/// shared, backed up or kept in the history.
+class BankAppSettings {
+  const BankAppSettings({
+    this.id = '',
+    this.pem = '',
+    this.keyName = '',
+    this.redirectUrl = '',
+    this.environment,
+    this.checkedAt,
+  });
+
+  factory BankAppSettings.fromJson(Map<String, Object?> json) =>
+      BankAppSettings(
+        id: json['id'] as String? ?? '',
+        pem: json['pem'] as String? ?? '',
+        keyName: json['keyName'] as String? ?? '',
+        redirectUrl: json['redirectUrl'] as String? ?? '',
+        environment: BankEnvironment.values
+            .where((e) => e.name == json['environment'])
+            .firstOrNull,
+        checkedAt: DateTime.tryParse(json['checkedAt'] as String? ?? ''),
+      );
+
+  final String id;
+  final String pem;
+  final String keyName;
+  final String redirectUrl;
+
+  /// What the aggregator said of the application the last time it was
+  /// tested; null before that.
+  final BankEnvironment? environment;
+  final DateTime? checkedAt;
+
+  RsaPrivateKey? get key {
+    if (pem.isEmpty) return null;
+    try {
+      return parseRsaPrivateKey(pem);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Everything a request needs is there.
+  bool get complete =>
+      id.trim().isNotEmpty && key != null && redirectUrl.trim().isNotEmpty;
+
+  BankAppSettings copyWith({
+    String? id,
+    String? pem,
+    String? keyName,
+    String? redirectUrl,
+    BankEnvironment? environment,
+    DateTime? checkedAt,
+    bool forgetCheck = false,
+  }) => BankAppSettings(
+    id: id ?? this.id,
+    pem: pem ?? this.pem,
+    keyName: keyName ?? this.keyName,
+    redirectUrl: redirectUrl ?? this.redirectUrl,
+    environment: forgetCheck ? null : environment ?? this.environment,
+    checkedAt: forgetCheck ? null : checkedAt ?? this.checkedAt,
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'pem': pem,
+    'keyName': keyName,
+    'redirectUrl': redirectUrl,
+    'environment': environment?.name,
+    'checkedAt': checkedAt?.toIso8601String(),
+  };
+}
+
+/// What one sync of a connection did.
+class BankLogEntry {
+  const BankLogEntry({
+    required this.at,
+    required this.bank,
+    this.connection = '',
+    this.added = 0,
+    this.problem,
+    this.expired = false,
+    this.closed = false,
+  });
+
+  factory BankLogEntry.fromJson(Map<String, Object?> json) => BankLogEntry(
+    at: DateTime.parse(json['at']! as String),
+    bank: json['bank'] as String? ?? '',
+    connection: json['connection'] as String? ?? '',
+    added: json['added'] as int? ?? 0,
+    problem: BankProblem.values
+        .where((p) => p.name == json['problem'])
+        .firstOrNull,
+    expired: json['expired'] as bool? ?? false,
+    closed: json['closed'] as bool? ?? false,
+  );
+
+  final DateTime at;
+  final String bank;
+
+  /// The id of the connection synced.
+  final String connection;
+  final int added;
+  final BankProblem? problem;
+
+  /// Skipped: the consent had run out.
+  final bool expired;
+
+  /// The connection was let go, and its consent ended at the bank: undoing
+  /// that brings back a connection the bank no longer answers for.
+  final bool closed;
+
+  bool get failed => problem != null || expired || closed;
+
+  Map<String, Object?> toJson() => {
+    'at': at.toIso8601String(),
+    'bank': bank,
+    'connection': connection,
+    'added': added,
+    if (problem != null) 'problem': problem!.name,
+    if (expired) 'expired': true,
+    if (closed) 'closed': true,
+  };
+
+  static List<BankLogEntry> decode(String? text) {
+    if (text == null) return const [];
+    return [
+      for (final e in jsonDecode(text) as List)
+        BankLogEntry.fromJson(e as Map<String, Object?>),
+    ];
+  }
+}
+
+/// When a sync of a connection last succeeded and was last tried, on this
+/// device, and how far back each of its links was last read in full.
+typedef BankSyncTimes = ({
+  DateTime? success,
+  DateTime? attempt,
+  Map<String, LinkSync> links,
+});
+
+/// When a link was last read in full, and from which day.
+typedef LinkSync = ({DateTime success, String since});
+
+/// Where an account shared by the bank goes.
+sealed class BankTarget {
+  const BankTarget();
+}
+
+/// Into an account of the budget.
+class IntoAccount extends BankTarget {
+  const IntoAccount(this.accountId);
+
+  final String accountId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is IntoAccount && other.accountId == accountId;
+
+  @override
+  int get hashCode => accountId.hashCode;
+}
+
+/// Into a new account, named after the bank's.
+class NewAccount extends BankTarget {
+  const NewAccount();
+
+  @override
+  bool operator ==(Object other) => other is NewAccount;
+
+  @override
+  int get hashCode => 1;
+}
+
+/// Not brought in.
+class SkipAccount extends BankTarget {
+  const SkipAccount();
+
+  @override
+  bool operator ==(Object other) => other is SkipAccount;
+
+  @override
+  int get hashCode => 2;
+}
+
+/// One account of a new session and what the user chose for it.
+class BankLinkPlan {
+  const BankLinkPlan({
+    required this.account,
+    required this.target,
+    required this.since,
+    this.balance,
+  });
+
+  final RemoteAccount account;
+  final BankTarget target;
+
+  /// `YYYY-MM-DD`.
+  final String since;
+
+  /// The booked balance the bank gave, in cents.
+  final int? balance;
+
+  BankLinkPlan copyWith({BankTarget? target, String? since}) => BankLinkPlan(
+    account: account,
+    target: target ?? this.target,
+    since: since ?? this.since,
+    balance: balance,
+  );
+}
+
+/// The target proposed for [account]: its account of the budget when a
+/// renewal finds it linked already, else the account of the budget that
+/// bears its name, else a new one.
+BankTarget proposedTarget(
+  RemoteAccount account, {
+  required List<AccountRow> accounts,
+  required List<BankLinkRow> links,
+  String? connectionId,
+}) {
+  final live = {
+    for (final a in accounts)
+      if (!a.deleted) a.id: a,
+  };
+  final linked = links
+      .where(
+        (l) =>
+            !l.deleted &&
+            l.connectionId == connectionId &&
+            l.hash == account.hash &&
+            live.containsKey(l.accountId),
+      )
+      .firstOrNull;
+  if (linked != null) return IntoAccount(linked.accountId!);
+  final taken = {
+    for (final l in links)
+      if (!l.deleted) l.accountId,
+  };
+  final named = live.values
+      .where(
+        (a) =>
+            a.kind != 'tracking' &&
+            !taken.contains(a.id) &&
+            a.name.toLowerCase() == account.name.toLowerCase(),
+      )
+      .firstOrNull;
+  return named == null ? const NewAccount() : IntoAccount(named.id);
+}
+
+/// The bank [accountId] is synced from, if any.
+String? linkedBankOf(
+  String accountId, {
+  required List<BankConnectionRow> connections,
+  required List<BankLinkRow> links,
+}) {
+  for (final l in links) {
+    if (l.deleted || l.accountId != accountId) continue;
+    for (final b in connections) {
+      if (!b.deleted && b.id == l.connectionId) return b.bank;
+    }
+  }
+  return null;
+}
+
+/// How a connection stands, for its tag.
+enum BankStatus { connected, renewSoon, failing, expired }
+
+/// Days before the end of a consent from which it asks to be renewed.
+const bankRenewNotice = 14;
+
+/// Calendar days from [now] to [until], both on this device's calendar:
+/// counted in hours, a consent given at midnight UTC would gain or lose a
+/// day with the time zone. Zero once [until] has passed, one at least
+/// before that.
+int consentDaysUntil(DateTime until, DateTime now) {
+  if (!until.isAfter(now)) return 0;
+  final end = until.toLocal();
+  final days = DateTime.utc(
+    end.year,
+    end.month,
+    end.day,
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  return days < 1 ? 1 : days;
+}
+
+int? consentDaysLeft(BankConnectionRow connection, DateTime now) {
+  final until = DateTime.tryParse(connection.validUntil ?? '');
+  return until == null ? null : consentDaysUntil(until, now);
+}
+
+BankStatus bankStatus(
+  BankConnectionRow connection, {
+  required DateTime now,
+  BankLogEntry? last,
+}) {
+  final left = consentDaysLeft(connection, now);
+  if (left == null || left == 0 || (last?.closed ?? false)) {
+    return BankStatus.expired;
+  }
+  if (last != null && last.failed) return BankStatus.failing;
+  if (left <= bankRenewNotice) return BankStatus.renewSoon;
+  return BankStatus.connected;
+}
+
+/// What bank sync keeps on this device only.
+class BankDeviceState {
+  const BankDeviceState({
+    this.app = const BankAppSettings(),
+    this.log = const [],
+    this.times = const {},
+  });
+
+  final BankAppSettings app;
+
+  /// Latest first.
+  final List<BankLogEntry> log;
+
+  /// By connection id.
+  final Map<String, BankSyncTimes> times;
+
+  /// The latest entry of the connection [connectionId] in the log.
+  BankLogEntry? lastOf(String connectionId) =>
+      log.where((e) => e.connection == connectionId).firstOrNull;
+}

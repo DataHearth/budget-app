@@ -4651,6 +4651,1149 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
   }
 }
 
+class $BankConnectionsTable extends BankConnections
+    with TableInfo<$BankConnectionsTable, BankConnectionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BankConnectionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bankMeta = const VerificationMeta('bank');
+  @override
+  late final GeneratedColumn<String> bank = GeneratedColumn<String>(
+    'bank',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validUntilMeta = const VerificationMeta(
+    'validUntil',
+  );
+  @override
+  late final GeneratedColumn<String> validUntil = GeneratedColumn<String>(
+    'valid_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _consentDaysMeta = const VerificationMeta(
+    'consentDays',
+  );
+  @override
+  late final GeneratedColumn<int> consentDays = GeneratedColumn<int>(
+    'consent_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _frequencyMeta = const VerificationMeta(
+    'frequency',
+  );
+  @override
+  late final GeneratedColumn<String> frequency = GeneratedColumn<String>(
+    'frequency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('every6h'),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bank,
+    country,
+    sessionId,
+    validUntil,
+    consentDays,
+    frequency,
+    deleted,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bank_connections';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BankConnectionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('bank')) {
+      context.handle(
+        _bankMeta,
+        bank.isAcceptableOrUnknown(data['bank']!, _bankMeta),
+      );
+    }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    }
+    if (data.containsKey('valid_until')) {
+      context.handle(
+        _validUntilMeta,
+        validUntil.isAcceptableOrUnknown(data['valid_until']!, _validUntilMeta),
+      );
+    }
+    if (data.containsKey('consent_days')) {
+      context.handle(
+        _consentDaysMeta,
+        consentDays.isAcceptableOrUnknown(
+          data['consent_days']!,
+          _consentDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('frequency')) {
+      context.handle(
+        _frequencyMeta,
+        frequency.isAcceptableOrUnknown(data['frequency']!, _frequencyMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BankConnectionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BankConnectionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      bank: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank'],
+      )!,
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      ),
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      ),
+      validUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}valid_until'],
+      ),
+      consentDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}consent_days'],
+      ),
+      frequency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequency'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $BankConnectionsTable createAlias(String alias) {
+    return $BankConnectionsTable(attachedDatabase, alias);
+  }
+}
+
+class BankConnectionRow extends DataClass
+    implements Insertable<BankConnectionRow> {
+  final String id;
+
+  /// The bank as the aggregator names it.
+  final String bank;
+
+  /// Two-letter ISO 3166 code.
+  final String? country;
+  final String? sessionId;
+
+  /// UTC ISO 8601 date-time the consent ends at.
+  final String? validUntil;
+
+  /// How many days the consent was granted for.
+  final int? consentDays;
+
+  /// A [BankFrequency] name.
+  final String frequency;
+  final bool deleted;
+  const BankConnectionRow({
+    required this.id,
+    required this.bank,
+    this.country,
+    this.sessionId,
+    this.validUntil,
+    this.consentDays,
+    required this.frequency,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['bank'] = Variable<String>(bank);
+    if (!nullToAbsent || country != null) {
+      map['country'] = Variable<String>(country);
+    }
+    if (!nullToAbsent || sessionId != null) {
+      map['session_id'] = Variable<String>(sessionId);
+    }
+    if (!nullToAbsent || validUntil != null) {
+      map['valid_until'] = Variable<String>(validUntil);
+    }
+    if (!nullToAbsent || consentDays != null) {
+      map['consent_days'] = Variable<int>(consentDays);
+    }
+    map['frequency'] = Variable<String>(frequency);
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  BankConnectionsCompanion toCompanion(bool nullToAbsent) {
+    return BankConnectionsCompanion(
+      id: Value(id),
+      bank: Value(bank),
+      country: country == null && nullToAbsent
+          ? const Value.absent()
+          : Value(country),
+      sessionId: sessionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionId),
+      validUntil: validUntil == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validUntil),
+      consentDays: consentDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(consentDays),
+      frequency: Value(frequency),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory BankConnectionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BankConnectionRow(
+      id: serializer.fromJson<String>(json['id']),
+      bank: serializer.fromJson<String>(json['bank']),
+      country: serializer.fromJson<String?>(json['country']),
+      sessionId: serializer.fromJson<String?>(json['sessionId']),
+      validUntil: serializer.fromJson<String?>(json['validUntil']),
+      consentDays: serializer.fromJson<int?>(json['consentDays']),
+      frequency: serializer.fromJson<String>(json['frequency']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'bank': serializer.toJson<String>(bank),
+      'country': serializer.toJson<String?>(country),
+      'sessionId': serializer.toJson<String?>(sessionId),
+      'validUntil': serializer.toJson<String?>(validUntil),
+      'consentDays': serializer.toJson<int?>(consentDays),
+      'frequency': serializer.toJson<String>(frequency),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  BankConnectionRow copyWith({
+    String? id,
+    String? bank,
+    Value<String?> country = const Value.absent(),
+    Value<String?> sessionId = const Value.absent(),
+    Value<String?> validUntil = const Value.absent(),
+    Value<int?> consentDays = const Value.absent(),
+    String? frequency,
+    bool? deleted,
+  }) => BankConnectionRow(
+    id: id ?? this.id,
+    bank: bank ?? this.bank,
+    country: country.present ? country.value : this.country,
+    sessionId: sessionId.present ? sessionId.value : this.sessionId,
+    validUntil: validUntil.present ? validUntil.value : this.validUntil,
+    consentDays: consentDays.present ? consentDays.value : this.consentDays,
+    frequency: frequency ?? this.frequency,
+    deleted: deleted ?? this.deleted,
+  );
+  BankConnectionRow copyWithCompanion(BankConnectionsCompanion data) {
+    return BankConnectionRow(
+      id: data.id.present ? data.id.value : this.id,
+      bank: data.bank.present ? data.bank.value : this.bank,
+      country: data.country.present ? data.country.value : this.country,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      validUntil: data.validUntil.present
+          ? data.validUntil.value
+          : this.validUntil,
+      consentDays: data.consentDays.present
+          ? data.consentDays.value
+          : this.consentDays,
+      frequency: data.frequency.present ? data.frequency.value : this.frequency,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankConnectionRow(')
+          ..write('id: $id, ')
+          ..write('bank: $bank, ')
+          ..write('country: $country, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('validUntil: $validUntil, ')
+          ..write('consentDays: $consentDays, ')
+          ..write('frequency: $frequency, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    bank,
+    country,
+    sessionId,
+    validUntil,
+    consentDays,
+    frequency,
+    deleted,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BankConnectionRow &&
+          other.id == this.id &&
+          other.bank == this.bank &&
+          other.country == this.country &&
+          other.sessionId == this.sessionId &&
+          other.validUntil == this.validUntil &&
+          other.consentDays == this.consentDays &&
+          other.frequency == this.frequency &&
+          other.deleted == this.deleted);
+}
+
+class BankConnectionsCompanion extends UpdateCompanion<BankConnectionRow> {
+  final Value<String> id;
+  final Value<String> bank;
+  final Value<String?> country;
+  final Value<String?> sessionId;
+  final Value<String?> validUntil;
+  final Value<int?> consentDays;
+  final Value<String> frequency;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const BankConnectionsCompanion({
+    this.id = const Value.absent(),
+    this.bank = const Value.absent(),
+    this.country = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.validUntil = const Value.absent(),
+    this.consentDays = const Value.absent(),
+    this.frequency = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BankConnectionsCompanion.insert({
+    required String id,
+    this.bank = const Value.absent(),
+    this.country = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.validUntil = const Value.absent(),
+    this.consentDays = const Value.absent(),
+    this.frequency = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<BankConnectionRow> custom({
+    Expression<String>? id,
+    Expression<String>? bank,
+    Expression<String>? country,
+    Expression<String>? sessionId,
+    Expression<String>? validUntil,
+    Expression<int>? consentDays,
+    Expression<String>? frequency,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bank != null) 'bank': bank,
+      if (country != null) 'country': country,
+      if (sessionId != null) 'session_id': sessionId,
+      if (validUntil != null) 'valid_until': validUntil,
+      if (consentDays != null) 'consent_days': consentDays,
+      if (frequency != null) 'frequency': frequency,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BankConnectionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? bank,
+    Value<String?>? country,
+    Value<String?>? sessionId,
+    Value<String?>? validUntil,
+    Value<int?>? consentDays,
+    Value<String>? frequency,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return BankConnectionsCompanion(
+      id: id ?? this.id,
+      bank: bank ?? this.bank,
+      country: country ?? this.country,
+      sessionId: sessionId ?? this.sessionId,
+      validUntil: validUntil ?? this.validUntil,
+      consentDays: consentDays ?? this.consentDays,
+      frequency: frequency ?? this.frequency,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (bank.present) {
+      map['bank'] = Variable<String>(bank.value);
+    }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (validUntil.present) {
+      map['valid_until'] = Variable<String>(validUntil.value);
+    }
+    if (consentDays.present) {
+      map['consent_days'] = Variable<int>(consentDays.value);
+    }
+    if (frequency.present) {
+      map['frequency'] = Variable<String>(frequency.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankConnectionsCompanion(')
+          ..write('id: $id, ')
+          ..write('bank: $bank, ')
+          ..write('country: $country, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('validUntil: $validUntil, ')
+          ..write('consentDays: $consentDays, ')
+          ..write('frequency: $frequency, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BankLinksTable extends BankLinks
+    with TableInfo<$BankLinksTable, BankLinkRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BankLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _connectionIdMeta = const VerificationMeta(
+    'connectionId',
+  );
+  @override
+  late final GeneratedColumn<String> connectionId = GeneratedColumn<String>(
+    'connection_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hashMeta = const VerificationMeta('hash');
+  @override
+  late final GeneratedColumn<String> hash = GeneratedColumn<String>(
+    'hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _ibanMeta = const VerificationMeta('iban');
+  @override
+  late final GeneratedColumn<String> iban = GeneratedColumn<String>(
+    'iban',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sinceMeta = const VerificationMeta('since');
+  @override
+  late final GeneratedColumn<String> since = GeneratedColumn<String>(
+    'since',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    connectionId,
+    accountId,
+    hash,
+    uid,
+    name,
+    iban,
+    since,
+    enabled,
+    deleted,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bank_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BankLinkRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('connection_id')) {
+      context.handle(
+        _connectionIdMeta,
+        connectionId.isAcceptableOrUnknown(
+          data['connection_id']!,
+          _connectionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('hash')) {
+      context.handle(
+        _hashMeta,
+        hash.isAcceptableOrUnknown(data['hash']!, _hashMeta),
+      );
+    }
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('iban')) {
+      context.handle(
+        _ibanMeta,
+        iban.isAcceptableOrUnknown(data['iban']!, _ibanMeta),
+      );
+    }
+    if (data.containsKey('since')) {
+      context.handle(
+        _sinceMeta,
+        since.isAcceptableOrUnknown(data['since']!, _sinceMeta),
+      );
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BankLinkRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BankLinkRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      connectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}connection_id'],
+      ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      hash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hash'],
+      ),
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      iban: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}iban'],
+      ),
+      since: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}since'],
+      ),
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $BankLinksTable createAlias(String alias) {
+    return $BankLinksTable(attachedDatabase, alias);
+  }
+}
+
+class BankLinkRow extends DataClass implements Insertable<BankLinkRow> {
+  /// Always `connectionId|hash`: renewing the consent finds the same row.
+  final String id;
+  final String? connectionId;
+  final String? accountId;
+
+  /// The aggregator's identification hash, the same in every session.
+  final String? hash;
+
+  /// The aggregator's id of the account in the current session.
+  final String? uid;
+
+  /// The account as the bank names it.
+  final String name;
+
+  /// Masked: only the country code and the last four characters are kept.
+  final String? iban;
+
+  /// `YYYY-MM-DD` of the oldest transaction to bring in.
+  final String? since;
+  final bool enabled;
+  final bool deleted;
+  const BankLinkRow({
+    required this.id,
+    this.connectionId,
+    this.accountId,
+    this.hash,
+    this.uid,
+    required this.name,
+    this.iban,
+    this.since,
+    required this.enabled,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || connectionId != null) {
+      map['connection_id'] = Variable<String>(connectionId);
+    }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || hash != null) {
+      map['hash'] = Variable<String>(hash);
+    }
+    if (!nullToAbsent || uid != null) {
+      map['uid'] = Variable<String>(uid);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || iban != null) {
+      map['iban'] = Variable<String>(iban);
+    }
+    if (!nullToAbsent || since != null) {
+      map['since'] = Variable<String>(since);
+    }
+    map['enabled'] = Variable<bool>(enabled);
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  BankLinksCompanion toCompanion(bool nullToAbsent) {
+    return BankLinksCompanion(
+      id: Value(id),
+      connectionId: connectionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(connectionId),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      hash: hash == null && nullToAbsent ? const Value.absent() : Value(hash),
+      uid: uid == null && nullToAbsent ? const Value.absent() : Value(uid),
+      name: Value(name),
+      iban: iban == null && nullToAbsent ? const Value.absent() : Value(iban),
+      since: since == null && nullToAbsent
+          ? const Value.absent()
+          : Value(since),
+      enabled: Value(enabled),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory BankLinkRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BankLinkRow(
+      id: serializer.fromJson<String>(json['id']),
+      connectionId: serializer.fromJson<String?>(json['connectionId']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      hash: serializer.fromJson<String?>(json['hash']),
+      uid: serializer.fromJson<String?>(json['uid']),
+      name: serializer.fromJson<String>(json['name']),
+      iban: serializer.fromJson<String?>(json['iban']),
+      since: serializer.fromJson<String?>(json['since']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'connectionId': serializer.toJson<String?>(connectionId),
+      'accountId': serializer.toJson<String?>(accountId),
+      'hash': serializer.toJson<String?>(hash),
+      'uid': serializer.toJson<String?>(uid),
+      'name': serializer.toJson<String>(name),
+      'iban': serializer.toJson<String?>(iban),
+      'since': serializer.toJson<String?>(since),
+      'enabled': serializer.toJson<bool>(enabled),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  BankLinkRow copyWith({
+    String? id,
+    Value<String?> connectionId = const Value.absent(),
+    Value<String?> accountId = const Value.absent(),
+    Value<String?> hash = const Value.absent(),
+    Value<String?> uid = const Value.absent(),
+    String? name,
+    Value<String?> iban = const Value.absent(),
+    Value<String?> since = const Value.absent(),
+    bool? enabled,
+    bool? deleted,
+  }) => BankLinkRow(
+    id: id ?? this.id,
+    connectionId: connectionId.present ? connectionId.value : this.connectionId,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    hash: hash.present ? hash.value : this.hash,
+    uid: uid.present ? uid.value : this.uid,
+    name: name ?? this.name,
+    iban: iban.present ? iban.value : this.iban,
+    since: since.present ? since.value : this.since,
+    enabled: enabled ?? this.enabled,
+    deleted: deleted ?? this.deleted,
+  );
+  BankLinkRow copyWithCompanion(BankLinksCompanion data) {
+    return BankLinkRow(
+      id: data.id.present ? data.id.value : this.id,
+      connectionId: data.connectionId.present
+          ? data.connectionId.value
+          : this.connectionId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      hash: data.hash.present ? data.hash.value : this.hash,
+      uid: data.uid.present ? data.uid.value : this.uid,
+      name: data.name.present ? data.name.value : this.name,
+      iban: data.iban.present ? data.iban.value : this.iban,
+      since: data.since.present ? data.since.value : this.since,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankLinkRow(')
+          ..write('id: $id, ')
+          ..write('connectionId: $connectionId, ')
+          ..write('accountId: $accountId, ')
+          ..write('hash: $hash, ')
+          ..write('uid: $uid, ')
+          ..write('name: $name, ')
+          ..write('iban: $iban, ')
+          ..write('since: $since, ')
+          ..write('enabled: $enabled, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    connectionId,
+    accountId,
+    hash,
+    uid,
+    name,
+    iban,
+    since,
+    enabled,
+    deleted,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BankLinkRow &&
+          other.id == this.id &&
+          other.connectionId == this.connectionId &&
+          other.accountId == this.accountId &&
+          other.hash == this.hash &&
+          other.uid == this.uid &&
+          other.name == this.name &&
+          other.iban == this.iban &&
+          other.since == this.since &&
+          other.enabled == this.enabled &&
+          other.deleted == this.deleted);
+}
+
+class BankLinksCompanion extends UpdateCompanion<BankLinkRow> {
+  final Value<String> id;
+  final Value<String?> connectionId;
+  final Value<String?> accountId;
+  final Value<String?> hash;
+  final Value<String?> uid;
+  final Value<String> name;
+  final Value<String?> iban;
+  final Value<String?> since;
+  final Value<bool> enabled;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const BankLinksCompanion({
+    this.id = const Value.absent(),
+    this.connectionId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.hash = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.name = const Value.absent(),
+    this.iban = const Value.absent(),
+    this.since = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BankLinksCompanion.insert({
+    required String id,
+    this.connectionId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.hash = const Value.absent(),
+    this.uid = const Value.absent(),
+    this.name = const Value.absent(),
+    this.iban = const Value.absent(),
+    this.since = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<BankLinkRow> custom({
+    Expression<String>? id,
+    Expression<String>? connectionId,
+    Expression<String>? accountId,
+    Expression<String>? hash,
+    Expression<String>? uid,
+    Expression<String>? name,
+    Expression<String>? iban,
+    Expression<String>? since,
+    Expression<bool>? enabled,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (connectionId != null) 'connection_id': connectionId,
+      if (accountId != null) 'account_id': accountId,
+      if (hash != null) 'hash': hash,
+      if (uid != null) 'uid': uid,
+      if (name != null) 'name': name,
+      if (iban != null) 'iban': iban,
+      if (since != null) 'since': since,
+      if (enabled != null) 'enabled': enabled,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BankLinksCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? connectionId,
+    Value<String?>? accountId,
+    Value<String?>? hash,
+    Value<String?>? uid,
+    Value<String>? name,
+    Value<String?>? iban,
+    Value<String?>? since,
+    Value<bool>? enabled,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return BankLinksCompanion(
+      id: id ?? this.id,
+      connectionId: connectionId ?? this.connectionId,
+      accountId: accountId ?? this.accountId,
+      hash: hash ?? this.hash,
+      uid: uid ?? this.uid,
+      name: name ?? this.name,
+      iban: iban ?? this.iban,
+      since: since ?? this.since,
+      enabled: enabled ?? this.enabled,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (connectionId.present) {
+      map['connection_id'] = Variable<String>(connectionId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (hash.present) {
+      map['hash'] = Variable<String>(hash.value);
+    }
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (iban.present) {
+      map['iban'] = Variable<String>(iban.value);
+    }
+    if (since.present) {
+      map['since'] = Variable<String>(since.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BankLinksCompanion(')
+          ..write('id: $id, ')
+          ..write('connectionId: $connectionId, ')
+          ..write('accountId: $accountId, ')
+          ..write('hash: $hash, ')
+          ..write('uid: $uid, ')
+          ..write('name: $name, ')
+          ..write('iban: $iban, ')
+          ..write('since: $since, ')
+          ..write('enabled: $enabled, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4666,6 +5809,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ScheduledTransactionsTable(this);
   late final $BudgetSettingsTable budgetSettings = $BudgetSettingsTable(this);
   late final $PayeesTable payees = $PayeesTable(this);
+  late final $BankConnectionsTable bankConnections = $BankConnectionsTable(
+    this,
+  );
+  late final $BankLinksTable bankLinks = $BankLinksTable(this);
   late final Index opsByField = Index(
     'ops_by_field',
     'CREATE INDEX ops_by_field ON ops (entity, "row", field, id)',
@@ -4686,6 +5833,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scheduledTransactions,
     budgetSettings,
     payees,
+    bankConnections,
+    bankLinks,
     opsByField,
   ];
 }
@@ -7228,6 +8377,586 @@ typedef $$PayeesTableProcessedTableManager =
       PayeeRow,
       PrefetchHooks Function()
     >;
+typedef $$BankConnectionsTableCreateCompanionBuilder =
+    BankConnectionsCompanion Function({
+      required String id,
+      Value<String> bank,
+      Value<String?> country,
+      Value<String?> sessionId,
+      Value<String?> validUntil,
+      Value<int?> consentDays,
+      Value<String> frequency,
+      Value<bool> deleted,
+      Value<int> rowid,
+    });
+typedef $$BankConnectionsTableUpdateCompanionBuilder =
+    BankConnectionsCompanion Function({
+      Value<String> id,
+      Value<String> bank,
+      Value<String?> country,
+      Value<String?> sessionId,
+      Value<String?> validUntil,
+      Value<int?> consentDays,
+      Value<String> frequency,
+      Value<bool> deleted,
+      Value<int> rowid,
+    });
+
+class $$BankConnectionsTableFilterComposer
+    extends Composer<_$AppDatabase, $BankConnectionsTable> {
+  $$BankConnectionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get consentDays => $composableBuilder(
+    column: $table.consentDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BankConnectionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BankConnectionsTable> {
+  $$BankConnectionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bank => $composableBuilder(
+    column: $table.bank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get consentDays => $composableBuilder(
+    column: $table.consentDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BankConnectionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BankConnectionsTable> {
+  $$BankConnectionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get bank =>
+      $composableBuilder(column: $table.bank, builder: (column) => column);
+
+  GeneratedColumn<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<String> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get consentDays => $composableBuilder(
+    column: $table.consentDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get frequency =>
+      $composableBuilder(column: $table.frequency, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$BankConnectionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BankConnectionsTable,
+          BankConnectionRow,
+          $$BankConnectionsTableFilterComposer,
+          $$BankConnectionsTableOrderingComposer,
+          $$BankConnectionsTableAnnotationComposer,
+          $$BankConnectionsTableCreateCompanionBuilder,
+          $$BankConnectionsTableUpdateCompanionBuilder,
+          (
+            BankConnectionRow,
+            BaseReferences<
+              _$AppDatabase,
+              $BankConnectionsTable,
+              BankConnectionRow
+            >,
+          ),
+          BankConnectionRow,
+          PrefetchHooks Function()
+        > {
+  $$BankConnectionsTableTableManager(
+    _$AppDatabase db,
+    $BankConnectionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BankConnectionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BankConnectionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BankConnectionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> bank = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<String?> sessionId = const Value.absent(),
+                Value<String?> validUntil = const Value.absent(),
+                Value<int?> consentDays = const Value.absent(),
+                Value<String> frequency = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankConnectionsCompanion(
+                id: id,
+                bank: bank,
+                country: country,
+                sessionId: sessionId,
+                validUntil: validUntil,
+                consentDays: consentDays,
+                frequency: frequency,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> bank = const Value.absent(),
+                Value<String?> country = const Value.absent(),
+                Value<String?> sessionId = const Value.absent(),
+                Value<String?> validUntil = const Value.absent(),
+                Value<int?> consentDays = const Value.absent(),
+                Value<String> frequency = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankConnectionsCompanion.insert(
+                id: id,
+                bank: bank,
+                country: country,
+                sessionId: sessionId,
+                validUntil: validUntil,
+                consentDays: consentDays,
+                frequency: frequency,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BankConnectionsTable, BankConnectionRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BankConnectionsTable,
+                    BankConnectionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BankConnectionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BankConnectionsTable,
+      BankConnectionRow,
+      $$BankConnectionsTableFilterComposer,
+      $$BankConnectionsTableOrderingComposer,
+      $$BankConnectionsTableAnnotationComposer,
+      $$BankConnectionsTableCreateCompanionBuilder,
+      $$BankConnectionsTableUpdateCompanionBuilder,
+      (
+        BankConnectionRow,
+        BaseReferences<_$AppDatabase, $BankConnectionsTable, BankConnectionRow>,
+      ),
+      BankConnectionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$BankLinksTableCreateCompanionBuilder = BankLinksCompanion Function({
+  required String id,
+  Value<String?> connectionId,
+  Value<String?> accountId,
+  Value<String?> hash,
+  Value<String?> uid,
+  Value<String> name,
+  Value<String?> iban,
+  Value<String?> since,
+  Value<bool> enabled,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+typedef $$BankLinksTableUpdateCompanionBuilder = BankLinksCompanion Function({
+  Value<String> id,
+  Value<String?> connectionId,
+  Value<String?> accountId,
+  Value<String?> hash,
+  Value<String?> uid,
+  Value<String> name,
+  Value<String?> iban,
+  Value<String?> since,
+  Value<bool> enabled,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+
+class $$BankLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $BankLinksTable> {
+  $$BankLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get connectionId => $composableBuilder(
+    column: $table.connectionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iban => $composableBuilder(
+    column: $table.iban,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get since => $composableBuilder(
+    column: $table.since,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BankLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $BankLinksTable> {
+  $$BankLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get connectionId => $composableBuilder(
+    column: $table.connectionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hash => $composableBuilder(
+    column: $table.hash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get iban => $composableBuilder(
+    column: $table.iban,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get since => $composableBuilder(
+    column: $table.since,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BankLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BankLinksTable> {
+  $$BankLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get connectionId => $composableBuilder(
+    column: $table.connectionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get hash =>
+      $composableBuilder(column: $table.hash, builder: (column) => column);
+
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get iban =>
+      $composableBuilder(column: $table.iban, builder: (column) => column);
+
+  GeneratedColumn<String> get since =>
+      $composableBuilder(column: $table.since, builder: (column) => column);
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$BankLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BankLinksTable,
+          BankLinkRow,
+          $$BankLinksTableFilterComposer,
+          $$BankLinksTableOrderingComposer,
+          $$BankLinksTableAnnotationComposer,
+          $$BankLinksTableCreateCompanionBuilder,
+          $$BankLinksTableUpdateCompanionBuilder,
+          (
+            BankLinkRow,
+            BaseReferences<_$AppDatabase, $BankLinksTable, BankLinkRow>,
+          ),
+          BankLinkRow,
+          PrefetchHooks Function()
+        > {
+  $$BankLinksTableTableManager(_$AppDatabase db, $BankLinksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BankLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BankLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BankLinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> connectionId = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> hash = const Value.absent(),
+                Value<String?> uid = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> iban = const Value.absent(),
+                Value<String?> since = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankLinksCompanion(
+                id: id,
+                connectionId: connectionId,
+                accountId: accountId,
+                hash: hash,
+                uid: uid,
+                name: name,
+                iban: iban,
+                since: since,
+                enabled: enabled,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> connectionId = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<String?> hash = const Value.absent(),
+                Value<String?> uid = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> iban = const Value.absent(),
+                Value<String?> since = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BankLinksCompanion.insert(
+                id: id,
+                connectionId: connectionId,
+                accountId: accountId,
+                hash: hash,
+                uid: uid,
+                name: name,
+                iban: iban,
+                since: since,
+                enabled: enabled,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BankLinksTable, BankLinkRow>(table),
+                  BaseReferences<_$AppDatabase, $BankLinksTable, BankLinkRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BankLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BankLinksTable,
+      BankLinkRow,
+      $$BankLinksTableFilterComposer,
+      $$BankLinksTableOrderingComposer,
+      $$BankLinksTableAnnotationComposer,
+      $$BankLinksTableCreateCompanionBuilder,
+      $$BankLinksTableUpdateCompanionBuilder,
+      (
+        BankLinkRow,
+        BaseReferences<_$AppDatabase, $BankLinksTable, BankLinkRow>,
+      ),
+      BankLinkRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7252,4 +8981,8 @@ class $AppDatabaseManager {
       $$BudgetSettingsTableTableManager(_db, _db.budgetSettings);
   $$PayeesTableTableManager get payees =>
       $$PayeesTableTableManager(_db, _db.payees);
+  $$BankConnectionsTableTableManager get bankConnections =>
+      $$BankConnectionsTableTableManager(_db, _db.bankConnections);
+  $$BankLinksTableTableManager get bankLinks =>
+      $$BankLinksTableTableManager(_db, _db.bankLinks);
 }

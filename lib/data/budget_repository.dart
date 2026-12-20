@@ -8,6 +8,8 @@ import '../budget/payees.dart';
 import '../budget/schedule.dart';
 import '../budget/settings.dart';
 import '../core/month.dart';
+import '../import/bank_api.dart';
+import '../import/bank_sync.dart';
 import '../import/classify.dart';
 import '../import/rules.dart';
 import '../import/statement.dart';
@@ -75,6 +77,8 @@ class BudgetRepository {
       _db.scheduledTransactions,
       _db.budgetSettings,
       _db.payees,
+      _db.bankConnections,
+      _db.bankLinks,
     };
     return _db
         .customSelect('SELECT 1', readsFrom: tables)
@@ -96,8 +100,13 @@ class BudgetRepository {
       scheduled: await _db.select(_db.scheduledTransactions).get(),
       payees: await _db.select(_db.payees).get(),
       settings: await _db.select(_db.budgetSettings).get(),
+      bankConnections: await _db.select(_db.bankConnections).get(),
+      bankLinks: await _db.select(_db.bankLinks).get(),
     );
   }
+
+  /// The budget as it stands now.
+  Future<BudgetData> load() => _load();
 
   Future<void> assign(CategoryRow category, Month month, int amount) {
     return _journal.commit(
@@ -1124,6 +1133,261 @@ class BudgetRepository {
         for (final t in _db.allTables) TableUpdate.onTable(t),
       });
     });
+  }
+
+  static const _connections = 'bank_connections';
+  static const _links = 'bank_links';
+  static const _bankApp = 'bank.app';
+  static const _bankLog = 'bank.log';
+  static String _bankTimes(String connectionId) => 'bank.times|$connectionId';
+
+  /// How many syncs the log of this device remembers.
+  static const bankLogLength = 30;
+
+  Future<String?> _meta(String key) async => (await (_db.select(
+    _db.meta,
+  )..where((m) => m.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> _setMeta(String key, String value) => _db
+      .into(_db.meta)
+      .insertOnConflictUpdate(MetaCompanion.insert(key: key, value: value));
+
+  /// What bank sync keeps on this device only: the application that signs
+  /// its requests, its log, and when each connection was synced.
+  Stream<BankDeviceState> watchBankDevice() {
+    return (_db.select(
+      _db.meta,
+    )..where((m) => m.key.like('bank.%'))).watch().map((rows) {
+      final values = {for (final r in rows) r.key: r.value};
+      final app = values[_bankApp];
+      return BankDeviceState(
+        app: app == null
+            ? const BankAppSettings()
+            : BankAppSettings.fromJson(jsonDecode(app) as Map<String, Object?>),
+        log: BankLogEntry.decode(values[_bankLog]),
+        times: {
+          for (final MapEntry(:key, :value) in values.entries)
+            if (key.startsWith('bank.times|'))
+              key.substring('bank.times|'.length): _timesOf(value),
+        },
+      );
+    });
+  }
+
+  static BankSyncTimes _timesOf(String? text) {
+    final json = text == null
+        ? const <String, Object?>{}
+        : jsonDecode(text) as Map<String, Object?>;
+    final links = json['links'] as Map<String, Object?>? ?? const {};
+    return (
+      success: DateTime.tryParse(json['success'] as String? ?? ''),
+      attempt: DateTime.tryParse(json['attempt'] as String? ?? ''),
+      links: {
+        for (final MapEntry(:key, :value) in links.entries)
+          if (value case {
+            'success': final String success,
+            'since': final String since,
+          })
+            key: (success: DateTime.parse(success), since: since),
+      },
+    );
+  }
+
+  Future<BankAppSettings> bankApp() async {
+    final text = await _meta(_bankApp);
+    return text == null
+        ? const BankAppSettings()
+        : BankAppSettings.fromJson(jsonDecode(text) as Map<String, Object?>);
+  }
+
+  Future<void> saveBankApp(BankAppSettings app) =>
+      _setMeta(_bankApp, jsonEncode(app.toJson()));
+
+  /// Latest first.
+  Future<List<BankLogEntry>> bankLog() async =>
+      BankLogEntry.decode(await _meta(_bankLog));
+
+  Future<BankSyncTimes> bankTimes(String connectionId) async =>
+      _timesOf(await _meta(_bankTimes(connectionId)));
+
+  /// Records a sync of [connectionId] tried at the time of [entry], which
+  /// [succeeded] or not, and what it did in the log. [read] holds the links
+  /// read in full, with the day each was read from.
+  Future<void> recordBankSync(
+    String connectionId,
+    BankLogEntry entry, {
+    required bool succeeded,
+    Map<String, String> read = const {},
+  }) async {
+    final times = await bankTimes(connectionId);
+    await _db.transaction(() async {
+      await _setMeta(
+        _bankTimes(connectionId),
+        jsonEncode({
+          'success': (succeeded ? entry.at : times.success)?.toIso8601String(),
+          'attempt': entry.at.toIso8601String(),
+          'links': {
+            for (final MapEntry(:key, :value) in times.links.entries)
+              key: {
+                'success': value.success.toIso8601String(),
+                'since': value.since,
+              },
+            for (final MapEntry(:key, :value) in read.entries)
+              key: {'success': entry.at.toIso8601String(), 'since': value},
+          },
+        }),
+      );
+      final log = [entry, ...await bankLog()].take(bankLogLength);
+      await _setMeta(_bankLog, jsonEncode([for (final e in log) e.toJson()]));
+    });
+  }
+
+  /// Records the consent given to [bank] through [session] and links the
+  /// accounts of [plans], creating those meant for a new account, as a
+  /// single action. A new account starts at [openings] of its hash, dated
+  /// the day before the first day its plan brings in. Renewing [connectionId] keeps its
+  /// links, and drops those left out. Returns the connection's id.
+  Future<String> connectBank({
+    required BankInfo bank,
+    required BankSession session,
+    required List<BankLinkPlan> plans,
+    required DateTime today,
+    String? connectionId,
+    Map<String, int> openings = const {},
+  }) async {
+    final id = connectionId ?? _uuid.v4();
+    final held = await (_db.select(
+      _db.bankLinks,
+    )..where((l) => l.connectionId.equals(id))).get();
+    final until = session.validUntil.toUtc();
+    final days = consentDaysUntil(until, today);
+    final changes = <Change>[
+      if (connectionId == null) ...[
+        Change(_connections, id, 'deleted', false),
+        Change(_connections, id, 'bank', bank.name),
+        Change(_connections, id, 'country', bank.country),
+      ],
+      Change(_connections, id, 'session_id', session.id),
+      Change(_connections, id, 'valid_until', until.toIso8601String()),
+      Change(_connections, id, 'consent_days', days < 1 ? 1 : days),
+    ];
+    final kept = <String>{};
+    for (final plan in plans) {
+      final remote = plan.account;
+      final String accountId;
+      switch (plan.target) {
+        case SkipAccount():
+          continue;
+        case IntoAccount(accountId: final existing):
+          accountId = existing;
+        case NewAccount():
+          accountId = _uuid.v4();
+          final (type, kind) = accountTypeOfBank(remote.type);
+          final opening = openings[remote.hash] ?? 0;
+          final openingId = _uuid.v4();
+          changes.addAll([
+            Change('accounts', accountId, 'deleted', false),
+            Change(
+              'accounts',
+              accountId,
+              'name',
+              remote.name.isEmpty ? type : remote.name,
+            ),
+            Change('accounts', accountId, 'kind', kind),
+            Change('accounts', accountId, 'type', type),
+            if (opening != 0) ...[
+              Change('transactions', openingId, 'deleted', false),
+              Change('transactions', openingId, 'account_id', accountId),
+              Change(
+                'transactions',
+                openingId,
+                'date',
+                dayKey(parseDay(plan.since).subtract(const Duration(days: 1))),
+              ),
+              Change('transactions', openingId, 'amount', opening),
+              Change('transactions', openingId, 'payee', openingPayee),
+              Change('transactions', openingId, 'inflow', kind == 'cash'),
+              Change('transactions', openingId, 'cleared', true),
+            ],
+          ]);
+      }
+      final linkId = '$id|${remote.hash}';
+      kept.add(linkId);
+      final old = held.where((l) => l.id == linkId).firstOrNull;
+      final fields = <String, Object?>{
+        'deleted': false,
+        'connection_id': id,
+        'account_id': accountId,
+        'hash': remote.hash,
+        'uid': remote.uid,
+        'name': remote.name,
+        'iban': maskIban(remote.iban),
+        'since': plan.since,
+        'enabled': true,
+      };
+      final was = old?.toJson();
+      for (final MapEntry(key: field, :value) in fields.entries) {
+        final column = field.replaceAllMapped(
+          RegExp('_([a-z])'),
+          (m) => m[1]!.toUpperCase(),
+        );
+        if (was == null || was[column] != value) {
+          changes.add(Change(_links, linkId, field, value));
+        }
+      }
+    }
+    for (final l in held) {
+      if (!kept.contains(l.id) && !l.deleted) {
+        changes.add(Change(_links, l.id, 'deleted', true));
+      }
+    }
+    await _journal.commit(
+      connectionId == null
+          ? 'Connexion de ${bank.name}'
+          : 'Renouvellement de ${bank.name}',
+      changes,
+    );
+    return id;
+  }
+
+  Future<void> setBankFrequency(
+    BankConnectionRow connection,
+    BankFrequency frequency,
+  ) async {
+    if (connection.frequency == frequency.name) return;
+    await _journal.commit('Fréquence de synchro de ${connection.bank}', [
+      Change(_connections, connection.id, 'frequency', frequency.name),
+    ]);
+  }
+
+  Future<void> setBankLinkEnabled(BankLinkRow link, bool enabled) async {
+    if (link.enabled == enabled) return;
+    await _journal.commit(
+      enabled
+          ? 'Synchro de ${link.name} reprise'
+          : 'Synchro de ${link.name} suspendue',
+      [Change(_links, link.id, 'enabled', enabled)],
+    );
+  }
+
+  /// Sets the oldest day whose transactions [link] brings in.
+  Future<void> setBankLinkSince(BankLinkRow link, String since) async {
+    if (link.since == since) return;
+    await _journal.commit('Début de la synchro de ${link.name}', [
+      Change(_links, link.id, 'since', since),
+    ]);
+  }
+
+  /// Forgets [connection] and its links. Accounts and transactions stay.
+  Future<void> disconnectBank(BankConnectionRow connection) async {
+    final links = await (_db.select(
+      _db.bankLinks,
+    )..where((l) => l.connectionId.equals(connection.id))).get();
+    await _journal.commit('Déconnexion de ${connection.bank}', [
+      for (final l in links)
+        if (!l.deleted) Change(_links, l.id, 'deleted', true),
+      Change(_connections, connection.id, 'deleted', true),
+    ]);
   }
 
   static String _prefKey(String key) => 'pref.$key';

@@ -1,0 +1,514 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/bank_sync.dart';
+import '../../app/providers.dart';
+import '../../import/bank_api.dart';
+import '../../import/bank_sync.dart';
+import '../../import/rsa.dart';
+import '../../theme/pecule_theme.dart';
+import '../icons.dart';
+import '../import/import_screen.dart' show PickedStatement;
+import '../labels.dart';
+import '../panel.dart';
+import '../widgets.dart';
+import 'bank_widgets.dart';
+
+Future<PickedStatement?> _pickKey() async {
+  final desktop =
+      defaultTargetPlatform == TargetPlatform.linux ||
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.windows;
+  final file = await openFile(
+    acceptedTypeGroups: [
+      // Phones pick by MIME type, and PEM files have none they agree on.
+      if (desktop)
+        const XTypeGroup(label: BankLabels.keyTypes, extensions: ['pem']),
+    ],
+  );
+  if (file == null) return null;
+  return (name: file.name, bytes: await file.readAsBytes());
+}
+
+/// Overridden in tests, which cannot open the system's file dialog.
+final bankKeyPickerProvider = Provider<Future<PickedStatement?> Function()>(
+  (ref) => _pickKey,
+);
+
+enum _Test { ok, refused, inactive, redirect, unreachable, tooMany, incomplete }
+
+/// Asks for one line of text in a panel. Completes with the text saved, or
+/// null when the panel was closed.
+Future<String?> editTextPanel(
+  BuildContext context, {
+  required String title,
+  required String initial,
+  required String hint,
+  String? Function(String text)? validate,
+}) {
+  return showPanel<String>(
+    context,
+    (_) => _EditPanel(
+      title: title,
+      initial: initial,
+      hint: hint,
+      validate: validate,
+    ),
+  );
+}
+
+class _EditPanel extends StatefulWidget {
+  const _EditPanel({
+    required this.title,
+    required this.initial,
+    required this.hint,
+    this.validate,
+  });
+
+  final String title;
+  final String initial;
+  final String hint;
+  final String? Function(String text)? validate;
+
+  @override
+  State<_EditPanel> createState() => _EditPanelState();
+}
+
+class _EditPanelState extends State<_EditPanel> {
+  late final _controller = TextEditingController(text: widget.initial);
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final text = _controller.text.trim();
+    final error = widget.validate?.call(text);
+    if (error != null) return setState(() => _error = error);
+    Navigator.of(context).pop(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(title: widget.title),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: Semantics(
+            label: widget.title,
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              onSubmitted: (_) => _save(),
+              style: const TextStyle(fontSize: 14).amount,
+              decoration: fieldDecoration(
+                context,
+                hint: widget.hint,
+              ).copyWith(errorText: _error),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: SecondaryButton(
+                  label: BankLabels.cancel,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ),
+              Expanded(
+                child: PrimaryButton(label: BankLabels.save, onTap: _save),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String? validateRedirect(String text) {
+  final uri = Uri.tryParse(text);
+  return uri == null || uri.scheme != 'https' || uri.host.isEmpty
+      ? BankLabels.badRedirect
+      : null;
+}
+
+/// The application of the aggregator this device signs with: its id, its
+/// key, the address banks return to, and a test of the whole.
+class BankAppPane extends ConsumerStatefulWidget {
+  const BankAppPane({super.key, required this.wide});
+
+  final bool wide;
+
+  @override
+  ConsumerState<BankAppPane> createState() => _BankAppPaneState();
+}
+
+class _BankAppPaneState extends ConsumerState<BankAppPane> {
+  var _testing = false;
+  _Test? _test;
+  var _keyError = false;
+  var _copied = false;
+  Timer? _copyTimer;
+
+  @override
+  void dispose() {
+    _copyTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _save(BankAppSettings Function(BankAppSettings) change) async {
+    final repo = await ref.read(repositoryProvider.future);
+    await repo.saveBankApp(change(await repo.bankApp()));
+    if (mounted) setState(() => _test = null);
+  }
+
+  Future<void> _editId(BankAppSettings app) async {
+    final id = await editTextPanel(
+      context,
+      title: BankLabels.appId,
+      initial: app.id,
+      hint: BankLabels.appIdHint,
+    );
+    if (id == null || id == app.id) return;
+    await _save((a) => a.copyWith(id: id, forgetCheck: true));
+  }
+
+  Future<void> _editRedirect(BankAppSettings app) async {
+    final url = await editTextPanel(
+      context,
+      title: BankLabels.redirect,
+      initial: app.redirectUrl,
+      hint: BankLabels.redirectHint,
+      validate: validateRedirect,
+    );
+    if (url == null || url == app.redirectUrl) return;
+    await _save((a) => a.copyWith(redirectUrl: url, forgetCheck: true));
+  }
+
+  Future<void> _loadKey() async {
+    final file = await ref.read(bankKeyPickerProvider)();
+    if (file == null || !mounted) return;
+    final pem = utf8.decode(file.bytes, allowMalformed: true);
+    try {
+      parseRsaPrivateKey(pem);
+    } on FormatException {
+      setState(() => _keyError = true);
+      return;
+    }
+    setState(() => _keyError = false);
+    await _save(
+      (a) => a.copyWith(pem: pem, keyName: file.name, forgetCheck: true),
+    );
+  }
+
+  void _copy(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    _copyTimer?.cancel();
+    setState(() => _copied = true);
+    _copyTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  Future<void> _runTest(BankAppSettings app) async {
+    if (!app.complete) return setState(() => _test = _Test.incomplete);
+    setState(() {
+      _testing = true;
+      _test = null;
+    });
+    _Test result;
+    try {
+      final application = await ref.read(bankSyncProvider).check();
+      result = !application.active
+          ? _Test.inactive
+          : !application.redirectUrls.contains(app.redirectUrl.trim())
+          ? _Test.redirect
+          : _Test.ok;
+    } on BankApiException catch (e) {
+      result = switch (e.problem) {
+        BankProblem.refused || BankProblem.rejected => _Test.refused,
+        BankProblem.tooMany => _Test.tooMany,
+        BankProblem.unreachable => _Test.unreachable,
+      };
+    }
+    if (mounted) {
+      setState(() {
+        _testing = false;
+        _test = result;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final app = ref.watch(bankDeviceProvider).value?.app;
+    if (app == null) return const SizedBox();
+    final hasKey = app.key != null;
+
+    Widget row({
+      required String label,
+      required Widget value,
+      required List<Widget> actions,
+      bool last = false,
+    }) => Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: c.line)),
+      ),
+      child: Row(
+        spacing: 12,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 3,
+              children: [CapsLabel(label), value],
+            ),
+          ),
+          ...actions,
+        ],
+      ),
+    );
+
+    Text mono(String text, {bool muted = false}) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 14,
+        color: muted ? c.textTertiary : c.text,
+      ).amount,
+    );
+
+    final (testText, testColor) = switch (_test) {
+      null => (null, c.ok),
+      _Test.ok => (BankLabels.accepted, c.ok),
+      _Test.refused => (BankLabels.testRefused, c.bad),
+      _Test.inactive => (BankLabels.testInactive, c.bad),
+      _Test.redirect => (BankLabels.testRedirect, c.warn),
+      _Test.unreachable => (BankLabels.testUnreachable, c.warn),
+      _Test.tooMany => (BankLabels.testTooMany, c.warn),
+      _Test.incomplete => (BankLabels.incomplete, c.warn),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        if (widget.wide)
+          Semantics(
+            header: true,
+            child: const Text(
+              BankLabels.appTitle,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+              ),
+            ),
+          ),
+        Text(
+          BankLabels.appIntro,
+          style: TextStyle(fontSize: 13.5, height: 1.5, color: c.textSecondary),
+        ),
+        BankSection(
+          spacing: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          children: [
+            row(
+              label: BankLabels.appId,
+              value: app.id.isEmpty
+                  ? mono(BankLabels.notSet, muted: true)
+                  : mono(app.id),
+              actions: [
+                TextAction(
+                  label: app.id.isEmpty ? BankLabels.fill : BankLabels.edit,
+                  semanticLabel:
+                      '${app.id.isEmpty ? BankLabels.fill : BankLabels.edit} : '
+                      '${BankLabels.appId}',
+                  onTap: () => _editId(app),
+                ),
+              ],
+            ),
+            row(
+              label: BankLabels.key,
+              value: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      hasKey
+                          ? mono(app.keyName)
+                          : mono(BankLabels.noKey, muted: true),
+                      if (hasKey)
+                        BankTag(
+                          BankLabels.keyLoaded,
+                          icon: PcIcons.check,
+                          fg: c.ok,
+                          bg: c.okBackground,
+                        ),
+                    ],
+                  ),
+                  if (_keyError)
+                    Text(
+                      BankLabels.badKey,
+                      style: TextStyle(fontSize: 12.5, color: c.bad),
+                    ),
+                ],
+              ),
+              actions: [
+                TextAction(
+                  label: hasKey ? BankLabels.replace : BankLabels.load,
+                  semanticLabel:
+                      '${hasKey ? BankLabels.replace : BankLabels.load} : '
+                      '${BankLabels.key}',
+                  icon: PcIcons.upload,
+                  onTap: _loadKey,
+                ),
+              ],
+            ),
+            row(
+              last: true,
+              label: BankLabels.redirect,
+              value: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 3,
+                children: [
+                  app.redirectUrl.isEmpty
+                      ? mono(BankLabels.notSet, muted: true)
+                      : Text(
+                          app.redirectUrl,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13).amount,
+                        ),
+                  Text(
+                    BankLabels.redirectText,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: c.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    TextAction(
+                      label: app.redirectUrl.isEmpty
+                          ? BankLabels.fill
+                          : BankLabels.edit,
+                      semanticLabel:
+                          '${app.redirectUrl.isEmpty ? BankLabels.fill : BankLabels.edit}'
+                          ' : ${BankLabels.redirect}',
+                      onTap: () => _editRedirect(app),
+                    ),
+                    if (app.redirectUrl.isNotEmpty)
+                      TextAction(
+                        label: _copied ? BankLabels.copied : BankLabels.copy,
+                        icon: _copied ? PcIcons.check : PcIcons.note,
+                        onTap: () => _copy(app.redirectUrl),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        BankSection(
+          spacing: 10,
+          children: [
+            const BankHeading(
+              BankLabels.environment,
+              text: BankLabels.environmentText,
+            ),
+            Row(
+              children: [
+                switch (app.environment) {
+                  BankEnvironment.production => BankTag(
+                    BankLabels.production,
+                    fg: c.ok,
+                    bg: c.okBackground,
+                  ),
+                  BankEnvironment.sandbox => BankTag(
+                    BankLabels.sandbox,
+                    fg: c.info,
+                    bg: c.infoBackground,
+                  ),
+                  null => BankTag(
+                    BankLabels.environmentUnknown,
+                    fg: c.textSecondary,
+                    bg: c.surfaceMuted,
+                  ),
+                },
+              ],
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SyncButton(
+              label: _testing ? BankLabels.testing : BankLabels.test,
+              busy: _testing,
+              expand: false,
+              onTap: () => _runTest(app),
+            ),
+            if (testText != null)
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    PcIcon(
+                      _test == _Test.ok ? PcIcons.check : PcIcons.warn,
+                      size: 16,
+                      color: testColor,
+                    ),
+                    Flexible(
+                      child: Text(
+                        testText,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: testColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

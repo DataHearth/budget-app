@@ -9,6 +9,8 @@ import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/import/bank_api.dart';
+import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/classify.dart';
 import 'package:pecule/import/statement.dart';
 import 'package:pecule/import/ynab.dart';
@@ -589,7 +591,8 @@ void main() {
   });
 
   test('a database from before scheduled transactions is upgraded', () async {
-    // A version 4 database: today's schema without the table it brought.
+    // A version 4 database: today's schema without the tables it and the
+    // later versions brought.
     final raw = sqlite3.openInMemory();
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final before = AppDatabase(
@@ -608,6 +611,10 @@ void main() {
     await before.close();
     raw
       ..execute('DROP TABLE scheduled_transactions')
+      ..execute('DROP TABLE budget_settings')
+      ..execute('DROP TABLE payees')
+      ..execute('DROP TABLE bank_connections')
+      ..execute('DROP TABLE bank_links')
       ..execute('PRAGMA user_version = 4');
 
     final old = AppDatabase(NativeDatabase.opened(raw));
@@ -628,11 +635,58 @@ void main() {
       today: DateTime(2026, 12, 20),
     );
     expect((await oldRepo.watch().first).scheduled.single.day, 5);
-    expect(raw.select('PRAGMA user_version').single.values.single, 6);
+    expect(raw.select('PRAGMA user_version').single.values.single, 7);
+  });
+
+  test('a database from before bank sync is upgraded', () async {
+    // A version 6 database: today's schema without the tables it brought.
+    final raw = sqlite3.openInMemory();
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final before = AppDatabase(
+      NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+    );
+    final beforeRepo = BudgetRepository(before, await Journal.open(before));
+    final account = await beforeRepo.createAccount('Courant', kind: 'cash');
+    await before.close();
+    raw
+      ..execute('DROP TABLE bank_connections')
+      ..execute('DROP TABLE bank_links')
+      ..execute('PRAGMA user_version = 6');
+
+    final old = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(old.close);
+    final oldRepo = BudgetRepository(old, await Journal.open(old));
+    expect((await oldRepo.watch().first).bankConnections, isEmpty);
+    await oldRepo.connectBank(
+      bank: const BankInfo(name: 'Banque test', country: 'FR'),
+      session: BankSession(
+        id: 's1',
+        validUntil: DateTime.utc(2027, 6, 1),
+        accounts: const [],
+      ),
+      plans: [
+        BankLinkPlan(
+          account: const RemoteAccount(
+            uid: 'u1',
+            hash: 'h1',
+            name: 'Courant',
+            type: 'CACC',
+          ),
+          target: IntoAccount(account),
+          since: '2026-12-01',
+        ),
+      ],
+      today: DateTime(2026, 12, 20),
+    );
+    final data = await oldRepo.watch().first;
+    expect(data.bankConnections.single.bank, 'Banque test');
+    expect(data.bankLinks.single.accountId, account);
+    expect(raw.select('PRAGMA user_version').single.values.single, 7);
   });
 
   test('a database from before settings and payees is upgraded', () async {
-    // A version 5 database: today's schema without the tables it brought.
+    // A version 5 database: today's schema without the tables it and the
+    // later versions brought.
     final raw = sqlite3.openInMemory();
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final before = AppDatabase(
@@ -644,6 +698,8 @@ void main() {
     raw
       ..execute('DROP TABLE budget_settings')
       ..execute('DROP TABLE payees')
+      ..execute('DROP TABLE bank_connections')
+      ..execute('DROP TABLE bank_links')
       ..execute('PRAGMA user_version = 5');
 
     final old = AppDatabase(NativeDatabase.opened(raw));
@@ -658,7 +714,7 @@ void main() {
       (data.payees.single.name, data.payees.single.suggest),
       ('EDF', false),
     );
-    expect(raw.select('PRAGMA user_version').single.values.single, 6);
+    expect(raw.select('PRAGMA user_version').single.values.single, 7);
   });
 
   group('scheduled transactions', () {

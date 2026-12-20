@@ -6,14 +6,26 @@ import '../../budget/account_types.dart';
 import '../../core/money.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
+import '../labels.dart';
 import '../panel.dart';
+import '../widgets.dart';
 
-Future<void> showAddAccount(BuildContext context) {
-  return showPanel(context, (_) => const _AddAccountPanel());
+/// Asks for a new account. With [onConnectBank], connecting a bank is
+/// offered first, as the other way to bring accounts in.
+Future<void> showAddAccount(
+  BuildContext context, {
+  VoidCallback? onConnectBank,
+}) {
+  return showPanel(
+    context,
+    (_) => _AddAccountPanel(onConnectBank: onConnectBank),
+  );
 }
 
 class _AddAccountPanel extends ConsumerStatefulWidget {
-  const _AddAccountPanel();
+  const _AddAccountPanel({this.onConnectBank});
+
+  final VoidCallback? onConnectBank;
 
   @override
   ConsumerState<_AddAccountPanel> createState() => _AddAccountPanelState();
@@ -25,6 +37,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
   var _type = accountTypes.first;
   var _nameMissing = false;
   var _balanceInvalid = false;
+  late var _choosing = widget.onConnectBank != null;
 
   @override
   void dispose() {
@@ -66,10 +79,104 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Widget _choice(
+    BuildContext context, {
+    required String icon,
+    required String title,
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(context.metrics.radiusLarge),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.accentSoft,
+                borderRadius: BorderRadius.circular(context.metrics.radius),
+              ),
+              child: PcIcon(icon, color: c.accentText),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
+    if (_choosing) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PanelHeader(title: 'Ajouter un compte'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                _choice(
+                  context,
+                  icon: PcIcons.link,
+                  title: BankLabels.connectChoice,
+                  text: BankLabels.connectChoiceText,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    widget.onConnectBank!();
+                  },
+                ),
+                _choice(
+                  context,
+                  icon: PcIcons.edit,
+                  title: BankLabels.manualChoice,
+                  text: BankLabels.manualChoiceText,
+                  onTap: () => setState(() => _choosing = false),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     final hint = switch (_type.$2) {
       'cash' => 'Compté dans le budget\u00A0: son solde s’ajoute au «\u00A0Reste à attribuer\u00A0».',
       'credit' => 'Compté dans le budget. Saisissez ce que vous devez aujourd’hui\u00A0: ce sera une dette.',

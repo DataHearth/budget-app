@@ -222,6 +222,62 @@ class Payees extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// The read-only access to a bank, granted to the aggregator for a while.
+@DataClassName('BankConnectionRow')
+class BankConnections extends Table {
+  TextColumn get id => text()();
+
+  /// The bank as the aggregator names it.
+  TextColumn get bank => text().withDefault(const Constant(''))();
+
+  /// Two-letter ISO 3166 code.
+  TextColumn get country => text().nullable()();
+  TextColumn get sessionId => text().nullable()();
+
+  /// UTC ISO 8601 date-time the consent ends at.
+  TextColumn get validUntil => text().nullable()();
+
+  /// How many days the consent was granted for.
+  IntColumn get consentDays => integer().nullable()();
+
+  /// A [BankFrequency] name.
+  TextColumn get frequency => text().withDefault(const Constant('every6h'))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One account of a bank connection and the account of the budget its
+/// transactions go to.
+@DataClassName('BankLinkRow')
+class BankLinks extends Table {
+  /// Always `connectionId|hash`: renewing the consent finds the same row.
+  TextColumn get id => text()();
+  TextColumn get connectionId => text().nullable()();
+  TextColumn get accountId => text().nullable()();
+
+  /// The aggregator's identification hash, the same in every session.
+  TextColumn get hash => text().nullable()();
+
+  /// The aggregator's id of the account in the current session.
+  TextColumn get uid => text().nullable()();
+
+  /// The account as the bank names it.
+  TextColumn get name => text().withDefault(const Constant(''))();
+
+  /// Masked: only the country code and the last four characters are kept.
+  TextColumn get iban => text().nullable()();
+
+  /// `YYYY-MM-DD` of the oldest transaction to bring in.
+  TextColumn get since => text().nullable()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Ops,
@@ -235,6 +291,8 @@ class Payees extends Table {
     ScheduledTransactions,
     BudgetSettings,
     Payees,
+    BankConnections,
+    BankLinks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -254,7 +312,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -272,6 +330,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         await m.createTable(budgetSettings);
         await m.createTable(payees);
+      }
+      if (from < 7) {
+        await m.createTable(bankConnections);
+        await m.createTable(bankLinks);
       }
     },
   );

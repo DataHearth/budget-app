@@ -4,6 +4,8 @@ import '../budget/schedule.dart';
 import '../core/money.dart';
 import '../core/month.dart';
 import '../data/database.dart';
+import '../import/bank_api.dart';
+import '../import/bank_sync.dart';
 import '../import/classify.dart';
 
 // Every user-facing sentence lives here, in French, the source language.
@@ -1653,4 +1655,376 @@ abstract final class Ynab {
   static const fromSetupText =
       'Avec son fichier d’export ou un jeton d’accès. Les soldes sont '
       'vérifiés avant la reprise.';
+}
+
+/// Where the transactions of an account come from: its bank, or the hand.
+String accountSource(String? linkedBank) =>
+    linkedBank == null ? 'Manuel' : BankLabels.linkedTo(linkedBank);
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+String _clock(DateTime at) => '${_two(at.hour)}:${_two(at.minute)}';
+
+/// The strings of bank sync.
+abstract final class BankLabels {
+  static const title = 'Synchro bancaire';
+  static const subtitle = 'Accès en lecture seule, via Enable Banking';
+  static const back = 'Retour';
+  static const importFile = 'Importer un fichier';
+  static const addBank = 'Ajouter une banque';
+  static const ratherImport = 'Plutôt importer un fichier';
+  static const connections = 'Connexions';
+  static const configuration = 'Configuration';
+  static const log = 'Journal de synchro';
+  static const logEmpty = 'Aucune synchro pour l’instant.';
+
+  /// `à l’instant`, `il y a 12 min`, `il y a 3 h`, `hier`, `il y a 4 jours`.
+  static String ago(DateTime at, DateTime now) {
+    final gap = now.difference(at);
+    if (gap.inMinutes < 1) return 'à l’instant';
+    if (gap.inMinutes < 60) return 'il y a ${gap.inMinutes}\u00A0min';
+    if (gap.inHours < 24) return 'il y a ${gap.inHours}\u00A0h';
+    final days = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(at.year, at.month, at.day)).inDays;
+    return days <= 1 ? 'hier' : 'il y a $days jours';
+  }
+
+  /// `Aujourd’hui 11:52`, `Hier 23:52`, `18 déc. 11:52`.
+  static String logAt(DateTime at, DateTime now) {
+    final days = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(at.year, at.month, at.day)).inDays;
+    final day = switch (days) {
+      0 => 'Aujourd’hui',
+      1 => 'Hier',
+      _ => dayMonth(at),
+    };
+    return '$day ${_clock(at)}';
+  }
+
+  static String added(int n) => switch (n) {
+    0 => 'Rien de nouveau',
+    1 => '1 nouvelle opération',
+    _ => '${thousands(n)} nouvelles opérations',
+  };
+
+  static String problem(BankProblem problem) => switch (problem) {
+    BankProblem.refused =>
+      'La banque refuse l’accès\u00A0: renouvelez le consentement',
+    BankProblem.tooMany =>
+      'Trop de demandes\u00A0: la banque limite les synchros, nouvel essai '
+          'plus tard',
+    BankProblem.rejected => 'La demande a été refusée',
+    BankProblem.unreachable =>
+      'La banque n’a pas répondu, nouvel essai plus tard',
+  };
+
+  static const expiredEntry = 'Consentement expiré\u00A0: synchro en pause';
+
+  static const closedEntry = 'Déconnectée\u00A0: accès retiré à la banque';
+
+  static String entry(BankLogEntry e) => e.closed
+      ? closedEntry
+      : e.expired
+      ? expiredEntry
+      : e.problem != null
+      ? problem(e.problem!)
+      : added(e.added);
+
+  static const appTitle = 'Application Enable Banking';
+  static String appSub(BankAppSettings app) {
+    if (app.id.trim().isEmpty && app.pem.isEmpty) return 'Non configurée';
+    if (app.key == null) return 'Clé privée à charger';
+    if (app.id.trim().isEmpty) return 'Identifiant à renseigner';
+    if (app.redirectUrl.trim().isEmpty) return 'URL de redirection manquante';
+    final env = switch (app.environment) {
+      BankEnvironment.sandbox => 'Bac à sable',
+      BankEnvironment.production => 'Production',
+      null => 'Non testée',
+    };
+    return '$env · clé chargée';
+  }
+
+  static String connectionSub(int accounts, DateTime? last, DateTime now) =>
+      '${accounts == 1 ? '1 compte' : '$accounts comptes'} · '
+      '${last == null ? 'jamais synchronisée' : 'synchro ${ago(last, now)}'}';
+
+  static String status(BankStatus status) => switch (status) {
+    BankStatus.connected => 'Connectée',
+    BankStatus.renewSoon => 'À renouveler',
+    BankStatus.failing => 'En erreur',
+    BankStatus.expired => 'Expirée',
+  };
+
+  static const querying = 'Interrogation de la banque…';
+  static String synced(DateTime? last, DateTime now) =>
+      last == null ? 'Jamais synchronisée' : 'Synchronisée ${ago(last, now)}';
+  static const sync = 'Synchroniser';
+  static const syncing = 'Synchronisation…';
+  static const toReview = 'À valider';
+  static const notConfiguredSync =
+      'Renseignez l’application Enable Banking pour synchroniser.';
+
+  static const consent = 'Consentement';
+  static String validUntil(DateTime day) => 'Valable jusqu’au ${longDate(day)}';
+  static String endedOn(DateTime day) => 'Terminé le ${longDate(day)}';
+  static const renew = 'Renouveler';
+  static String daysLeft(int left, int total) =>
+      ' ${left == 1 ? 'jour restant' : 'jours restants'} sur $total. Un rappel '
+      'arrive $bankRenewNotice jours avant la fin.';
+  static const expiredText =
+      'La synchro est en pause. Renouvelez le consentement pour la reprendre.';
+  static const whatIfExpires = 'Que se passe-t-il à l’expiration\u00A0?';
+  static const expiryText =
+      'La synchro se met en pause. Rien n’est supprimé\u00A0: comptes, '
+      'opérations et catégories restent tels quels. Pour reprendre, '
+      'reconnectez-vous chez votre banque\u00A0; les jours manqués sont '
+      'récupérés à la synchro suivante. En attendant, vous pouvez saisir vos '
+      'opérations à la main ou importer un fichier.';
+
+  static const linked = 'Comptes liés';
+  static const noLinks = 'Aucun compte lié.';
+  static String since(String day) => 'Depuis le ${dayMonthYear(parseDay(day))}';
+  static String importOf(String name) => 'Importer les opérations de $name';
+  static String sinceOf(String name, String day) =>
+      'Début de la synchro de $name\u00A0: ${dayMonthYear(parseDay(day))}. Changer';
+
+  static const frequency = 'Fréquence';
+  static const frequencyText =
+      'Les nouvelles lignes arrivent dans «\u00A0À valider\u00A0», jamais '
+      'directement dans le budget.';
+  static const frequencyGroup = 'Fréquence de synchro';
+  static String frequencyName(BankFrequency f) => switch (f) {
+    BankFrequency.manual => 'Manuelle',
+    BankFrequency.every6h => 'Toutes les 6\u00A0h',
+    BankFrequency.daily => 'Chaque jour',
+  };
+
+  static const disconnect = 'Déconnecter cette banque';
+  static String disconnectTitle(String bank) => 'Déconnecter $bank\u00A0?';
+  static String disconnectText(String bank) =>
+      'Pécule cesse de lire vos comptes chez $bank et y retire son accès. '
+      'Vos comptes, opérations et catégories restent tels quels.';
+  static const disconnectConfirm = 'Déconnecter';
+
+  static const noConnection = 'Aucune banque connectée';
+  static const noConnectionText =
+      'Connectez une banque\u00A0: ses opérations arrivent d’elles-mêmes dans '
+      '«\u00A0À valider\u00A0», jamais directement dans le budget.';
+  static const notConfigured = 'Aucun fournisseur configuré';
+  static const notConfiguredText =
+      'Pour joindre une banque, Pécule passe par votre propre application '
+      'Enable Banking. Renseignez d’abord son identifiant, sa clé privée et '
+      'son URL de redirection.';
+  static const configure = 'Configurer Enable Banking';
+
+  static const appIntro =
+      'Pécule joint votre banque par l’intermédiaire de votre propre '
+      'application Enable Banking. Créez-la dans votre compte Enable '
+      'Banking, puis indiquez ici son identifiant et sa clé privée. La clé '
+      'reste sur cet appareil\u00A0: elle n’est ni synchronisée, ni '
+      'sauvegardée, et n’est envoyée à personne. Seules les signatures '
+      'faites avec elle partent vers Enable Banking.';
+  static const appId = 'Identifiant de l’application';
+  static const appIdHint = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  static const notSet = 'Non renseigné';
+  static const edit = 'Modifier';
+  static const fill = 'Renseigner';
+  static const save = 'Enregistrer';
+  static const cancel = 'Annuler';
+  static const key = 'Clé privée (.pem)';
+  static const keyLoaded = 'Chargée';
+  static const noKey = 'Aucune clé chargée';
+  static const replace = 'Remplacer';
+  static const load = 'Charger';
+  static const keyTypes = 'Clé privée PEM';
+  static const badKey =
+      'Ce fichier n’est pas une clé privée RSA au format PEM, non chiffrée.';
+  static const redirect = 'URL de redirection';
+  static const redirectHint = 'https://exemple.fr/retour';
+  static const redirectText =
+      'Une adresse déclarée parmi les URL de redirection de votre '
+      'application. Après l’autorisation, la banque vous y renvoie\u00A0: vous '
+      'collez alors cette adresse dans Pécule.';
+  static const badRedirect = 'Saisissez une adresse complète, en https://.';
+  static const copy = 'Copier';
+  static const copied = 'Copié';
+  static const environment = 'Environnement';
+  static const environmentText =
+      'Le bac à sable utilise des banques de test et des comptes fictifs. La '
+      'production joint les vraies banques. Il est fixé à la création de '
+      'l’application chez Enable Banking\u00A0: le test de connexion le lit.';
+  static const sandbox = 'Bac à sable';
+  static const production = 'Production';
+  static const environmentUnknown = 'Pas encore lu';
+  static const test = 'Tester la connexion';
+  static const testing = 'Test en cours…';
+  static const accepted = 'Application acceptée par Enable Banking';
+  static const testRefused = 'Enable Banking refuse l’identifiant ou la clé.';
+  static const testInactive =
+      'L’application n’est pas active chez Enable Banking.';
+  static const testRedirect =
+      'Cette URL de redirection n’est pas déclarée dans l’application.';
+  static const testUnreachable =
+      'Enable Banking n’a pas répondu. Vérifiez la connexion à Internet.';
+  static const testTooMany =
+      'Trop de demandes envoyées à Enable Banking\u00A0: réessayez plus tard.';
+  static const incomplete =
+      'Renseignez l’identifiant, la clé et l’URL de redirection d’abord.';
+
+  static const flowLabel = 'Connecter une banque';
+  static const steps = ['pick', 'consent', 'map', 'done'];
+  static String stepLine(int index) => 'Étape ${index + 1} sur ${steps.length}';
+  static const pickTitle = 'Choisir votre banque';
+  static const consentTitle = 'Autoriser la lecture';
+  static const waitingTitle = 'En attente de votre banque';
+  static const mapTitle = 'Associer les comptes';
+  static const doneTitle = 'C’est prêt';
+  static const close = 'Fermer';
+  static const country = 'Pays';
+  static const countryLabel = 'Pays de la banque';
+  static const countries = [
+    ('FR', 'France'),
+    ('BE', 'Belgique'),
+    ('DE', 'Allemagne'),
+    ('ES', 'Espagne'),
+    ('IT', 'Italie'),
+    ('LU', 'Luxembourg'),
+    ('NL', 'Pays-Bas'),
+    ('PT', 'Portugal'),
+  ];
+  static const bank = 'Banque';
+  static const search = 'Rechercher une banque';
+  static const noBanks =
+      'Aucune banque ne correspond. Vérifiez l’orthographe, ou importez un '
+      'fichier.';
+  static const loadingBanks = 'Chargement des banques…';
+  static const banksFailed = 'La liste des banques n’a pas pu être lue.';
+  static const retry = 'Réessayer';
+  static const next = 'Continuer';
+  static String continueTo(String bank) => 'Continuer vers $bank';
+  static const consentIntro =
+      'Vous allez autoriser Pécule à lire vos comptes chez ';
+  static List<(String, String, String)> facts(String bank, int? days) => [
+    (
+      'shield',
+      'Vous vous connectez sur le site de votre banque',
+      'Pécule vous envoie chez $bank et attend. Vous validez là-bas, avec vos '
+          'codes habituels.',
+    ),
+    (
+      'lock',
+      'Votre mot de passe reste chez votre banque',
+      'Pécule ne le voit jamais et ne le conserve pas.',
+    ),
+    (
+      'eye',
+      'Lecture seule',
+      'Soldes et opérations uniquement. Aucun paiement ni virement ne peut '
+          'partir d’ici.',
+    ),
+    (
+      'clock',
+      'Jusqu’à ${days ?? 180} jours, puis à renouveler',
+      'Votre banque fixe la durée exacte. Vous pouvez retirer votre '
+          'consentement à tout moment.',
+    ),
+  ];
+  static const waitingHead = 'Terminez dans votre navigateur…';
+  static String waitingText(String bank, {required bool opened}) => opened
+      ? '$bank s’est ouverte dans votre navigateur. Connectez-vous et '
+            'autorisez l’accès en lecture.'
+      : 'Ouvrez ce lien dans votre navigateur, connectez-vous chez $bank et '
+            'autorisez l’accès en lecture.';
+  static const returnText =
+      'Votre banque vous renvoie ensuite vers votre URL de redirection. '
+      'Copiez l’adresse complète de cette page et collez-la ici.';
+  static const returnField = 'Adresse de retour';
+  static const returnHint = 'https://…?code=…';
+  static const copyLink = 'Copier le lien';
+  static const returnInvalid =
+      'Cette adresse ne contient pas de code d’autorisation.';
+  static const returnForeign =
+      'Cette adresse ne vient pas de cette demande\u00A0: recommencez depuis '
+      'Pécule.';
+  static String denied(String reason) =>
+      'La banque n’a pas donné l’accès\u00A0: $reason';
+  static const finished = 'J’ai terminé chez ma banque';
+  static String flowProblem(BankProblem problem) => switch (problem) {
+    BankProblem.refused =>
+      'Enable Banking refuse la demande. Vérifiez l’application dans '
+          'Configuration.',
+    BankProblem.tooMany => 'Trop de demandes\u00A0: réessayez dans un moment.',
+    BankProblem.rejected =>
+      'La demande a été refusée. Le code a peut-être déjà servi\u00A0: '
+          'recommencez l’autorisation.',
+    BankProblem.unreachable =>
+      'Enable Banking n’a pas répondu. Vérifiez la connexion à Internet.',
+  };
+  static String shared(String bank, int n) =>
+      '$bank a partagé ${n == 1 ? '1 compte' : '$n comptes'}. Choisissez où '
+      'va chacun.';
+  static const sharedNone = 'La banque n’a partagé aucun compte.';
+  static String destination(String name) => 'Destination de $name';
+  static String existing(String name) => 'Compte existant\u00A0: $name';
+  static const newAccount = 'Créer un nouveau compte';
+  static const skip = 'Ne pas importer ce compte';
+  static String cashType(String type) => switch (type) {
+    'CACC' => 'Compte courant',
+    'SVGS' => 'Épargne',
+    'CARD' => 'Carte',
+    'LOAN' => 'Prêt',
+    'CASH' => 'Espèces',
+    _ => 'Autre',
+  };
+  static const duplicatesNote =
+      'Les doublons sont détectés. Une ligne bancaire de même montant qu’une '
+      'opération déjà saisie, à quelques jours près, lui est rapprochée\u00A0: '
+      'elle n’est pas ajoutée une seconde fois.';
+  static String connectAccounts(int n) => switch (n) {
+    0 => 'Aucun compte à connecter',
+    1 => 'Connecter 1 compte',
+    _ => 'Connecter $n comptes',
+  };
+  static const connecting = 'Connexion en cours…';
+  static String connected(String bank) => '$bank est connectée';
+  static String renewed(String bank) => '$bank est reconnectée';
+  static const linkedCount = 'Comptes liés';
+  static const waitingLines = 'Lignes en attente dans «\u00A0À valider\u00A0»';
+  static const nextAuto = 'Prochaine synchro automatique';
+  static String nextIn(BankFrequency f) => switch (f) {
+    BankFrequency.manual => 'Manuelle',
+    BankFrequency.every6h => 'dans 6 heures',
+    BankFrequency.daily => 'dans 24 heures',
+  };
+  static const openReview = 'Ouvrir «\u00A0À valider\u00A0»';
+
+  static String settingsDesc(
+    BankConnectionRow? first,
+    DateTime? last,
+    DateTime now, {
+    required bool renew,
+  }) {
+    if (first == null) return noConnection;
+    if (renew) return 'Consentement à renouveler';
+    return last == null
+        ? 'Jamais synchronisée'
+        : 'Synchronisée ${ago(last, now)}';
+  }
+
+  static String sidebarSub(DateTime? last, DateTime now) =>
+      last == null ? 'Jamais synchronisé' : 'Synchronisé ${ago(last, now)}';
+  static String linkedTo(String bank) => 'Lié à $bank';
+  static const connectChoice = 'Connecter une banque';
+  static const connectChoiceText =
+      'Soldes et opérations arrivent tout seuls, via Enable Banking.';
+  static const manualChoice = 'Compte manuel';
+  static const manualChoiceText =
+      'Saisissez les opérations vous-même ou importez des fichiers CSV, OFX, '
+      'QFX et QIF.';
 }

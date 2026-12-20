@@ -1,0 +1,1058 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/bank_sync.dart';
+import '../../app/providers.dart';
+import '../../budget/budget_math.dart';
+import '../../core/month.dart';
+import '../../data/database.dart';
+import '../../import/bank_sync.dart';
+import '../../theme/pecule_theme.dart';
+import '../flow.dart';
+import '../icons.dart';
+import '../labels.dart';
+import '../settings/settings_widgets.dart';
+import '../transactions/day_picker.dart';
+import '../widgets.dart';
+import 'bank_app.dart';
+import 'bank_flow.dart';
+import 'bank_widgets.dart';
+
+/// The bank connections, the application they go through, and what each
+/// sync did. A phone stacks it all in one column; wider layouts show the
+/// list beside the connection or the application.
+class BankScreen extends ConsumerStatefulWidget {
+  const BankScreen({
+    super.key,
+    required this.wide,
+    required this.onOpenReview,
+    required this.onImport,
+    this.onBack,
+    this.connect = false,
+  });
+
+  final bool wide;
+  final VoidCallback onOpenReview;
+  final VoidCallback onImport;
+
+  /// Null where the screen is reached from the navigation itself.
+  final VoidCallback? onBack;
+
+  /// Opens straight on the connection of a new bank.
+  final bool connect;
+
+  @override
+  ConsumerState<BankScreen> createState() => _BankScreenState();
+}
+
+class _BankScreenState extends ConsumerState<BankScreen> {
+  var _app = false;
+  String? _selected;
+
+  /// Set while a bank is being connected, or [_renew] renewed.
+  late var _flow = widget.connect;
+  BankConnectionRow? _renew;
+
+  final _syncing = <String>{};
+
+  /// What the last sync asked from this screen did, by connection.
+  final _results = <String, BankLogEntry?>{};
+  final _folded = <String>{};
+
+  Future<void> _addBank(BankDeviceState device) async {
+    if (!device.app.complete) return setState(() => _app = true);
+    setState(() {
+      _renew = null;
+      _flow = true;
+    });
+  }
+
+  void _startRenew(BankConnectionRow connection) {
+    setState(() {
+      _renew = connection;
+      _flow = true;
+    });
+  }
+
+  Future<void> _sync(BankConnectionRow connection) async {
+    setState(() {
+      _syncing.add(connection.id);
+      _results.remove(connection.id);
+    });
+    final entry = await ref.read(bankSyncProvider).sync(connection);
+    if (!mounted) return;
+    setState(() {
+      _syncing.remove(connection.id);
+      _results[connection.id] = entry;
+    });
+  }
+
+  Future<void> _disconnect(BankConnectionRow connection) async {
+    final confirmed = await askPanel(
+      context,
+      title: BankLabels.disconnectTitle(connection.bank),
+      text: BankLabels.disconnectText(connection.bank),
+      confirm: BankLabels.disconnectConfirm,
+      danger: true,
+    );
+    if (!confirmed) return;
+    await ref.read(bankSyncProvider).disconnect(connection);
+    if (mounted) setState(() => _results.remove(connection.id));
+  }
+
+  void _pickSince(BankLinkRow link) {
+    final today = ref.read(todayProvider);
+    showDayPicker(
+      context,
+      selected: link.since == null ? today : parseDay(link.since!),
+      today: today,
+      onPick: (day) async =>
+          (await ref.read(repositoryProvider.future))
+              .setBankLinkSince(link, dayKey(day)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) =>
+          _build(context, split: widget.wide && box.maxWidth >= _splitFrom),
+    );
+  }
+
+  /// The narrowest content beside which the list keeps its width and the
+  /// connection room enough for its text: below it, one column as on a
+  /// phone.
+  static const _splitFrom = 720.0;
+
+  Widget _build(BuildContext context, {required bool split}) {
+    final c = context.colors;
+    final m = context.metrics;
+    final wide = split;
+    final data = ref.watch(budgetDataProvider).value;
+    final device = ref.watch(bankDeviceProvider).value;
+    if (data == null || device == null) return const SizedBox();
+    // Asked to connect a bank before any application is set: the flow could
+    // not list a single bank, so the application comes first.
+    if (_flow && _renew == null && !device.app.complete) {
+      _flow = false;
+      _app = true;
+    }
+    final now = ref.read(clockProvider)();
+    final connections = [
+      for (final b in data.bankConnections)
+        if (!b.deleted) b,
+    ];
+    final selected =
+        connections.where((b) => b.id == _selected).firstOrNull ??
+        connections.firstOrNull;
+
+    final undoable = ref.watch(undoableProvider).value;
+    final undo = undoable == null
+        ? null
+        : IconAction(
+            icon: const PcIcon(PcIcons.undo),
+            label: Prefs.undo(undoable),
+            onTap: () async =>
+                (await ref.read(repositoryProvider.future)).undo(),
+          );
+
+    final appRow = _card(
+      context,
+      on: wide && _app,
+      tile: IconTile(
+        PcIcons.key,
+        foreground: c.textSecondary,
+        background: c.surfaceMuted,
+      ),
+      title: BankLabels.appTitle,
+      sub: BankLabels.appSub(device.app),
+      trailing: PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
+      onTap: () => setState(() => _app = true),
+    );
+
+    final log = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        const CapsLabel(BankLabels.log),
+        LinedCard(
+          large: true,
+          children: [
+            if (device.log.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  BankLabels.logEmpty,
+                  style: TextStyle(fontSize: 13.5, color: c.textTertiary),
+                ),
+              ),
+            for (final e in device.log.take(8))
+              Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: e.failed
+                            ? c.warn
+                            : e.added > 0
+                            ? c.ok
+                            : c.line,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        connections.length > 1 || e.connection != selected?.id
+                            ? '${e.bank} · ${BankLabels.entry(e)}'
+                            : BankLabels.entry(e),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: e.failed
+                              ? c.warn
+                              : e.added > 0
+                              ? c.text
+                              : c.textTertiary,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      BankLabels.logAt(e.at, now),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: c.textTertiary,
+                      ).amount,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    final connectionCards = [
+      for (final b in connections)
+        _card(
+          context,
+          on: wide && !_app && b.id == selected?.id,
+          tile: const IconTile(PcIcons.accounts),
+          title: b.bank,
+          sub: BankLabels.connectionSub(
+            data.bankLinks
+                .where((l) => !l.deleted && l.connectionId == b.id)
+                .length,
+            device.times[b.id]?.success,
+            now,
+          ),
+          trailing: _statusTag(
+            context,
+            bankStatus(b, now: now, last: device.lastOf(b.id)),
+          ),
+          onTap: () => setState(() {
+            _selected = b.id;
+            _app = false;
+          }),
+        ),
+    ];
+
+    final detail = selected == null
+        ? _empty(context, device)
+        : _detail(context, data, device, selected, now);
+
+    final Widget screen;
+    if (wide) {
+      final left = ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          if (connections.isNotEmpty) ...[
+            const CapsLabel(BankLabels.connections),
+            const SizedBox(height: 8),
+            for (final card in connectionCards) ...[
+              card,
+              const SizedBox(height: 8),
+            ],
+            const SizedBox(height: 8),
+          ],
+          const CapsLabel(BankLabels.configuration),
+          const SizedBox(height: 8),
+          appRow,
+          const SizedBox(height: 16),
+          log,
+        ],
+      );
+      screen = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 72,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            decoration: BoxDecoration(
+              color: c.surface,
+              border: Border(bottom: BorderSide(color: c.line)),
+            ),
+            child: Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: const Text(
+                          BankLabels.title,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        BankLabels.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+                      ),
+                    ],
+                  ),
+                ),
+                ?undo,
+                RowButton(
+                  label: BankLabels.importFile,
+                  icon: PcIcons.upload,
+                  onTap: widget.onImport,
+                ),
+                RowButton(
+                  label: BankLabels.addBank,
+                  icon: PcIcons.plus,
+                  tone: ButtonTone.accent,
+                  onTap: () => _addBank(device),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: MediaQuery.sizeOf(context).width >= 1100 ? 360 : 340,
+                  decoration: BoxDecoration(
+                    border: Border(right: BorderSide(color: c.line)),
+                  ),
+                  child: left,
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: KeyedSubtree(
+                            key: ValueKey(_app ? 'app' : selected?.id),
+                            child: _app
+                                ? const BankAppPane(wide: true)
+                                : detail,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    } else {
+      final header = Container(
+        height: m.barHeight,
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.only(left: 4, right: 16),
+        child: Row(
+          spacing: 4,
+          children: [
+            if (_app || widget.onBack != null)
+              IconAction(
+                icon: const PcIcon(PcIcons.back, size: 24),
+                label: BankLabels.back,
+                onTap: _app
+                    ? () => setState(() => _app = false)
+                    : widget.onBack,
+              )
+            else
+              const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  _app ? BankLabels.appTitle : BankLabels.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+            ),
+            if (!_app) ?undo,
+          ],
+        ),
+      );
+      screen = PopScope(
+        canPop: !_app,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _app) setState(() => _app = false);
+        },
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: KeyedSubtree(
+                      key: ValueKey(_app),
+                      child: _app
+                          ? const BankAppPane(wide: false)
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 16,
+                              children: [
+                                if (connections.length > 1)
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    spacing: 8,
+                                    children: [
+                                      const CapsLabel(BankLabels.connections),
+                                      ...connectionCards,
+                                    ],
+                                  ),
+                                detail,
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  spacing: 4,
+                                  children: [
+                                    _outlined(
+                                      context,
+                                      BankLabels.addBank,
+                                      () => _addBank(device),
+                                    ),
+                                    Center(
+                                      child: TextAction(
+                                        label: BankLabels.ratherImport,
+                                        icon: PcIcons.upload,
+                                        fontSize: 14,
+                                        onTap: widget.onImport,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  spacing: 8,
+                                  children: [
+                                    const CapsLabel(BankLabels.configuration),
+                                    appRow,
+                                  ],
+                                ),
+                                log,
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      children: [
+        Positioned.fill(child: screen),
+        if (_flow)
+          Positioned.fill(
+            child: BankFlow(
+              key: ValueKey(_renew?.id),
+              wide: widget.wide,
+              renew: _renew,
+              onClose: () => setState(() => _flow = false),
+              onOpenReview: widget.onOpenReview,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _statusTag(BuildContext context, BankStatus status) {
+    final c = context.colors;
+    final (fg, bg) = switch (status) {
+      BankStatus.connected => (c.ok, c.okBackground),
+      BankStatus.renewSoon => (c.warn, c.warnBackground),
+      BankStatus.failing => (c.warn, c.warnBackground),
+      BankStatus.expired => (c.bad, c.badBackground),
+    };
+    return BankTag(BankLabels.status(status), fg: fg, bg: bg);
+  }
+
+  Widget _card(
+    BuildContext context, {
+    required bool on,
+    required Widget tile,
+    required String title,
+    required String sub,
+    required Widget trailing,
+    required VoidCallback onTap,
+  }) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(context.metrics.radiusLarge);
+    return Tappable(
+      onTap: onTap,
+      selected: on,
+      radius: context.metrics.radiusLarge,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 64),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: on ? c.accentSoft : c.surface,
+          borderRadius: radius,
+          border: Border.all(color: on ? c.accent : c.line),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            tile,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    sub,
+                    style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+                  ),
+                ],
+              ),
+            ),
+            trailing,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _outlined(BuildContext context, String label, VoidCallback onTap) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(context.metrics.radius),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            PcIcon(PcIcons.plus, color: c.text),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _empty(BuildContext context, BankDeviceState device) {
+    final c = context.colors;
+    final ready = device.app.complete;
+    return BankSection(
+      spacing: 14,
+      padding: const EdgeInsets.all(20),
+      children: [
+        Row(
+          spacing: 12,
+          children: [
+            IconTile(
+              ready ? PcIcons.accounts : PcIcons.key,
+              size: 44,
+              iconSize: 22,
+              foreground: ready ? null : c.textSecondary,
+              background: ready ? null : c.surfaceMuted,
+            ),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  ready ? BankLabels.noConnection : BankLabels.notConfigured,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Text(
+          ready ? BankLabels.noConnectionText : BankLabels.notConfiguredText,
+          style: TextStyle(fontSize: 13.5, height: 1.5, color: c.textSecondary),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: RowButton(
+            label: ready ? BankLabels.addBank : BankLabels.configure,
+            icon: ready ? PcIcons.plus : PcIcons.key,
+            tone: ButtonTone.accent,
+            onTap: () => _addBank(device),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _detail(
+    BuildContext context,
+    BudgetData data,
+    BankDeviceState device,
+    BankConnectionRow connection,
+    DateTime now,
+  ) {
+    final c = context.colors;
+    final busy = _syncing.contains(connection.id);
+    final times = device.times[connection.id];
+    final last = device.lastOf(connection.id);
+    final status = bankStatus(connection, now: now, last: last);
+    final expired = status == BankStatus.expired;
+    final ready = device.app.complete;
+    final result = _results[connection.id];
+    final left = expired ? 0 : consentDaysLeft(connection, now) ?? 0;
+    final total = connection.consentDays ?? maxConsentDays;
+    final until = last != null && last.closed
+        ? last.at
+        : DateTime.tryParse(connection.validUntil ?? '')?.toLocal();
+    final open = !_folded.contains(connection.id);
+    final links = [
+      for (final l in data.bankLinks)
+        if (!l.deleted && l.connectionId == connection.id) l,
+    ];
+    final accounts = {
+      for (final a in data.accounts)
+        if (!a.deleted) a.id: a,
+    };
+    final balances = accountBalances(data);
+    final frequency = frequencyOf(connection.frequency);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        BankSection(
+          spacing: 14,
+          children: [
+            Row(
+              spacing: 12,
+              children: [
+                const IconTile(PcIcons.accounts, size: 44, iconSize: 22),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          connection.bank,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _statusTag(context, status),
+                          Text(
+                            busy
+                                ? BankLabels.querying
+                                : BankLabels.synced(times?.success, now),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: c.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SyncButton(
+              label: busy ? BankLabels.syncing : BankLabels.sync,
+              busy: busy,
+              onTap: ready && !expired ? () => _sync(connection) : null,
+            ),
+            if (!ready)
+              Text(
+                BankLabels.notConfiguredSync,
+                style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+              ),
+            if (result != null && !busy)
+              result.failed
+                  ? BankNote(
+                      BankLabels.entry(result),
+                      icon: PcIcons.warn,
+                      fg: c.warn,
+                      bg: c.warnBackground,
+                    )
+                  : Semantics(
+                      liveRegion: true,
+                      child: Material(
+                        color: c.okBackground,
+                        borderRadius: BorderRadius.circular(
+                          context.metrics.radius,
+                        ),
+                        child: InkWell(
+                          onTap: widget.onOpenReview,
+                          borderRadius: BorderRadius.circular(
+                            context.metrics.radius,
+                          ),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Row(
+                              spacing: 10,
+                              children: [
+                                PcIcon(PcIcons.check, size: 16, color: c.ok),
+                                Expanded(
+                                  child: Text(
+                                    BankLabels.added(result.added),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: c.ok,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  BankLabels.toReview,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.ok,
+                                  ),
+                                ),
+                                PcIcon(PcIcons.chevR, size: 16, color: c.ok),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+          ],
+        ),
+        BankSection(
+          children: [
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      const CapsLabel(BankLabels.consent),
+                      if (until != null)
+                        Text(
+                          expired
+                              ? BankLabels.endedOn(until)
+                              : BankLabels.validUntil(until),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                RowButton(
+                  label: BankLabels.renew,
+                  tone: expired ? ButtonTone.accent : ButtonTone.plain,
+                  onTap: ready ? () => _startRenew(connection) : null,
+                ),
+              ],
+            ),
+            Meter(
+              percent: (100 * left / total).round().clamp(0, 100),
+              color: status == BankStatus.connected ? c.accent : c.warn,
+              height: 6,
+            ),
+            if (expired)
+              Text(
+                BankLabels.expiredText,
+                style: TextStyle(fontSize: 12.5, color: c.bad),
+              )
+            else
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$left',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: left <= bankRenewNotice ? c.warn : c.ok,
+                      ).amount,
+                    ),
+                    TextSpan(text: BankLabels.daysLeft(left, total)),
+                  ],
+                ),
+                style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+              ),
+            Tappable(
+              onTap: () => setState(() {
+                if (!_folded.remove(connection.id)) _folded.add(connection.id);
+              }),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: PcIcon(
+                        PcIcons.chevD,
+                        size: 16,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      BankLabels.whatIfExpires,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: c.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Fold(
+              open: open,
+              child: BankNote(
+                BankLabels.expiryText,
+                icon: PcIcons.warn,
+                fg: c.warn,
+                bg: c.warnBackground,
+              ),
+            ),
+          ],
+        ),
+        BankSection(
+          spacing: 4,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          children: [
+            const CapsLabel(BankLabels.linked),
+            if (links.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  BankLabels.noLinks,
+                  style: TextStyle(fontSize: 13.5, color: c.textTertiary),
+                ),
+              ),
+            for (final (i, link) in links.indexed)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  border: i == links.length - 1
+                      ? null
+                      : Border(bottom: BorderSide(color: c.line)),
+                ),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 3,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            spacing: 8,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  accounts[link.accountId]?.name ?? link.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              if (link.iban != null)
+                                Text(
+                                  link.iban!,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: c.textTertiary,
+                                  ).amount,
+                                ),
+                            ],
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if (accounts.containsKey(link.accountId))
+                                Amount(
+                                  balances[link.accountId] ?? 0,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: (balances[link.accountId] ?? 0) < 0
+                                        ? c.bad
+                                        : c.textSecondary,
+                                  ),
+                                ),
+                              if (link.since != null)
+                                Tappable(
+                                  onTap: () => _pickSince(link),
+                                  radius: 6,
+                                  semanticLabel: BankLabels.sinceOf(
+                                    accounts[link.accountId]?.name ?? link.name,
+                                    link.since!,
+                                  ),
+                                  // The label says the day already.
+                                  child: ExcludeSemantics(
+                                    child: Container(
+                                      height: 28,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        border: Border.all(color: c.line),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        spacing: 6,
+                                        children: [
+                                          PcIcon(
+                                            PcIcons.calendar,
+                                            size: 14,
+                                            color: c.textSecondary,
+                                          ),
+                                          Text(
+                                            BankLabels.since(link.since!),
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              color: c.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    PcSwitch(
+                      value: link.enabled,
+                      label: BankLabels.importOf(
+                        accounts[link.accountId]?.name ?? link.name,
+                      ),
+                      onChanged: (on) async =>
+                          (await ref.read(repositoryProvider.future))
+                              .setBankLinkEnabled(link, on),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        BankSection(
+          spacing: 10,
+          children: [
+            const BankHeading(
+              BankLabels.frequency,
+              text: BankLabels.frequencyText,
+            ),
+            Segments<BankFrequency>(
+              label: BankLabels.frequencyGroup,
+              options: [
+                for (final f in BankFrequency.values)
+                  (f, BankLabels.frequencyName(f)),
+              ],
+              selected: frequency,
+              fill: true,
+              onPick: (f) async =>
+                  (await ref.read(repositoryProvider.future))
+                      .setBankFrequency(connection, f),
+            ),
+          ],
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextAction(
+            label: BankLabels.disconnect,
+            icon: PcIcons.x,
+            color: c.bad,
+            fontSize: 14,
+            onTap: () => _disconnect(connection),
+          ),
+        ),
+      ],
+    );
+  }
+}

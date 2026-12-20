@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/backup.dart';
+import '../../app/bank_sync.dart';
 import '../../app/preferences.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
@@ -18,6 +19,7 @@ import '../../budget/settings.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
+import '../../import/bank_sync.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -550,6 +552,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final review = ref.watch(reviewCountProvider);
     final next = upcoming(data).firstOrNull;
     final name = _budgetName(data);
+    final bankNow = ref.read(clockProvider)();
+    final bankDevice = ref.watch(bankDeviceProvider).value;
+    final banks = [
+      for (final b in data.bankConnections)
+        if (!b.deleted) b,
+    ];
+    final bankLast = [for (final b in banks) bankDevice?.times[b.id]?.success]
+        .nonNulls
+        .fold<DateTime?>(
+          null,
+          (last, t) => last == null || t.isAfter(last) ? t : last,
+        );
 
     Widget card(List<Widget> rows) => Container(
       decoration: BoxDecoration(
@@ -732,7 +746,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               row(
                 icon: PcIcons.sync,
                 label: Prefs.bank,
-                description: Prefs.notYet,
+                description: BankLabels.settingsDesc(
+                  banks.firstOrNull,
+                  bankLast,
+                  bankNow,
+                  renew: banks.any(
+                    (b) => bankStatus(b, now: bankNow) != BankStatus.connected,
+                  ),
+                ),
                 onTap: widget.onOpenBank,
               ),
               row(

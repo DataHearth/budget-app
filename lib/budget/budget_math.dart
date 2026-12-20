@@ -160,6 +160,8 @@ class BudgetData {
     this.scheduled = const [],
     this.payees = const [],
     this.settings = const [],
+    this.bankConnections = const [],
+    this.bankLinks = const [],
   });
 
   final List<GroupRow> groups;
@@ -179,6 +181,8 @@ class BudgetData {
 
   final List<PayeeRow> payees;
   final List<SettingRow> settings;
+  final List<BankConnectionRow> bankConnections;
+  final List<BankLinkRow> bankLinks;
 }
 
 /// Payee of the transaction that brings a new account to its balance.

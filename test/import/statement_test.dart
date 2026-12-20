@@ -225,5 +225,39 @@ PCPAM
       );
       expect(rows.single.status, LineStatus.fresh);
     });
+
+    test('a line read again after it confirmed a transaction is known', () {
+      final rows = classifyLines(
+        [
+          line('2026-12-14', -480, 'CB BOULANGERIE 13/12'),
+          line('2026-12-15', -480, 'CB BOULANGERIE 13/12'),
+        ],
+        'a',
+        [_row('typed', '2026-12-13', -480, bankLabel: 'CB BOULANGERIE 13/12')],
+      );
+      // The second one is another payment with the same label.
+      expect(
+        [for (final r in rows) r.status],
+        [LineStatus.duplicate, LineStatus.fresh],
+      );
+    });
+
+    test('a rejected bank line stays out only when asked', () {
+      final gone = [
+        _row(
+          'rejected',
+          '2026-12-14',
+          -2360,
+          bankLabel: 'CB CARREFOUR',
+          deleted: true,
+        ),
+      ];
+      final lines = [line('2026-12-14', -2360, 'CB CARREFOUR')];
+      expect(classifyLines(lines, 'a', gone).single.status, LineStatus.fresh);
+      expect(
+        classifyLines(lines, 'a', gone, rejectedStay: true).single.status,
+        LineStatus.duplicate,
+      );
+    });
   });
 }

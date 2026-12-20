@@ -352,7 +352,8 @@ class ToggleRow extends StatelessWidget {
   }
 }
 
-/// A few options side by side; the chosen one is lifted.
+/// A few options side by side; the chosen one is lifted. With [fill], they
+/// share the whole width equally while every label fits its share.
 class Segments<T> extends StatelessWidget {
   const Segments({
     super.key,
@@ -360,17 +361,72 @@ class Segments<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onPick,
+    this.fill = false,
   });
 
   final String label;
   final List<(T, String)> options;
   final T selected;
   final ValueChanged<T> onPick;
+  final bool fill;
+
+  static const _style = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+  static const _padding = 10.0;
+
+  Widget _segment(BuildContext context, T value, String text) {
+    final c = context.colors;
+    final m = context.metrics;
+    return Semantics(
+      button: true,
+      selected: value == selected,
+      child: GestureDetector(
+        onTap: () => onPick(value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          constraints: BoxConstraints(minHeight: m.controlHeight - 4),
+          padding: const EdgeInsets.symmetric(horizontal: _padding),
+          decoration: BoxDecoration(
+            color: value == selected ? c.surface : null,
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: value == selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x29000000),
+                      blurRadius: 2,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          // Sized to its text: a Wrap would let an alignment stretch it
+          // across the whole line.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              text,
+              style: _style.copyWith(
+                color: value == selected ? c.text : c.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
+    // Options that do not fit on one line go on the next rather than out of
+    // sight: four of them overflow a 320 px phone.
+    final wrap = Wrap(
+      spacing: 2,
+      runSpacing: 2,
+      children: [
+        for (final (value, text) in options) _segment(context, value, text),
+      ],
+    );
     return Semantics(
       label: label,
       container: true,
@@ -380,53 +436,36 @@ class Segments<T> extends StatelessWidget {
           color: c.surfaceMuted,
           borderRadius: BorderRadius.circular(m.radius),
         ),
-        // Options that do not fit on one line go on the next rather than
-        // out of sight: four of them overflow a 320 px phone.
-        child: Wrap(
-          spacing: 2,
-          runSpacing: 2,
-          children: [
-            for (final (value, text) in options)
-              Semantics(
-                button: true,
-                selected: value == selected,
-                child: GestureDetector(
-                  onTap: () => onPick(value),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    constraints: BoxConstraints(minHeight: m.controlHeight - 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: value == selected ? c.surface : null,
-                      borderRadius: BorderRadius.circular(6),
-                      boxShadow: value == selected
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x29000000),
-                                blurRadius: 2,
-                                offset: Offset(0, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    // Sized to its text: a Wrap would let an alignment
-                    // stretch it across the whole line.
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(
-                        text,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: value == selected ? c.text : c.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+        child: !fill
+            ? wrap
+            : LayoutBuilder(
+                builder: (context, box) {
+                  final style = DefaultTextStyle.of(context).style
+                      .merge(_style);
+                  final scaler = MediaQuery.textScalerOf(context);
+                  var widest = 0.0;
+                  for (final (_, text) in options) {
+                    final painter = TextPainter(
+                      text: TextSpan(text: text, style: style),
+                      textDirection: TextDirection.ltr,
+                      textScaler: scaler,
+                    )..layout();
+                    if (painter.width > widest) widest = painter.width;
+                    painter.dispose();
+                  }
+                  final share =
+                      (box.maxWidth - 2 * (options.length - 1)) /
+                      options.length;
+                  if (widest + 2 * _padding > share) return wrap;
+                  return Row(
+                    spacing: 2,
+                    children: [
+                      for (final (value, text) in options)
+                        Expanded(child: _segment(context, value, text)),
+                    ],
+                  );
+                },
               ),
-          ],
-        ),
       ),
     );
   }

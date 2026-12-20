@@ -45,15 +45,30 @@ class ImportRow {
 /// [transactions] the budget already holds. Each transaction answers for one
 /// line only, so a statement with two identical payments keeps both. The
 /// rules of [payees] name and file the lines they catch.
+///
+/// With [rejectedStay], a deleted transaction that came from the bank still
+/// answers for its line: bank sync asks again for days it already read, and
+/// a line the user rejected must not come back.
 List<ImportRow> classifyLines(
   List<StatementLine> lines,
   String accountId,
   List<TransactionRow> transactions, {
   List<PayeeRow> payees = const [],
+  bool rejectedStay = false,
 }) {
   final held = [
     for (final t in transactions)
       if (!t.deleted && t.date != null && t.accountId == accountId) t,
+  ];
+  final read = [
+    ...held.where((t) => t.bankLabel.isNotEmpty),
+    if (rejectedStay)
+      for (final t in transactions)
+        if (t.deleted &&
+            t.date != null &&
+            t.accountId == accountId &&
+            t.bankLabel.isNotEmpty)
+          t,
   ];
   final taken = <String>{};
   final status = List<LineStatus?>.filled(lines.length, null);
@@ -66,11 +81,10 @@ List<ImportRow> classifyLines(
       status[i] = LineStatus.unreadable;
       continue;
     }
-    final twin = held
+    final twin = read
         .where(
           (t) =>
               !taken.contains(t.id) &&
-              t.bankLabel.isNotEmpty &&
               t.bankLabel == line.label &&
               t.date == line.date &&
               t.amount == line.amount,
@@ -78,6 +92,30 @@ List<ImportRow> classifyLines(
         .firstOrNull;
     if (twin != null) {
       taken.add(twin.id);
+      status[i] = LineStatus.duplicate;
+    }
+  }
+  // A line that confirmed a hand-entered transaction left its label on it,
+  // but the transaction kept the day it was entered on.
+  for (final (i, line) in lines.indexed) {
+    if (status[i] != null) continue;
+    final date = DateTime.parse(line.date!);
+    TransactionRow? closest;
+    var gap = duplicateWindow + 1;
+    for (final t in read) {
+      if (taken.contains(t.id) ||
+          t.bankLabel != line.label ||
+          t.amount != line.amount) {
+        continue;
+      }
+      final days = date.difference(DateTime.parse(t.date!)).inDays.abs();
+      if (days < gap) {
+        closest = t;
+        gap = days;
+      }
+    }
+    if (closest != null) {
+      taken.add(closest.id);
       status[i] = LineStatus.duplicate;
     }
   }

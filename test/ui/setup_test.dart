@@ -68,6 +68,9 @@ void main() {
     expect(find.text('Aucun compte pour l’instant'), findsOneWidget);
 
     await tapOn(tester, find.text('Ajouter un compte'));
+    // Connecting a bank is offered first; this account is kept by hand.
+    expect(find.text('Connecter une banque'), findsOneWidget);
+    await tapOn(tester, find.text('Compte manuel'));
     await tapOn(tester, find.text('Créer le compte'));
     expect(find.text('Donnez un nom au compte.'), findsOneWidget);
 
@@ -92,6 +95,7 @@ void main() {
       await _setUp(tester);
       await tapOn(tester, find.text('Comptes'));
       await tapOn(tester, find.text('Ajouter un compte'));
+      await tapOn(tester, find.text('Compte manuel'));
       await tester.enterText(_field('Compte joint'), 'Visa');
       await tapOn(tester, find.text('Carte de crédit'));
       await tester.enterText(_field('0,00'), '200');
@@ -174,6 +178,7 @@ void main() {
     await _setUp(tester);
     await tapOn(tester, find.text('Comptes'));
     await tapOn(tester, find.text('Ajouter un compte'));
+    await tapOn(tester, find.text('Compte manuel'));
     await tester.enterText(_field('Compte joint'), 'Livret');
     await tester.enterText(_field('0,00'), '300');
     await settle(tester);

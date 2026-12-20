@@ -1,16 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/backup.dart';
+import '../app/bank_sync.dart';
 import '../app/preferences.dart';
 import '../app/providers.dart';
 import '../theme/pecule_theme.dart';
 import '../budget/budget_math.dart';
 import '../budget/settings.dart';
 import '../core/month.dart';
+import '../data/database.dart';
 import 'accounts/accounts_screen.dart';
 import 'accounts/add_account.dart';
 import 'accounts/register_screen.dart';
+import 'bank/bank_screen.dart';
 import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
 import 'icons.dart';
@@ -85,6 +90,13 @@ class _AppShellState extends ConsumerState<AppShell>
   /// which leaving it returns to.
   bool _ynab = false;
 
+  /// Set when the bank screen is to open on the connection of a new bank.
+  bool _bankConnect = false;
+
+  /// Bank connections are synced on their frequency while the app stays
+  /// open, not only when it starts or comes back to the front.
+  Timer? _bankTimer;
+
   @override
   void initState() {
     super.initState();
@@ -95,10 +107,16 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.addObserver(this);
     _enterDue();
     _backUp();
+    _syncBanks();
+    _bankTimer = Timer.periodic(
+      const Duration(minutes: 15),
+      (_) => _syncBanks(),
+    );
   }
 
   @override
   void dispose() {
+    _bankTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -115,6 +133,14 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     _enterDue();
     _backUp();
+    _syncBanks();
+  }
+
+  /// A failure is logged by the sync itself, and tried again later.
+  Future<void> _syncBanks() async {
+    try {
+      await ref.read(bankSyncProvider).ifDue();
+    } catch (_) {}
   }
 
   /// A failed automatic copy is tried again at the next launch or return to
@@ -139,7 +165,14 @@ class _AppShellState extends ConsumerState<AppShell>
       _ynab = false;
       _section = null;
       _settingsFrom = null;
+      _bankConnect = false;
     });
+  }
+
+  /// Opens bank sync, on the connection of a new bank when [connect].
+  void _openBank({bool connect = false}) {
+    _go(Destination.bank);
+    setState(() => _bankConnect = connect);
   }
 
   /// Opens [section] of the settings from another screen, which its back
@@ -221,7 +254,7 @@ class _AppShellState extends ConsumerState<AppShell>
         wide: wide,
         onExit: () => setState(() => _ynab = false),
         onOpenBudget: () => _go(Destination.budget),
-        onOpenBank: () => _go(Destination.bank),
+        onOpenBank: _openBank,
         onOpenDevices: () => _openSettings(SettingsSection.devices),
       ),
       _ when _importing => ImportScreen(
@@ -247,6 +280,7 @@ class _AppShellState extends ConsumerState<AppShell>
         wide: wide,
         onBack: () => _go(Destination.accounts),
         onImport: _import,
+        onOpenBank: _openBank,
       ),
       // The sidebar already lists the accounts: there, « tous les comptes »
       // is their transactions in one list.
@@ -256,6 +290,7 @@ class _AppShellState extends ConsumerState<AppShell>
         wide: wide,
         onBack: sidebar ? null : () => _go(Destination.accounts),
         onImport: _import,
+        onOpenBank: _openBank,
       ),
       Destination.accounts => AccountsScreen(
         wide: wide,
@@ -263,6 +298,7 @@ class _AppShellState extends ConsumerState<AppShell>
         onShowAcross: _showAcross,
         onImport: _import,
         onOpenScheduled: () => _go(Destination.scheduled),
+        onConnectBank: () => _openBank(connect: true),
       ),
       Destination.scheduled => ScheduledScreen(
         wide: wide,
@@ -270,6 +306,14 @@ class _AppShellState extends ConsumerState<AppShell>
         onBack: wide ? null : () => _go(Destination.accounts),
       ),
       Destination.reports => StatsScreen(wide: wide, desktop: sidebar),
+      Destination.bank => BankScreen(
+        key: ValueKey(_bankConnect),
+        wide: wide,
+        connect: _bankConnect,
+        onBack: wide ? null : () => _go(Destination.settings),
+        onOpenReview: () => _showAcross(RegisterFilter.toReview),
+        onImport: _import,
+      ),
       Destination.settings => SettingsScreen(
         wide: wide,
         desktop: desktop && wide,
@@ -285,12 +329,9 @@ class _AppShellState extends ConsumerState<AppShell>
         onOpenReview: () => _showAcross(RegisterFilter.toReview),
         onOpenScheduled: () => _go(Destination.scheduled),
         onImport: _import,
-        // Filled by the bank sync screen once it exists; until then its
-        // entry says it is not available yet.
-        onOpenBank: null,
+        onOpenBank: _openBank,
         onOpenYnab: _openYnab,
       ),
-      _ => PendingScreen(_destination.title),
     };
 
     return Theme(
@@ -309,6 +350,7 @@ class _AppShellState extends ConsumerState<AppShell>
                             onGo: _go,
                             onOpenAccount: _openAccount,
                             onAdd: _addTransaction,
+                            onConnectBank: () => _openBank(connect: true),
                           )
                         : _Rail(
                             current: _destination,
@@ -596,6 +638,7 @@ class _Sidebar extends ConsumerWidget {
     required this.onGo,
     required this.onOpenAccount,
     required this.onAdd,
+    required this.onConnectBank,
   });
 
   final Destination current;
@@ -603,6 +646,7 @@ class _Sidebar extends ConsumerWidget {
   final ValueChanged<Destination> onGo;
   final ValueChanged<String> onOpenAccount;
   final VoidCallback onAdd;
+  final VoidCallback onConnectBank;
 
   Widget _item(
     BuildContext context, {
@@ -612,6 +656,7 @@ class _Sidebar extends ConsumerWidget {
     required VoidCallback onTap,
     double height = 38,
     int count = 0,
+    String? sub,
   }) {
     final c = context.colors;
     return Tappable(
@@ -630,13 +675,30 @@ class _Sidebar extends ConsumerWidget {
           children: [
             PcIcon(icon, color: selected ? c.accentText : c.text),
             Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? c.accentText : c.text,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected ? c.accentText : c.text,
+                    ),
+                  ),
+                  if (sub != null)
+                    Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w400,
+                        color: c.textTertiary,
+                      ),
+                    ),
+                ],
               ),
             ),
             if (count > 0) CountBadge(count, soft: true),
@@ -658,6 +720,21 @@ class _Sidebar extends ConsumerWidget {
         : accountBalances(data);
     final accounts = (data?.accounts ?? const []).where((a) => !a.deleted);
     final attention = ref.watch(accountAttentionProvider);
+    final connections = (data?.bankConnections ?? const []).where(
+      (b) => !b.deleted,
+    );
+    final linked = {
+      for (final l in data?.bankLinks ?? const <BankLinkRow>[])
+        if (!l.deleted && connections.any((b) => b.id == l.connectionId))
+          l.accountId,
+    };
+    final times = ref.watch(bankDeviceProvider).value?.times ?? const {};
+    final lastSync = [for (final b in connections) times[b.id]?.success]
+        .nonNulls
+        .fold<DateTime?>(
+          null,
+          (last, t) => last == null || t.isAfter(last) ? t : last,
+        );
 
     return Container(
       width: 248,
@@ -813,6 +890,16 @@ class _Sidebar extends ConsumerWidget {
                           child: Row(
                             spacing: 10,
                             children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: linked.contains(account.id)
+                                      ? c.ok
+                                      : c.line,
+                                ),
+                              ),
                               Expanded(
                                 child: Text(
                                   account.name,
@@ -844,7 +931,8 @@ class _Sidebar extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Tappable(
-                    onTap: () => showAddAccount(context),
+                    onTap: () =>
+                        showAddAccount(context, onConnectBank: onConnectBank),
                     child: Container(
                       height: 34,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -897,6 +985,14 @@ class _Sidebar extends ConsumerWidget {
                     selected: destination == current,
                     height: 44,
                     onTap: () => onGo(destination),
+                    sub:
+                        destination == Destination.bank &&
+                            connections.isNotEmpty
+                        ? BankLabels.sidebarSub(
+                            lastSync,
+                            ref.read(clockProvider)(),
+                          )
+                        : null,
                   ),
               ],
             ),

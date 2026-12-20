@@ -7,6 +7,7 @@ import '../../budget/schedule.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../import/bank_sync.dart';
 import '../../import/rules.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
@@ -40,6 +41,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
     required this.wide,
     this.onBack,
     this.onImport,
+    this.onOpenBank,
     this.accountId,
     this.filter = RegisterFilter.all,
   });
@@ -51,6 +53,9 @@ class RegisterScreen extends ConsumerStatefulWidget {
   /// Null where the screen is reached from the navigation itself.
   final VoidCallback? onBack;
   final VoidCallback? onImport;
+
+  /// Offered where nothing waits for a review: syncing brings new lines.
+  final VoidCallback? onOpenBank;
 
   /// The filter the screen opens with.
   final RegisterFilter filter;
@@ -308,6 +313,36 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     : 'Aucune opération ne correspond.',
                 style: TextStyle(fontSize: 14, color: c.textSecondary),
               ),
+              if (_filter == RegisterFilter.toReview &&
+                  query.isEmpty &&
+                  widget.onOpenBank != null)
+                Tappable(
+                  onTap: widget.onOpenBank,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: c.line),
+                      borderRadius: BorderRadius.circular(
+                        context.metrics.radius,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        const PcIcon(PcIcons.sync, size: 16),
+                        Text(
+                          BankLabels.title,
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               if (all.isNotEmpty)
                 Tappable(
                   onTap: () => setState(() {
@@ -370,6 +405,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ],
     ];
 
+    final linkedBank = account == null
+        ? null
+        : linkedBankOf(
+            account.id,
+            connections: data.bankConnections,
+            links: data.bankLinks,
+          );
     final title = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,7 +433,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         Text(
           account == null
               ? 'Tous les comptes'
-              : '${accountType(account)} · Manuel',
+              : '${accountType(account)} · ${accountSource(linkedBank)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 12, color: c.textTertiary),
         ),
       ],

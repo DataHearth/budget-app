@@ -6,6 +6,7 @@ import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
+import '../../import/bank_sync.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -37,11 +38,16 @@ class AccountsScreen extends ConsumerWidget {
     required this.onShowAcross,
     required this.onImport,
     required this.onOpenScheduled,
+    this.onConnectBank,
   });
 
   final bool wide;
   final ValueChanged<String> onOpen;
   final VoidCallback onOpenScheduled;
+
+  /// Offered when an account is added: its transactions then come by
+  /// themselves.
+  final VoidCallback? onConnectBank;
 
   /// Opens the transactions of all accounts, narrowed to a filter.
   final ValueChanged<RegisterFilter> onShowAcross;
@@ -63,7 +69,7 @@ class AccountsScreen extends ConsumerWidget {
       0,
       (sum, a) => sum + (balance(a) < 0 ? -balance(a) : 0),
     );
-    void add() => showAddAccount(context);
+    void add() => showAddAccount(context, onConnectBank: onConnectBank);
     final undoable = ref.watch(undoableProvider).value;
     final undo = undoable == null
         ? null
@@ -360,6 +366,7 @@ class _Family extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final attention = ref.watch(accountAttentionProvider);
+    final data = ref.watch(budgetDataProvider).value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -416,7 +423,8 @@ class _Family extends ConsumerWidget {
                                       ),
                                     ),
                                     Text(
-                                      '${accountType(account)} · Manuel',
+                                      '${accountType(account)} · '
+                                      '${accountSource(data == null ? null : linkedBankOf(account.id, connections: data.bankConnections, links: data.bankLinks))}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(

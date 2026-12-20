@@ -101,10 +101,12 @@ void main() {
     expect(find.text('4 groupes · 17 catégories'), findsOneWidget);
     expect(find.text('23 tiers · 5 règles'), findsOneWidget);
 
-    // Bank sync does not exist yet: its entry says so and leads nowhere.
-    expect(find.text(Prefs.notYet), findsOneWidget);
+    // Without a connection, the bank sync entry says so, and leads to it.
+    expect(find.text(BankLabels.noConnection), findsOneWidget);
     await tapOn(tester, find.text(Prefs.bank));
-    expect(find.text(Prefs.more), findsOneWidget);
+    expect(find.text(BankLabels.notConfigured), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel(BankLabels.back));
+    expect(find.text(Prefs.footer), findsOneWidget);
 
     await tapOn(tester, find.text(Prefs.review));
     expect(find.text('À valider · 5'), findsOneWidget);

@@ -75,11 +75,6 @@
 
           devshells.default = {
             env = [
-              # `flutter run -d chrome` and `flutter test --platform chrome`.
-              {
-                name = "CHROME_EXECUTABLE";
-                value = "${pkgs.chromium}/bin/chromium";
-              }
               {
                 name = "JAVA_HOME";
                 value = jdk.home;

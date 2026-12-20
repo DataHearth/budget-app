@@ -1,0 +1,229 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/data/database.dart';
+import 'package:pecule/import/classify.dart';
+import 'package:pecule/import/statement.dart';
+
+const _bank = '''
+Date;Libellé;Débit;Crédit;Référence
+15/12/2026;CB MONOPRIX TOULOUSE 15/12;18,45;;2026121500001
+09/12/2026;"VIR SEPA CPAM; HAUTE GARONNE";;21,50;2026120900002
+;TOTAL DES OPERATIONS;;;
+28/11/2026;VIR SEPA ACME SAS;;2 950,00;2026112800003
+''';
+
+TransactionRow _row(
+  String id,
+  String date,
+  int amount, {
+  String bankLabel = '',
+  bool pending = false,
+  bool deleted = false,
+  String account = 'a',
+}) => TransactionRow(
+  id: id,
+  accountId: account,
+  date: date,
+  payee: '',
+  memo: '',
+  amount: amount,
+  inflow: false,
+  cleared: false,
+  pending: pending,
+  bankLabel: bankLabel,
+  deleted: deleted,
+);
+
+void main() {
+  test('a French bank export is read from its column titles', () {
+    final separator = detectSeparator(_bank);
+    final rows = splitCsv(_bank, separator);
+    final settings = guessCsv(rows, separator);
+    expect(separator, ';');
+    expect(settings.header, isTrue);
+    expect(settings.columns, [
+      CsvField.date,
+      CsvField.label,
+      CsvField.debit,
+      CsvField.credit,
+      CsvField.ignore,
+    ]);
+    expect(settings.dateOrder, DateOrder.dayFirst);
+    expect(settings.decimalComma, isTrue);
+
+    final lines = readCsv(rows, settings);
+    expect(
+      [for (final l in lines) (l.date, l.amount, l.label)],
+      [
+        ('2026-12-15', -1845, 'CB MONOPRIX TOULOUSE 15/12'),
+        ('2026-12-09', 2150, 'VIR SEPA CPAM; HAUTE GARONNE'),
+        (null, null, 'TOTAL DES OPERATIONS'),
+        ('2026-11-28', 295000, 'VIR SEPA ACME SAS'),
+      ],
+    );
+    expect(lines[2].readable, isFalse);
+  });
+
+  test('a single signed column, with points and American dates', () {
+    const text = 'Date,Description,Amount\n12/15/2026,COFFEE,-4.50\n';
+    final rows = splitCsv(text, detectSeparator(text));
+    final settings = guessCsv(rows, ',');
+    expect(settings.split, isFalse);
+    expect(settings.dateOrder, DateOrder.monthFirst);
+    expect(settings.decimalComma, isFalse);
+    final line = readCsv(rows, settings).single;
+    expect((line.date, line.amount), ('2026-12-15', -450));
+    expect(readCsv(rows, settings.copyWith(invert: true)).single.amount, 450);
+    expect(
+      readCsv(
+        rows,
+        settings.copyWith(dateOrder: DateOrder.dayFirst),
+      ).single.date,
+      isNull,
+    );
+  });
+
+  test('settings survive being saved as a preset', () {
+    final settings = guessCsv(splitCsv(_bank, ';'), ';');
+    final back = CsvSettings.fromJson(
+      jsonDecode(jsonEncode(settings.toJson())) as Map<String, Object?>,
+    );
+    expect(back.toJson(), settings.toJson());
+  });
+
+  test('dates that do not exist are refused', () {
+    expect(parseStatementDate('31/04/2026', DateOrder.dayFirst), isNull);
+    expect(parseStatementDate('5.1.26', DateOrder.dayFirst), '2026-01-05');
+    expect(parseStatementDate('2026-12-15', DateOrder.yearFirst), '2026-12-15');
+  });
+
+  test('a file that is not UTF-8 is read as ISO-8859-1', () {
+    final bytes = Uint8List.fromList(latin1.encode('Libellé'));
+    expect(detectEncoding(bytes), StatementEncoding.latin1);
+    expect(decodeStatement(bytes, StatementEncoding.latin1), 'Libellé');
+    final withMark = Uint8List.fromList(utf8.encode('\uFEFFDate'));
+    expect(detectEncoding(withMark), StatementEncoding.utf8);
+    expect(decodeStatement(withMark, StatementEncoding.utf8), 'Date');
+  });
+
+  test('OFX is read in SGML and in XML', () {
+    const sgml = '''
+OFXHEADER:100
+<OFX><BANKTRANLIST>
+<STMTTRN>
+<TRNTYPE>DEBIT
+<DTPOSTED>20261215120000[+1:CET]
+<TRNAMT>-18.45
+<FITID>1
+<NAME>CB MONOPRIX
+<MEMO>TOULOUSE &amp; CIE
+</STMTTRN>
+<STMTTRN><DTPOSTED>20261209<TRNAMT>21,50<MEMO>VIR SEPA CPAM</STMTTRN>
+</BANKTRANLIST></OFX>
+''';
+    final lines = readOfx(sgml);
+    expect(
+      [for (final l in lines) (l.date, l.amount, l.label, l.memo)],
+      [
+        ('2026-12-15', -1845, 'CB MONOPRIX', 'TOULOUSE & CIE'),
+        ('2026-12-09', 2150, 'VIR SEPA CPAM', ''),
+      ],
+    );
+    const xml =
+        '<STMTTRN><DTPOSTED>20261215</DTPOSTED><TRNAMT>-18.45</TRNAMT>'
+        '<NAME>CB MONOPRIX</NAME></STMTTRN>';
+    expect(readOfx(xml).single.amount, -1845);
+    expect(readOfx(xml).single.label, 'CB MONOPRIX');
+  });
+
+  test('QIF dates need an order', () {
+    const qif = '''
+!Type:Bank
+D12/15'26
+T-1,234.56
+PCOFFEE ROASTERS
+MBeans
+^
+D12/09'26
+T21.50
+PCPAM
+^
+''';
+    expect(guessDateOrder(qifDates(qif)), DateOrder.monthFirst);
+    final lines = readQif(qif, DateOrder.monthFirst);
+    expect(
+      [for (final l in lines) (l.date, l.amount, l.label, l.memo)],
+      [
+        ('2026-12-15', -123456, 'COFFEE ROASTERS', 'Beans'),
+        ('2026-12-09', 2150, 'CPAM', ''),
+      ],
+    );
+    expect(readQif(qif, DateOrder.dayFirst).first.readable, isFalse);
+  });
+
+  test('bank labels become names', () {
+    expect(payeeOf('CB MONOPRIX TOULOUSE 15/12'), 'Monoprix Toulouse');
+    expect(payeeOf('PRLV SEPA EDF'), 'EDF');
+    expect(payeeOf('CB PHARMACIE DU CAPITOLE'), 'Pharmacie du Capitole');
+    expect(payeeOf('Loyer décembre'), 'Loyer décembre');
+  });
+
+  group('classifying lines', () {
+    StatementLine line(String date, int amount, String label) =>
+        StatementLine(date: date, amount: amount, label: label);
+
+    test('imported, hand-entered and new lines are told apart', () {
+      final rows = classifyLines(
+        [
+          line('2026-12-14', -2360, 'CB CARREFOUR'),
+          line('2026-12-13', -480, 'CB BOULANGERIE'),
+          line('2026-12-10', -4000, 'RETRAIT DAB'),
+          const StatementLine(date: null, amount: null, label: 'TOTAL'),
+        ],
+        'a',
+        [
+          _row('imported', '2026-12-14', -2360, bankLabel: 'CB CARREFOUR'),
+          _row('typed', '2026-12-11', -480),
+          _row('elsewhere', '2026-12-10', -4000, account: 'b'),
+          _row('gone', '2026-12-10', -4000, deleted: true),
+        ],
+      );
+      expect(
+        [for (final r in rows) r.status],
+        [
+          LineStatus.duplicate,
+          LineStatus.match,
+          LineStatus.fresh,
+          LineStatus.unreadable,
+        ],
+      );
+      expect(rows[1].entered?.id, 'typed');
+    });
+
+    test('a transaction answers for one line only', () {
+      final rows = classifyLines(
+        [
+          line('2026-12-13', -480, 'CB BOULANGERIE'),
+          line('2026-12-13', -480, 'CB BOULANGERIE'),
+        ],
+        'a',
+        [_row('typed', '2026-12-13', -480)],
+      );
+      expect(
+        [for (final r in rows) r.status],
+        [LineStatus.match, LineStatus.fresh],
+      );
+    });
+
+    test('a hand-entered transaction too far away is not a match', () {
+      final rows = classifyLines(
+        [line('2026-12-13', -480, 'CB BOULANGERIE')],
+        'a',
+        [_row('typed', '2026-12-01', -480)],
+      );
+      expect(rows.single.status, LineStatus.fresh);
+    });
+  });
+}

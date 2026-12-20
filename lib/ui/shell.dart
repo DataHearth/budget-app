@@ -10,6 +10,7 @@ import 'accounts/register_screen.dart';
 import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
 import 'icons.dart';
+import 'import/import_screen.dart';
 import 'labels.dart';
 import 'settings/categories_screen.dart';
 import 'transactions/transaction_form.dart';
@@ -53,19 +54,26 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// filter they open on.
   RegisterFilter? _across;
 
+  /// Set while a bank file is being imported, over whatever was shown.
+  bool _importing = false;
+
   void _go(Destination destination) {
     setState(() {
       _destination = destination;
       _account = null;
       _across = null;
+      _importing = false;
     });
   }
+
+  void _import() => setState(() => _importing = true);
 
   void _showAcross(RegisterFilter filter) {
     setState(() {
       _destination = Destination.accounts;
       _account = null;
       _across = filter;
+      _importing = false;
     });
   }
 
@@ -74,6 +82,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       _destination = Destination.accounts;
       _account = accountId;
       _across = null;
+      _importing = false;
     });
   }
 
@@ -111,6 +120,14 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
 
     final screen = switch (_destination) {
+      _ when _importing => ImportScreen(
+        wide: wide,
+        accountId: _account,
+        onExit: () => setState(() => _importing = false),
+        onOpenReview: () => _showAcross(RegisterFilter.toReview),
+        onOpenBudget: () => _go(Destination.budget),
+        onOpenAccount: _openAccount,
+      ),
       Destination.budget => BudgetScreen(
         wide: wide,
         onOpenCategory: _openCategory,
@@ -122,6 +139,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         accountId: _account!,
         wide: wide,
         onBack: () => _go(Destination.accounts),
+        onImport: _import,
       ),
       // The sidebar already lists the accounts: there, « tous les comptes »
       // is their transactions in one list.
@@ -130,11 +148,13 @@ class _AppShellState extends ConsumerState<AppShell> {
         filter: _across ?? RegisterFilter.all,
         wide: wide,
         onBack: sidebar ? null : () => _go(Destination.accounts),
+        onImport: _import,
       ),
       Destination.accounts => AccountsScreen(
         wide: wide,
         onOpen: _openAccount,
         onShowAcross: _showAcross,
+        onImport: _import,
       ),
       Destination.settings => CategoriesScreen(wide: wide),
       _ => PendingScreen(_destination.title),

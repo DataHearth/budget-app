@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../budget/budget_math.dart';
 import '../core/month.dart';
+import '../import/classify.dart';
+import '../import/statement.dart';
 import 'database.dart';
 import 'journal.dart';
 
@@ -443,6 +447,76 @@ class BudgetRepository {
         Change('transactions', entered.id, 'bank_label', bank.bankLabel),
       Change('transactions', bank.id, 'deleted', true),
     ]);
+  }
+
+  /// Brings the [rows] of a bank file into [account], as a single action:
+  /// new lines become transactions, [pending] a review or not, and the lines
+  /// the user had already entered by hand confirm those transactions. Returns
+  /// how many were added and how many confirmed.
+  Future<(int, int)> importStatement(
+    AccountRow account,
+    List<ImportRow> rows, {
+    required bool pending,
+  }) async {
+    final fresh = rows.where((r) => r.status == LineStatus.fresh).toList();
+    final matches = rows.where((r) => r.status == LineStatus.match).toList();
+    final changes = <Change>[];
+    for (final row in fresh) {
+      final id = _uuid.v4();
+      changes.addAll([
+        Change('transactions', id, 'deleted', false),
+        Change('transactions', id, 'account_id', account.id),
+        Change('transactions', id, 'date', row.line.date),
+        Change('transactions', id, 'amount', row.line.amount),
+        Change('transactions', id, 'payee', row.payee),
+        if (row.line.memo.isNotEmpty)
+          Change('transactions', id, 'memo', row.line.memo),
+        if (pending) Change('transactions', id, 'pending', true),
+        Change('transactions', id, 'bank_label', row.line.label),
+      ]);
+    }
+    for (final row in matches) {
+      final entered = row.entered!;
+      changes.addAll([
+        if (!entered.cleared)
+          Change('transactions', entered.id, 'cleared', true),
+        Change('transactions', entered.id, 'bank_label', row.line.label),
+      ]);
+    }
+    if (changes.isNotEmpty) {
+      final count = fresh.length + matches.length;
+      await _journal.commit(
+        count == 1
+            ? 'Import d’une opération dans ${account.name}'
+            : 'Import de $count opérations dans ${account.name}',
+        changes,
+      );
+    }
+    return (fresh.length, matches.length);
+  }
+
+  static String _presetKey(String accountId) => 'csv_preset|$accountId';
+
+  /// How the CSV files of [accountId] were read last time on this device.
+  Future<CsvSettings?> csvPreset(String accountId) async {
+    final saved = await (_db.select(
+      _db.meta,
+    )..where((m) => m.key.equals(_presetKey(accountId)))).getSingleOrNull();
+    if (saved == null) return null;
+    return CsvSettings.fromJson(
+      jsonDecode(saved.value) as Map<String, Object?>,
+    );
+  }
+
+  Future<void> saveCsvPreset(String accountId, CsvSettings settings) {
+    return _db
+        .into(_db.meta)
+        .insertOnConflictUpdate(
+          MetaCompanion.insert(
+            key: _presetKey(accountId),
+            value: jsonEncode(settings.toJson()),
+          ),
+        );
   }
 
   String _named(TransactionRow transaction) =>

@@ -2,6 +2,7 @@ import '../budget/budget_math.dart';
 import '../core/money.dart';
 import '../core/month.dart';
 import '../data/database.dart';
+import '../import/classify.dart';
 
 // Every user-facing sentence lives here, in French, the source language.
 
@@ -164,4 +165,83 @@ List<(String, int)> goalFills(CategoryBudget line) {
       ('Compléter ce mois', line.missing),
     if (whole > 0) ('Atteindre l’objectif', whole),
   ];
+}
+
+/// `9 lignes · 2 Ko`.
+String fileMeta(int lines, int bytes) {
+  final size = bytes < 1000
+      ? '$bytes octets'
+      : bytes < 1000000
+      ? '${(bytes / 1000).round()} Ko'
+      : '${(bytes / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mo';
+  return '${lines > 1 ? '$lines lignes' : '$lines ligne'} · $size';
+}
+
+String importAction(int count) => switch (count) {
+  0 => 'Rien à importer',
+  1 => 'Importer 1 opération',
+  _ => 'Importer $count opérations',
+};
+
+String missingColumns(List<String> missing) =>
+    'Il manque ${missing.join(', ')}. Associez ces colonnes pour continuer.';
+
+String lineStatusLabel(LineStatus status) => switch (status) {
+  LineStatus.fresh => 'Nouvelle',
+  LineStatus.match => 'Correspond à une saisie',
+  LineStatus.duplicate => 'Doublon',
+  LineStatus.unreadable => 'Illisible',
+};
+
+String lineStatusCount(LineStatus status, int count) {
+  final many = count > 1;
+  return switch (status) {
+    LineStatus.fresh => '$count ${many ? 'nouvelles' : 'nouvelle'}',
+    LineStatus.match =>
+      '$count ${many ? 'correspondent' : 'correspond'} à une saisie',
+    LineStatus.duplicate =>
+      '$count ${many ? 'doublons ignorés' : 'doublon ignoré'}',
+    LineStatus.unreadable =>
+      '$count ${many ? 'lignes illisibles' : 'ligne illisible'}',
+  };
+}
+
+/// `Du 28 nov. au 15 déc. 2026`, from two `YYYY-MM-DD` dates.
+String dateRange(String from, String to) {
+  final year = to.substring(0, 4);
+  if (from == to) return 'Le ${shortDate(to)} $year';
+  final sameYear = from.startsWith(year);
+  return 'Du ${shortDate(from)}${sameYear ? '' : ' ${from.substring(0, 4)}'} '
+      'au ${shortDate(to)} $year';
+}
+
+String linesRead(int count, {required int shown}) {
+  final read = count > 1
+      ? '$count lignes lues dans le fichier'
+      : '$count ligne lue dans le fichier';
+  return count > shown ? '$read, les $shown premières affichées.' : '$read.';
+}
+
+String importDoneTitle(int added) => switch (added) {
+  0 => 'Aucune opération ajoutée',
+  1 => '1 opération ajoutée',
+  _ => '$added opérations ajoutées',
+};
+
+String importDoneText(
+  ImportCounts counts, {
+  required String account,
+  required bool toReview,
+  required bool presetSaved,
+}) {
+  String plural(int n, String one, String many) => '$n ${n > 1 ? many : one}';
+  return [
+    if (counts.added > 0)
+      'Dans $account${toReview ? ', en attente dans «\u00A0À valider\u00A0».' : ', déjà validées.'}',
+    if (counts.merged > 0)
+      '${plural(counts.merged, 'fusionnée', 'fusionnées')} avec votre saisie.',
+    '${plural(counts.duplicates, 'doublon ignoré', 'doublons ignorés')}, '
+        '${plural(counts.unreadable, 'ligne illisible', 'lignes illisibles')}.',
+    if (presetSaved) 'Modèle de colonnes enregistré.',
+  ].join(' ');
 }

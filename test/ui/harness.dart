@@ -12,6 +12,7 @@ import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/main.dart';
+import 'package:pecule/ui/import/import_screen.dart';
 
 Future<void> loadFonts() async {
   for (final (family, files) in const [
@@ -29,13 +30,15 @@ Future<void> loadFonts() async {
 }
 
 /// Runs [body] against the app on 20 December 2026, showing the demo budget
-/// or, without [seed], as a device that never held one.
+/// or, without [seed], as a device that never held one. [picked] is the file
+/// the system's dialog hands back when the app asks for a bank statement.
 void testApp(
   String description,
   Size size,
   Future<void> Function(WidgetTester tester) body, {
   TargetPlatform platform = TargetPlatform.android,
   bool seed = true,
+  PickedStatement? picked,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
@@ -59,6 +62,7 @@ void testApp(
         overrides: [
           databaseProvider.overrideWithValue(db),
           todayProvider.overrideWithValue(DateTime(2026, 12, 20)),
+          statementPickerProvider.overrideWithValue(() async => picked),
         ],
         child: const PeculeApp(),
       ),

@@ -31,6 +31,7 @@ In debug mode, an empty budget is filled with demo data.
 | `lib/core`   | Months and amounts                                    |
 | `lib/budget` | Computation of one month of budget                    |
 | `lib/data`   | SQLite database (drift), operation journal, repository |
+| `lib/import` | Reading bank files (CSV, OFX, QFX, QIF)               |
 | `lib/app`    | Riverpod providers                                    |
 | `lib/theme`  | Theme                                                 |
 | `lib/ui`     | Screens                                               |

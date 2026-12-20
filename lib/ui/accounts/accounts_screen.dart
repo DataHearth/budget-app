@@ -33,6 +33,7 @@ class AccountsScreen extends ConsumerWidget {
     required this.wide,
     required this.onOpen,
     required this.onShowAcross,
+    required this.onImport,
   });
 
   final bool wide;
@@ -40,6 +41,7 @@ class AccountsScreen extends ConsumerWidget {
 
   /// Opens the transactions of all accounts, narrowed to a filter.
   final ValueChanged<RegisterFilter> onShowAcross;
+  final VoidCallback onImport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,6 +69,16 @@ class AccountsScreen extends ConsumerWidget {
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
+
+    // A file is imported into an account of the budget: without one there
+    // is nowhere to send it.
+    final import = accounts.any((a) => a.kind != 'tracking')
+        ? IconAction(
+            icon: const PcIcon(PcIcons.upload),
+            label: 'Importer un fichier bancaire',
+            onTap: onImport,
+          )
+        : null;
 
     final asked = AttentionBanner(
       asked: totalAttention(ref.watch(accountAttentionProvider).values),
@@ -122,6 +134,7 @@ class AccountsScreen extends ConsumerWidget {
                 _Figure('Dettes', debts, color: c.bad),
                 const Spacer(),
                 ?undo,
+                ?import,
                 _AddButton(onTap: add, filled: true),
               ],
             ),
@@ -178,6 +191,7 @@ class AccountsScreen extends ConsumerWidget {
                   ),
                 ),
                 ?undo,
+                ?import,
                 IconAction(
                   icon: const PcIcon(PcIcons.plus, size: 24),
                   label: 'Ajouter un compte',

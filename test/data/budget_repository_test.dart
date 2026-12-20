@@ -6,6 +6,8 @@ import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/import/classify.dart';
+import 'package:pecule/import/statement.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 const _transactionsBeforePointing =
@@ -392,5 +394,79 @@ void main() {
       await repo.undo();
       expect((await rows()).single.cleared, isFalse);
     });
+  });
+
+  test('an import adds, confirms and is undone as one action', () async {
+    final id = await repo.createAccount('Compte courant', kind: 'cash');
+    final typed = await repo.saveTransaction(
+      TransactionInput(
+        accountId: id,
+        date: '2026-12-12',
+        amount: -6130,
+        payee: 'EDF',
+      ),
+    );
+    Future<List<TransactionRow>> held() async =>
+        (await db.select(db.transactions).get())
+            .where((t) => !t.deleted)
+            .toList();
+    const lines = [
+      StatementLine(
+        date: '2026-12-18',
+        amount: -1845,
+        label: 'CB MONOPRIX 18/12',
+        memo: 'Courses',
+      ),
+      StatementLine(date: '2026-12-12', amount: -6130, label: 'PRLV SEPA EDF'),
+      StatementLine(date: null, amount: null, label: 'TOTAL'),
+    ];
+    final account = (await db.select(db.accounts).get()).single;
+    final counts = await repo.importStatement(
+      account,
+      classifyLines(lines, id, await held()),
+      pending: true,
+    );
+    expect(counts, (1, 1));
+
+    final after = await held();
+    expect(after, hasLength(2));
+    final added = after.singleWhere((t) => t.id != typed);
+    expect(
+      (added.payee, added.memo, added.pending, added.bankLabel, added.amount),
+      ('Monoprix', 'Courses', true, 'CB MONOPRIX 18/12', -1845),
+    );
+    final edf = after.singleWhere((t) => t.id == typed);
+    expect(
+      (edf.cleared, edf.bankLabel, edf.pending),
+      (true, 'PRLV SEPA EDF', false),
+    );
+
+    // The same file again brings nothing new.
+    final again = classifyLines(lines, id, after);
+    expect(
+      [for (final r in again) r.status],
+      [LineStatus.duplicate, LineStatus.duplicate, LineStatus.unreadable],
+    );
+    expect(await repo.importStatement(account, again, pending: true), (0, 0));
+
+    await repo.undo();
+    final undone = await held();
+    expect(undone.single.id, typed);
+    expect((undone.single.cleared, undone.single.bankLabel), (false, ''));
+  });
+
+  test('a CSV preset is kept per account', () async {
+    const settings = CsvSettings(
+      separator: ';',
+      header: true,
+      columns: [CsvField.date, CsvField.label, CsvField.amount],
+      dateOrder: DateOrder.dayFirst,
+      decimalComma: true,
+      invert: true,
+    );
+    expect(await repo.csvPreset('a'), isNull);
+    await repo.saveCsvPreset('a', settings);
+    expect((await repo.csvPreset('a'))!.toJson(), settings.toJson());
+    expect(await repo.csvPreset('b'), isNull);
   });
 }

@@ -37,6 +37,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
     super.key,
     required this.wide,
     this.onBack,
+    this.onImport,
     this.accountId,
     this.filter = RegisterFilter.all,
   });
@@ -47,6 +48,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
   /// Null where the screen is reached from the navigation itself.
   final VoidCallback? onBack;
+  final VoidCallback? onImport;
 
   /// The filter the screen opens with.
   final RegisterFilter filter;
@@ -397,6 +399,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             },
           );
 
+    // Tracking accounts stay out of the budget, and so out of imports.
+    final importable = account == null
+        ? data.accounts.any((a) => !a.deleted && a.kind != 'tracking')
+        : account.kind != 'tracking';
+    final import = widget.onImport == null || !importable
+        ? null
+        : IconAction(
+            icon: const PcIcon(PcIcons.upload),
+            label: 'Importer un fichier bancaire',
+            onTap: widget.onImport,
+          );
+
     final Widget body;
     if (wide) {
       body = Column(
@@ -420,6 +434,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 figure('Solde courant', balance, strong: true),
                 const Spacer(),
                 ?undo,
+                ?import,
                 ?delete,
                 SizedBox(
                   width: 190,
@@ -465,6 +480,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   back,
                   Expanded(child: title),
                   ?undo,
+                  ?import,
                   ?delete,
                 ],
               ),

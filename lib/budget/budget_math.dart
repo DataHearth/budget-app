@@ -206,7 +206,7 @@ typedef Duplicate = ({TransactionRow bank, TransactionRow entered});
 
 /// How far apart, in days, the bank may date a payment from the day the user
 /// wrote it down: a card payment often clears a few days later.
-const _duplicateWindow = 4;
+const duplicateWindow = 4;
 
 /// Separates from [rows] the pending bank lines that repeat a transaction
 /// entered by hand: same account, same amount, a few days apart at most.
@@ -226,7 +226,7 @@ const _duplicateWindow = 4;
   for (final bank in pending) {
     final date = DateTime.parse(bank.date!);
     TransactionRow? closest;
-    var gap = _duplicateWindow + 1;
+    var gap = duplicateWindow + 1;
     for (final t in entered) {
       if (taken.contains(t.id) ||
           t.accountId != bank.accountId ||

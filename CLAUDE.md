@@ -32,6 +32,7 @@ release.
 lib/core      Month, amounts in cents: pure Dart, no dependency
 lib/budget    budget_math.dart: computes one month of budget, a pure function
 lib/data      drift database, journal, repository
+lib/import    reading bank files (CSV, OFX, QFX, QIF) and sorting their lines
 lib/app       Riverpod providers, the only link between data and UI
 lib/theme     colors, metrics and theme
 lib/ui        screens, one folder per area

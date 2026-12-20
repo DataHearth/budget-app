@@ -14,9 +14,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "dev.datahearth.budget_app"
+        // Builds made without the release key install next to the edge APK
+        // instead of clashing with its signature.
+        if (keystorePassword == null) applicationIdSuffix = ".debug"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +33,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keystorePassword != null) {
+            create("release") {
+                storeFile = file("release.jks")
+                storePassword = keystorePassword
+                keyAlias = "pecule"
+                keyPassword = keystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the key (any local build), fall back to the debug keys
+            // so `flutter run --release` still works.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }

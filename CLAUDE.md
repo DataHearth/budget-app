@@ -71,8 +71,9 @@ lib/ui        screens, one folder per area
 - Code, identifiers, comments, documentation and commit messages are in
   English; only the app's user-facing text is in French (`lib/ui/labels.dart`
   and the journal batch labels in `lib/data/budget_repository.dart`).
-- A commit message is one sentence in the imperative, without a prefix:
-  "Add transaction entry and the account register".
+- Commit messages follow Conventional Commits, one line, no scope:
+  `feat: add transaction entry and the account register`. Types in use:
+  `feat`, `fix`, `refactor`, `docs`, `build`, `ci`, `chore`.
 - The Flutter version is pinned identically in `pubspec.yaml` and by
   `flake.lock`; bump them together, along with the Android SDK versions in
   `flake.nix`.

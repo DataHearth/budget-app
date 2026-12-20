@@ -2226,6 +2226,15 @@ class $AccountsTable extends Accounts
     requiredDuringInsert: false,
     defaultValue: const Constant('cash'),
   );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _deletedMeta = const VerificationMeta(
     'deleted',
   );
@@ -2242,7 +2251,7 @@ class $AccountsTable extends Accounts
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, kind, deleted];
+  List<GeneratedColumn> get $columns => [id, name, kind, type, deleted];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2272,6 +2281,12 @@ class $AccountsTable extends Accounts
         kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
       );
     }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
     if (data.containsKey('deleted')) {
       context.handle(
         _deletedMeta,
@@ -2299,6 +2314,10 @@ class $AccountsTable extends Accounts
         DriftSqlType.string,
         data['${effectivePrefix}kind'],
       )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      ),
       deleted: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
@@ -2318,11 +2337,16 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
 
   /// `cash`, `credit` or `tracking`. Tracking accounts stay out of the budget.
   final String kind;
+
+  /// What the user called it when creating it (`Épargne`, `Prêt`…); [kind]
+  /// is derived from it. Null on accounts created before it was recorded.
+  final String? type;
   final bool deleted;
   const AccountRow({
     required this.id,
     required this.name,
     required this.kind,
+    this.type,
     required this.deleted,
   });
   @override
@@ -2331,6 +2355,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>(type);
+    }
     map['deleted'] = Variable<bool>(deleted);
     return map;
   }
@@ -2340,6 +2367,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       id: Value(id),
       name: Value(name),
       kind: Value(kind),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
       deleted: Value(deleted),
     );
   }
@@ -2353,6 +2381,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       kind: serializer.fromJson<String>(json['kind']),
+      type: serializer.fromJson<String?>(json['type']),
       deleted: serializer.fromJson<bool>(json['deleted']),
     );
   }
@@ -2363,6 +2392,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'kind': serializer.toJson<String>(kind),
+      'type': serializer.toJson<String?>(type),
       'deleted': serializer.toJson<bool>(deleted),
     };
   }
@@ -2371,11 +2401,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     String? id,
     String? name,
     String? kind,
+    Value<String?> type = const Value.absent(),
     bool? deleted,
   }) => AccountRow(
     id: id ?? this.id,
     name: name ?? this.name,
     kind: kind ?? this.kind,
+    type: type.present ? type.value : this.type,
     deleted: deleted ?? this.deleted,
   );
   AccountRow copyWithCompanion(AccountsCompanion data) {
@@ -2383,6 +2415,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       kind: data.kind.present ? data.kind.value : this.kind,
+      type: data.type.present ? data.type.value : this.type,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
     );
   }
@@ -2393,13 +2426,14 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('kind: $kind, ')
+          ..write('type: $type, ')
           ..write('deleted: $deleted')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, kind, deleted);
+  int get hashCode => Object.hash(id, name, kind, type, deleted);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2407,6 +2441,7 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.id == this.id &&
           other.name == this.name &&
           other.kind == this.kind &&
+          other.type == this.type &&
           other.deleted == this.deleted);
 }
 
@@ -2414,12 +2449,14 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> kind;
+  final Value<String?> type;
   final Value<bool> deleted;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.kind = const Value.absent(),
+    this.type = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2427,6 +2464,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     required String id,
     this.name = const Value.absent(),
     this.kind = const Value.absent(),
+    this.type = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
@@ -2434,6 +2472,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? kind,
+    Expression<String>? type,
     Expression<bool>? deleted,
     Expression<int>? rowid,
   }) {
@@ -2441,6 +2480,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (kind != null) 'kind': kind,
+      if (type != null) 'type': type,
       if (deleted != null) 'deleted': deleted,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2450,6 +2490,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? kind,
+    Value<String?>? type,
     Value<bool>? deleted,
     Value<int>? rowid,
   }) {
@@ -2457,6 +2498,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       id: id ?? this.id,
       name: name ?? this.name,
       kind: kind ?? this.kind,
+      type: type ?? this.type,
       deleted: deleted ?? this.deleted,
       rowid: rowid ?? this.rowid,
     );
@@ -2474,6 +2516,9 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     if (kind.present) {
       map['kind'] = Variable<String>(kind.value);
     }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
@@ -2489,6 +2534,7 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('kind: $kind, ')
+          ..write('type: $type, ')
           ..write('deleted: $deleted, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -4318,6 +4364,7 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   required String id,
   Value<String> name,
   Value<String> kind,
+  Value<String?> type,
   Value<bool> deleted,
   Value<int> rowid,
 });
@@ -4325,6 +4372,7 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<String> kind,
+  Value<String?> type,
   Value<bool> deleted,
   Value<int> rowid,
 });
@@ -4350,6 +4398,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<String> get kind => $composableBuilder(
     column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4383,6 +4436,11 @@ class $$AccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get deleted => $composableBuilder(
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
@@ -4406,6 +4464,9 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
@@ -4445,12 +4506,14 @@ class $$AccountsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> kind = const Value.absent(),
+                Value<String?> type = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
                 name: name,
                 kind: kind,
+                type: type,
                 deleted: deleted,
                 rowid: rowid,
               ),
@@ -4459,12 +4522,14 @@ class $$AccountsTableTableManager
                 required String id,
                 Value<String> name = const Value.absent(),
                 Value<String> kind = const Value.absent(),
+                Value<String?> type = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
                 name: name,
                 kind: kind,
+                type: type,
                 deleted: deleted,
                 rowid: rowid,
               ),

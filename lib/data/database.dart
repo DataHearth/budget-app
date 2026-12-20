@@ -110,6 +110,10 @@ class Accounts extends Table {
 
   /// `cash`, `credit` or `tracking`. Tracking accounts stay out of the budget.
   TextColumn get kind => text().withDefault(const Constant('cash'))();
+
+  /// What the user called it when creating it (`Épargne`, `Prêt`…); [kind]
+  /// is derived from it. Null on accounts created before it was recorded.
+  TextColumn get type => text().nullable()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
   @override
@@ -167,5 +171,12 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.addColumn(accounts, accounts.type);
+    },
+  );
 }

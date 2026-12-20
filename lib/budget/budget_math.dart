@@ -247,3 +247,14 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     ],
   );
 }
+
+/// The balance of every account that has at least one transaction.
+Map<String, int> accountBalances(BudgetData data) {
+  final balances = <String, int>{};
+  for (final t in data.transactions) {
+    final account = t.accountId;
+    if (t.deleted || account == null) continue;
+    balances[account] = (balances[account] ?? 0) + t.amount;
+  }
+  return balances;
+}

@@ -81,3 +81,9 @@ final undoableProvider = FutureProvider<String?>((ref) async {
   ref.watch(budgetDataProvider);
   return (await ref.watch(repositoryProvider.future)).undoable();
 });
+
+/// Read once at launch: the setup itself writes to the budget, so a live
+/// value would close it before its last step.
+final needsSetupProvider = FutureProvider<bool>((ref) async {
+  return (await ref.watch(repositoryProvider.future)).needsSetup();
+});

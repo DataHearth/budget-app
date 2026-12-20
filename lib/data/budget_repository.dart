@@ -11,6 +11,7 @@ class BudgetRepository {
   BudgetRepository(this._db, this._journal);
 
   static const _uuid = Uuid();
+  static const _setupKey = 'setup';
 
   final AppDatabase _db;
   final Journal _journal;
@@ -82,14 +83,79 @@ class BudgetRepository {
     return id;
   }
 
-  Future<String> createAccount(String name, {required String kind}) async {
+  /// Creates an account and, when [balance] is not zero, the transaction
+  /// that brings it to that balance on [today], as a single action.
+  Future<String> createAccount(
+    String name, {
+    required String kind,
+    String? type,
+    int balance = 0,
+    DateTime? today,
+  }) async {
     final id = _uuid.v4();
+    final opening = _uuid.v4();
     await _journal.commit('Nouveau compte $name', [
       Change('accounts', id, 'deleted', false),
       Change('accounts', id, 'name', name),
       Change('accounts', id, 'kind', kind),
+      if (type != null) Change('accounts', id, 'type', type),
+      if (balance != 0) ...[
+        Change('transactions', opening, 'deleted', false),
+        Change('transactions', opening, 'account_id', id),
+        Change('transactions', opening, 'date', _day(today ?? DateTime.now())),
+        Change('transactions', opening, 'amount', balance),
+        Change('transactions', opening, 'payee', 'Solde de départ'),
+        // Money already on a cash account is there to be assigned; a debt is
+        // not income, and no category has spent it either.
+        Change('transactions', opening, 'inflow', kind == 'cash'),
+      ],
     ]);
     return id;
+  }
+
+  static String _day(DateTime date) =>
+      '${date.year}-${'${date.month}'.padLeft(2, '0')}-${'${date.day}'.padLeft(2, '0')}';
+
+  Future<void> renameGroup(GroupRow group, String name) {
+    return _journal.commit('Renommage de ${group.name}', [
+      Change('category_groups', group.id, 'name', name),
+    ]);
+  }
+
+  Future<void> renameCategory(CategoryRow category, String name) {
+    return _journal.commit('Renommage de ${category.name}', [
+      Change('categories', category.id, 'name', name),
+    ]);
+  }
+
+  /// True on a device that has never held a budget: nothing was ever written
+  /// and the first-launch setup was not completed.
+  Future<bool> needsSetup() async {
+    final done = await (_db.select(
+      _db.meta,
+    )..where((m) => m.key.equals(_setupKey))).getSingleOrNull();
+    if (done != null) return false;
+    final op = await (_db.select(_db.ops)..limit(1)).getSingleOrNull();
+    return op == null;
+  }
+
+  /// Ends the first-launch setup, creating the starter [groups] in order.
+  Future<void> finishSetup(List<String> groups) async {
+    final changes = <Change>[];
+    for (final (position, name) in groups.indexed) {
+      final id = _uuid.v4();
+      changes.addAll([
+        Change('category_groups', id, 'deleted', false),
+        Change('category_groups', id, 'name', name),
+        Change('category_groups', id, 'position', position),
+      ]);
+    }
+    if (changes.isNotEmpty) await _journal.commit('Groupes de départ', changes);
+    await _db
+        .into(_db.meta)
+        .insertOnConflictUpdate(
+          MetaCompanion.insert(key: _setupKey, value: 'done'),
+        );
   }
 
   Future<String> addTransaction({

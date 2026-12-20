@@ -46,11 +46,13 @@ class BudgetScreen extends ConsumerWidget {
     required this.wide,
     required this.onOpenCategory,
     required this.onOpenReview,
+    required this.onOpenUncategorized,
   });
 
   final bool wide;
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenReview;
+  final VoidCallback onOpenUncategorized;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,12 +81,14 @@ class BudgetScreen extends ConsumerWidget {
                   budget: budget,
                   groups: groups,
                   onOpenCategory: onOpenCategory,
+                  onOpenUncategorized: onOpenUncategorized,
                 )
               : _PhoneBudget(
                   budget: budget,
                   groups: groups,
                   onOpenCategory: onOpenCategory,
                   onOpenReview: onOpenReview,
+                  onOpenUncategorized: onOpenUncategorized,
                 ),
         );
       },
@@ -115,12 +119,14 @@ class _PhoneBudget extends ConsumerWidget {
     required this.groups,
     required this.onOpenCategory,
     required this.onOpenReview,
+    required this.onOpenUncategorized,
   });
 
   final BudgetMonth budget;
   final List<GroupBudget> groups;
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenReview;
+  final VoidCallback onOpenUncategorized;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,7 +192,7 @@ class _PhoneBudget extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               children: [
                 _Banner(budget: budget),
-                UncategorizedNotice(budget: budget),
+                UncategorizedNotice(budget: budget, onTap: onOpenUncategorized),
                 const SizedBox(height: 16),
                 _Filters(budget: budget, height: 40, fontSize: 13.5),
                 for (final group in groups) ...[
@@ -612,11 +618,13 @@ class _WideBudget extends ConsumerWidget {
     required this.budget,
     required this.groups,
     required this.onOpenCategory,
+    required this.onOpenUncategorized,
   });
 
   final BudgetMonth budget;
   final List<GroupBudget> groups;
   final ValueChanged<String> onOpenCategory;
+  final VoidCallback onOpenUncategorized;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -788,7 +796,10 @@ class _WideBudget extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    UncategorizedNotice(budget: budget),
+                    UncategorizedNotice(
+                      budget: budget,
+                      onTap: onOpenUncategorized,
+                    ),
                     _TableRow(
                       height: 38,
                       cells: [

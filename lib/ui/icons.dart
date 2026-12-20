@@ -39,9 +39,6 @@ abstract final class PcIcons {
   static const info =
       'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 11v6 M12 7.5v.5';
   static const trash = 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6';
-  static const link =
-      'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1';
-  static const tag = 'M4 4h8l8 8-8 8-8-8z M8.5 8.5h.01';
   static const undo = 'M9 7L4 12l5 5 M4 12h11a5 5 0 0 1 0 10h-2';
 }
 

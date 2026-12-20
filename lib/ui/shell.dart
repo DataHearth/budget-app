@@ -11,7 +11,6 @@ import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
 import 'icons.dart';
 import 'labels.dart';
-import 'review/review_screen.dart';
 import 'settings/categories_screen.dart';
 import 'transactions/transaction_form.dart';
 import 'widgets.dart';
@@ -19,7 +18,6 @@ import 'widgets.dart';
 enum Destination {
   budget('Budget', 'Budget', PcIcons.budget),
   accounts('Comptes', 'Tous les comptes', PcIcons.accounts),
-  review('À valider', 'À valider', PcIcons.inbox),
   scheduled('Planifiées', 'Planifiées', PcIcons.repeat),
   reports('Stats', 'Statistiques', PcIcons.reports),
   bank('Banque', 'Synchro bancaire', PcIcons.sync),
@@ -51,22 +49,23 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// The account whose transactions are shown in place of the accounts.
   String? _account;
 
-  /// The account the review is narrowed to, when it was opened from one.
-  String? _reviewAccount;
+  /// Set when the transactions of all accounts were asked for, with the
+  /// filter they open on.
+  RegisterFilter? _across;
 
   void _go(Destination destination) {
     setState(() {
       _destination = destination;
       _account = null;
-      _reviewAccount = null;
+      _across = null;
     });
   }
 
-  void _reviewAccountLines(String accountId) {
+  void _showAcross(RegisterFilter filter) {
     setState(() {
-      _destination = Destination.review;
+      _destination = Destination.accounts;
       _account = null;
-      _reviewAccount = accountId;
+      _across = filter;
     });
   }
 
@@ -74,7 +73,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     setState(() {
       _destination = Destination.accounts;
       _account = accountId;
-      _reviewAccount = null;
+      _across = null;
     });
   }
 
@@ -94,6 +93,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= _railFrom;
+    final sidebar = width >= _sidebarFrom;
     final theme = Theme.of(context);
     final platform = theme.platform;
     final desktop =
@@ -114,23 +114,27 @@ class _AppShellState extends ConsumerState<AppShell> {
       Destination.budget => BudgetScreen(
         wide: wide,
         onOpenCategory: _openCategory,
-        onOpenReview: () => _go(Destination.review),
+        onOpenReview: () => _showAcross(RegisterFilter.toReview),
+        onOpenUncategorized: () => _showAcross(RegisterFilter.uncategorised),
       ),
       Destination.accounts when _account != null => RegisterScreen(
         key: ValueKey(_account),
         accountId: _account!,
         wide: wide,
         onBack: () => _go(Destination.accounts),
-        onOpenReview: () => _reviewAccountLines(_account!),
       ),
-      Destination.accounts => AccountsScreen(wide: wide, onOpen: _openAccount),
-      Destination.review => ReviewScreen(
+      // The sidebar already lists the accounts: there, « tous les comptes »
+      // is their transactions in one list.
+      Destination.accounts when sidebar || _across != null => RegisterScreen(
+        key: ValueKey(_across),
+        filter: _across ?? RegisterFilter.all,
         wide: wide,
-        accountId: _reviewAccount,
-        onShowAll: () => _go(Destination.review),
-        onBack: () => _reviewAccount == null
-            ? _go(Destination.accounts)
-            : _openAccount(_reviewAccount!),
+        onBack: sidebar ? null : () => _go(Destination.accounts),
+      ),
+      Destination.accounts => AccountsScreen(
+        wide: wide,
+        onOpen: _openAccount,
+        onShowAcross: _showAcross,
       ),
       Destination.settings => CategoriesScreen(wide: wide),
       _ => PendingScreen(_destination.title),
@@ -145,7 +149,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           body: wide
               ? Row(
                   children: [
-                    width >= _sidebarFrom
+                    sidebar
                         ? _Sidebar(
                             current: _destination,
                             account: _account,
@@ -231,7 +235,7 @@ class _BottomBar extends StatelessWidget {
 
   /// Screens without a tab of their own light the tab they are reached from.
   Destination get _lit => switch (current) {
-    Destination.review || Destination.scheduled => Destination.accounts,
+    Destination.scheduled => Destination.accounts,
     Destination.bank => Destination.settings,
     _ => current,
   };
@@ -382,7 +386,8 @@ class _Rail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
-    final waiting = ref.watch(reviewCountProvider);
+    final asked = totalAttention(ref.watch(accountAttentionProvider).values);
+    final waiting = asked.toReview + asked.uncategorized;
     return Container(
       width: 80,
       decoration: BoxDecoration(
@@ -403,14 +408,13 @@ class _Rail extends ConsumerWidget {
               for (final destination in const [
                 Destination.budget,
                 Destination.accounts,
-                Destination.review,
                 Destination.scheduled,
                 Destination.reports,
               ])
                 _item(
                   context,
                   destination,
-                  count: destination == Destination.review ? waiting : 0,
+                  count: destination == Destination.accounts ? waiting : 0,
                 ),
               const Spacer(),
               IconAction(
@@ -493,7 +497,8 @@ class _Sidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
-    final waiting = ref.watch(reviewCountProvider);
+    final asked = totalAttention(ref.watch(accountAttentionProvider).values);
+    final waiting = asked.toReview + asked.uncategorized;
     final data = ref.watch(budgetDataProvider).value;
     final balances = data == null
         ? const <String, int>{}
@@ -574,7 +579,6 @@ class _Sidebar extends ConsumerWidget {
                   Destination.budget,
                   Destination.reports,
                   Destination.accounts,
-                  Destination.review,
                   Destination.scheduled,
                 ])
                   Padding(
@@ -588,7 +592,7 @@ class _Sidebar extends ConsumerWidget {
                           (destination != Destination.accounts ||
                               account == null),
                       onTap: () => onGo(destination),
-                      count: destination == Destination.review ? waiting : 0,
+                      count: destination == Destination.accounts ? waiting : 0,
                     ),
                   ),
                 for (final (kind, label) in const [

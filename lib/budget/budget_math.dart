@@ -286,6 +286,14 @@ Map<String, Attention> accountAttention(BudgetData data) {
   return byAccount;
 }
 
+Attention totalAttention(Iterable<Attention> accounts) => accounts.fold(
+  (toReview: 0, uncategorized: 0),
+  (sum, a) => (
+    toReview: sum.toReview + a.toReview,
+    uncategorized: sum.uncategorized + a.uncategorized,
+  ),
+);
+
 /// What the goal of [category] asks to assign in [month], given what the
 /// category carried over; 0 without a goal.
 int goalNeed(CategoryRow category, Month month, int carry) {

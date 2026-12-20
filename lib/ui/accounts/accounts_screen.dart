@@ -10,6 +10,8 @@ import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 import 'add_account.dart';
+import 'attention_banner.dart';
+import 'register_screen.dart';
 
 const accountFamilies = [
   ('cash', 'Liquidités'),
@@ -26,10 +28,18 @@ String accountType(AccountRow account) =>
     };
 
 class AccountsScreen extends ConsumerWidget {
-  const AccountsScreen({super.key, required this.wide, required this.onOpen});
+  const AccountsScreen({
+    super.key,
+    required this.wide,
+    required this.onOpen,
+    required this.onShowAcross,
+  });
 
   final bool wide;
   final ValueChanged<String> onOpen;
+
+  /// Opens the transactions of all accounts, narrowed to a filter.
+  final ValueChanged<RegisterFilter> onShowAcross;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,10 +68,16 @@ class AccountsScreen extends ConsumerWidget {
                 (await ref.read(repositoryProvider.future)).undo(),
           );
 
+    final asked = AttentionBanner(
+      asked: totalAttention(ref.watch(accountAttentionProvider).values),
+      onShowReview: () => onShowAcross(RegisterFilter.toReview),
+      onShowUncategorized: () => onShowAcross(RegisterFilter.uncategorised),
+    );
     final sections = [
       if (accounts.isEmpty)
         const _Empty()
-      else
+      else ...[
+        _AllTransactions(onTap: () => onShowAcross(RegisterFilter.all)),
         for (final (kind, label) in accountFamilies)
           if (accounts.any((a) => a.kind == kind))
             _Family(
@@ -72,6 +88,7 @@ class AccountsScreen extends ConsumerWidget {
                   if (a.kind == kind) (a, balance(a)),
               ],
             ),
+      ],
     ];
 
     if (wide) {
@@ -119,8 +136,13 @@ class AccountsScreen extends ConsumerWidget {
                     constraints: const BoxConstraints(maxWidth: 640),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 16,
-                      children: sections,
+                      children: [
+                        asked,
+                        for (final section in sections) ...[
+                          section,
+                          const SizedBox(height: 16),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -201,6 +223,7 @@ class AccountsScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                asked,
                 for (final section in sections) ...[
                   section,
                   const SizedBox(height: 16),
@@ -280,6 +303,25 @@ class _Inline extends StatelessWidget {
   }
 }
 
+/// Deletes [account] once the user confirmed it; tells whether it was.
+Future<bool> deleteAccount(
+  BuildContext context,
+  WidgetRef ref,
+  AccountRow account,
+) async {
+  final confirmed = await confirmPanel(
+    context,
+    title: 'Supprimer ${account.name} ?',
+    text:
+        'Ses opérations sont supprimées avec lui : son solde sort du '
+        'budget et les dépenses qu’il portait ne comptent plus dans leurs '
+        'catégories.',
+  );
+  if (!confirmed) return false;
+  await (await ref.read(repositoryProvider.future)).deleteAccount(account);
+  return true;
+}
+
 class _Family extends ConsumerWidget {
   const _Family({
     required this.label,
@@ -290,23 +332,6 @@ class _Family extends ConsumerWidget {
   final String label;
   final ValueChanged<String> onOpen;
   final List<(AccountRow, int)> accounts;
-
-  Future<void> _delete(
-    BuildContext context,
-    WidgetRef ref,
-    AccountRow account,
-  ) async {
-    final confirmed = await confirmPanel(
-      context,
-      title: 'Supprimer ${account.name} ?',
-      text:
-          'Ses opérations sont supprimées avec lui : son solde sort du '
-          'budget et les dépenses qu’il portait ne comptent plus dans leurs '
-          'catégories.',
-    );
-    if (!confirmed) return;
-    await (await ref.read(repositoryProvider.future)).deleteAccount(account);
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -400,7 +425,7 @@ class _Family extends ConsumerWidget {
                       IconAction(
                         icon: const PcIcon(PcIcons.trash),
                         label: 'Supprimer ${account.name}',
-                        onTap: () => _delete(context, ref, account),
+                        onTap: () => deleteAccount(context, ref, account),
                       ),
                     ],
                   ),
@@ -409,6 +434,45 @@ class _Family extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Leads to the transactions of every account in one list.
+class _AllTransactions extends StatelessWidget {
+  const _AllTransactions({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(context.metrics.radiusLarge),
+      ),
+      child: Tappable(
+        onTap: onTap,
+        radius: context.metrics.radiusLarge,
+        child: Container(
+          constraints: BoxConstraints(minHeight: context.metrics.rowHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            spacing: 12,
+            children: [
+              const Expanded(
+                child: Text(
+                  'Toutes les opérations',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+                ),
+              ),
+              PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

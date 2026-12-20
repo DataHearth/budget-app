@@ -7,109 +7,120 @@ import 'harness.dart';
 
 const _phone = Size(390, 844);
 
-/// A phone long enough to build a whole account at once: its list is lazy,
+/// A phone long enough to build a whole register at once: its list is lazy,
 /// and what sits above the transactions would push some out of reach.
 const _tallPhone = Size(390, 1600);
 const _desktop = Size(1280, 824);
 
+Finder _undo(String label) => find.byWidgetPredicate(
+  (w) => w is Tooltip && (w.message ?? '').contains(label),
+);
+
 void main() {
-  testApp('bank lines are approved, filed and merged', _phone, (tester) async {
+  testApp('bank lines are approved, filed and merged from their row', _phone, (
+    tester,
+  ) async {
     expect(find.widgetWithText(CountBadge, '5'), findsOneWidget);
     await tapOn(tester, find.bySemanticsLabel('Opérations à valider'));
-    expect(find.text('5 opérations en attente'), findsOneWidget);
+    expect(find.text('Toutes les opérations'), findsOneWidget);
+    expect(find.text('À valider · 5'), findsOneWidget);
+    expect(find.text('EDF'), findsNothing);
 
     await tapOn(tester, find.text('Valider 3 prêtes'));
-    expect(find.text('2 opérations en attente'), findsOneWidget);
-    expect(find.text('CB SNCF INTERNET PARIS'), findsOneWidget);
-    expect(find.text('Catégorie à choisir'), findsOneWidget);
-    expect(find.text('Doublon possible'), findsOneWidget);
+    expect(find.text('À valider · 2'), findsOneWidget);
+    expect(find.textContaining('CB SNCF INTERNET PARIS'), findsOneWidget);
+    expect(find.bySemanticsLabel('Valider SNCF Connect'), findsNothing);
 
-    await tapOn(tester, find.text('Catégoriser'));
+    await tapOn(tester, find.bySemanticsLabel('Catégoriser SNCF Connect'));
     expect(find.text('Catégorie pour SNCF Connect'), findsOneWidget);
     await tapOn(tester, find.text('Transport et carburant'));
-    expect(find.text('Catégorie à choisir'), findsNothing);
-    await tapOn(tester, find.text('Valider'));
-    expect(find.text('1 opération en attente'), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Valider SNCF Connect'));
+    expect(find.text('À valider · 1'), findsOneWidget);
 
-    await tapOn(tester, find.text('Fusionner'));
-    expect(find.text('Tout est validé'), findsOneWidget);
+    expect(find.textContaining('Doublon possible'), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Fusionner Boulangerie'));
+    expect(find.text('Tout est validé.'), findsOneWidget);
 
-    await tapOn(tester, find.bySemanticsLabel('Retour'));
+    await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
     await tapOn(tester, find.text('Compte courant'));
     expect(find.text('Boulangerie'), findsOneWidget);
     expect(find.bySemanticsLabel('Dépointer Boulangerie'), findsOneWidget);
   });
 
-  testApp('a suspected duplicate counts once until both are kept', _tallPhone, (
+  testApp('a suspected duplicate is flagged until both are kept', _tallPhone, (
     tester,
   ) async {
     await tapOn(tester, find.text('Comptes'));
     await tapOn(tester, find.text('Compte courant'));
-    expect(find.text('Boulangerie'), findsOneWidget);
-    await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
-
-    await tapOn(tester, find.text('Budget'));
-    await tapOn(tester, find.bySemanticsLabel('Opérations à valider'));
-    await tester.scrollUntilVisible(find.text('Tout garder'), 200);
-    await tapOn(tester, find.text('Tout garder'));
-    await scrollToTop(tester);
-    expect(find.text('4 opérations en attente'), findsOneWidget);
-
-    await tapOn(tester, find.bySemanticsLabel('Retour'));
-    await tapOn(tester, find.text('Compte courant'));
     expect(find.text('Boulangerie'), findsNWidgets(2));
-  });
+    expect(find.textContaining('Doublon possible'), findsOneWidget);
+    expect(find.text('À valider · 4'), findsOneWidget);
 
-  testApp('a rejected bank line comes back with undo', _phone, (tester) async {
-    await tapOn(tester, find.bySemanticsLabel('Opérations à valider'));
-    final reject = find.bySemanticsLabel('Rejeter SNCF Connect');
-    await tester.scrollUntilVisible(reject, 200);
-    await tapOn(tester, reject);
+    await tapOn(tester, find.bySemanticsLabel('Garder les deux Boulangerie'));
     await scrollToTop(tester);
-    expect(find.text('4 opérations en attente'), findsOneWidget);
-
-    await tapOn(
-      tester,
-      find.byWidgetPredicate(
-        (w) => w is Tooltip && (w.message ?? '').contains('Rejet de SNCF'),
-      ),
-    );
-    expect(find.text('5 opérations en attente'), findsOneWidget);
+    expect(find.text('À valider · 3'), findsOneWidget);
+    await tapOn(tester, find.text('À valider · 3'));
+    expect(find.text('Boulangerie'), findsNothing);
+    await tapOn(tester, find.text('Toutes'));
+    expect(find.text('Boulangerie'), findsNWidgets(2));
+    expect(find.textContaining('Doublon possible'), findsNothing);
   });
 
-  testApp('the selected line is filed from the detail pane', _desktop, (
+  testApp('a rejected bank line comes back with undo', _tallPhone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('À valider'));
-    expect(find.text('5 opérations en attente'), findsOneWidget);
-    expect(find.text('Valider 3 prêtes'), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Opérations à valider'));
+    await tapOn(tester, find.bySemanticsLabel('Rejeter SNCF Connect'));
+    await scrollToTop(tester);
+    expect(find.text('À valider · 4'), findsOneWidget);
+    expect(find.text('SNCF Connect'), findsNothing);
 
-    await tapOn(tester, find.text('SNCF Connect'));
-    expect(find.text('Première opération avec ce tiers.'), findsOneWidget);
-    await tapOn(tester, find.text('Transport et carburant'));
-    expect(find.text('Valider 4 prêtes'), findsOneWidget);
+    await tapOn(tester, _undo('Rejet de SNCF'));
+    expect(find.text('À valider · 5'), findsOneWidget);
+  });
 
-    await tapOn(tester, find.text('Boulangerie'));
-    expect(find.text('VOTRE SAISIE'), findsOneWidget);
-    await tapOn(tester, find.text('Fusionner'));
-    expect(find.text('4 opérations en attente'), findsOneWidget);
-  }, platform: TargetPlatform.linux);
+  testApp(
+    'all accounts list every transaction, narrowed by filters',
+    _desktop,
+    (tester) async {
+      expect(find.text('À valider'), findsNothing);
+      await tapOn(tester, find.text('Tous les comptes'));
+      expect(find.text('Toutes les opérations'), findsOneWidget);
+      expect(find.text('EDF'), findsOneWidget);
+      await tapOn(tester, find.text('À valider · 5'));
+      expect(find.text('EDF'), findsNothing);
+      expect(find.textContaining('Visa Premier · CB SNCF'), findsOneWidget);
 
-  testApp('an account says what it asks and leads to it', _phone, (
+      await tapOn(tester, find.text('Valider 3 prêtes'));
+      expect(find.text('À valider · 2'), findsOneWidget);
+      expect(find.widgetWithText(CountBadge, '2'), findsWidgets);
+      expect(find.widgetWithText(CountBadge, '5'), findsNothing);
+    },
+    platform: TargetPlatform.linux,
+  );
+
+  testApp('accounts say what they ask and lead to it', _tallPhone, (
     tester,
   ) async {
     await tapOn(tester, find.text('Comptes'));
     expect(find.bySemanticsLabel(RegExp('4 à valider')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('1 à valider')), findsOneWidget);
 
+    await tapOn(tester, find.text('Toutes les opérations'));
+    expect(find.text('À valider · 5'), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
+
+    await tapOn(tester, find.text('5 opérations à valider'));
+    expect(find.text('Toutes les opérations'), findsOneWidget);
+    expect(find.text('SNCF Connect'), findsOneWidget);
+    expect(find.text('Free Mobile'), findsOneWidget);
+
+    await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
     await tapOn(tester, find.text('Visa Premier'));
     await tapOn(tester, find.text('1 opération à valider'));
-    expect(find.text('1 opération en attente · Visa Premier'), findsOneWidget);
+    expect(find.text('1 opération à valider'), findsNothing);
     expect(find.text('SNCF Connect'), findsOneWidget);
-    expect(find.text('Free Mobile'), findsNothing);
-
-    await tapOn(tester, find.text('Tous les comptes · 4 de plus'));
-    expect(find.text('5 opérations en attente'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^(Pointer|Dépointer) ')), findsOne);
   });
 
   testApp('an entry without a category is counted on its account', _phone, (

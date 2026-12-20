@@ -164,17 +164,14 @@ void main() {
     expect(find.text(formatCents(16000)), findsOneWidget);
 
     await tapOn(tester, find.text('1 opération sans catégorie'));
-    expect(find.text('Opérations sans catégorie'), findsOneWidget);
-    await tapOn(tester, find.text('Marché'));
-    await tapOn(tester, find.text('Sans catégorie'));
+    expect(find.text('Toutes les opérations'), findsOneWidget);
+    expect(find.text('Marché'), findsOneWidget);
+    expect(find.text('EDF'), findsNothing);
+    await tapOn(tester, find.bySemanticsLabel('Catégoriser Marché'));
     await tapOn(tester, find.text('Courses').last);
-    await tapOn(tester, find.text('Enregistrer'));
+    expect(find.text('Aucune opération ne correspond.'), findsOneWidget);
 
-    expect(
-      find.text('Toutes les opérations ont une catégorie.'),
-      findsOneWidget,
-    );
-    await tapOn(tester, find.bySemanticsLabel('Fermer'));
+    await tapOn(tester, find.text('Budget'));
     await scrollToTop(tester);
     expect(find.text('1 opération sans catégorie'), findsNothing);
     expect(find.text(formatCents(18400)), findsOneWidget);

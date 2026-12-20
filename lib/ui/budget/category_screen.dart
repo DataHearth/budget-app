@@ -9,6 +9,7 @@ import '../icons.dart';
 import '../labels.dart';
 import '../widgets.dart';
 import 'category_actions.dart';
+import 'goal_sheet.dart';
 
 /// Everything about one category for the month shown: what is available and
 /// why, its goal, its recent months and the month's transactions.
@@ -196,7 +197,8 @@ class CategoryScreen extends ConsumerWidget {
                                   size: 16,
                                   color: c.textTertiary,
                                 ),
-                                const CapsLabel('Objectif'),
+                                const Expanded(child: CapsLabel('Objectif')),
+                                GoalLink(line),
                               ],
                             ),
                             Amount.text(
@@ -206,12 +208,21 @@ class CategoryScreen extends ConsumerWidget {
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
+                            if (!line.hasGoal)
+                              Text(
+                                'Un objectif indique combien attribuer chaque mois.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: c.textTertiary,
+                                ),
+                              ),
                             if (line.hasGoal)
                               Meter(
                                 percent: line.percent,
                                 color: meterColor(c, line.status),
                                 height: 6,
                               ),
+                            GoalFill(line),
                           ],
                         ),
                       ),

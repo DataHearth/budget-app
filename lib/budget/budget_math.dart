@@ -192,7 +192,9 @@ List<TransactionRow> uncategorized(BudgetData data) {
   ];
 }
 
-int _goalNeed(CategoryRow category, Month month, int carry) {
+/// What the goal of [category] asks to assign in [month], given what the
+/// category carried over; 0 without a goal.
+int goalNeed(CategoryRow category, Month month, int carry) {
   final amount = category.goalAmount;
   if (amount == null) return 0;
   switch (category.goalKind) {
@@ -268,7 +270,7 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
         carry: carry[c.id]!,
         assigned: assigned[(c.id, m)] ?? 0,
         activity: activity[(c.id, m)] ?? 0,
-        need: _goalNeed(c, m, carry[c.id]!),
+        need: goalNeed(c, m, carry[c.id]!),
       );
       toAssign -= line.assigned;
       if (m == month) {

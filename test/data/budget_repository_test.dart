@@ -131,6 +131,45 @@ void main() {
     expect(await assigned(), {food.id: 30000});
   });
 
+  test('a goal is set, changed and removed, each undone on its own', () async {
+    final group = await repo.createGroup('Quotidien', position: 0);
+    await repo.createCategory('Courses', groupId: group, position: 0);
+    Future<CategoryRow> food() => db.select(db.categories).getSingle();
+    Future<(String?, int?, int?, String?)> goal() async {
+      final c = await food();
+      return (c.goalKind, c.goalAmount, c.goalDay, c.goalMonth);
+    }
+
+    await repo.setGoal(await food(), kind: 'monthly', amount: 38000, day: 5);
+    expect(await goal(), ('monthly', 38000, 5, null));
+
+    await repo.setGoal(
+      await food(),
+      kind: 'target',
+      amount: 90000,
+      month: '2027-07',
+    );
+    expect(await goal(), ('target', 90000, null, '2027-07'));
+
+    final ops = (await db.select(db.ops).get()).length;
+    await repo.setGoal(
+      await food(),
+      kind: 'target',
+      amount: 90000,
+      month: '2027-07',
+    );
+    expect((await db.select(db.ops).get()).length, ops);
+
+    await repo.setGoal(await food());
+    expect(await goal(), (null, null, null, null));
+    expect(await repo.undoable(), 'Suppression de l’objectif de Courses');
+
+    await repo.undo();
+    expect(await goal(), ('target', 90000, null, '2027-07'));
+    await repo.undo();
+    expect(await goal(), ('monthly', 38000, 5, null));
+  });
+
   group('transactions', () {
     late String bank;
     late String savings;

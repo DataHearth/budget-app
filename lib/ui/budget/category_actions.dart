@@ -18,37 +18,44 @@ class CategoryActions extends StatelessWidget {
     final c = context.colors;
     final id = line.category.id;
     final over = line.available < 0;
-    return Row(
-      spacing: 8,
-      children: [
-        if (over)
-          Expanded(
-            child: _Action(
-              label: 'Couvrir',
-              icon: PcIcons.shield,
-              background: c.bad,
-              foreground: c.surface,
-              onTap: () => showCover(context, categoryId: id),
+    // Three buttons with their icons do not fit the inspector of the wide
+    // layout; the labels alone do.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final icons = !over || constraints.maxWidth >= 330;
+        return Row(
+          spacing: 8,
+          children: [
+            if (over)
+              Expanded(
+                child: _Action(
+                  label: 'Couvrir',
+                  icon: icons ? PcIcons.shield : null,
+                  background: c.bad,
+                  foreground: c.surface,
+                  onTap: () => showCover(context, categoryId: id),
+                ),
+              ),
+            Expanded(
+              child: _Action(
+                label: 'Attribuer',
+                icon: icons ? PcIcons.plus : null,
+                background: over ? null : c.accent,
+                foreground: over ? c.text : c.onAccent,
+                onTap: () => showAssign(context, categoryId: id),
+              ),
             ),
-          ),
-        Expanded(
-          child: _Action(
-            label: 'Attribuer',
-            icon: PcIcons.plus,
-            background: over ? null : c.accent,
-            foreground: over ? c.text : c.onAccent,
-            onTap: () => showAssign(context, categoryId: id),
-          ),
-        ),
-        Expanded(
-          child: _Action(
-            label: 'Déplacer',
-            icon: PcIcons.swap,
-            foreground: c.text,
-            onTap: () => showMove(context, categoryId: id),
-          ),
-        ),
-      ],
+            Expanded(
+              child: _Action(
+                label: 'Déplacer',
+                icon: icons ? PcIcons.swap : null,
+                foreground: c.text,
+                onTap: () => showMove(context, categoryId: id),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -63,7 +70,7 @@ class _Action extends StatelessWidget {
   });
 
   final String label;
-  final String icon;
+  final String? icon;
   final Color foreground;
 
   /// Null draws an outlined button.
@@ -95,7 +102,7 @@ class _Action extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 6,
               children: [
-                PcIcon(icon, size: 16, color: foreground),
+                if (icon != null) PcIcon(icon!, size: 16, color: foreground),
                 Flexible(
                   child: Text(
                     label,

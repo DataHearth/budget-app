@@ -130,3 +130,16 @@ String toAssignHint(BudgetMonth budget) {
 String uncategorizedLabel(int count) => count > 1
     ? '$count opérations sans catégorie'
     : '1 opération sans catégorie';
+
+/// What can be added to a category to satisfy its goal, each with its label.
+List<(String, int)> goalFills(CategoryBudget line) {
+  final goal = line.category.goalAmount;
+  final whole = !line.hasGoal || line.category.goalKind == 'monthly'
+      ? 0
+      : goal! - line.available;
+  return [
+    if (line.missing > 0 && line.missing != whole)
+      ('Compléter ce mois', line.missing),
+    if (whole > 0) ('Atteindre l’objectif', whole),
+  ];
+}

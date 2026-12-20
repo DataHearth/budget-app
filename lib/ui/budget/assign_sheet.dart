@@ -145,7 +145,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
         .firstOrNull
         ?.amount;
     final quick = [
-      ('Compléter l’objectif', line.missing),
+      ...goalFills(line),
       if (previous != null) ('Comme le mois dernier', previous - line.assigned),
     ].where((q) => q.$2 > 0).toList();
     final entry = _entry.text.isEmpty ? '0' : _entry.text;

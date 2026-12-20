@@ -208,6 +208,34 @@ class BudgetRepository {
     ]);
   }
 
+  /// Gives [category] the goal described, or removes its goal when [kind] is
+  /// null.
+  Future<void> setGoal(
+    CategoryRow category, {
+    String? kind,
+    int? amount,
+    int? day,
+    String? month,
+  }) async {
+    final fields = <String, (Object?, Object?)>{
+      'goal_kind': (category.goalKind, kind),
+      'goal_amount': (category.goalAmount, kind == null ? null : amount),
+      'goal_day': (category.goalDay, kind == null ? null : day),
+      'goal_month': (category.goalMonth, kind == null ? null : month),
+    };
+    final changes = [
+      for (final MapEntry(key: field, value: (held, wanted)) in fields.entries)
+        if (held != wanted) Change('categories', category.id, field, wanted),
+    ];
+    if (changes.isEmpty) return;
+    await _journal.commit(
+      kind == null
+          ? 'Suppression de l’objectif de ${category.name}'
+          : 'Objectif de ${category.name}',
+      changes,
+    );
+  }
+
   Future<void> deleteCategory(CategoryRow category) {
     return _journal.commit('Suppression de ${category.name}', [
       Change('categories', category.id, 'deleted', true),

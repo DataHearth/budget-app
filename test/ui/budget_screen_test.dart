@@ -174,4 +174,85 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testApp('a goal is added to a category, then removed', _phone, (
+    tester,
+  ) async {
+    await tester.scrollUntilVisible(find.text('Passe-temps'), 100);
+    await tapOn(tester, find.text('Passe-temps'));
+    expect(find.text('Sans objectif'), findsWidgets);
+    await tapOn(tester, find.text('Ajouter un objectif'));
+    expect(find.text('Objectif · Passe-temps'), findsOneWidget);
+    expect(
+      find.text('Saisissez un montant pour définir l’objectif'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextField), '75');
+    await settle(tester);
+    expect(
+      find.text(
+        'Attribuez ${formatCents(1500)} ce mois-ci pour tenir le rythme.',
+      ),
+      findsOneWidget,
+    );
+    await tapOn(tester, find.text('Autre jour'));
+    await tapOn(tester, find.text('23'));
+    expect(find.text('le 23'), findsOneWidget);
+    await tapOn(tester, find.text('Enregistrer'));
+
+    expect(find.text('${formatCents(7500)} chaque mois'), findsOneWidget);
+    expect(find.text('À compléter'), findsOneWidget);
+    expect(
+      find.text('Encore ${formatCents(1500)} d’ici le 23'),
+      findsOneWidget,
+    );
+
+    await tapOn(tester, find.text('Compléter ce mois : ${formatCents(1500)}'));
+    expect(find.text('À compléter'), findsNothing);
+    expect(find.textContaining('Compléter ce mois'), findsNothing);
+
+    await tapOn(tester, find.text('Modifier'));
+    await tapOn(tester, find.text('Supprimer l’objectif'));
+    expect(find.text('Sans objectif'), findsWidgets);
+    expect(find.text('À compléter'), findsNothing);
+  });
+
+  testApp(
+    'a dated goal spreads what is missing over the months left',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Restaurants'));
+      await tapOn(tester, find.text('Ajouter un objectif'));
+      await tapOn(tester, find.text('Montant à une date'));
+      await tester.enterText(find.widgetWithText(TextField, '0,00'), '1200');
+      await settle(tester);
+      expect(find.text('juin 2027'), findsOneWidget);
+
+      await tapOn(tester, find.bySemanticsLabel('Échéance plus tôt'));
+      expect(find.text('${formatCents(120000)} pour mai 2027'), findsOneWidget);
+      expect(
+        find.text(
+          'Attribuez ${formatCents(8000)} ce mois-ci pour tenir le rythme.',
+        ),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.text('Enregistrer'));
+      expect(find.text('${formatCents(120000)} pour mai 2027'), findsOneWidget);
+
+      await tapOn(
+        tester,
+        find.text('Atteindre l’objectif : ${formatCents(130760)}'),
+      );
+      expect(find.text('En bonne voie'), findsWidgets);
+      expect(find.textContaining('Atteindre l’objectif'), findsNothing);
+
+      await tapOn(tester, find.bySemanticsLabel('Supprimer l’objectif'));
+      expect(find.text('Supprimer cet objectif ?'), findsOneWidget);
+      await tapOn(tester, find.text('Supprimer'));
+      expect(find.text('Sans objectif'), findsWidgets);
+      expect(find.bySemanticsLabel('Supprimer l’objectif'), findsNothing);
+    },
+  );
 }

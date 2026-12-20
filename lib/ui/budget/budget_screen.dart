@@ -10,6 +10,7 @@ import '../labels.dart';
 import '../widgets.dart';
 import 'assign_sheet.dart';
 import 'category_actions.dart';
+import 'goal_sheet.dart';
 import 'month_sheet.dart';
 import 'uncategorized.dart';
 
@@ -1185,7 +1186,8 @@ class _CategoryInspector extends ConsumerWidget {
                 spacing: 8,
                 children: [
                   PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
-                  const CapsLabel('Objectif'),
+                  const Expanded(child: CapsLabel('Objectif')),
+                  GoalLink(line),
                 ],
               ),
               Amount.text(
@@ -1207,6 +1209,7 @@ class _CategoryInspector extends ConsumerWidget {
                   color: hintColor(c, line.status),
                 ),
               ),
+              GoalFill(line),
             ],
           ),
         ),

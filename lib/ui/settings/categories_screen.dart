@@ -2,30 +2,51 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../data/budget_repository.dart';
 import '../../data/database.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
+import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 
-/// Groups and categories of the budget: created here, renamed in place.
-class CategoriesScreen extends ConsumerStatefulWidget {
-  const CategoriesScreen({super.key, required this.wide});
+/// Groups and categories of the budget: created, renamed in place,
+/// reordered by their handles, moved between groups, hidden and deleted.
+class CategoriesSection extends ConsumerStatefulWidget {
+  const CategoriesSection({
+    super.key,
+    required this.wide,
+    required this.touch,
+    required this.padding,
+    this.header,
+  });
 
   final bool wide;
 
+  /// Dragging a handle needs a long press, so that a swipe still scrolls.
+  final bool touch;
+  final EdgeInsets padding;
+
+  /// Shown above the tools, inside the scrolling list.
+  final Widget? header;
+
   @override
-  ConsumerState<CategoriesScreen> createState() => _CategoriesScreenState();
+  ConsumerState<CategoriesSection> createState() => _CategoriesSectionState();
 }
 
-class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
+class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
   /// The row just created, whose name is selected so typing replaces it.
   String? _fresh;
+  var _hiddenOpen = false;
+
+  Future<void> _repo(
+    Future<void> Function(BudgetRepository repo) action,
+  ) async => action(await ref.read(repositoryProvider.future));
 
   Future<void> _addGroup(List<GroupRow> groups) async {
     final repo = await ref.read(repositoryProvider.future);
     final id = await repo.createGroup(
-      'Nouveau groupe',
+      Prefs.newGroup,
       position: _after(groups.map((g) => g.position)),
     );
     if (mounted) setState(() => _fresh = id);
@@ -34,7 +55,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   Future<void> _addCategory(GroupRow group, List<CategoryRow> inGroup) async {
     final repo = await ref.read(repositoryProvider.future);
     final id = await repo.createCategory(
-      'Nouvelle catégorie',
+      Prefs.newCategory,
       groupId: group.id,
       position: _after(inGroup.map((c) => c.position)),
     );
@@ -44,10 +65,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   Future<void> _deleteCategory(CategoryRow category) async {
     final confirmed = await confirmPanel(
       context,
-      title: 'Supprimer ${category.name} ?',
-      text:
-          'Ce qui lui est attribué revient dans « Reste à attribuer ». '
-          'Ses opérations restent sur leurs comptes, sans catégorie.',
+      title: Prefs.deleteTitle(category.name),
+      text: Prefs.deleteCategoryText,
     );
     if (!confirmed) return;
     await (await ref.read(repositoryProvider.future)).deleteCategory(category);
@@ -56,20 +75,58 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   Future<void> _deleteGroup(GroupRow group, List<CategoryRow> inGroup) async {
     final confirmed = await confirmPanel(
       context,
-      title: 'Supprimer ${group.name} ?',
-      text: inGroup.isEmpty
-          ? 'Ce groupe ne contient aucune catégorie.'
-          : '${inGroup.length == 1 ? 'Sa catégorie est supprimée' : 'Ses ${inGroup.length} catégories sont supprimées'} avec lui. '
-                'Ce qui leur est attribué revient dans « Reste à '
-                'attribuer ».',
+      title: Prefs.deleteTitle(group.name),
+      text: Prefs.deleteGroupText(inGroup.length),
     );
     if (!confirmed) return;
     await (await ref.read(repositoryProvider.future))
         .deleteGroup(group, inGroup);
   }
 
+  void _move(CategoryRow category, List<GroupRow> groups) {
+    showPicker<String>(
+      context,
+      title: Prefs.moveTitle(category.name),
+      options: [for (final g in groups) PickOption(g.id, g.name)],
+      selected: category.groupId ?? '',
+      onPick: (id) async {
+        final group = groups.firstWhere((g) => g.id == id);
+        await (await ref.read(repositoryProvider.future))
+            .moveCategory(category, group);
+      },
+    );
+  }
+
   static int _after(Iterable<int> positions) =>
       positions.fold(-1, (max, p) => p > max ? p : max) + 1;
+
+  static List<T> _moved<T>(List<T> list, int from, int to) {
+    final out = [...list];
+    final item = out.removeAt(from);
+    out.insert(to, item);
+    return out;
+  }
+
+  Widget _grip(int index, String what) {
+    final c = context.colors;
+    final handle = Semantics(
+      container: true,
+      label: Prefs.reorderAria(what),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: SizedBox(
+          width: 28,
+          height: 44,
+          child: Center(
+            child: PcIcon(PcIcons.grip, size: 18, color: c.textTertiary),
+          ),
+        ),
+      ),
+    );
+    return widget.touch
+        ? ReorderableDelayedDragStartListener(index: index, child: handle)
+        : ReorderableDragStartListener(index: index, child: handle);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,193 +134,351 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final m = context.metrics;
     final data = ref.watch(budgetDataProvider).value;
     if (data == null) return const SizedBox();
-    final undoable = ref.watch(undoableProvider).value;
+    final month = ref.watch(monthProvider);
     final groups = data.groups.where((g) => !g.deleted).toList()
       ..sort((a, b) => a.position.compareTo(b.position));
     List<CategoryRow> of(GroupRow group) =>
         data.categories
-            .where((c) => c.groupId == group.id && !c.deleted)
+            .where((c) => c.groupId == group.id && !c.deleted && !c.hidden)
             .toList()
           ..sort((a, b) => a.position.compareTo(b.position));
+    final hidden = data.categories.where((c) => c.hidden && !c.deleted).toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
 
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          widget.wide ? 20 : 16,
-          widget.wide ? 20 : 18,
-          widget.wide ? 20 : 16,
-          24,
+    Widget categoryRow(CategoryRow category, int index, bool last) {
+      return Container(
+        key: ValueKey(category.id),
+        constraints: BoxConstraints(minHeight: m.controlHeight + 8),
+        padding: const EdgeInsets.only(left: 4, right: 4),
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: last ? null : Border(bottom: BorderSide(color: c.line)),
         ),
+        child: Row(
+          spacing: 2,
+          children: [
+            _grip(index, category.name),
+            Expanded(
+              child: _NameField(
+                key: ValueKey('name-${category.id}'),
+                name: category.name,
+                label: Prefs.categoryName,
+                fresh: category.id == _fresh,
+                style: const TextStyle(fontSize: 14.5),
+                onRename: (name) async =>
+                    (await ref.read(repositoryProvider.future))
+                        .renameCategory(category, name),
+              ),
+            ),
+            if (widget.wide)
+              SizedBox(
+                width: 210,
+                child: Text(
+                  goalText(category, month),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+                ),
+              ),
+            IconAction(
+              icon: const PcIcon(PcIcons.swap),
+              label: Prefs.moveAria(category.name),
+              size: m.controlHeight,
+              onTap: () => _move(category, groups),
+            ),
+            IconAction(
+              icon: const PcIcon(PcIcons.eye),
+              label: Prefs.hideAria(category.name),
+              size: m.controlHeight,
+              onTap: () => _repo((r) => r.setCategoryHidden(category, true)),
+            ),
+            IconAction(
+              icon: const PcIcon(PcIcons.trash),
+              label: Prefs.deleteAria(category.name),
+              size: m.controlHeight,
+              onTap: () => _deleteCategory(category),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget groupCard(GroupRow group, int index) {
+      final inGroup = of(group);
+      return Padding(
+        key: ValueKey(group.id),
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Container(
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(m.radiusLarge),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                color: c.surfaceMuted,
+                constraints: BoxConstraints(minHeight: m.controlHeight + 8),
+                padding: const EdgeInsets.only(left: 4, right: 4),
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    _grip(index, group.name),
+                    Expanded(
+                      child: _NameField(
+                        key: ValueKey('name-${group.id}'),
+                        name: group.name,
+                        label: Prefs.groupName,
+                        fresh: group.id == _fresh,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                          color: c.textSecondary,
+                        ),
+                        onRename: (name) async =>
+                            (await ref.read(repositoryProvider.future))
+                                .renameGroup(group, name),
+                      ),
+                    ),
+                    Text(
+                      '${inGroup.length}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: c.textTertiary,
+                      ).amount,
+                    ),
+                    IconAction(
+                      icon: const PcIcon(PcIcons.plus),
+                      label: Prefs.addIn(group.name),
+                      size: m.controlHeight,
+                      onTap: () => _addCategory(group, inGroup),
+                    ),
+                    IconAction(
+                      icon: const PcIcon(PcIcons.trash),
+                      label: Prefs.deleteGroupAria(group.name),
+                      size: m.controlHeight,
+                      onTap: () => _deleteGroup(group, inGroup),
+                    ),
+                  ],
+                ),
+              ),
+              if (inGroup.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    Prefs.emptyGroup,
+                    style: TextStyle(fontSize: 13, color: c.textTertiary),
+                  ),
+                )
+              else
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorderItem: (from, to) => _repo(
+                    (r) => r.reorderCategories(_moved(inGroup, from, to)),
+                  ),
+                  children: [
+                    for (final (i, category) in inGroup.indexed)
+                      categoryRow(category, i, i == inGroup.length - 1),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final tools = Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
         children: [
-          Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Column(
+          ?widget.header,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final buttons = [
+                _AddChip(
+                  label: Prefs.addGroup,
+                  filled: false,
+                  onTap: () => _addGroup(groups),
+                ),
+                if (groups.isNotEmpty)
+                  _AddChip(
+                    label: Prefs.addCategory,
+                    filled: true,
+                    onTap: () => _addCategory(groups.first, of(groups.first)),
+                  ),
+              ];
+              final hint = Text(
+                groups.isEmpty
+                    ? Prefs.firstGroup
+                    : widget.touch
+                    ? Prefs.dragTouch
+                    : Prefs.dragPointer,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: c.textTertiary,
+                ),
+              );
+              // The hint takes the end of the buttons' line while it keeps
+              // some 160 pixels there, as in the design; below them on a
+              // phone.
+              if (constraints.maxWidth >= 420) {
+                return Row(
+                  spacing: 8,
+                  children: [
+                    ...buttons,
+                    Expanded(child: hint),
+                  ],
+                );
+              }
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 14,
+                spacing: 8,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
+                  Row(spacing: 8, children: buttons),
+                  hint,
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+
+    final hiddenSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Tappable(
+          onTap: () => setState(() => _hiddenOpen = !_hiddenOpen),
+          selected: _hiddenOpen,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              spacing: 8,
+              children: [
+                AnimatedRotation(
+                  turns: _hiddenOpen ? 0 : -0.25,
+                  duration: const Duration(milliseconds: 200),
+                  child: PcIcon(
+                    PcIcons.chevD,
+                    size: 16,
+                    color: c.textSecondary,
+                  ),
+                ),
+                Text(
+                  Prefs.hidden,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: c.textSecondary,
+                  ),
+                ),
+                Text(
+                  '${hidden.length}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: c.textTertiary,
+                  ).amount,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Fold(
+          open: _hiddenOpen,
+          child: Container(
+            decoration: BoxDecoration(
+              color: c.surface,
+              border: Border.all(color: c.line),
+              borderRadius: BorderRadius.circular(m.radiusLarge),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final category in hidden)
+                  Container(
+                    constraints: BoxConstraints(minHeight: m.controlHeight + 8),
+                    padding: const EdgeInsets.only(left: 14, right: 8),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: c.line)),
+                    ),
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        Expanded(
                           child: Text(
-                            'Catégories',
+                            category.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: widget.wide ? 18 : 21,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.3,
+                              fontSize: 14.5,
+                              color: c.textSecondary,
                             ),
                           ),
                         ),
-                      ),
-                      if (undoable != null)
-                        IconAction(
-                          icon: const PcIcon(PcIcons.undo),
-                          label: 'Annuler : $undoable',
-                          onTap: () async =>
-                              (await ref.read(repositoryProvider.future))
-                                  .undo(),
+                        Tappable(
+                          semanticLabel: Prefs.showAria(category.name),
+                          onTap: () => _repo(
+                            (r) => r.setCategoryHidden(category, false),
+                          ),
+                          child: ExcludeSemantics(
+                            child: Container(
+                              constraints: BoxConstraints(
+                                minHeight: m.controlHeight - 8,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                Prefs.show,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.accentText,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                  Row(
-                    spacing: 8,
-                    children: [
-                      _AddChip(
-                        label: 'Groupe',
-                        filled: false,
-                        onTap: () => _addGroup(groups),
-                      ),
-                      if (groups.isNotEmpty)
-                        _AddChip(
-                          label: 'Catégorie',
-                          filled: true,
-                          onTap: () =>
-                              _addCategory(groups.first, of(groups.first)),
-                        ),
-                    ],
-                  ),
-                  Text(
-                    groups.isEmpty
-                        ? 'Commencez par un groupe, par exemple «\u00A0Charges '
-                              'fixes\u00A0», puis ajoutez-y vos catégories.'
-                        : 'Touchez un nom pour le modifier. Le «\u00A0+\u00A0» '
-                              'd’un groupe y ajoute une catégorie.',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Text(
+                    Prefs.hiddenNote,
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
                       color: c.textTertiary,
                     ),
                   ),
-                  for (final group in groups)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: c.surface,
-                        border: Border.all(color: c.line),
-                        borderRadius: BorderRadius.circular(m.radiusLarge),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Container(
-                            color: c.surfaceMuted,
-                            padding: const EdgeInsets.only(left: 6, right: 2),
-                            child: Row(
-                              spacing: 6,
-                              children: [
-                                Expanded(
-                                  child: _NameField(
-                                    key: ValueKey(group.id),
-                                    name: group.name,
-                                    label: 'Nom du groupe',
-                                    fresh: group.id == _fresh,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 0.5,
-                                      color: c.textSecondary,
-                                    ),
-                                    onRename: (name) async => (await ref.read(
-                                      repositoryProvider.future,
-                                    )).renameGroup(group, name),
-                                  ),
-                                ),
-                                Text(
-                                  '${of(group).length}',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: c.textTertiary,
-                                  ).amount,
-                                ),
-                                IconAction(
-                                  icon: const PcIcon(PcIcons.plus),
-                                  label:
-                                      'Ajouter une catégorie dans ${group.name}',
-                                  onTap: () => _addCategory(group, of(group)),
-                                ),
-                                IconAction(
-                                  icon: const PcIcon(PcIcons.trash),
-                                  label: 'Supprimer le groupe ${group.name}',
-                                  onTap: () => _deleteGroup(group, of(group)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (of(group).isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Text(
-                                'Aucune catégorie dans ce groupe.',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: c.textTertiary,
-                                ),
-                              ),
-                            ),
-                          for (final category in of(group))
-                            Container(
-                              padding: const EdgeInsets.only(left: 6, right: 2),
-                              decoration: BoxDecoration(
-                                border: Border(top: BorderSide(color: c.line)),
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: _NameField(
-                                      key: ValueKey(category.id),
-                                      name: category.name,
-                                      label: 'Nom de la catégorie',
-                                      fresh: category.id == _fresh,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      onRename: (name) async => (await ref.read(
-                                        repositoryProvider.future,
-                                      )).renameCategory(category, name),
-                                    ),
-                                  ),
-                                  IconAction(
-                                    icon: const PcIcon(PcIcons.trash),
-                                    label: 'Supprimer ${category.name}',
-                                    onTap: () => _deleteCategory(category),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+
+    return ReorderableListView(
+      padding: widget.padding,
+      buildDefaultDragHandles: false,
+      header: tools,
+      footer: hiddenSection,
+      onReorderItem: (from, to) =>
+          _repo((r) => r.reorderGroups(_moved(groups, from, to))),
+      children: [for (final (i, group) in groups.indexed) groupCard(group, i)],
     );
   }
 }
@@ -350,7 +565,7 @@ class _NameFieldState extends State<_NameField> {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 8,
-            vertical: 12,
+            vertical: 10,
           ),
           border: OutlineInputBorder(
             borderRadius: radius,
@@ -387,7 +602,7 @@ class _AddChip extends StatelessWidget {
     final m = context.metrics;
     final fg = filled ? c.onAccent : c.text;
     return Semantics(
-      label: 'Ajouter\u00A0: $label',
+      label: Prefs.addAria(label),
       button: true,
       child: Material(
         color: filled ? c.accent : c.surface,

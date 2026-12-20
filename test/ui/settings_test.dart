@@ -1,0 +1,761 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/backup.dart';
+import 'package:pecule/core/money.dart';
+import 'package:pecule/theme/pecule_theme.dart';
+import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/settings/settings_screen.dart';
+import 'package:pecule/ui/stats/stats_export.dart';
+import 'package:pecule/ui/widgets.dart';
+
+import 'harness.dart';
+
+const _phone = Size(390, 844);
+const _tablet = Size(900, 800);
+const _desktop = Size(1280, 800);
+
+Finder _label(Pattern label) => find.bySemanticsLabel(label);
+
+/// A switch row, read as its label then its description.
+Finder _toggle(String label) =>
+    _label(RegExp('^${RegExp.escape(label)}(\n|\$)'));
+
+/// A field of the lock, which shows no text to find it by.
+Finder _code(String label) => find.descendant(
+  of: find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.label == label,
+  ),
+  matching: find.byType(TextField),
+);
+
+/// The tab bar's entry: on the Plus tab, "Budget" also names a section.
+Finder _tab(String name) => find.text(name).last;
+
+Finder _field(String text) => find.widgetWithText(TextField, text);
+
+Finder _undo(String label) => _label(Prefs.undo(label));
+
+Finder _inDialog(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(Dialog));
+
+Future<void> _open(WidgetTester tester, String section) async {
+  await tapOn(tester, find.text('Plus'));
+  await tapOn(tester, find.text(section));
+}
+
+Future<void> _submit(WidgetTester tester, Finder field, String text) async {
+  await tester.enterText(field, text);
+  await tester.testTextInput.receiveAction(TextInputAction.done);
+  await settle(tester);
+}
+
+/// Lets file reads and writes, which run outside the fake clock, go on
+/// until [finder] finds something, moving that clock on little enough for a
+/// toast to stay up. A loaded machine takes its time over them.
+Future<void> _io(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+}
+
+/// Drags a handle, by the mouse, [dy] pixels up or down.
+Future<void> _drag(WidgetTester tester, String handle, double dy) async {
+  final gesture = await tester.startGesture(
+    tester.getCenter(_label(handle)),
+    kind: PointerDeviceKind.mouse,
+  );
+  await tester.pump(const Duration(milliseconds: 50));
+  for (var i = 0; i < 10; i++) {
+    await gesture.moveBy(Offset(0, dy / 10));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await gesture.up();
+  // The drop animates, then the write runs outside the fake clock.
+  for (var i = 0; i < 3; i++) {
+    await settle(tester);
+  }
+}
+
+void main() {
+  testApp('the Plus tab leads to every tool and section', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Plus'));
+    expect(find.text('Budget perso'), findsOneWidget);
+    expect(find.text(Prefs.onlyHere), findsOneWidget);
+    expect(find.text(Prefs.reviewDesc(5)), findsOneWidget);
+    expect(_label(RegExp('^À valider, 5 opérations')), findsOneWidget);
+    expect(find.text('Prochaine\u00A0: ACME SAS le 28 déc.'), findsOneWidget);
+    expect(find.text(Prefs.footer), findsOneWidget);
+    for (final s in SettingsSection.values) {
+      expect(find.text(s.title), findsWidgets);
+    }
+    expect(find.text('4 groupes · 17 catégories'), findsOneWidget);
+    expect(find.text('23 tiers · 5 règles'), findsOneWidget);
+
+    // Bank sync does not exist yet: its entry says so and leads nowhere.
+    expect(find.text(Prefs.notYet), findsOneWidget);
+    await tapOn(tester, find.text(Prefs.bank));
+    expect(find.text(Prefs.more), findsOneWidget);
+
+    await tapOn(tester, find.text(Prefs.review));
+    expect(find.text('À valider · 5'), findsOneWidget);
+
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text(Prefs.scheduled));
+    expect(_label(Planned.add), findsOneWidget);
+
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text(Prefs.importFile));
+    expect(find.text('Étape 1 sur 4 · Choisir le fichier'), findsOneWidget);
+  });
+
+  testApp('the budget is renamed and its amounts change currency', _phone, (
+    tester,
+  ) async {
+    expect(find.text(formatCents(18400)), findsOneWidget);
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text('Budget perso'));
+    expect(find.text(Prefs.budget), findsWidgets);
+    await _submit(tester, _field('Budget perso'), 'Budget du foyer');
+
+    await tapOn(tester, _label('Devise\u00A0: EUR — euro (€). Modifier'));
+    await tapOn(tester, find.text('CHF — franc suisse'));
+    await tapOn(
+      tester,
+      _label('Format des nombres\u00A0: 1\u202F234,56. Modifier'),
+    );
+    await tapOn(tester, find.text('1,234.56'));
+    expect(_undo(Prefs.numbersLabel), findsOneWidget);
+
+    await tapOn(tester, _label(Prefs.backHome));
+    expect(find.text('Budget du foyer'), findsOneWidget);
+    await tapOn(tester, _tab('Budget'));
+    expect(find.text('184.00\u00A0CHF'), findsOneWidget);
+
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text('Budget du foyer'));
+    await tapOn(tester, _undo(Prefs.numbersLabel));
+    await tapOn(tester, _label(RegExp('^Annuler')));
+    await tapOn(tester, _tab('Budget'));
+    expect(find.text('184,00\u00A0€'), findsOneWidget);
+  });
+
+  testApp('display choices apply to the whole app', _phone, (tester) async {
+    MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(find.byType(Meter), findsWidgets);
+    await _open(tester, Prefs.display);
+
+    await tapOn(tester, find.text('Sombre'));
+    expect(app().themeMode, ThemeMode.dark);
+    await tapOn(tester, _label('Violet'));
+    expect(
+      app().theme!.extension<PeculeColors>()!.accent,
+      PeculeColors.of(Brightness.light, accent: PeculeAccent.violet).accent,
+    );
+    await tapOn(tester, find.text('Grande'));
+    expect(
+      MediaQuery.of(tester.element(find.text(Prefs.textSize))).textScaler
+          .scale(10),
+      closeTo(11, 0.001),
+    );
+    // Density is a desktop choice.
+    expect(find.text(Prefs.density), findsNothing);
+
+    await tapOn(tester, _toggle(Prefs.bars));
+    await tapOn(tester, _tab('Budget'));
+    expect(find.byType(Meter), findsNothing);
+  });
+
+  testApp(
+    'the app opens where chosen, amounts hidden if asked',
+    _phone,
+    (tester) async {
+      expect(find.text(Stats.title), findsWidgets);
+      await tapOn(tester, _tab('Budget'));
+      expect(_label('Afficher les montants'), findsOneWidget);
+    },
+    prepare: (repo) async {
+      await repo.setPreference('start', 'reports');
+      await repo.setPreference('hide_amounts', 'true');
+    },
+  );
+
+  testApp(
+    'a compact desktop is denser',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      double control() =>
+          Theme.of(tester.element(find.text(Prefs.density)))
+              .extension<PeculeMetrics>()!
+              .controlHeight;
+      await tapOn(tester, find.text(Prefs.title));
+      await tapOn(tester, find.text(Prefs.display).first);
+      expect(control(), 34);
+      await tapOn(tester, find.text('Compacte'));
+      expect(control(), 30);
+    },
+  );
+
+  testApp('categories are hidden, shown again and moved', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.categories);
+    expect(
+      tester.getTopLeft(find.text(Prefs.dragTouch)).dy,
+      greaterThan(tester.getBottomLeft(find.text(Prefs.addGroup)).dy),
+    );
+    await tapOn(tester, _label('Masquer Loyer'));
+    expect(_field('Loyer'), findsNothing);
+    expect(_undo('Masquage de Loyer'), findsOneWidget);
+    await tapOn(tester, _tab('Budget'));
+    expect(find.text('Loyer'), findsNothing);
+
+    await _open(tester, Prefs.categories);
+    await tester.scrollUntilVisible(
+      find.text(Prefs.hidden),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, find.text(Prefs.hidden));
+    await tapOn(tester, _label('Afficher Loyer'));
+    await scrollToTop(tester);
+    expect(_field('Loyer'), findsOneWidget);
+
+    await tapOn(tester, _label(Prefs.moveAria('Électricité')));
+    await tapOn(tester, find.text('Loisirs').last);
+    expect(_undo('Déplacement de Électricité vers Loisirs'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      _field('Électricité'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final loisirs = tester.getTopLeft(_field('Loisirs')).dy;
+    expect(tester.getTopLeft(_field('Électricité')).dy, greaterThan(loisirs));
+  });
+
+  testApp(
+    'categories and groups are reordered by their handles',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text(Prefs.title));
+      await tapOn(tester, find.text(Prefs.categories).first);
+      expect(find.text(Prefs.dragPointer), findsOneWidget);
+      double top(String name) => tester.getTopLeft(_field(name)).dy;
+      expect(top('Assurances'), greaterThan(top('Loyer')));
+
+      await _drag(tester, 'Réordonner Assurances', -180);
+      expect(_undo('Ordre des catégories'), findsOneWidget);
+      expect(top('Assurances'), lessThan(top('Loyer')));
+
+      expect(top('Quotidien'), greaterThan(top('Charges fixes')));
+      await _drag(tester, 'Réordonner Quotidien', -330);
+      expect(_undo('Ordre des groupes'), findsOneWidget);
+      expect(top('Quotidien'), lessThan(top('Charges fixes')));
+    },
+  );
+
+  testApp('a rule names and files the bank lines waiting', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.payees);
+    expect(
+      find.text('Courses · libellé contenant «\u00A0CARREFOUR CITY\u00A0»'),
+      findsOneWidget,
+    );
+    await tester.enterText(_field(Prefs.searchPayee).first, 'zzz');
+    await settle(tester);
+    expect(find.text(Prefs.noMatch), findsOneWidget);
+    await tapOn(tester, find.text(Prefs.clearSearch));
+    expect(find.text('SNCF Connect'), findsOneWidget);
+
+    await tapOn(tester, find.text('SNCF Connect'));
+    expect(find.text(Prefs.autoCategory.toUpperCase()), findsOneWidget);
+    await _submit(tester, _field(Prefs.containsHint), 'SNCF');
+    await tapOn(
+      tester,
+      _label('${Prefs.fileUnder}\u00A0: ${Prefs.noDefault}. Modifier'),
+    );
+    await tapOn(tester, find.text('Transport et carburant'));
+    await tapOn(tester, _label(Prefs.close).last);
+    expect(
+      find.text(
+        'Transport et carburant · libellé contenant «\u00A0SNCF\u00A0»',
+      ),
+      findsOneWidget,
+    );
+
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text(Prefs.review));
+    // The demo's rules filed their own lines.
+    expect(
+      find.textContaining('Courses · ${Prefs.ruleReason}'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      _label(RegExp('^SNCF Connect')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      _label(
+        RegExp(
+          '^SNCF Connect\nÀ valider · Transport et carburant · '
+          '${Prefs.ruleReason} · Visa Premier',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testApp('payees are merged and deleted, and come back', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.payees);
+    await tapOn(tester, find.text('Lidl'));
+    await tapOn(tester, find.text(Prefs.mergeWith));
+    expect(find.text(Prefs.mergeTitle('Lidl')), findsOneWidget);
+    await tapOn(tester, find.text('Carrefour').last);
+    expect(find.text('Lidl'), findsNothing);
+    expect(_undo('Fusion de Lidl avec Carrefour'), findsOneWidget);
+
+    await tapOn(tester, find.text('Proton'));
+    await tapOn(tester, find.text(Prefs.delete));
+    expect(find.text(Prefs.deletePayeeTitle('Proton')), findsOneWidget);
+    await tapOn(tester, find.text(Prefs.delete).last);
+    expect(find.text('Proton'), findsNothing);
+
+    await tapOn(tester, _label(RegExp('^Annuler')));
+    expect(find.text('Proton'), findsOneWidget);
+  });
+
+  testApp('a payee left out is no longer suggested', _phone, (tester) async {
+    Future<void> type() async {
+      await tapOn(tester, _label('Nouvelle opération'));
+      await tester.enterText(_field('Nom du tiers'), 'Bio');
+      await settle(tester);
+    }
+
+    await type();
+    expect(find.text('Biocoop'), findsOneWidget);
+    await tapOn(tester, _label('Annuler'));
+
+    await _open(tester, Prefs.payees);
+    await tapOn(tester, find.text('Biocoop'));
+    await tapOn(tester, _toggle(Prefs.suggest));
+    await tapOn(tester, _label(Prefs.close).last);
+    await type();
+    expect(find.text('Biocoop'), findsNothing);
+  });
+
+  testApp(
+    'a desktop merges checked payees and details one beside the list',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text(Prefs.title));
+      await tapOn(tester, find.text(Prefs.payees).first);
+      await tapOn(tester, find.text('EDF'));
+      expect(find.text(Prefs.autoCategory.toUpperCase()), findsOneWidget);
+      expect(_inDialog(Prefs.autoCategory.toUpperCase()), findsNothing);
+      expect(_field('EDF'), findsWidgets);
+
+      await tapOn(tester, _label(Prefs.selectPayee('Netflix')));
+      expect(find.text(Prefs.mergeCount(2)), findsNothing);
+      await tapOn(tester, _label(Prefs.selectPayee('Proton')));
+      await tapOn(tester, find.text(Prefs.mergeCount(2)));
+      await tapOn(tester, find.text('Netflix').last);
+      expect(find.text('Proton'), findsNothing);
+      expect(_undo('Fusion de Proton avec Netflix'), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'an imported line caught by a rule takes its payee',
+    _phone,
+    picked: (
+      name: 'releve.csv',
+      bytes: Uint8List.fromList(
+        latin1.encode(
+          'Date;Libellé;Montant\r\n18/12/2026;CB LIDL TOULOUSE 18/12;-23,45\r\n',
+        ),
+      ),
+    ),
+    (tester) async {
+      await tapOn(tester, find.text('Plus'));
+      await tapOn(tester, find.text(Prefs.importFile));
+      await tapOn(tester, find.text('Parcourir'));
+      await tapOn(tester, find.text('Compte courant').first);
+      await tapOn(tester, find.text('Continuer'));
+      await tapOn(tester, find.text('Voir l’aperçu'));
+      expect(find.text('Lidl'), findsOneWidget);
+      await tapOn(tester, find.text('Importer 1 opération'));
+      await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
+      expect(
+        find.textContaining('Courses · ${Prefs.ruleReason}'),
+        findsNWidgets(2),
+      );
+    },
+  );
+
+  final saved = <(String, String)>[];
+  testApp(
+    'operations and a full backup are exported',
+    _phone,
+    (tester) async {
+      saved.clear();
+      await _open(tester, Prefs.data);
+      expect(find.text('${Prefs.ynabDesc} ${Prefs.notYet}.'), findsOneWidget);
+      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportCsv}'));
+      expect(saved.single.$1, 'pecule-operations-2026-12-20.csv');
+      expect(saved.single.$2, contains('Date;Compte;Tiers;Catégorie'));
+      expect(
+        saved.single.$2,
+        contains('2026-12-15;Compte courant;La Table du Canal;Restaurants'),
+      );
+      expect(
+        find.text(Prefs.exported('pecule-operations-2026-12-20.csv')),
+        findsOneWidget,
+      );
+
+      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportJson}'));
+      final json = jsonDecode(saved.last.$2) as Map<String, Object?>;
+      expect(json['format'], 'pecule-backup');
+      expect((json['tables']! as Map)['payees'], hasLength(5));
+    },
+    overrides: [
+      fileSaverProvider.overrideWithValue((name, content) async {
+        saved.add((name, content));
+        return name;
+      }),
+    ],
+  );
+
+  testApp('erasing the budget asks for its name, then starts over', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.data);
+    await tapOn(tester, find.text(Prefs.deleteBudgetCta));
+    expect(find.text(Prefs.deleteBudgetTitle('Budget perso')), findsOneWidget);
+    await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+    expect(find.text(Prefs.deleteBudgetTitle('Budget perso')), findsOneWidget);
+
+    await tester.enterText(_field('Budget perso'), 'Budget perso');
+    await settle(tester);
+    await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+    expect(find.text('Créer un budget sur cet appareil'), findsOneWidget);
+  });
+
+  testApp('a budget set up here, once erased, is set up again', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Créer un budget sur cet appareil'));
+    await tapOn(tester, find.text('Continuer'));
+    await tapOn(tester, find.text('Ouvrir mon budget'));
+    await _open(tester, Prefs.data);
+    await tapOn(tester, find.text(Prefs.deleteBudgetCta));
+    await tester.enterText(_field(Prefs.untitled), Prefs.untitled);
+    await settle(tester);
+    await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+    expect(find.text('Créer un budget sur cet appareil'), findsOneWidget);
+  }, seed: false);
+
+  late Directory backups;
+  setUp(() async {
+    backups = await Directory.systemTemp.createTemp('pecule-test-backups');
+    addTearDown(() => backups.delete(recursive: true));
+  });
+
+  testApp('a backup is taken at launch and restored from the list', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.devices);
+    await _io(tester, find.text('Aujourd’hui à 00:00'));
+    expect(find.text('Aujourd’hui à 00:00'), findsOneWidget);
+    final files = await tester.runAsync(() => listBackups(backups));
+    expect(files!.single.path, endsWith('pecule-2026-12-20-000000.json'));
+
+    await tapOn(tester, _label(Prefs.backHome));
+    await tapOn(tester, find.text(Prefs.categories));
+    await tapOn(tester, _label('Supprimer Loyer'));
+    await tapOn(tester, find.text('Supprimer'));
+    expect(_field('Loyer'), findsNothing);
+
+    await tapOn(tester, _label(Prefs.backHome));
+    await tapOn(tester, find.text(Prefs.devices));
+    await tapOn(tester, find.text(Prefs.restoreCta));
+    await tapOn(tester, find.text('pecule-2026-12-20-000000.json'));
+    final title = find.text(
+      Prefs.restoreTitle('pecule-2026-12-20-000000.json'),
+    );
+    await _io(tester, title);
+    expect(title, findsOneWidget);
+    await tapOn(tester, find.text(Prefs.restoreConfirm).last);
+    await _io(tester, find.text(Prefs.restored));
+    expect(find.text(Prefs.restored), findsOneWidget);
+    expect(_undo('Restauration d’une sauvegarde'), findsOneWidget);
+
+    clock = DateTime(2026, 12, 20, 9, 30);
+    await tapOn(tester, find.text(Prefs.backupCta));
+    await _io(tester, find.text(Prefs.backupDone));
+    expect(find.text(Prefs.backupDone), findsOneWidget);
+    expect(find.text('Aujourd’hui à 09:30'), findsOneWidget);
+    expect(await tester.runAsync(() => listBackups(backups)), hasLength(2));
+
+    await _open(tester, Prefs.categories);
+    expect(_field('Loyer'), findsOneWidget);
+  }, backups: () => backups);
+
+  testApp(
+    'a file that is not a backup is refused',
+    _phone,
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      await tapOn(tester, find.text(Prefs.restoreCta));
+      expect(find.text(Prefs.restoreNone), findsOneWidget);
+      await tapOn(tester, find.text(Prefs.restoreOther));
+      await _io(tester, find.text(Prefs.restoreBad));
+      expect(find.text(Prefs.restoreBad), findsOneWidget);
+    },
+    overrides: [
+      backupPickerProvider.overrideWithValue(
+        () async => (name: 'x.json', bytes: Uint8List.fromList([1, 2])),
+      ),
+    ],
+  );
+
+  testApp('the app locks with a code when it comes back', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.security);
+    expect(find.text(Prefs.lockAfter), findsNothing);
+    await tapOn(tester, _toggle(Prefs.lock));
+    await tester.enterText(_code(Prefs.code), '12');
+    await tester.enterText(_code(Prefs.codeAgain), '12');
+    await tapOn(tester, find.text(Prefs.codeSave));
+    expect(find.text(Prefs.codeShort), findsOneWidget);
+    await tester.enterText(_code(Prefs.code), '1234');
+    await tester.enterText(_code(Prefs.codeAgain), '1235');
+    await tapOn(tester, find.text(Prefs.codeSave));
+    expect(find.text(Prefs.codeDiffers), findsOneWidget);
+    await tester.enterText(_code(Prefs.codeAgain), '1234');
+    await tapOn(tester, find.text(Prefs.codeSave));
+    expect(find.text(Prefs.lockAfter), findsOneWidget);
+
+    void away(Duration time) {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      clock = clock.add(time);
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+
+    // Under the delay chosen, one minute, the app stays open.
+    away(const Duration(seconds: 30));
+    await settle(tester);
+    expect(find.text(Prefs.locked), findsNothing);
+
+    away(const Duration(minutes: 2));
+    await settle(tester);
+    expect(find.text(Prefs.locked), findsOneWidget);
+    expect(find.text(Prefs.lockAfter), findsNothing);
+    await tester.enterText(_code(Prefs.code), '9999');
+    await tapOn(tester, find.text(Prefs.unlock));
+    expect(find.text(Prefs.wrongCode), findsOneWidget);
+    await tester.enterText(_code(Prefs.code), '1234');
+    await tapOn(tester, find.text(Prefs.unlock));
+    expect(find.text(Prefs.locked), findsNothing);
+    expect(find.text(Prefs.lockAfter), findsOneWidget);
+
+    await tapOn(tester, _toggle(Prefs.lock));
+    await tester.enterText(_code(Prefs.code), '0000');
+    await tapOn(tester, find.text(Prefs.removeConfirm));
+    expect(find.text(Prefs.wrongCode), findsOneWidget);
+    await tester.enterText(_code(Prefs.code), '1234');
+    await tapOn(tester, find.text(Prefs.removeConfirm));
+    expect(find.text(Prefs.lockAfter), findsNothing);
+  });
+
+  testApp(
+    'a locked app opens on its lock screen',
+    _phone,
+    (tester) async {
+      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(find.text(formatCents(18400)), findsNothing);
+      await tester.enterText(_code(Prefs.code), '2468');
+      await tapOn(tester, find.text(Prefs.unlock));
+      expect(find.text(formatCents(18400)), findsOneWidget);
+    },
+    prepare: (repo) async {
+      await repo.setPreference('lock_salt', 'sel');
+      await repo.setPreference('lock_hash', lockDigest('2468', 'sel'));
+    },
+  );
+
+  testApp('about gives the version and copies the links', _phone, (
+    tester,
+  ) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    final pubspec = await tester.runAsync(
+      () => File('pubspec.yaml').readAsString(),
+    );
+    expect(pubspec, contains('version: $appVersion+'));
+
+    await _open(tester, Prefs.about);
+    expect(find.text(appVersion), findsOneWidget);
+    await tapOn(tester, _label('${Prefs.copyLink} : ${Prefs.source}'));
+    expect(copied, [sourceUrl]);
+    expect(find.text(Prefs.copied), findsOneWidget);
+  });
+
+  testApp('the language section offers French and the amount formats', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.language);
+    expect(find.text(Prefs.french), findsOneWidget);
+    expect(find.text(percent0(100)), findsOneWidget);
+    await tapOn(
+      tester,
+      _label('Format des nombres\u00A0: 1\u202F234,56. Modifier'),
+    );
+    await tapOn(tester, find.text('1.234,56'));
+    await tapOn(tester, _tab('Budget'));
+    expect(find.text('184,00\u00A0€'), findsOneWidget);
+    await tapOn(tester, _tab('Comptes'));
+    expect(find.text('6.497,86\u00A0€'), findsWidgets);
+  });
+
+  testApp('a tablet lists the sections beside the one open', _tablet, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Réglages'));
+    expect(_label(Prefs.sections), findsOneWidget);
+    expect(find.text(Prefs.budgetSummary), findsOneWidget);
+    await tapOn(tester, find.text(Prefs.categories));
+    expect(find.text('4 groupes · 17 catégories'), findsOneWidget);
+    expect(find.text(Prefs.dragTouch), findsOneWidget);
+    // The hint ends the line of the buttons when there is room.
+    expect(
+      tester.getCenter(find.text(Prefs.dragTouch)).dy,
+      closeTo(tester.getCenter(find.text(Prefs.addGroup)).dy, 1),
+    );
+    // The goal of each category shows on a wide screen.
+    expect(find.text('720,00\u00A0€ chaque mois'), findsOneWidget);
+
+    // Beside the list, a payee's detail would leave the names no room.
+    await tapOn(tester, find.text(Prefs.payees));
+    await tapOn(tester, find.text('EDF'));
+    expect(_inDialog(Prefs.autoCategory.toUpperCase()), findsOneWidget);
+    await tapOn(tester, _label(Prefs.close).last);
+    expect(find.text(Prefs.autoCategory.toUpperCase()), findsNothing);
+  });
+
+  testApp('every section fits a 320 px wide phone', const Size(320, 640), (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Plus'));
+    for (final s in SettingsSection.values) {
+      await scrollToTop(tester);
+      await tapOn(tester, find.text(s.title).first);
+      for (var i = 0; i < 4; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+        await settle(tester);
+      }
+      await tapOn(tester, _label(Prefs.backHome));
+    }
+
+    await tapOn(tester, find.text(Prefs.payees));
+    await tapOn(tester, find.text('Carrefour City'));
+    expect(find.text(Prefs.mergeWith), findsOneWidget);
+    await tapOn(tester, _label(Prefs.close).last);
+    await tapOn(tester, _label(Prefs.backHome));
+
+    // Four options go on two lines rather than out of sight.
+    await tapOn(tester, find.text(Prefs.display));
+    // Scrolled down by hand: ensureVisible would also scroll an option
+    // hidden sideways into view.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -1000));
+    await settle(tester);
+    expect(tester.getRect(find.text('Statistiques')).right, lessThan(304));
+    await tapOn(tester, find.text('Statistiques'));
+    await tapOn(tester, _tab('Budget'));
+    await tapOn(tester, find.text('Plus'));
+    await tapOn(tester, find.text(Prefs.display));
+    await tester.ensureVisible(find.text('Statistiques'));
+    expect(
+      tester.getSemantics(find.text('Statistiques')),
+      isSemantics(isSelected: true),
+    );
+  });
+
+  testApp(
+    'setting up again after an erase does not ask for the code again',
+    _phone,
+    (tester) async {
+      await tester.enterText(_code(Prefs.code), '2468');
+      await tapOn(tester, find.text(Prefs.unlock));
+      await _open(tester, Prefs.data);
+      await tapOn(tester, find.text(Prefs.deleteBudgetCta));
+      await tester.enterText(_field('Budget perso'), 'Budget perso');
+      await settle(tester);
+      await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+      await tapOn(tester, find.text('Créer un budget sur cet appareil'));
+      await tapOn(tester, find.text('Continuer'));
+      await tapOn(tester, find.text('Ouvrir mon budget'));
+      expect(find.text(Prefs.locked), findsNothing);
+      expect(find.text('Plus'), findsOneWidget);
+    },
+    prepare: (repo) async {
+      await repo.setPreference('lock_salt', 'sel');
+      await repo.setPreference('lock_hash', lockDigest('2468', 'sel'));
+    },
+  );
+
+  testApp('the budget leads to its categories and back', _phone, (
+    tester,
+  ) async {
+    await tester.scrollUntilVisible(
+      find.text(manageCategories),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, find.text(manageCategories));
+    expect(_field('Loyer'), findsOneWidget);
+    await tapOn(tester, _label(Prefs.backFrom));
+    expect(find.text(formatCents(18400)), findsOneWidget);
+  });
+
+  testApp(
+    'the desktop budget opens the categories from its tools',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      expect(find.text('Budget perso'), findsOneWidget);
+      await tapOn(tester, _label(manageCategories));
+      expect(find.text(Prefs.dragPointer), findsOneWidget);
+    },
+  );
+}

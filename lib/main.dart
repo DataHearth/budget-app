@@ -2,10 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app/preferences.dart';
 import 'app/providers.dart';
+import 'budget/settings.dart';
+import 'core/money.dart';
 import 'data/demo_seed.dart';
 import 'theme/pecule_theme.dart';
 import 'ui/onboarding/onboarding_screen.dart';
+import 'ui/settings/lock.dart';
 import 'ui/shell.dart';
 
 Future<void> main() async {
@@ -20,19 +24,71 @@ Future<void> main() async {
   );
 }
 
-class PeculeApp extends StatelessWidget {
+class PeculeApp extends ConsumerWidget {
   const PeculeApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(prefsProvider);
     return MaterialApp(
       title: 'Pécule',
       debugShowCheckedModeBanner: false,
-      theme: peculeTheme(brightness: Brightness.light),
-      darkTheme: peculeTheme(brightness: Brightness.dark),
+      themeMode: switch (prefs.theme) {
+        ThemeChoice.system => ThemeMode.system,
+        ThemeChoice.light => ThemeMode.light,
+        ThemeChoice.dark => ThemeMode.dark,
+      },
+      theme: peculeTheme(brightness: Brightness.light, accent: prefs.accent),
+      darkTheme: peculeTheme(brightness: Brightness.dark, accent: prefs.accent),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(
+              media.textScaler.scale(1) * peculeTextScales[prefs.textSize],
+            ),
+          ),
+          child: _MoneyFormatScope(child: child!),
+        );
+      },
       home: const _Home(),
     );
   }
+}
+
+/// Keeps [moneyFormat] on the budget's settings, and redraws every amount
+/// when they change: amounts are formatted by a plain function, which no
+/// widget would otherwise know to rebuild for.
+class _MoneyFormatScope extends ConsumerStatefulWidget {
+  const _MoneyFormatScope({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_MoneyFormatScope> createState() => _MoneyFormatScopeState();
+}
+
+class _MoneyFormatScopeState extends ConsumerState<_MoneyFormatScope> {
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(budgetDataProvider, (_, next) {
+      final data = next.value;
+      if (data == null) return;
+      final format = readSettings(data.settings).format;
+      if (format == moneyFormat) return;
+      moneyFormat = format;
+      void rebuild(Element element) {
+        element.markNeedsBuild();
+        element.visitChildren(rebuild);
+      }
+
+      if (mounted) (context as Element).visitChildren(rebuild);
+    }, fireImmediately: true);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// The budget, or its setup on a device that never held one.
@@ -48,11 +104,19 @@ class _HomeState extends ConsumerState<_Home> {
 
   @override
   Widget build(BuildContext context) {
+    // Erasing the budget asks for the setup again.
+    ref.listen(needsSetupProvider, (_, next) {
+      if (next.value ?? false) setState(() => _setUp = false);
+    });
     final needsSetup = ref.watch(needsSetupProvider).value;
-    if (needsSetup == null) return const Scaffold();
-    if (needsSetup && !_setUp) {
-      return OnboardingScreen(onDone: () => setState(() => _setUp = true));
-    }
-    return const AppShell();
+    final prefs = ref.watch(preferencesProvider);
+    if (needsSetup == null || !prefs.hasValue) return const Scaffold();
+    // One gate for both, so that setting up again after an erase does not
+    // ask for the code a second time.
+    return LockGate(
+      child: needsSetup && !_setUp
+          ? OnboardingScreen(onDone: () => setState(() => _setUp = true))
+          : const AppShell(),
+    );
   }
 }

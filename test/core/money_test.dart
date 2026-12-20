@@ -45,4 +45,43 @@ void main() {
     expect(csvCents(-5), '-0,05');
     expect(csvCents(0), '0,00');
   });
+
+  group('in another format', () {
+    tearDown(() => moneyFormat = defaultMoneyFormat);
+
+    test('amounts follow the currency and the number style', () {
+      moneyFormat = (currency: Currency.chf, style: NumberStyle.german);
+      expect(formatCents(-123456), '\u22121.234,56\u00A0CHF');
+      moneyFormat = (currency: Currency.usd, style: NumberStyle.english);
+      expect(
+        formatCents(123456789, plus: true),
+        r'+1,234,567.89'
+        '\u00A0\$',
+      );
+      expect(formatEuros(143872), '1,439\u00A0\$');
+      moneyFormat = (currency: Currency.gbp, style: NumberStyle.french);
+      expect(formatCents(5), '0,05\u00A0£');
+    });
+
+    test('typed amounts are read whatever the grouping', () {
+      expect(parseCents('1.234,56'), 123456);
+      expect(parseCents('1,234.56'), 123456);
+      expect(parseCents('12,50 CHF'), 1250);
+      expect(parseCents(r'$12.5'), 1250);
+    });
+
+    test('a lone separator is the grouping only in the style using it', () {
+      expect(parseCents('1.234'), 123);
+      expect(parseCents('1,234'), 123);
+      moneyFormat = (currency: Currency.eur, style: NumberStyle.german);
+      expect(parseCents('1.234'), 123400);
+      expect(parseCents('12.345.678'), 1234567800);
+      expect(parseCents('12.5'), 1250);
+      expect(parseCents('1,234'), 123);
+      moneyFormat = (currency: Currency.usd, style: NumberStyle.english);
+      expect(parseCents('1,234'), 123400);
+      expect(parseCents('12,50'), 1250);
+      expect(parseCents('1.234'), 123);
+    });
+  });
 }

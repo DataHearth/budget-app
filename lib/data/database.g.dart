@@ -4013,6 +4013,644 @@ class ScheduledTransactionsCompanion extends UpdateCompanion<ScheduledRow> {
   }
 }
 
+class $BudgetSettingsTable extends BudgetSettings
+    with TableInfo<$BudgetSettingsTable, SettingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BudgetSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'budget_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SettingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SettingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SettingRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      ),
+    );
+  }
+
+  @override
+  $BudgetSettingsTable createAlias(String alias) {
+    return $BudgetSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class SettingRow extends DataClass implements Insertable<SettingRow> {
+  final String id;
+  final String? value;
+  const SettingRow({required this.id, this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || value != null) {
+      map['value'] = Variable<String>(value);
+    }
+    return map;
+  }
+
+  BudgetSettingsCompanion toCompanion(bool nullToAbsent) {
+    return BudgetSettingsCompanion(
+      id: Value(id),
+      value: value == null && nullToAbsent
+          ? const Value.absent()
+          : Value(value),
+    );
+  }
+
+  factory SettingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SettingRow(
+      id: serializer.fromJson<String>(json['id']),
+      value: serializer.fromJson<String?>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'value': serializer.toJson<String?>(value),
+    };
+  }
+
+  SettingRow copyWith({
+    String? id,
+    Value<String?> value = const Value.absent(),
+  }) => SettingRow(
+    id: id ?? this.id,
+    value: value.present ? value.value : this.value,
+  );
+  SettingRow copyWithCompanion(BudgetSettingsCompanion data) {
+    return SettingRow(
+      id: data.id.present ? data.id.value : this.id,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingRow(')
+          ..write('id: $id, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SettingRow && other.id == this.id && other.value == this.value);
+}
+
+class BudgetSettingsCompanion extends UpdateCompanion<SettingRow> {
+  final Value<String> id;
+  final Value<String?> value;
+  final Value<int> rowid;
+  const BudgetSettingsCompanion({
+    this.id = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BudgetSettingsCompanion.insert({
+    required String id,
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<SettingRow> custom({
+    Expression<String>? id,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BudgetSettingsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? value,
+    Value<int>? rowid,
+  }) {
+    return BudgetSettingsCompanion(
+      id: id ?? this.id,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetSettingsCompanion(')
+          ..write('id: $id, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PayeesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelContainsMeta = const VerificationMeta(
+    'labelContains',
+  );
+  @override
+  late final GeneratedColumn<String> labelContains = GeneratedColumn<String>(
+    'label_contains',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _suggestMeta = const VerificationMeta(
+    'suggest',
+  );
+  @override
+  late final GeneratedColumn<bool> suggest = GeneratedColumn<bool>(
+    'suggest',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("suggest" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    categoryId,
+    labelContains,
+    suggest,
+    deleted,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payees';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PayeeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('label_contains')) {
+      context.handle(
+        _labelContainsMeta,
+        labelContains.isAcceptableOrUnknown(
+          data['label_contains']!,
+          _labelContainsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('suggest')) {
+      context.handle(
+        _suggestMeta,
+        suggest.isAcceptableOrUnknown(data['suggest']!, _suggestMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PayeeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PayeeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      labelContains: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label_contains'],
+      ),
+      suggest: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}suggest'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $PayeesTable createAlias(String alias) {
+    return $PayeesTable(attachedDatabase, alias);
+  }
+}
+
+class PayeeRow extends DataClass implements Insertable<PayeeRow> {
+  final String id;
+  final String name;
+
+  /// Proposed when this payee is chosen in the transaction form, and given
+  /// to the bank lines its rule catches.
+  final String? categoryId;
+
+  /// The rule: a bank line whose label contains this text, whatever the
+  /// case, gets this payee and its category when it arrives.
+  final String? labelContains;
+
+  /// Offered among the suggestions of the transaction form.
+  final bool suggest;
+  final bool deleted;
+  const PayeeRow({
+    required this.id,
+    required this.name,
+    this.categoryId,
+    this.labelContains,
+    required this.suggest,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || labelContains != null) {
+      map['label_contains'] = Variable<String>(labelContains);
+    }
+    map['suggest'] = Variable<bool>(suggest);
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  PayeesCompanion toCompanion(bool nullToAbsent) {
+    return PayeesCompanion(
+      id: Value(id),
+      name: Value(name),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      labelContains: labelContains == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelContains),
+      suggest: Value(suggest),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory PayeeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PayeeRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      labelContains: serializer.fromJson<String?>(json['labelContains']),
+      suggest: serializer.fromJson<bool>(json['suggest']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'labelContains': serializer.toJson<String?>(labelContains),
+      'suggest': serializer.toJson<bool>(suggest),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  PayeeRow copyWith({
+    String? id,
+    String? name,
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> labelContains = const Value.absent(),
+    bool? suggest,
+    bool? deleted,
+  }) => PayeeRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    labelContains: labelContains.present
+        ? labelContains.value
+        : this.labelContains,
+    suggest: suggest ?? this.suggest,
+    deleted: deleted ?? this.deleted,
+  );
+  PayeeRow copyWithCompanion(PayeesCompanion data) {
+    return PayeeRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      labelContains: data.labelContains.present
+          ? data.labelContains.value
+          : this.labelContains,
+      suggest: data.suggest.present ? data.suggest.value : this.suggest,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeeRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('labelContains: $labelContains, ')
+          ..write('suggest: $suggest, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, categoryId, labelContains, suggest, deleted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PayeeRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.categoryId == this.categoryId &&
+          other.labelContains == this.labelContains &&
+          other.suggest == this.suggest &&
+          other.deleted == this.deleted);
+}
+
+class PayeesCompanion extends UpdateCompanion<PayeeRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> categoryId;
+  final Value<String?> labelContains;
+  final Value<bool> suggest;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const PayeesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.labelContains = const Value.absent(),
+    this.suggest = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PayeesCompanion.insert({
+    required String id,
+    this.name = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.labelContains = const Value.absent(),
+    this.suggest = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<PayeeRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? categoryId,
+    Expression<String>? labelContains,
+    Expression<bool>? suggest,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (categoryId != null) 'category_id': categoryId,
+      if (labelContains != null) 'label_contains': labelContains,
+      if (suggest != null) 'suggest': suggest,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PayeesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? categoryId,
+    Value<String?>? labelContains,
+    Value<bool>? suggest,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return PayeesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      categoryId: categoryId ?? this.categoryId,
+      labelContains: labelContains ?? this.labelContains,
+      suggest: suggest ?? this.suggest,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (labelContains.present) {
+      map['label_contains'] = Variable<String>(labelContains.value);
+    }
+    if (suggest.present) {
+      map['suggest'] = Variable<bool>(suggest.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('labelContains: $labelContains, ')
+          ..write('suggest: $suggest, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4026,6 +4664,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $ScheduledTransactionsTable scheduledTransactions =
       $ScheduledTransactionsTable(this);
+  late final $BudgetSettingsTable budgetSettings = $BudgetSettingsTable(this);
+  late final $PayeesTable payees = $PayeesTable(this);
   late final Index opsByField = Index(
     'ops_by_field',
     'CREATE INDEX ops_by_field ON ops (entity, "row", field, id)',
@@ -4044,6 +4684,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     accounts,
     transactions,
     scheduledTransactions,
+    budgetSettings,
+    payees,
     opsByField,
   ];
 }
@@ -6213,6 +6855,379 @@ typedef $$ScheduledTransactionsTableProcessedTableManager =
       ScheduledRow,
       PrefetchHooks Function()
     >;
+typedef $$BudgetSettingsTableCreateCompanionBuilder =
+    BudgetSettingsCompanion Function({
+      required String id,
+      Value<String?> value,
+      Value<int> rowid,
+    });
+typedef $$BudgetSettingsTableUpdateCompanionBuilder =
+    BudgetSettingsCompanion Function({
+      Value<String> id,
+      Value<String?> value,
+      Value<int> rowid,
+    });
+
+class $$BudgetSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $BudgetSettingsTable> {
+  $$BudgetSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BudgetSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BudgetSettingsTable> {
+  $$BudgetSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BudgetSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BudgetSettingsTable> {
+  $$BudgetSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$BudgetSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BudgetSettingsTable,
+          SettingRow,
+          $$BudgetSettingsTableFilterComposer,
+          $$BudgetSettingsTableOrderingComposer,
+          $$BudgetSettingsTableAnnotationComposer,
+          $$BudgetSettingsTableCreateCompanionBuilder,
+          $$BudgetSettingsTableUpdateCompanionBuilder,
+          (
+            SettingRow,
+            BaseReferences<_$AppDatabase, $BudgetSettingsTable, SettingRow>,
+          ),
+          SettingRow,
+          PrefetchHooks Function()
+        > {
+  $$BudgetSettingsTableTableManager(
+    _$AppDatabase db,
+    $BudgetSettingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BudgetSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BudgetSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BudgetSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String?> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => BudgetSettingsCompanion(id: id, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BudgetSettingsCompanion.insert(
+                id: id,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BudgetSettingsTable, SettingRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BudgetSettingsTable,
+                    SettingRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BudgetSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BudgetSettingsTable,
+      SettingRow,
+      $$BudgetSettingsTableFilterComposer,
+      $$BudgetSettingsTableOrderingComposer,
+      $$BudgetSettingsTableAnnotationComposer,
+      $$BudgetSettingsTableCreateCompanionBuilder,
+      $$BudgetSettingsTableUpdateCompanionBuilder,
+      (
+        SettingRow,
+        BaseReferences<_$AppDatabase, $BudgetSettingsTable, SettingRow>,
+      ),
+      SettingRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PayeesTableCreateCompanionBuilder = PayeesCompanion Function({
+  required String id,
+  Value<String> name,
+  Value<String?> categoryId,
+  Value<String?> labelContains,
+  Value<bool> suggest,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+typedef $$PayeesTableUpdateCompanionBuilder = PayeesCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String?> categoryId,
+  Value<String?> labelContains,
+  Value<bool> suggest,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+
+class $$PayeesTableFilterComposer
+    extends Composer<_$AppDatabase, $PayeesTable> {
+  $$PayeesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get labelContains => $composableBuilder(
+    column: $table.labelContains,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get suggest => $composableBuilder(
+    column: $table.suggest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PayeesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PayeesTable> {
+  $$PayeesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get labelContains => $composableBuilder(
+    column: $table.labelContains,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get suggest => $composableBuilder(
+    column: $table.suggest,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PayeesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PayeesTable> {
+  $$PayeesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get labelContains => $composableBuilder(
+    column: $table.labelContains,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get suggest =>
+      $composableBuilder(column: $table.suggest, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$PayeesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PayeesTable,
+          PayeeRow,
+          $$PayeesTableFilterComposer,
+          $$PayeesTableOrderingComposer,
+          $$PayeesTableAnnotationComposer,
+          $$PayeesTableCreateCompanionBuilder,
+          $$PayeesTableUpdateCompanionBuilder,
+          (PayeeRow, BaseReferences<_$AppDatabase, $PayeesTable, PayeeRow>),
+          PayeeRow,
+          PrefetchHooks Function()
+        > {
+  $$PayeesTableTableManager(_$AppDatabase db, $PayeesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PayeesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PayeesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PayeesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> labelContains = const Value.absent(),
+                Value<bool> suggest = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PayeesCompanion(
+                id: id,
+                name: name,
+                categoryId: categoryId,
+                labelContains: labelContains,
+                suggest: suggest,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> name = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> labelContains = const Value.absent(),
+                Value<bool> suggest = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PayeesCompanion.insert(
+                id: id,
+                name: name,
+                categoryId: categoryId,
+                labelContains: labelContains,
+                suggest: suggest,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PayeesTable, PayeeRow>(table),
+                  BaseReferences<_$AppDatabase, $PayeesTable, PayeeRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PayeesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PayeesTable,
+      PayeeRow,
+      $$PayeesTableFilterComposer,
+      $$PayeesTableOrderingComposer,
+      $$PayeesTableAnnotationComposer,
+      $$PayeesTableCreateCompanionBuilder,
+      $$PayeesTableUpdateCompanionBuilder,
+      (PayeeRow, BaseReferences<_$AppDatabase, $PayeesTable, PayeeRow>),
+      PayeeRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6233,4 +7248,8 @@ class $AppDatabaseManager {
       $$TransactionsTableTableManager(_db, _db.transactions);
   $$ScheduledTransactionsTableTableManager get scheduledTransactions =>
       $$ScheduledTransactionsTableTableManager(_db, _db.scheduledTransactions);
+  $$BudgetSettingsTableTableManager get budgetSettings =>
+      $$BudgetSettingsTableTableManager(_db, _db.budgetSettings);
+  $$PayeesTableTableManager get payees =>
+      $$PayeesTableTableManager(_db, _db.payees);
 }

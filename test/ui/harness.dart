@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/providers.dart';
+import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
@@ -38,7 +40,8 @@ var clock = DateTime(2026, 12, 20);
 /// or, without [seed], as a device that never held one. [picked] is the file
 /// the system's dialog hands back when the app asks for a bank statement.
 /// [prepare] writes to the budget before the app starts. [overrides] stand
-/// in for what the device would do.
+/// in for what the device would do. [backups] is the folder backups go to;
+/// without it there is none.
 void testApp(
   String description,
   Size size,
@@ -48,6 +51,7 @@ void testApp(
   PickedStatement? picked,
   Future<void> Function(BudgetRepository repo)? prepare,
   List<Override> overrides = const [],
+  Directory? Function()? backups,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
@@ -55,6 +59,7 @@ void testApp(
     addTearDown(tester.view.reset);
     final semantics = tester.ensureSemantics();
     clock = DateTime(2026, 12, 20);
+    moneyFormat = defaultMoneyFormat;
 
     // Not closed at the end: closing completes outside the fake clock of
     // widget tests and would hang them. The in-memory database dies with the
@@ -73,6 +78,10 @@ void testApp(
           databaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(() => clock),
           statementPickerProvider.overrideWithValue(() async => picked),
+          // Without a folder, no test writes backups unless it asks to.
+          backupDirectoryProvider.overrideWithValue(
+            () async => backups?.call(),
+          ),
           ...overrides,
         ],
         child: const PeculeApp(),

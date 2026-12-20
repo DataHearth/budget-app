@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/backup.dart';
+import '../app/preferences.dart';
 import '../app/providers.dart';
 import '../theme/pecule_theme.dart';
 import '../budget/budget_math.dart';
+import '../budget/settings.dart';
 import '../core/month.dart';
 import 'accounts/accounts_screen.dart';
 import 'accounts/add_account.dart';
@@ -14,7 +17,7 @@ import 'icons.dart';
 import 'import/import_screen.dart';
 import 'labels.dart';
 import 'scheduled/scheduled_screen.dart';
-import 'settings/categories_screen.dart';
+import 'settings/settings_screen.dart';
 import 'stats/stats_screen.dart';
 import 'transactions/transaction_form.dart';
 import 'widgets.dart';
@@ -49,7 +52,17 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
-  var _destination = Destination.budget;
+  late var _destination = switch (ref.read(prefsProvider).start) {
+    StartScreen.budget => Destination.budget,
+    StartScreen.accounts || StartScreen.review => Destination.accounts,
+    StartScreen.reports => Destination.reports,
+  };
+
+  /// The settings section shown; null shows the home of « Plus ».
+  SettingsSection? _section;
+
+  /// Where a section opened straight from another screen leads back to.
+  Destination? _settingsFrom;
 
   /// The account whose transactions are shown in place of the accounts.
   String? _account;
@@ -64,8 +77,12 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void initState() {
     super.initState();
+    if (ref.read(prefsProvider).start == StartScreen.review) {
+      _across = RegisterFilter.toReview;
+    }
     WidgetsBinding.instance.addObserver(this);
     _enterDue();
+    _backUp();
   }
 
   @override
@@ -85,6 +102,15 @@ class _AppShellState extends ConsumerState<AppShell>
       ref.invalidate(todayProvider);
     }
     _enterDue();
+    _backUp();
+  }
+
+  /// A failed automatic copy is tried again at the next launch or return to
+  /// the front; the settings say when the last one was taken.
+  Future<void> _backUp() async {
+    try {
+      await ref.read(backupsProvider).ifDue();
+    } catch (_) {}
   }
 
   Future<void> _enterDue() async {
@@ -95,6 +121,23 @@ class _AppShellState extends ConsumerState<AppShell>
   void _go(Destination destination) {
     setState(() {
       _destination = destination;
+      _account = null;
+      _across = null;
+      _importing = false;
+      _section = null;
+      _settingsFrom = null;
+    });
+  }
+
+  /// Opens [section] of the settings from another screen, which its back
+  /// button returns to on a phone.
+  void _openSettings(SettingsSection section) {
+    setState(() {
+      _settingsFrom = _destination == Destination.settings
+          ? null
+          : _destination;
+      _destination = Destination.settings;
+      _section = section;
       _account = null;
       _across = null;
       _importing = false;
@@ -152,6 +195,7 @@ class _AppShellState extends ConsumerState<AppShell>
           : PeculeForm.phone,
       ios: platform == TargetPlatform.iOS || platform == TargetPlatform.macOS,
       wide: wide,
+      compact: ref.watch(prefsProvider).compact,
     );
 
     final screen = switch (_destination) {
@@ -169,6 +213,7 @@ class _AppShellState extends ConsumerState<AppShell>
         onOpenReview: () => _showAcross(RegisterFilter.toReview),
         onOpenUncategorized: () => _showAcross(RegisterFilter.uncategorised),
         onOpenScheduled: () => _go(Destination.scheduled),
+        onManageCategories: () => _openSettings(SettingsSection.categories),
       ),
       Destination.accounts when _account != null => RegisterScreen(
         key: ValueKey(_account),
@@ -199,7 +244,26 @@ class _AppShellState extends ConsumerState<AppShell>
         onBack: wide ? null : () => _go(Destination.accounts),
       ),
       Destination.reports => StatsScreen(wide: wide, desktop: sidebar),
-      Destination.settings => CategoriesScreen(wide: wide),
+      Destination.settings => SettingsScreen(
+        wide: wide,
+        desktop: desktop && wide,
+        section: _section,
+        onSection: (section) => setState(() {
+          _section = section;
+          if (section == null) _settingsFrom = null;
+        }),
+        onBack: switch (_settingsFrom) {
+          final from? => () => _go(from),
+          null => null,
+        },
+        onOpenReview: () => _showAcross(RegisterFilter.toReview),
+        onOpenScheduled: () => _go(Destination.scheduled),
+        onImport: _import,
+        // Filled by the bank sync and YNAB screens once they exist; until
+        // then their entries say they are not available yet.
+        onOpenBank: null,
+        onOpenYnab: null,
+      ),
       _ => PendingScreen(_destination.title),
     };
 
@@ -596,9 +660,30 @@ class _Sidebar extends ConsumerWidget {
                   ),
                   child: PcIcon(PcIcons.budget, color: c.onAccent),
                 ),
-                const Text(
-                  'Pécule',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        (data == null
+                                ? null
+                                : readSettings(data.settings).name) ??
+                            Prefs.appName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        Prefs.onlyHere,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: c.textTertiary),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

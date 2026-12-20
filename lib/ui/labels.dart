@@ -1,3 +1,4 @@
+import '../app/preferences.dart';
 import '../budget/budget_math.dart';
 import '../budget/schedule.dart';
 import '../core/money.dart';
@@ -959,3 +960,352 @@ abstract final class Stats {
 
 String _longDay(DateTime day) =>
     '${dayOfMonth(day.day)} ${_monthNames[day.month - 1]}';
+
+const manageCategories = 'Ajouter ou réorganiser des catégories';
+
+/// The version shown in the settings; kept equal to pubspec.yaml's by a test.
+const appVersion = '1.0.0';
+
+/// Where the source code of the app lives.
+const sourceUrl = 'https://github.com/DataHearth/pecule';
+
+/// Where each new version is published.
+const releasesUrl = '$sourceUrl/releases';
+
+String currencyLabel(Currency c) => switch (c) {
+  Currency.eur => 'EUR — euro (€)',
+  Currency.chf => 'CHF — franc suisse',
+  Currency.gbp => 'GBP — livre sterling (£)',
+  Currency.usd => r'USD — dollar américain ($)',
+};
+
+String numberStyleLabel(NumberStyle s) => switch (s) {
+  NumberStyle.french => '1\u202F234,56',
+  NumberStyle.german => '1.234,56',
+  NumberStyle.english => '1,234.56',
+};
+
+/// The strings of the settings.
+abstract final class Prefs {
+  static const appName = 'Pécule';
+  static const title = 'Réglages';
+  static const more = 'Plus';
+  static const backHome = 'Retour à Plus';
+  static const backFrom = 'Retour à l’écran précédent';
+  static const sections = 'Rubriques des réglages';
+  static const footer = 'Pécule $appVersion';
+  static const untitled = 'Budget sans nom';
+  static const onlyHere = 'Sur cet appareil uniquement';
+  static const budgetCard = 'Nom, devise et formats';
+  static const notYet = 'Pas encore disponible';
+  static const close = 'Fermer';
+  static const cancel = 'Annuler';
+  static String undo(String label) => 'Annuler\u00A0: $label';
+
+  static const review = 'À valider';
+  static String reviewDesc(int count) => count == 0
+      ? 'Rien à valider'
+      : 'Lignes bancaires en attente de validation';
+  static const scheduled = 'Planifiées';
+  static String scheduledDesc(String? payee, DateTime? next) => next == null
+      ? 'Rien de planifié'
+      : 'Prochaine\u00A0: ${payee == null || payee.isEmpty ? 'une opération' : payee} le ${dayMonth(next)}';
+  static const bank = 'Synchro bancaire';
+  static const importFile = 'Importer un fichier';
+  static const importFileDesc = 'CSV, OFX, QFX ou QIF';
+
+  static const budget = 'Budget';
+  static const budgetSummary = 'Nom, devise et formats';
+  static const devices = 'Appareils et synchro';
+  static const devicesSummary = 'Synchro à venir · sauvegardes';
+  static const language = 'Langue et formats';
+  static const languageSummary = 'Français · formats des montants';
+  static const categories = 'Catégories';
+  static String categoriesSummary(int groups, int categories) =>
+      '${_plural(groups, 'groupe', 'groupes')} · '
+      '${_plural(categories, 'catégorie', 'catégories')}';
+  static const payees = 'Tiers et règles';
+  static String payeesSummary(int payees, int rules) =>
+      '$payees tiers · ${_plural(rules, 'règle', 'règles')}';
+  static const display = 'Affichage';
+  static const displaySummary = 'Thème, taille du texte, montants';
+  static const security = 'Sécurité';
+  static const securitySummary = 'Verrouillage par code';
+  static const data = 'Import et export';
+  static const dataSummary = 'Fichiers, sauvegardes, suppression';
+  static const about = 'À propos';
+  static const aboutSummary = 'Version $appVersion';
+
+  static const name = 'Nom';
+  static const nameHint = 'Par exemple Budget perso';
+  static const nameLabel = 'Nom du budget';
+  static const currency = 'Devise';
+  static const currencyLabel = 'Devise';
+  static const numbers = 'Format des nombres';
+  static const numbersLabel = 'Format des nombres';
+  static const upkeep = 'Entretien';
+  static const exportBudget = 'Exporter le budget';
+  static const exportBudgetDesc =
+      'Opérations en CSV ou sauvegarde complète en JSON.';
+  static const exportCta = 'Exporter';
+
+  static const sync = 'Synchronisation';
+  static const syncNote =
+      'Pas de serveur : vos appareils échangeront leurs modifications entre '
+      'eux, sur le même Wi-Fi. Cette synchronisation n’est pas encore là.';
+  static const syncState = 'État';
+  static const syncStateDesc = 'Ce budget ne vit que sur cet appareil.';
+  static const backups = 'Sauvegardes';
+  static const lastBackup = 'Dernière sauvegarde';
+  static const never = 'Jamais';
+  static String backupWhen(DateTime at, DateTime today) {
+    final time =
+        '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    final sameDay =
+        at.year == today.year && at.month == today.month && at.day == today.day;
+    return sameDay ? 'Aujourd’hui à $time' : 'Le ${dayMonth(at)} à $time';
+  }
+
+  static const backupNow = 'Sauvegarder maintenant';
+  static const backupNowDesc =
+      'Enregistre une copie complète dans un fichier, sur cet appareil.';
+  static const backupCta = 'Sauvegarder';
+  static const backupRunning = 'Sauvegarde…';
+  static const backupDone = 'Sauvegardé';
+  static const backupFailed = 'La sauvegarde n’a pas pu être écrite';
+  static const autoBackup = 'Sauvegardes automatiques';
+  static const autoBackupDesc =
+      'Une copie à l’ouverture de l’application, selon la fréquence choisie. '
+      'Les 14 dernières sont conservées sur cet appareil.';
+  static const backupEvery = 'Fréquence';
+  static String backupEveryLabel(BackupEvery every) => switch (every) {
+    BackupEvery.day => 'Chaque jour',
+    BackupEvery.week => 'Chaque semaine',
+    BackupEvery.month => 'Chaque mois',
+  };
+  static const restore = 'Restaurer une sauvegarde';
+  static const restoreDesc =
+      'Remplace ce budget par une copie antérieure. Annulable ensuite.';
+  static const restoreCta = 'Restaurer';
+  static const restorePick = 'Choisir une sauvegarde';
+  static const restoreOther = 'Autre fichier…';
+  static const restoreOtherDesc = 'Une sauvegarde enregistrée ailleurs';
+  static const restoreNone = 'Aucune copie sur cet appareil pour l’instant.';
+  static String restoreTitle(String file) => 'Restaurer $file\u00A0?';
+  static const restoreText =
+      'Le budget reprend exactement l’état de cette copie. Ce que vous avez '
+      'fait depuis disparaît, mais « Annuler » le rétablit.';
+  static const restoreConfirm = 'Restaurer';
+  static const restoreBad = 'Ce fichier n’est pas une sauvegarde de Pécule.';
+  static const restored = 'Sauvegarde restaurée';
+
+  static const appLanguage = 'Langue de l’application';
+  static const french = 'Français';
+  static const frenchDesc = 'Langue d’origine';
+  static const frenchOnly =
+      'Pécule n’existe qu’en français pour l’instant : les traductions '
+      'viendront avec la contribution d’autres langues.';
+  static const regional = 'Formats des montants';
+  static const regionalNote =
+      'S’appliquent à tous les montants de l’application.';
+
+  static const addGroup = 'Groupe';
+  static const addCategory = 'Catégorie';
+  static String addAria(String what) => 'Ajouter\u00A0: $what';
+  static const newGroup = 'Nouveau groupe';
+  static const newCategory = 'Nouvelle catégorie';
+  static const groupName = 'Nom du groupe';
+  static const categoryName = 'Nom de la catégorie';
+  static const firstGroup =
+      'Commencez par un groupe, par exemple «\u00A0Charges fixes\u00A0», puis '
+      'ajoutez-y vos catégories.';
+  static const dragTouch =
+      'Maintenez une poignée et faites glisser pour réordonner.';
+  static const dragPointer =
+      'Faites glisser une poignée pour réordonner. Cliquez sur un nom pour '
+      'le renommer.';
+  static const emptyGroup = 'Aucune catégorie dans ce groupe pour l’instant.';
+  static String addIn(String group) => 'Ajouter une catégorie dans $group';
+  static String moveAria(String category) =>
+      'Déplacer $category dans un autre groupe';
+  static String moveTitle(String category) => 'Déplacer $category';
+  static String hideAria(String category) => 'Masquer $category';
+  static String deleteAria(String what) => 'Supprimer $what';
+  static String deleteGroupAria(String group) => 'Supprimer le groupe $group';
+  static String reorderAria(String what) => 'Réordonner $what';
+  static const hidden = 'Masquées';
+  static const show = 'Afficher';
+  static String showAria(String category) => 'Afficher $category';
+  static const hiddenNote =
+      'Les catégories masquées gardent leur historique et n’apparaissent plus '
+      'dans le budget ni dans les listes de choix.';
+  static String deleteTitle(String what) => 'Supprimer $what\u00A0?';
+  static const deleteCategoryText =
+      'Ce qui lui est attribué revient dans «\u00A0Reste à attribuer\u00A0». '
+      'Ses opérations restent sur leurs comptes, sans catégorie.';
+  static String deleteGroupText(int count) => switch (count) {
+    0 => 'Ce groupe ne contient aucune catégorie.',
+    1 =>
+      'Sa catégorie est supprimée avec lui. Ce qui lui est attribué revient '
+          'dans «\u00A0Reste à attribuer\u00A0».',
+    _ =>
+      'Ses $count catégories sont supprimées avec lui. Ce qui leur est '
+          'attribué revient dans «\u00A0Reste à attribuer\u00A0».',
+  };
+
+  static const searchPayee = 'Rechercher un tiers';
+  static String mergeCount(int count) => 'Fusionner $count tiers';
+  static String selectPayee(String name) => 'Sélectionner $name';
+  static const noMatch = 'Aucun tiers ne correspond à cette recherche.';
+  static const clearSearch = 'Effacer la recherche';
+  static const noPayees =
+      'Aucun tiers pour l’instant : ils viennent des opérations que vous '
+      'saisissez ou importez.';
+  static const rulesNote =
+      'Une règle nomme et catégorise une ligne bancaire dès son arrivée. La '
+      'ligne reste à valider de votre côté.';
+  static const noDefault = 'Sans catégorie par défaut';
+  static const noRule = 'sans règle';
+  static String ruleText(String text) =>
+      'libellé contenant «\u00A0$text\u00A0»';
+  static String opsShort(int count) => '$count op.';
+  static String ops(int count) => _plural(count, 'opération', 'opérations');
+  static const autoCategory = 'Catégorisation automatique';
+  static const contains = 'Quand le libellé bancaire contient';
+  static const containsHint = 'Par exemple CARREFOUR';
+  static const fileUnder = 'Alors classer dans';
+  static const suggest = 'Proposer ce tiers à la saisie';
+  static const suggestDesc =
+      'Suggéré quand vous saisissez une nouvelle opération.';
+  static const mergeWith = 'Fusionner avec un autre tiers';
+  static const delete = 'Supprimer';
+  static String mergeTitle(String name) =>
+      'Fusionner «\u00A0$name\u00A0» avec…';
+  static const mergeText =
+      'Ses opérations et sa règle passent au tiers que vous choisissez.';
+  static String mergeManyTitle(int count) => 'Fusionner $count tiers';
+  static const mergeManyText =
+      'Choisissez le nom à garder. Les autres disparaissent et leurs '
+      'opérations sont regroupées.';
+  static String deletePayeeTitle(String name) =>
+      'Supprimer «\u00A0$name\u00A0»\u00A0?';
+  static String deletePayeeText(int count) =>
+      'Ses opérations ($count) gardent leur montant et leur catégorie, mais '
+      'perdent le tiers et sa règle.';
+  static const ruleReason = 'Catégorie issue de votre règle';
+
+  static const appearance = 'Apparence';
+  static const theme = 'Thème';
+  static const themeDesc = 'Système suit le thème de l’appareil.';
+  static String themeLabel(ThemeChoice t) => switch (t) {
+    ThemeChoice.system => 'Système',
+    ThemeChoice.light => 'Clair',
+    ThemeChoice.dark => 'Sombre',
+  };
+  static const accent = 'Couleur d’accent';
+  static const accentDesc =
+      'Boutons, liens et sélections. Les couleurs de statut ne changent pas.';
+  static const textSize = 'Taille du texte';
+  static const textSizes = ['Petite', 'Normale', 'Grande'];
+  static const density = 'Densité';
+  static const densityDesc =
+      'Le mode compact affiche plus de lignes sur un grand écran.';
+  static const densities = ['Confortable', 'Compacte'];
+  static const amounts = 'Montants';
+  static const hideDefault = 'Masquer les montants par défaut';
+  static const hideDefaultDesc =
+      'Les chiffres restent floutés tant que vous n’appuyez pas sur l’œil.';
+  static const bars = 'Barres de progression dans le budget';
+  static const barsDesc = 'Montrent où en est chaque catégorie.';
+  static const startup = 'Démarrage';
+  static const startScreen = 'Écran d’accueil';
+  static String startLabel(StartScreen s) => switch (s) {
+    StartScreen.budget => 'Budget',
+    StartScreen.accounts => 'Comptes',
+    StartScreen.review => 'À valider',
+    StartScreen.reports => 'Statistiques',
+  };
+
+  static const locking = 'Verrouillage';
+  static const lock = 'Verrouiller l’application';
+  static const lockDesc =
+      'Demande votre code avant d’afficher le moindre montant.';
+  static const lockAfter = 'Verrouiller après';
+  static const lockAfterDesc = 'Le temps passé hors de l’application.';
+  static String lockAfterLabel(LockAfter a) => switch (a) {
+    LockAfter.now => 'Aussitôt',
+    LockAfter.minute => '1 min',
+    LockAfter.five => '5 min',
+    LockAfter.fifteen => '15 min',
+  };
+  static const setCode = 'Choisir un code';
+  static const setCodeText =
+      'De 4 à 8 chiffres. Sans lui, plus moyen d’ouvrir l’application : '
+      'gardez-le en tête.';
+  static const code = 'Code';
+  static const codeAgain = 'Le même code, encore';
+  static const codeShort = 'Au moins 4 chiffres.';
+  static const codeDiffers = 'Les deux codes diffèrent.';
+  static const codeSave = 'Verrouiller avec ce code';
+  static const removeCode = 'Retirer le verrouillage';
+  static const removeCodeText = 'Saisissez votre code pour le retirer.';
+  static const removeConfirm = 'Retirer';
+  static const wrongCode = 'Code incorrect.';
+  static const locked = 'Pécule est verrouillé';
+  static const lockedText = 'Saisissez votre code pour continuer.';
+  static const unlock = 'Déverrouiller';
+
+  static const importTitle = 'Importer';
+  static const ynab = 'Budget YNAB';
+  static const ynabDesc =
+      'Comptes, catégories, attributions et historique, avec contrôle des '
+      'soldes.';
+  static const ynabCta = 'Reprendre';
+  static const bankFile = 'Fichier bancaire';
+  static const bankFileDesc =
+      'CSV, OFX, QFX ou QIF téléchargé depuis votre banque.';
+  static const importCta = 'Importer';
+  static const exportTitle = 'Exporter';
+  static const exportCsv = 'Opérations en CSV';
+  static const exportCsvDesc = 'Toutes les opérations, une par ligne.';
+  static const exportJson = 'Sauvegarde complète en JSON';
+  static const exportJsonDesc =
+      'Comptes, catégories, objectifs, règles et historique.';
+  static String exported(String file) => 'Enregistré\u00A0: $file';
+  static const exportFailed = 'L’export n’a pas pu être enregistré';
+  static const danger = 'Zone sensible';
+  static const deleteBudget = 'Supprimer ce budget';
+  static const deleteBudgetDesc =
+      'Efface tous les comptes, catégories et opérations de cet appareil.';
+  static const deleteBudgetCta = 'Supprimer…';
+  static String deleteBudgetTitle(String name) => 'Supprimer $name\u00A0?';
+  static const deleteBudgetText =
+      'Tous les comptes, catégories et opérations sont effacés de cet '
+      'appareil, avec l’historique qui permet d’annuler. Vos fichiers de '
+      'sauvegarde ne sont pas touchés. Cette action est définitive.';
+  static const deleteBudgetField = 'Saisissez le nom du budget pour confirmer';
+  static const deleteBudgetConfirm = 'Supprimer le budget';
+  static const csvHeader = [
+    'Date',
+    'Compte',
+    'Tiers',
+    'Catégorie',
+    'Note',
+    'Montant',
+    'Pointée',
+    'À valider',
+  ];
+  static const csvTitle = 'Opérations';
+  static const yes = 'oui';
+  static const no = 'non';
+  static const inflow = 'À attribuer';
+  static const transfer = 'Virement';
+
+  static const version = 'Version';
+  static const source = 'Code source';
+  static const sourceDesc = 'Signalements et contributions bienvenus.';
+  static const releases = 'Nouvelles versions';
+  static const releasesDesc = 'Chaque version publiée, avec ce qui change.';
+  static const copyLink = 'Copier le lien';
+  static const copied = 'Lien copié';
+}

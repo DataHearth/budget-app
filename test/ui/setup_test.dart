@@ -13,6 +13,11 @@ Future<void> _setUp(WidgetTester tester) async {
   await tapOn(tester, find.text('Ouvrir mon budget'));
 }
 
+Future<void> _categories(WidgetTester tester) async {
+  await tapOn(tester, find.text('Plus'));
+  await tapOn(tester, find.text('Catégories'));
+}
+
 /// A text field, found by its hint or by what it holds.
 Finder _field(String text) => find.widgetWithText(TextField, text);
 
@@ -38,7 +43,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tapOn(tester, find.text('Plus'));
+    await _categories(tester);
     expect(find.widgetWithText(TextField, 'Charges fixes'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Loisirs'), findsNothing);
   }, seed: false);
@@ -108,8 +113,11 @@ void main() {
     tester,
   ) async {
     await _setUp(tester);
-    await tapOn(tester, find.text('Plus'));
-    expect(find.text('Aucune catégorie dans ce groupe.'), findsNWidgets(4));
+    await _categories(tester);
+    expect(
+      find.text('Aucune catégorie dans ce groupe pour l’instant.'),
+      findsNWidgets(4),
+    );
 
     await tapOn(
       tester,
@@ -128,7 +136,7 @@ void main() {
     tester,
   ) async {
     expect(find.text(formatCents(18400)), findsOneWidget);
-    await tapOn(tester, find.text('Plus'));
+    await _categories(tester);
     await tapOn(tester, find.bySemanticsLabel('Supprimer Loyer'));
     expect(find.text('Supprimer Loyer ?'), findsOneWidget);
     await tapOn(tester, find.text('Supprimer'));
@@ -139,7 +147,7 @@ void main() {
     expect(find.text('Loyer'), findsNothing);
     expect(find.text(formatCents(18400)), findsOneWidget);
 
-    await tapOn(tester, find.text('Plus'));
+    await _categories(tester);
     await tapOn(tester, find.bySemanticsLabel(RegExp('^Annuler')));
     expect(find.widgetWithText(TextField, 'Loyer'), findsOneWidget);
   });
@@ -147,7 +155,7 @@ void main() {
   testApp('deleting a group takes its categories with it', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('Plus'));
+    await _categories(tester);
     await tapOn(
       tester,
       find.bySemanticsLabel('Supprimer le groupe Charges fixes'),

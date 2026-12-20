@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/payees.dart';
 import 'package:pecule/budget/schedule.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
@@ -496,7 +497,37 @@ void main() {
       today: DateTime(2026, 12, 20),
     );
     expect((await oldRepo.watch().first).scheduled.single.day, 5);
-    expect(raw.select('PRAGMA user_version').single.values.single, 5);
+    expect(raw.select('PRAGMA user_version').single.values.single, 6);
+  });
+
+  test('a database from before settings and payees is upgraded', () async {
+    // A version 5 database: today's schema without the tables it brought.
+    final raw = sqlite3.openInMemory();
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final before = AppDatabase(
+      NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+    );
+    final beforeRepo = BudgetRepository(before, await Journal.open(before));
+    await beforeRepo.createAccount('Courant', kind: 'cash');
+    await before.close();
+    raw
+      ..execute('DROP TABLE budget_settings')
+      ..execute('DROP TABLE payees')
+      ..execute('PRAGMA user_version = 5');
+
+    final old = AppDatabase(NativeDatabase.opened(raw));
+    addTearDown(old.close);
+    final oldRepo = BudgetRepository(old, await Journal.open(old));
+    expect((await oldRepo.watch().first).accounts.single.name, 'Courant');
+    await oldRepo.setSetting('name', 'Budget perso', label: 'Nom du budget');
+    await oldRepo.setPayeeSuggested(const PayeeEntry('EDF'), false);
+    final data = await oldRepo.watch().first;
+    expect(data.settings.single.value, 'Budget perso');
+    expect(
+      (data.payees.single.name, data.payees.single.suggest),
+      ('EDF', false),
+    );
+    expect(raw.select('PRAGMA user_version').single.values.single, 6);
   });
 
   group('scheduled transactions', () {

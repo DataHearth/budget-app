@@ -149,7 +149,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
       if (previous != null) ('Comme le mois dernier', previous - line.assigned),
     ].where((q) => q.$2 > 0).toList();
     final entry = _entry.text.isEmpty ? '0' : _entry.text;
-    final unit = _op.isFactor ? '' : ' €';
+    final unit = _op.isFactor ? '' : ' ${moneyFormat.currency.symbol}';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -251,7 +251,9 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                         decoration: InputDecoration(
                           labelText: _op.fieldLabel,
                           hintText: '0',
-                          suffixText: _op.isFactor ? null : '\u00A0€',
+                          suffixText: _op.isFactor
+                              ? null
+                              : '\u00A0${moneyFormat.currency.symbol}',
                           isDense: true,
                           filled: true,
                           fillColor: c.surface,

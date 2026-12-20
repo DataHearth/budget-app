@@ -1,5 +1,7 @@
 import '../budget/budget_math.dart' show openingPayee;
+import '../budget/payees.dart';
 import '../budget/schedule.dart';
+import '../budget/settings.dart';
 import '../core/month.dart';
 import 'budget_repository.dart';
 
@@ -305,6 +307,25 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
       ),
     );
   }
+
+  for (final (payee, category, label) in const [
+    ('Carrefour City', 'Courses', 'CARREFOUR CITY'),
+    ('Free Mobile', 'Internet et mobile', 'FREE MOBILE'),
+    ('EDF', 'Électricité', 'EDF'),
+    ('Lidl', 'Courses', 'LIDL'),
+    ('Deliveroo', 'Restaurants', 'DELIVEROO'),
+  ]) {
+    await repo.setPayeeRule(
+      PayeeEntry(payee),
+      categoryId: ids[category],
+      labelContains: label,
+    );
+  }
+  await repo.setSetting(
+    SettingKey.name,
+    'Budget perso',
+    label: 'Nom du budget',
+  );
 
   // A null category is income to assign, except on the transfer.
   const planned = <(String, String, int, String?, Repeat)>[

@@ -7,11 +7,11 @@ import 'widgets.dart';
 
 /// Opens a panel as a bottom sheet on a phone and as a dialog on wider
 /// layouts, over the view it was opened from.
-Future<void> showPanel(BuildContext context, WidgetBuilder builder) {
+Future<T?> showPanel<T>(BuildContext context, WidgetBuilder builder) {
   final c = context.colors;
   final radius = context.metrics.radiusLarge;
   if (MediaQuery.sizeOf(context).width < 600) {
-    return showModalBottomSheet<void>(
+    return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -28,7 +28,7 @@ Future<void> showPanel(BuildContext context, WidgetBuilder builder) {
       ),
     );
   }
-  return showDialog<void>(
+  return showDialog<T>(
     context: context,
     barrierColor: c.scrim,
     builder: (context) => Dialog(

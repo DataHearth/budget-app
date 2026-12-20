@@ -188,6 +188,40 @@ class ScheduledTransactions extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// The settings of the budget that every device shares, one row per
+/// setting: its [id] is the setting's key.
+@DataClassName('SettingRow')
+class BudgetSettings extends Table {
+  TextColumn get id => text()();
+  TextColumn get value => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// What the user set for a payee. Payees themselves are the names written on
+/// transactions: a row exists only once one of these fields was changed.
+@DataClassName('PayeeRow')
+class Payees extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+
+  /// Proposed when this payee is chosen in the transaction form, and given
+  /// to the bank lines its rule catches.
+  TextColumn get categoryId => text().nullable()();
+
+  /// The rule: a bank line whose label contains this text, whatever the
+  /// case, gets this payee and its category when it arrives.
+  TextColumn get labelContains => text().nullable()();
+
+  /// Offered among the suggestions of the transaction form.
+  BoolColumn get suggest => boolean().withDefault(const Constant(true))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Ops,
@@ -199,6 +233,8 @@ class ScheduledTransactions extends Table {
     Accounts,
     Transactions,
     ScheduledTransactions,
+    BudgetSettings,
+    Payees,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -218,7 +254,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -233,6 +269,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(transactions, transactions.bankLabel);
       }
       if (from < 5) await m.createTable(scheduledTransactions);
+      if (from < 6) {
+        await m.createTable(budgetSettings);
+        await m.createTable(payees);
+      }
     },
   );
 }

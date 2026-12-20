@@ -1,0 +1,535 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/app/backup.dart';
+import 'package:pecule/app/preferences.dart';
+import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/payees.dart';
+import 'package:pecule/budget/schedule.dart';
+import 'package:pecule/budget/settings.dart';
+import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/data/database.dart';
+import 'package:pecule/data/journal.dart';
+import 'package:pecule/import/classify.dart';
+import 'package:pecule/import/rules.dart';
+import 'package:pecule/import/statement.dart';
+
+void main() {
+  late AppDatabase db;
+  late BudgetRepository repo;
+  late String bank;
+  late String groceries;
+  late String eating;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    repo = BudgetRepository(db, await Journal.open(db));
+    bank = await repo.createAccount('Compte courant', kind: 'cash');
+    final daily = await repo.createGroup('Quotidien', position: 0);
+    groceries = await repo.createCategory(
+      'Courses',
+      groupId: daily,
+      position: 0,
+    );
+    eating = await repo.createCategory(
+      'Restaurants',
+      groupId: daily,
+      position: 1,
+    );
+  });
+
+  tearDown(() => db.close());
+
+  Future<BudgetData> data() => repo.watch().first;
+
+  Future<PayeeEntry> payee(String name) async =>
+      payeeList(await data()).singleWhere((p) => p.name == name);
+
+  Future<String> spend(
+    String payee, {
+    int amount = -1000,
+    String label = '',
+    String? category,
+    bool pending = false,
+  }) => repo.saveTransaction(
+    TransactionInput(
+      accountId: bank,
+      date: '2026-12-15',
+      amount: amount,
+      payee: payee,
+      categoryId: category,
+      pending: pending,
+      bankLabel: label,
+    ),
+  );
+
+  Future<TransactionRow> transaction(String id) async =>
+      (await data()).transactions.singleWhere((t) => t.id == id);
+
+  group('payees', () {
+    test(
+      'are the names on transactions, transfers and openings aside',
+      () async {
+        final savings = await repo.createAccount(
+          'Livret',
+          kind: 'cash',
+          balance: 1000,
+          today: DateTime(2026, 12, 1),
+        );
+        await spend('Lidl');
+        await spend('Lidl');
+        await spend('EDF');
+        await repo.saveTransaction(
+          TransactionInput(
+            accountId: bank,
+            date: '2026-12-15',
+            amount: -500,
+            payee: 'Virement',
+            transferAccountId: savings,
+          ),
+        );
+        await repo.setPayeeSuggested(const PayeeEntry('Boulangerie'), false);
+
+        final list = payeeList(await data());
+        expect(
+          [for (final p in list) (p.name, p.count)],
+          [('Boulangerie', 0), ('EDF', 1), ('Lidl', 2)],
+        );
+        expect(list.first.suggest, isFalse);
+      },
+    );
+
+    test('a rule files the waiting lines it catches, in one action', () async {
+      // Distinct amounts: a bank line next to an equal entry would be
+      // taken for its duplicate.
+      final waiting = await spend(
+        'Carrefour Toulouse',
+        amount: -1100,
+        label: 'CB CARREFOUR CITY TOULOUSE',
+        pending: true,
+      );
+      final filed = await spend(
+        'Carrefour',
+        amount: -1200,
+        label: 'CB CARREFOUR CITY',
+        category: eating,
+        pending: true,
+      );
+      final approved = await spend(
+        'Carrefour',
+        amount: -1300,
+        label: 'CB CARREFOUR CITY',
+      );
+      await spend('Carrefour City');
+
+      await repo.setPayeeRule(
+        await payee('Carrefour City'),
+        categoryId: groceries,
+        labelContains: ' carrefour city ',
+      );
+
+      final row = (await data()).payees.single;
+      expect(
+        (row.name, row.categoryId, row.labelContains),
+        ('Carrefour City', groceries, 'carrefour city'),
+      );
+      final caught = await transaction(waiting);
+      expect((caught.payee, caught.categoryId), ('Carrefour City', groceries));
+      // A line already filed, or approved, is left as it is.
+      expect((await transaction(filed)).categoryId, eating);
+      expect((await transaction(approved)).categoryId, isNull);
+      expect(await repo.undoable(), 'Règle de Carrefour City');
+
+      await repo.undo();
+      expect((await data()).payees.single.deleted, isTrue);
+      final back = await transaction(waiting);
+      expect((back.payee, back.categoryId), ('Carrefour Toulouse', null));
+    });
+
+    test('the longest text a label contains wins, whatever its case', () {
+      PayeeRow rule(String id, String text, {bool deleted = false}) => PayeeRow(
+        id: id,
+        name: id,
+        labelContains: text,
+        suggest: true,
+        deleted: deleted,
+      );
+      // The longer text comes first, so that the order alone cannot win.
+      final rules = [
+        rule('Carrefour City', 'CARREFOUR CITY'),
+        rule('Carrefour', 'carrefour'),
+        rule('Gone', 'CB CARREFOUR CITY', deleted: true),
+        rule('Empty', '  '),
+      ];
+      expect(ruleFor('CB CARREFOUR CITY 14/12', rules)?.id, 'Carrefour City');
+      expect(ruleFor('cb carrefour market', rules)?.id, 'Carrefour');
+      expect(ruleFor('CB LIDL', rules), isNull);
+    });
+
+    test('a rename reaches transactions and scheduled ones', () async {
+      final one = await spend('EDF');
+      await repo.saveScheduled(
+        TransactionInput(
+          accountId: bank,
+          date: '2027-01-05',
+          amount: -6130,
+          payee: 'EDF',
+        ),
+        every: Repeat.month,
+        today: DateTime(2026, 12, 20),
+      );
+      await repo.setPayeeSuggested(await payee('EDF'), false);
+
+      await repo.renamePayee(await payee('EDF'), 'Électricité de France');
+      final after = await data();
+      expect((await transaction(one)).payee, 'Électricité de France');
+      expect(after.scheduled.single.payee, 'Électricité de France');
+      expect(after.payees.single.name, 'Électricité de France');
+
+      await repo.undo();
+      expect((await transaction(one)).payee, 'EDF');
+      expect((await data()).scheduled.single.payee, 'EDF');
+    });
+
+    test('a merge hands over transactions and the rule', () async {
+      final a = await spend('Carrefour Market');
+      final b = await spend('Carrefour');
+      await repo.setPayeeRule(
+        await payee('Carrefour Market'),
+        categoryId: groceries,
+        labelContains: 'CARREFOUR MARKET',
+      );
+
+      await repo.mergePayees([
+        await payee('Carrefour Market'),
+      ], await payee('Carrefour'));
+      expect((await transaction(a)).payee, 'Carrefour');
+      expect((await transaction(b)).payee, 'Carrefour');
+      final kept = payeeList(await data());
+      expect(kept.single.name, 'Carrefour');
+      expect(
+        (kept.single.rule, kept.single.categoryId),
+        ('CARREFOUR MARKET', groceries),
+      );
+      expect(
+        await repo.undoable(),
+        'Fusion de Carrefour Market avec Carrefour',
+      );
+    });
+
+    test('a payee that keeps its own rule keeps it in a merge', () async {
+      await spend('A');
+      await spend('B');
+      await repo.setPayeeRule(
+        await payee('A'),
+        categoryId: groceries,
+        labelContains: 'AAA',
+      );
+      await repo.setPayeeRule(
+        await payee('B'),
+        categoryId: eating,
+        labelContains: 'BBB',
+      );
+      await repo.mergePayees([await payee('A')], await payee('B'));
+      final kept = payeeList(await data()).single;
+      expect((kept.name, kept.rule, kept.categoryId), ('B', 'BBB', eating));
+    });
+
+    test('a deleted payee leaves its transactions without one', () async {
+      final one = await spend('Steam', category: eating);
+      await repo.setPayeeRule(
+        await payee('Steam'),
+        categoryId: eating,
+        labelContains: 'STEAM',
+      );
+      await repo.deletePayee(await payee('Steam'));
+      final t = await transaction(one);
+      expect((t.payee, t.categoryId, t.amount), ('', eating, -1000));
+      expect(payeeList(await data()), isEmpty);
+    });
+
+    test('a rename to the name of another payee merges them', () async {
+      final a = await spend('Lidl Toulouse');
+      await spend('Lidl');
+      await repo.setPayeeRule(
+        await payee('Lidl Toulouse'),
+        categoryId: eating,
+        labelContains: 'LIDL TOULOUSE',
+      );
+      await repo.setPayeeRule(
+        await payee('Lidl'),
+        categoryId: groceries,
+        labelContains: 'LIDL',
+      );
+
+      await repo.renamePayee(await payee('Lidl Toulouse'), 'Lidl');
+      final kept = payeeList(await data()).single;
+      expect(
+        (kept.name, kept.count, kept.rule, kept.categoryId),
+        ('Lidl', 2, 'LIDL', groceries),
+      );
+      expect((await transaction(a)).payee, 'Lidl');
+      expect(await repo.undoable(), 'Fusion de Lidl Toulouse avec Lidl');
+
+      await repo.undo();
+      expect(payeeList(await data()), hasLength(2));
+    });
+
+    test('a deleted category is no longer a payee\'s default', () async {
+      await spend('Lidl');
+      await repo.setPayeeRule(
+        await payee('Lidl'),
+        categoryId: groceries,
+        labelContains: 'LIDL',
+      );
+      final courses = (await data()).categories.singleWhere(
+        (c) => c.id == groceries,
+      );
+      await repo.deleteCategory(courses);
+      final after = await data();
+      expect((await payee('Lidl')).categoryId, isNull);
+      expect(payeeCategory(after, 'Lidl'), isNull);
+      await repo.undo();
+      expect((await payee('Lidl')).categoryId, groceries);
+      expect(payeeCategory(await data(), 'Lidl'), groceries);
+    });
+
+    test('an import names and files the lines a rule catches', () async {
+      await repo.setPayeeRule(
+        const PayeeEntry('Lidl'),
+        categoryId: groceries,
+        labelContains: 'LIDL',
+      );
+      final before = await data();
+      final rows = classifyLines(
+        const [
+          StatementLine(
+            date: '2026-12-18',
+            amount: -2345,
+            label: 'CB LIDL 18/12',
+          ),
+          StatementLine(date: '2026-12-18', amount: -500, label: 'CB MONOPRIX'),
+        ],
+        bank,
+        before.transactions,
+        payees: before.payees,
+      );
+      expect([for (final r in rows) r.payee], ['Lidl', 'Monoprix']);
+      await repo.importStatement(before.accounts.single, rows, pending: true);
+      final lines = {for (final t in (await data()).transactions) t.payee: t};
+      expect(lines['Lidl']!.categoryId, groceries);
+      expect(lines['Lidl']!.pending, isTrue);
+      expect(lines['Monoprix']!.categoryId, isNull);
+    });
+  });
+
+  group('categories', () {
+    test('are hidden, shown, moved and reordered', () async {
+      final rows = (await data()).categories;
+      final courses = rows.singleWhere((c) => c.id == groceries);
+      await repo.setCategoryHidden(courses, true);
+      expect(
+        computeBudget(
+          await data(),
+          const Month(2026, 12),
+        ).categories.map((l) => l.category.name),
+        ['Restaurants'],
+      );
+      await repo.undo();
+
+      final fun = await repo.createGroup('Loisirs', position: 1);
+      final group = (await data()).groups.singleWhere((g) => g.id == fun);
+      await repo.moveCategory(
+        (await data()).categories.singleWhere((c) => c.id == eating),
+        group,
+      );
+      final moved = (await data()).categories.singleWhere(
+        (c) => c.id == eating,
+      );
+      expect((moved.groupId, moved.position), (fun, 0));
+
+      final hobby = await repo.createCategory(
+        'Passe-temps',
+        groupId: fun,
+        position: 1,
+      );
+      final inFun = (await data()).categories
+          .where((c) => c.groupId == fun)
+          .toList();
+      await repo.reorderCategories([
+        inFun.singleWhere((c) => c.id == hobby),
+        inFun.singleWhere((c) => c.id == eating),
+      ]);
+      final positions = {
+        for (final c in (await data()).categories) c.id: c.position,
+      };
+      expect((positions[hobby], positions[eating]), (0, 1));
+
+      final groups = (await data()).groups;
+      await repo.reorderGroups(groups.reversed.toList());
+      expect(
+        [
+          for (final g
+              in (await data()).groups
+                ..sort((a, b) => a.position.compareTo(b.position)))
+            g.name,
+        ],
+        ['Loisirs', 'Quotidien'],
+      );
+    });
+  });
+
+  group('settings', () {
+    test('are read with their defaults and undone', () async {
+      expect(readSettings((await data()).settings), (
+        name: null,
+        format: defaultMoneyFormat,
+      ));
+      await repo.setSetting(SettingKey.name, 'Budget perso', label: 'Nom');
+      await repo.setSetting(SettingKey.currency, 'chf', label: 'Devise');
+      await repo.setSetting(SettingKey.numbers, 'english', label: 'Format');
+      expect(readSettings((await data()).settings), (
+        name: 'Budget perso',
+        format: (currency: Currency.chf, style: NumberStyle.english),
+      ));
+      await repo.undo();
+      expect(
+        readSettings((await data()).settings).format.style,
+        NumberStyle.french,
+      );
+    });
+
+    test('device preferences stay in place and out of the journal', () async {
+      await repo.setPreference('theme', 'dark');
+      await repo.setPreference('lock_after', 'five');
+      final prefs = Preferences(await repo.preferences());
+      expect(
+        (prefs.theme, prefs.lockAfter),
+        (ThemeChoice.dark, LockAfter.five),
+      );
+      await repo.setPreference('theme', null);
+      expect(Preferences(await repo.preferences()).theme, ThemeChoice.system);
+      expect(await repo.undoable(), 'Nouvelle catégorie Restaurants');
+    });
+  });
+
+  group('backups', () {
+    test('a restore brings the budget back as it was, and is undone', () async {
+      await spend('Lidl', category: groceries);
+      await repo.setSetting(SettingKey.name, 'Avant', label: 'Nom');
+      final copy = await repo.snapshot();
+
+      final later = await spend('Fnac');
+      await repo.setSetting(SettingKey.name, 'Après', label: 'Nom');
+      await repo.deleteCategory(
+        (await data()).categories.singleWhere((c) => c.id == eating),
+      );
+      await repo.assign(
+        (await data()).categories.singleWhere((c) => c.id == groceries),
+        const Month(2026, 12),
+        5000,
+      );
+
+      await repo.restore(copy);
+      final restored = await data();
+      expect(readSettings(restored.settings).name, 'Avant');
+      expect(
+        restored.transactions.where((t) => !t.deleted).map((t) => t.payee),
+        ['Lidl'],
+      );
+      expect(
+        restored.categories.singleWhere((c) => c.id == eating).deleted,
+        isFalse,
+      );
+      expect(restored.assignments.single.amount, 0);
+      // Rows cannot go away: those born since are deleted, or brought back
+      // to nothing when they cannot be.
+      final now = (await repo.snapshot())['tables']! as Map;
+      final then = copy['tables']! as Map;
+      for (final name in then.keys) {
+        final kept = {for (final r in then[name] as List) (r as Map)['id']};
+        final rows = (now[name] as List).cast<Map>();
+        expect(
+          [
+            for (final r in rows)
+              if (kept.contains(r['id'])) r,
+          ],
+          then[name],
+          reason: name,
+        );
+        for (final r in rows.where((r) => !kept.contains(r['id']))) {
+          expect(r['deleted'] ?? r['amount'] == 0, isTrue, reason: name);
+        }
+      }
+
+      await repo.undo();
+      final undone = await data();
+      expect(readSettings(undone.settings).name, 'Après');
+      expect(
+        undone.transactions.singleWhere((t) => t.id == later).deleted,
+        isFalse,
+      );
+    });
+
+    test('a file that is not a backup is refused', () async {
+      expect(
+        () => repo.restore({'format': 'autre chose'}),
+        throwsFormatException,
+      );
+    });
+
+    test('erasing the budget keeps the device and its preferences', () async {
+      await repo.finishSetup(const []);
+      await repo.setPreference('theme', 'dark');
+      await repo.eraseBudget();
+      final empty = await data();
+      expect(empty.accounts, isEmpty);
+      expect(empty.categories, isEmpty);
+      expect(await repo.undoable(), isNull);
+      expect(await repo.needsSetup(), isTrue);
+      expect(Preferences(await repo.preferences()).theme, ThemeChoice.dark);
+      expect(await db.select(db.ops).get(), isEmpty);
+      expect(
+        (await db.select(db.meta).get()).map((m) => m.key),
+        containsAll(['node', 'pref.theme']),
+      );
+    });
+
+    test('only the newest copies are kept', () async {
+      final dir = await Directory.systemTemp.createTemp('pecule-backups');
+      addTearDown(() => dir.delete(recursive: true));
+      for (var day = 1; day <= keptBackups + 2; day++) {
+        await writeBackup(repo, dir, DateTime(2026, 12, day, 4));
+      }
+      final kept = await listBackups(dir);
+      expect(kept, hasLength(keptBackups));
+      expect(kept.first.path, endsWith('pecule-2026-12-16-040000.json'));
+      expect(kept.last.path, endsWith('pecule-2026-12-03-040000.json'));
+    });
+
+    test('a copy falls due after a day, a week or a month', () {
+      final last = DateTime(2026, 1, 31, 4);
+      expect(backupDue(null, BackupEvery.day, last), isTrue);
+      expect(
+        backupDue(last, BackupEvery.day, DateTime(2026, 1, 31, 23)),
+        isFalse,
+      );
+      expect(backupDue(last, BackupEvery.day, DateTime(2026, 2, 1)), isTrue);
+      expect(backupDue(last, BackupEvery.week, DateTime(2026, 2, 6)), isFalse);
+      expect(backupDue(last, BackupEvery.week, DateTime(2026, 2, 7)), isTrue);
+      expect(backupDue(last, BackupEvery.month, DateTime(2026, 3, 2)), isFalse);
+      expect(backupDue(last, BackupEvery.month, DateTime(2026, 3, 3)), isTrue);
+    });
+
+    test('a lock code is stored salted, never as is', () {
+      final digest = lockDigest('1234', 'sel');
+      expect(digest, isNot(contains('1234')));
+      expect(digest, lockDigest('1234', 'sel'));
+      expect(digest, isNot(lockDigest('1234', 'poivre')));
+      expect(digest, isNot(lockDigest('4321', 'sel')));
+    });
+  });
+}

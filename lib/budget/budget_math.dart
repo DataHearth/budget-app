@@ -158,6 +158,8 @@ class BudgetData {
     required this.transactions,
     this.duplicates = const [],
     this.scheduled = const [],
+    this.payees = const [],
+    this.settings = const [],
   });
 
   final List<GroupRow> groups;
@@ -174,6 +176,9 @@ class BudgetData {
 
   /// Not counted anywhere until they are entered.
   final List<ScheduledRow> scheduled;
+
+  final List<PayeeRow> payees;
+  final List<SettingRow> settings;
 }
 
 /// Payee of the transaction that brings a new account to its balance.

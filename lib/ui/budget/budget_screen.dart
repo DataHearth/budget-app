@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/preferences.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
@@ -50,6 +51,7 @@ class BudgetScreen extends ConsumerWidget {
     required this.onOpenReview,
     required this.onOpenUncategorized,
     required this.onOpenScheduled,
+    required this.onManageCategories,
   });
 
   final bool wide;
@@ -57,6 +59,7 @@ class BudgetScreen extends ConsumerWidget {
   final VoidCallback onOpenReview;
   final VoidCallback onOpenUncategorized;
   final VoidCallback onOpenScheduled;
+  final VoidCallback onManageCategories;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,6 +90,7 @@ class BudgetScreen extends ConsumerWidget {
                   onOpenCategory: onOpenCategory,
                   onOpenUncategorized: onOpenUncategorized,
                   onOpenScheduled: onOpenScheduled,
+                  onManageCategories: onManageCategories,
                 )
               : _PhoneBudget(
                   budget: budget,
@@ -94,6 +98,7 @@ class BudgetScreen extends ConsumerWidget {
                   onOpenCategory: onOpenCategory,
                   onOpenReview: onOpenReview,
                   onOpenUncategorized: onOpenUncategorized,
+                  onManageCategories: onManageCategories,
                 ),
         );
       },
@@ -125,6 +130,7 @@ class _PhoneBudget extends ConsumerWidget {
     required this.onOpenCategory,
     required this.onOpenReview,
     required this.onOpenUncategorized,
+    required this.onManageCategories,
   });
 
   final BudgetMonth budget;
@@ -132,6 +138,7 @@ class _PhoneBudget extends ConsumerWidget {
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenReview;
   final VoidCallback onOpenUncategorized;
+  final VoidCallback onManageCategories;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -219,6 +226,31 @@ class _PhoneBudget extends ConsumerWidget {
                       style: TextStyle(fontSize: 14, color: c.textSecondary),
                     ),
                   ),
+                const SizedBox(height: 16),
+                Center(
+                  child: Tappable(
+                    onTap: onManageCategories,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 8,
+                        children: [
+                          PcIcon(PcIcons.plus, size: 16, color: c.accentText),
+                          Text(
+                            manageCategories,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: c.accentText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -544,7 +576,7 @@ class _PhoneGroup extends ConsumerWidget {
   }
 }
 
-class _PhoneRow extends StatelessWidget {
+class _PhoneRow extends ConsumerWidget {
   const _PhoneRow({
     required this.line,
     required this.month,
@@ -556,7 +588,8 @@ class _PhoneRow extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bars = ref.watch(prefsProvider).bars;
     final c = context.colors;
     return IntrinsicHeight(
       child: Row(
@@ -581,10 +614,11 @@ class _PhoneRow extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    Meter(
-                      percent: line.percent,
-                      color: meterColor(c, line.status),
-                    ),
+                    if (bars)
+                      Meter(
+                        percent: line.percent,
+                        color: meterColor(c, line.status),
+                      ),
                     Amount.text(
                       statusHint(line, month),
                       style: TextStyle(
@@ -625,6 +659,7 @@ class _WideBudget extends ConsumerWidget {
     required this.onOpenCategory,
     required this.onOpenUncategorized,
     required this.onOpenScheduled,
+    required this.onManageCategories,
   });
 
   final BudgetMonth budget;
@@ -632,6 +667,7 @@ class _WideBudget extends ConsumerWidget {
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenUncategorized;
   final VoidCallback onOpenScheduled;
+  final VoidCallback onManageCategories;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -759,6 +795,37 @@ class _WideBudget extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
+                        Tappable(
+                          onTap: onManageCategories,
+                          semanticLabel: manageCategories,
+                          child: Container(
+                            constraints: BoxConstraints(
+                              minHeight: m.controlHeight,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: ExcludeSemantics(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 6,
+                                children: [
+                                  PcIcon(
+                                    PcIcons.plus,
+                                    size: 16,
+                                    color: c.textSecondary,
+                                  ),
+                                  Text(
+                                    Prefs.addGroup,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                         Tappable(
                           onTap: undoable == null
                               ? null
@@ -1003,7 +1070,8 @@ class _WideRow extends ConsumerWidget {
                   ),
                 ],
               ),
-              Meter(percent: line.percent, color: meterColor(c, line.status)),
+              if (ref.watch(prefsProvider).bars)
+                Meter(percent: line.percent, color: meterColor(c, line.status)),
             ],
           ),
           Tappable(

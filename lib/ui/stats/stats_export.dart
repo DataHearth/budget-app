@@ -68,6 +68,12 @@ Future<String?> saveText(
   return name;
 }
 
+/// The kind of file [name] is, for the save dialog's filter.
+XTypeGroup _typeOf(String name) {
+  final extension = name.split('.').last.toLowerCase();
+  return XTypeGroup(label: extension.toUpperCase(), extensions: [extension]);
+}
+
 /// Overridden in tests, which cannot open the system's save dialog.
 final fileSaverProvider = Provider<FileSaver>(
   (ref) =>
@@ -82,9 +88,7 @@ final fileSaverProvider = Provider<FileSaver>(
             defaultTargetPlatform == TargetPlatform.windows,
         askPath: (name) async => (await getSaveLocation(
           suggestedName: name,
-          acceptedTypeGroups: const [
-            XTypeGroup(label: 'CSV', extensions: ['csv']),
-          ],
+          acceptedTypeGroups: [_typeOf(name)],
         ))?.path,
         folder: () async =>
             await getDownloadsDirectory() ??

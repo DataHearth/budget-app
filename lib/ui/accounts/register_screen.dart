@@ -7,6 +7,7 @@ import '../../budget/schedule.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../import/rules.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -355,6 +356,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   category: _categoryOf(data, t),
                   account: account == null ? names[t.accountId] : null,
                   duplicateOf: entered[t.id],
+                  byRule:
+                      t.pending &&
+                      t.categoryId != null &&
+                      ruleFor(t.bankLabel, data.payees)?.categoryId ==
+                          t.categoryId,
                   onCategorize: () => _categorize(data, t),
                   first: index == 0,
                 ),
@@ -550,6 +556,7 @@ class _Row extends ConsumerWidget {
     required this.category,
     required this.account,
     required this.duplicateOf,
+    required this.byRule,
     required this.onCategorize,
     required this.first,
   });
@@ -562,6 +569,9 @@ class _Row extends ConsumerWidget {
 
   /// The transaction entered by hand that this bank line seems to repeat.
   final TransactionRow? duplicateOf;
+
+  /// A bank line waiting for a review whose category its payee's rule gave.
+  final bool byRule;
   final VoidCallback onCategorize;
   final bool first;
 
@@ -578,6 +588,7 @@ class _Row extends ConsumerWidget {
       else if (t.pending)
         'À valider',
       category,
+      if (byRule) Prefs.ruleReason,
       ?account,
       t.memo,
       if (t.pending) t.bankLabel,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/payees.dart';
 import '../../budget/schedule.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
@@ -352,8 +353,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final typed = _payee.text.trim().toLowerCase();
     if (!_payeeFocus.hasFocus || typed.isEmpty) return const [];
     final latest = <String, TransactionRow>{};
+    final unsuggested = {
+      for (final p in data.payees)
+        if (!p.deleted && !p.suggest) p.name,
+    };
     for (final t in data.transactions) {
-      if (t.deleted ||
+      if (unsuggested.contains(t.payee) ||
+          t.deleted ||
           t.transferId != null ||
           t.payee == openingPayee ||
           !t.payee.toLowerCase().contains(typed) ||
@@ -516,7 +522,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
               onTap: () => setState(() {
                 _payee.text = known.payee;
                 _payeeFocus.unfocus();
-                if (_kind == _Kind.out) _category ??= known.categoryId;
+                if (_kind == _Kind.out) {
+                  _category ??=
+                      payeeCategory(data, known.payee) ?? known.categoryId;
+                }
               }),
               child: Padding(
                 padding: const EdgeInsets.symmetric(

@@ -226,7 +226,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         : classifyLines(lines, account.id, [
             ...data.transactions,
             for (final d in data.duplicates) d.bank,
-          ]);
+          ], payees: data.payees);
     int count(LineStatus s) => rows.where((r) => r.status == s).length;
     final toImport = count(LineStatus.fresh) + count(LineStatus.match);
     final flow = _flow;

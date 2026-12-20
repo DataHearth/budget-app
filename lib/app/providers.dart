@@ -5,6 +5,7 @@ import '../core/month.dart';
 import '../data/budget_repository.dart';
 import '../data/database.dart';
 import '../data/journal.dart';
+import 'preferences.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase.defaults();
@@ -64,7 +65,13 @@ class Toggle extends Notifier<bool> {
   void toggle() => state = !state;
 }
 
-final hideAmountsProvider = NotifierProvider<Toggle, bool>(Toggle.new);
+/// Starts as the device's preference says, once it is read.
+class HideAmounts extends Toggle {
+  @override
+  bool build() => ref.read(preferencesProvider).value?.hideAmounts ?? false;
+}
+
+final hideAmountsProvider = NotifierProvider<Toggle, bool>(HideAmounts.new);
 
 enum BudgetFilter { all, under, over, withBalance }
 

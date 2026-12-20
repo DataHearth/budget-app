@@ -4,9 +4,11 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../budget/budget_math.dart';
+import '../budget/payees.dart';
 import '../budget/schedule.dart';
 import '../core/month.dart';
 import '../import/classify.dart';
+import '../import/rules.dart';
 import '../import/statement.dart';
 import 'database.dart';
 import 'journal.dart';
@@ -49,6 +51,9 @@ class TransactionInput {
   final String bankLabel;
 }
 
+/// Marks a file written by [BudgetRepository.snapshot].
+const backupFormat = 'pecule-backup';
+
 /// Reads the budget and turns user actions into journal batches.
 class BudgetRepository {
   BudgetRepository(this._db, this._journal);
@@ -67,6 +72,8 @@ class BudgetRepository {
       _db.accounts,
       _db.transactions,
       _db.scheduledTransactions,
+      _db.budgetSettings,
+      _db.payees,
     };
     return _db
         .customSelect('SELECT 1', readsFrom: tables)
@@ -86,6 +93,8 @@ class BudgetRepository {
       transactions: transactions,
       duplicates: duplicates,
       scheduled: await _db.select(_db.scheduledTransactions).get(),
+      payees: await _db.select(_db.payees).get(),
+      settings: await _db.select(_db.budgetSettings).get(),
     );
   }
 
@@ -686,9 +695,11 @@ class BudgetRepository {
   }) async {
     final fresh = rows.where((r) => r.status == LineStatus.fresh).toList();
     final matches = rows.where((r) => r.status == LineStatus.match).toList();
+    final live = await _liveCategories();
     final changes = <Change>[];
     for (final row in fresh) {
       final id = _uuid.v4();
+      final category = row.rule?.categoryId;
       changes.addAll([
         Change('transactions', id, 'deleted', false),
         Change('transactions', id, 'account_id', account.id),
@@ -699,6 +710,8 @@ class BudgetRepository {
           Change('transactions', id, 'memo', row.line.memo),
         if (pending) Change('transactions', id, 'pending', true),
         Change('transactions', id, 'bank_label', row.line.label),
+        if (live.contains(category))
+          Change('transactions', id, 'category_id', category),
       ]);
     }
     for (final row in matches) {
@@ -755,6 +768,357 @@ class BudgetRepository {
       Change('transactions', transaction.id, 'deleted', true),
       if (mirror != null) Change('transactions', mirror, 'deleted', true),
     ]);
+  }
+
+  Future<Set<String>> _liveCategories() async => {
+    for (final c in await _db.select(_db.categories).get())
+      if (!c.deleted) c.id,
+  };
+
+  static const _settings = 'budget_settings';
+
+  /// Sets the budget setting [key], shared by every device, to [value];
+  /// null brings it back to its default.
+  Future<void> setSetting(String key, String? value, {required String label}) {
+    return _journal.commit(label, [Change(_settings, key, 'value', value)]);
+  }
+
+  Future<void> setCategoryHidden(CategoryRow category, bool hidden) {
+    return _journal.commit(
+      hidden ? 'Masquage de ${category.name}' : 'Affichage de ${category.name}',
+      [Change('categories', category.id, 'hidden', hidden)],
+    );
+  }
+
+  /// Puts [category] at the end of [group].
+  Future<void> moveCategory(CategoryRow category, GroupRow group) async {
+    if (category.groupId == group.id) return;
+    final last = (await _db.select(_db.categories).get())
+        .where((c) => c.groupId == group.id && !c.deleted)
+        .fold(-1, (max, c) => c.position > max ? c.position : max);
+    await _journal.commit(
+      'Déplacement de ${category.name} vers ${group.name}',
+      [
+        Change('categories', category.id, 'group_id', group.id),
+        Change('categories', category.id, 'position', last + 1),
+      ],
+    );
+  }
+
+  /// Gives the categories of one group the order of [ordered].
+  Future<void> reorderCategories(List<CategoryRow> ordered) async {
+    final changes = [
+      for (final (i, c) in ordered.indexed)
+        if (c.position != i) Change('categories', c.id, 'position', i),
+    ];
+    if (changes.isEmpty) return;
+    await _journal.commit('Ordre des catégories', changes);
+  }
+
+  /// Gives the groups the order of [ordered].
+  Future<void> reorderGroups(List<GroupRow> ordered) async {
+    final changes = [
+      for (final (i, g) in ordered.indexed)
+        if (g.position != i) Change('category_groups', g.id, 'position', i),
+    ];
+    if (changes.isEmpty) return;
+    await _journal.commit('Ordre des groupes', changes);
+  }
+
+  /// The row of [payee], and the changes that create it when it has none.
+  (String, List<Change>) _payeeRow(PayeeEntry payee) {
+    final row = payee.row;
+    if (row != null) return (row.id, const []);
+    final id = _uuid.v4();
+    return (
+      id,
+      [
+        Change('payees', id, 'deleted', false),
+        Change('payees', id, 'name', payee.name),
+      ],
+    );
+  }
+
+  /// The changes that give every transaction, scheduled or not, named [from]
+  /// the payee [to].
+  Future<List<Change>> _renameEverywhere(String from, String to) async {
+    final transactions =
+        await (_db.select(_db.transactions)..where(
+              (t) =>
+                  t.payee.equals(from) &
+                  t.deleted.equals(false) &
+                  t.transferId.isNull(),
+            ))
+            .get();
+    final scheduled =
+        await (_db.select(_db.scheduledTransactions)..where(
+              (s) =>
+                  s.payee.equals(from) &
+                  s.deleted.equals(false) &
+                  s.transferAccountId.isNull(),
+            ))
+            .get();
+    return [
+      for (final t in transactions) Change('transactions', t.id, 'payee', to),
+      for (final s in scheduled) Change(_scheduled, s.id, 'payee', to),
+    ];
+  }
+
+  /// Renames [payee] on all its transactions, scheduled ones included. A
+  /// name another payee already has merges the two, so that one name never
+  /// carries two rules.
+  Future<void> renamePayee(PayeeEntry payee, String name) async {
+    if (name.isEmpty || name == payee.name) return;
+    final taken = (await _db.select(_db.payees).get())
+        .where((p) => !p.deleted && p.name == name && p.id != payee.row?.id)
+        .firstOrNull;
+    if (taken != null) {
+      return mergePayees([
+        payee,
+      ], PayeeEntry(name, row: taken, categoryId: taken.categoryId));
+    }
+    await _journal.commit('Renommage de ${payee.name}', [
+      ...await _renameEverywhere(payee.name, name),
+      if (payee.row != null) Change('payees', payee.row!.id, 'name', name),
+    ]);
+  }
+
+  /// Sets the rule of [payee]: bank lines whose label contains
+  /// [labelContains] get its name and [categoryId]. The bank lines still
+  /// waiting for a review that it catches and that have no category yet are
+  /// filed at once, in the same action.
+  Future<void> setPayeeRule(
+    PayeeEntry payee, {
+    required String? categoryId,
+    required String? labelContains,
+  }) async {
+    final text = labelContains?.trim() ?? '';
+    final rule = text.isEmpty ? null : text;
+    final (id, born) = _payeeRow(payee);
+    final row = payee.row;
+    final changes = [
+      ...born,
+      if (row?.categoryId != categoryId)
+        Change('payees', id, 'category_id', categoryId),
+      if (row?.labelContains != rule)
+        Change('payees', id, 'label_contains', rule),
+    ];
+    if (changes.isEmpty) return;
+    if (rule != null && categoryId != null) {
+      final others = [
+        for (final p in await _db.select(_db.payees).get())
+          if (p.id != id) p,
+      ];
+      final self = PayeeRow(
+        id: id,
+        name: payee.name,
+        categoryId: categoryId,
+        labelContains: rule,
+        suggest: payee.suggest,
+        deleted: false,
+      );
+      final waiting =
+          await (_db.select(_db.transactions)..where(
+                (t) =>
+                    t.pending.equals(true) &
+                    t.deleted.equals(false) &
+                    t.categoryId.isNull() &
+                    t.inflow.equals(false) &
+                    t.transferId.isNull(),
+              ))
+              .get();
+      for (final t in waiting) {
+        if (ruleFor(t.bankLabel, [...others, self])?.id != id) continue;
+        changes.add(Change('transactions', t.id, 'category_id', categoryId));
+        if (t.payee != payee.name) {
+          changes.add(Change('transactions', t.id, 'payee', payee.name));
+        }
+      }
+    }
+    await _journal.commit('Règle de ${payee.name}', changes);
+  }
+
+  Future<void> setPayeeSuggested(PayeeEntry payee, bool suggest) async {
+    if (payee.suggest == suggest) return;
+    final (id, born) = _payeeRow(payee);
+    await _journal.commit(
+      suggest
+          ? 'Suggestion de ${payee.name}'
+          : 'Fin de la suggestion de ${payee.name}',
+      [...born, Change('payees', id, 'suggest', suggest)],
+    );
+  }
+
+  /// Gives the transactions of every payee of [from] to [into], and their
+  /// rule when [into] has none. They go away. A single action.
+  Future<void> mergePayees(List<PayeeEntry> from, PayeeEntry into) async {
+    final merged = from.where((p) => p.name != into.name).toList();
+    if (merged.isEmpty) return;
+    final changes = <Change>[];
+    String? rule = into.rule;
+    String? category = into.categoryId;
+    for (final p in merged) {
+      changes.addAll(await _renameEverywhere(p.name, into.name));
+      // A rule taken over files its lines where it used to.
+      if (rule == null && p.rule != null) {
+        rule = p.rule;
+        category ??= p.categoryId;
+      }
+      if (p.row != null) {
+        changes.add(Change('payees', p.row!.id, 'deleted', true));
+      }
+    }
+    category ??= merged.map((p) => p.categoryId).nonNulls.firstOrNull;
+    if (rule != into.rule || category != into.categoryId) {
+      final (id, born) = _payeeRow(into);
+      changes.addAll([
+        ...born,
+        if (rule != into.rule) Change('payees', id, 'label_contains', rule),
+        if (category != into.categoryId)
+          Change('payees', id, 'category_id', category),
+      ]);
+    }
+    await _journal.commit(
+      merged.length == 1
+          ? 'Fusion de ${merged.single.name} avec ${into.name}'
+          : 'Fusion de ${merged.length + 1} tiers',
+      changes,
+    );
+  }
+
+  /// Takes the payee off its transactions, which keep their amount and
+  /// category, and drops its rule.
+  Future<void> deletePayee(PayeeEntry payee) async {
+    await _journal.commit('Suppression de ${payee.name}', [
+      ...await _renameEverywhere(payee.name, ''),
+      if (payee.row != null) Change('payees', payee.row!.id, 'deleted', true),
+    ]);
+  }
+
+  /// Every table the journal writes: what a backup holds.
+  Iterable<TableInfo> get _synced => _db.allTables.where(
+    (t) => !const {'ops', 'batches', 'meta'}.contains(t.actualTableName),
+  );
+
+  Future<List<Map<String, Object?>>> _rows(TableInfo table) async {
+    final bools = {
+      for (final c in table.$columns)
+        if (c.type == DriftSqlType.bool) c.name,
+    };
+    final rows = await _db
+        .customSelect('SELECT * FROM "${table.actualTableName}"')
+        .get();
+    return [
+      for (final r in rows)
+        {
+          for (final MapEntry(:key, :value) in r.data.entries)
+            key: bools.contains(key) && value is int ? value == 1 : value,
+        },
+    ];
+  }
+
+  /// The whole budget, as a backup file holds it.
+  Future<Map<String, Object?>> snapshot() async => {
+    'format': backupFormat,
+    'version': 1,
+    'tables': {
+      for (final table in _synced) table.actualTableName: await _rows(table),
+    },
+  };
+
+  /// Brings the budget back to [backup], a [snapshot], as a single action
+  /// that can be undone. Throws a [FormatException] when it is not one.
+  Future<void> restore(Map<String, Object?> backup) async {
+    if (backup['format'] != backupFormat || backup['tables'] is! Map) {
+      throw const FormatException('not a Pécule backup');
+    }
+    final tables = backup['tables']! as Map;
+    final changes = <Change>[];
+    for (final table in _synced) {
+      final name = table.actualTableName;
+      final columns = {
+        for (final c in table.$columns)
+          if (c.name != 'id') c.name: c,
+      };
+      final wanted = {
+        for (final r in (tables[name] as List? ?? const []).cast<Map>())
+          r['id'] as String: r,
+      };
+      final held = {for (final r in await _rows(table)) r['id']! as String: r};
+      for (final MapEntry(key: id, value: row) in wanted.entries) {
+        final now = held[id];
+        for (final MapEntry(key: column, value: info) in columns.entries) {
+          var value = row[column];
+          if (info.type == DriftSqlType.bool && value is int) {
+            value = value == 1;
+          }
+          if (now == null || now[column] != value) {
+            changes.add(Change(name, id, column, value));
+          }
+        }
+      }
+      for (final id in held.keys) {
+        if (wanted.containsKey(id)) continue;
+        if (columns.containsKey('deleted')) {
+          if (held[id]!['deleted'] != true) {
+            changes.add(Change(name, id, 'deleted', true));
+          }
+        } else {
+          for (final MapEntry(key: column, value: info) in columns.entries) {
+            final empty = info.type == DriftSqlType.int && !info.$nullable
+                ? 0
+                : null;
+            if (held[id]![column] != empty) {
+              changes.add(Change(name, id, column, empty));
+            }
+          }
+        }
+      }
+    }
+    if (changes.isEmpty) return;
+    await _journal.commit('Restauration d’une sauvegarde', changes);
+  }
+
+  /// Erases the budget from this device: its data, its journal and its undo
+  /// history. Only the device's identity and its display preferences stay.
+  Future<void> eraseBudget() {
+    return _db.transaction(() async {
+      for (final table in _db.allTables) {
+        if (table.actualTableName == 'meta') continue;
+        await _db.customStatement('DELETE FROM "${table.actualTableName}"');
+      }
+      await (_db.delete(_db.meta)..where(
+            (m) => m.key.equals('node').not() & m.key.like('pref.%').not(),
+          ))
+          .go();
+      _db.notifyUpdates({
+        for (final t in _db.allTables) TableUpdate.onTable(t),
+      });
+    });
+  }
+
+  static String _prefKey(String key) => 'pref.$key';
+
+  /// The preferences of this device, which other devices do not share.
+  Future<Map<String, String>> preferences() async => {
+    for (final m in await (_db.select(
+      _db.meta,
+    )..where((m) => m.key.like('pref.%'))).get())
+      m.key.substring(5): m.value,
+  };
+
+  Future<void> setPreference(String key, String? value) async {
+    if (value == null) {
+      await (_db.delete(
+        _db.meta,
+      )..where((m) => m.key.equals(_prefKey(key)))).go();
+      return;
+    }
+    await _db
+        .into(_db.meta)
+        .insertOnConflictUpdate(
+          MetaCompanion.insert(key: _prefKey(key), value: value),
+        );
   }
 
   Future<bool> get isEmpty async =>

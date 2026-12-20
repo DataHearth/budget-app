@@ -1,5 +1,6 @@
 import '../budget/budget_math.dart';
 import '../data/database.dart';
+import 'rules.dart';
 import 'statement.dart';
 
 enum LineStatus {
@@ -26,7 +27,7 @@ typedef ImportCounts = ({
 });
 
 class ImportRow {
-  const ImportRow(this.line, this.status, {this.entered});
+  const ImportRow(this.line, this.status, {this.entered, this.rule});
 
   final StatementLine line;
   final LineStatus status;
@@ -34,17 +35,22 @@ class ImportRow {
   /// The hand-entered transaction a [LineStatus.match] answers to.
   final TransactionRow? entered;
 
-  String get payee => payeeOf(line.label);
+  /// The payee whose rule catches the line: it names the line and files it.
+  final PayeeRow? rule;
+
+  String get payee => rule?.name ?? payeeOf(line.label);
 }
 
 /// Sorts the [lines] of a file bound for [accountId] against the
 /// [transactions] the budget already holds. Each transaction answers for one
-/// line only, so a statement with two identical payments keeps both.
+/// line only, so a statement with two identical payments keeps both. The
+/// rules of [payees] name and file the lines they catch.
 List<ImportRow> classifyLines(
   List<StatementLine> lines,
   String accountId,
-  List<TransactionRow> transactions,
-) {
+  List<TransactionRow> transactions, {
+  List<PayeeRow> payees = const [],
+}) {
   final held = [
     for (final t in transactions)
       if (!t.deleted && t.date != null && t.accountId == accountId) t,
@@ -103,6 +109,11 @@ List<ImportRow> classifyLines(
   }
   return [
     for (final (i, line) in lines.indexed)
-      ImportRow(line, status[i]!, entered: entered[i]),
+      ImportRow(
+        line,
+        status[i]!,
+        entered: entered[i],
+        rule: line.readable ? ruleFor(line.label, payees) : null,
+      ),
   ];
 }

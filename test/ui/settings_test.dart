@@ -415,7 +415,7 @@ void main() {
     (tester) async {
       saved.clear();
       await _open(tester, Prefs.data);
-      expect(find.text('${Prefs.ynabDesc} ${Prefs.notYet}.'), findsOneWidget);
+      expect(find.text(Prefs.ynabDesc), findsOneWidget);
       await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportCsv}'));
       expect(saved.single.$1, 'pecule-operations-2026-12-20.csv');
       expect(saved.single.$2, contains('Date;Compte;Tiers;Catégorie'));

@@ -1,0 +1,357 @@
+{
+  "id": "plan-1",
+  "name": "Budget familial",
+  "accounts": [
+    {
+      "id": "acc-checking",
+      "name": "Joint",
+      "type": "checking",
+      "on_budget": true,
+      "closed": false,
+      "balance": 1530000,
+      "deleted": false
+    },
+    {
+      "id": "acc-card",
+      "name": "Amex",
+      "type": "creditCard",
+      "on_budget": true,
+      "closed": false,
+      "balance": -5000,
+      "deleted": false
+    },
+    {
+      "id": "acc-house",
+      "name": "Maison",
+      "type": "otherAsset",
+      "on_budget": false,
+      "closed": false,
+      "balance": 250000000,
+      "deleted": false
+    },
+    {
+      "id": "acc-loan",
+      "name": "Crédit auto",
+      "type": "autoLoan",
+      "on_budget": false,
+      "closed": true,
+      "balance": 0,
+      "deleted": false
+    },
+    {
+      "id": "acc-gone",
+      "name": "Supprimé",
+      "type": "checking",
+      "on_budget": true,
+      "closed": false,
+      "balance": 0,
+      "deleted": true
+    }
+  ],
+  "payees": [
+    {
+      "id": "p-start",
+      "name": "Starting Balance",
+      "deleted": false
+    },
+    {
+      "id": "p-rent",
+      "name": "Foncia",
+      "deleted": false
+    },
+    {
+      "id": "p-shop",
+      "name": "Costco",
+      "deleted": false
+    },
+    {
+      "id": "p-to-card",
+      "name": "Transfer : Amex",
+      "deleted": false
+    },
+    {
+      "id": "p-to-joint",
+      "name": "Transfer : Joint",
+      "deleted": false
+    },
+    {
+      "id": "p-gym",
+      "name": "Basic-Fit",
+      "deleted": false
+    }
+  ],
+  "category_groups": [
+    {
+      "id": "g-internal",
+      "name": "Internal Master Category",
+      "hidden": false,
+      "internal": true,
+      "deleted": false
+    },
+    {
+      "id": "g-cards",
+      "name": "Credit Card Payments",
+      "hidden": false,
+      "internal": false,
+      "deleted": false
+    },
+    {
+      "id": "g-bills",
+      "name": "Factures",
+      "hidden": false,
+      "internal": false,
+      "deleted": false
+    },
+    {
+      "id": "g-old",
+      "name": "Ancien",
+      "hidden": true,
+      "internal": false,
+      "deleted": false
+    }
+  ],
+  "categories": [
+    {
+      "id": "c-rta",
+      "category_group_id": "g-internal",
+      "name": "Inflow: Ready to Assign",
+      "hidden": false,
+      "deleted": false
+    },
+    {
+      "id": "c-amex",
+      "category_group_id": "g-cards",
+      "name": "Amex",
+      "hidden": false,
+      "deleted": false
+    },
+    {
+      "id": "c-rent",
+      "category_group_id": "g-bills",
+      "name": "Loyer",
+      "hidden": false,
+      "deleted": false,
+      "goal_type": "NEED",
+      "goal_target": 850000,
+      "goal_cadence": 1,
+      "goal_cadence_frequency": 1,
+      "goal_day": 5
+    },
+    {
+      "id": "c-food",
+      "category_group_id": "g-bills",
+      "name": "Courses",
+      "hidden": false,
+      "deleted": false
+    },
+    {
+      "id": "c-trip",
+      "category_group_id": "g-bills",
+      "name": "Vacances",
+      "hidden": false,
+      "deleted": false,
+      "goal_type": "TBD",
+      "goal_target": 1200000,
+      "goal_target_date": "2027-07-01"
+    },
+    {
+      "id": "c-debt",
+      "category_group_id": "g-bills",
+      "name": "Prêt étudiant",
+      "hidden": false,
+      "deleted": false,
+      "goal_type": "DEBT",
+      "goal_target": 10000
+    },
+    {
+      "id": "c-hidden",
+      "category_group_id": "g-bills",
+      "name": "Abonnements",
+      "hidden": true,
+      "deleted": false
+    },
+    {
+      "id": "c-old",
+      "category_group_id": "g-old",
+      "name": "Club",
+      "hidden": false,
+      "deleted": false
+    },
+    {
+      "id": "c-deleted",
+      "category_group_id": "g-bills",
+      "name": "Effacée",
+      "hidden": false,
+      "deleted": true
+    }
+  ],
+  "months": [
+    {
+      "month": "2026-11-01",
+      "to_be_budgeted": 0,
+      "deleted": false,
+      "categories": [
+        {
+          "id": "c-rent",
+          "budgeted": 850000,
+          "deleted": false
+        },
+        {
+          "id": "c-food",
+          "budgeted": 300000,
+          "deleted": false
+        },
+        {
+          "id": "c-amex",
+          "budgeted": 45000,
+          "deleted": false
+        }
+      ]
+    },
+    {
+      "month": "2026-12-01",
+      "to_be_budgeted": 455000,
+      "deleted": false,
+      "categories": [
+        {
+          "id": "c-rent",
+          "budgeted": 850000,
+          "deleted": false
+        },
+        {
+          "id": "c-food",
+          "budgeted": 0,
+          "deleted": false
+        }
+      ]
+    }
+  ],
+  "transactions": [
+    {
+      "id": "t-start",
+      "date": "2026-11-01",
+      "amount": 2500000,
+      "memo": null,
+      "cleared": "reconciled",
+      "account_id": "acc-checking",
+      "payee_id": "p-start",
+      "category_id": "c-rta",
+      "deleted": false
+    },
+    {
+      "id": "t-house",
+      "date": "2026-11-01",
+      "amount": 250000000,
+      "memo": null,
+      "cleared": "reconciled",
+      "account_id": "acc-house",
+      "payee_id": "p-start",
+      "category_id": null,
+      "deleted": false
+    },
+    {
+      "id": "t-rent",
+      "date": "2026-11-05",
+      "amount": -850000,
+      "memo": "Novembre",
+      "cleared": "cleared",
+      "account_id": "acc-checking",
+      "payee_id": "p-rent",
+      "category_id": "c-rent",
+      "deleted": false
+    },
+    {
+      "id": "t-split",
+      "date": "2026-11-20",
+      "amount": -120000,
+      "memo": "Gros plein",
+      "cleared": "uncleared",
+      "account_id": "acc-checking",
+      "payee_id": "p-shop",
+      "category_id": null,
+      "deleted": false
+    },
+    {
+      "id": "t-card",
+      "date": "2026-11-21",
+      "amount": -45000,
+      "memo": null,
+      "cleared": "cleared",
+      "account_id": "acc-card",
+      "payee_id": "p-shop",
+      "category_id": "c-food",
+      "deleted": false
+    },
+    {
+      "id": "t-card-in",
+      "date": "2026-11-20",
+      "amount": 40000,
+      "memo": null,
+      "cleared": "cleared",
+      "account_id": "acc-card",
+      "payee_id": "p-to-joint",
+      "category_id": null,
+      "transfer_account_id": "acc-checking",
+      "transfer_transaction_id": "t-split",
+      "deleted": false
+    },
+    {
+      "id": "t-erased",
+      "date": "2026-11-22",
+      "amount": -999000,
+      "cleared": "cleared",
+      "account_id": "acc-checking",
+      "payee_id": "p-shop",
+      "category_id": "c-food",
+      "deleted": true
+    }
+  ],
+  "subtransactions": [
+    {
+      "id": "s-food",
+      "transaction_id": "t-split",
+      "amount": -80000,
+      "memo": null,
+      "payee_id": null,
+      "category_id": "c-food",
+      "deleted": false
+    },
+    {
+      "id": "s-pay",
+      "transaction_id": "t-split",
+      "amount": -40000,
+      "memo": "Remboursement carte",
+      "payee_id": "p-to-card",
+      "category_id": null,
+      "transfer_account_id": "acc-card",
+      "transfer_transaction_id": "t-card-in",
+      "deleted": false
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "id": "st-rent",
+      "date_first": "2026-01-05",
+      "date_next": "2027-01-05",
+      "frequency": "monthly",
+      "amount": -850000,
+      "memo": null,
+      "account_id": "acc-checking",
+      "payee_id": "p-rent",
+      "category_id": "c-rent",
+      "deleted": false
+    },
+    {
+      "id": "st-gym",
+      "date_first": "2026-01-01",
+      "date_next": "2027-01-01",
+      "frequency": "twiceAMonth",
+      "amount": -15000,
+      "account_id": "acc-card",
+      "payee_id": "p-gym",
+      "category_id": "c-hidden",
+      "deleted": false
+    }
+  ],
+  "scheduled_subtransactions": []
+}

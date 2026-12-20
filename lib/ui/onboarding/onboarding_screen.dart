@@ -4,8 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
+import '../labels.dart';
 import '../panel.dart';
+import '../settings/settings_screen.dart' show SettingsSection;
+import '../shell.dart' show Destination;
 import '../widgets.dart';
+import '../ynab/ynab_entry.dart';
+import '../ynab/ynab_screen.dart';
 
 const starterGroups = [
   'Charges fixes',
@@ -16,12 +21,18 @@ const starterGroups = [
 
 enum _Step { welcome, groups, done }
 
+/// Where the app opens once set up, when not on its start screen.
+typedef SetupDone = void Function({
+  Destination? destination,
+  SettingsSection? section,
+});
+
 /// First launch: creates the budget on this device, with a few groups to
-/// start from.
+/// start from, or takes one over from YNAB.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, required this.onDone});
 
-  final VoidCallback onDone;
+  final SetupDone onDone;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -30,6 +41,9 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   var _step = _Step.welcome;
   final _removed = <String>{};
+
+  /// Set while a YNAB budget is taken over instead.
+  var _ynab = false;
 
   Future<void> _create() async {
     final repo = await ref.read(repositoryProvider.future);
@@ -48,6 +62,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final phone = width < 600;
     final desktop = width >= 1100;
     final padX = phone ? 20.0 : 32.0;
+
+    if (_ynab) {
+      return YnabScreen(
+        wide: !phone,
+        setup: true,
+        onExit: () => setState(() => _ynab = false),
+        onOpenBudget: () => widget.onDone(destination: Destination.budget),
+        onOpenBank: () => widget.onDone(destination: Destination.bank),
+        onOpenDevices: () => widget.onDone(
+          destination: Destination.settings,
+          section: SettingsSection.devices,
+        ),
+      );
+    }
 
     final form = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,6 +137,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: switch (_step) {
                   _Step.welcome => _Welcome(
                     onCreate: () => setState(() => _step = _Step.groups),
+                    onYnab: () => setState(() => _ynab = true),
                   ),
                   _Step.groups => _Groups(
                     removed: _removed,
@@ -126,7 +155,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             padding: EdgeInsets.fromLTRB(padX, 12, padX, 24),
             child: PrimaryButton(
               label: _step == _Step.groups ? 'Continuer' : 'Ouvrir mon budget',
-              onTap: _step == _Step.groups ? _create : widget.onDone,
+              onTap: _step == _Step.groups ? _create : () => widget.onDone(),
             ),
           ),
       ],
@@ -208,9 +237,10 @@ class _Title extends StatelessWidget {
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.onCreate});
+  const _Welcome({required this.onCreate, required this.onYnab});
 
   final VoidCallback onCreate;
+  final VoidCallback onYnab;
 
   @override
   Widget build(BuildContext context) {
@@ -302,6 +332,11 @@ class _Welcome extends StatelessWidget {
               ],
             ),
           ),
+        ),
+        YnabEntry(
+          title: Ynab.fromSetup,
+          text: Ynab.fromSetupText,
+          onTap: onYnab,
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

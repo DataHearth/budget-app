@@ -97,39 +97,91 @@ class PanelHeader extends StatelessWidget {
 }
 
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onTap});
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.busy = false,
+  });
 
   final String label;
   final VoidCallback? onTap;
+
+  /// Doing what it was pressed for: it keeps its colour and turns a
+  /// spinner, but cannot be pressed again.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
-    final enabled = onTap != null;
+    final enabled = onTap != null && !busy;
+    final lit = enabled || busy;
+    final text = Amount.text(
+      label,
+      style: TextStyle(
+        fontSize: 14.5,
+        fontWeight: FontWeight.w600,
+        color: lit ? c.onAccent : c.textTertiary,
+      ),
+    );
     return Semantics(
       button: true,
       enabled: enabled,
       child: Material(
-        color: enabled ? c.accent : c.surfaceMuted,
+        color: lit ? c.accent : c.surfaceMuted,
         borderRadius: BorderRadius.circular(m.radius),
         child: InkWell(
-          onTap: onTap,
+          onTap: enabled ? onTap : null,
           borderRadius: BorderRadius.circular(m.radius),
           child: Container(
             constraints: BoxConstraints(minHeight: m.controlHeight + 4),
             alignment: Alignment.center,
-            child: Amount.text(
-              label,
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w600,
-                color: enabled ? c.onAccent : c.textTertiary,
-              ),
-            ),
+            child: busy
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 8,
+                    children: [
+                      SyncSpinner(color: c.onAccent),
+                      Flexible(child: text),
+                    ],
+                  )
+                : text,
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The sync arrows, turning while something is under way.
+class SyncSpinner extends StatefulWidget {
+  const SyncSpinner({super.key, this.color});
+
+  final Color? color;
+
+  @override
+  State<SyncSpinner> createState() => _SyncSpinnerState();
+}
+
+class _SyncSpinnerState extends State<SyncSpinner>
+    with SingleTickerProviderStateMixin {
+  late final _turns = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _turns.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _turns,
+      child: PcIcon(PcIcons.sync, size: 16, color: widget.color),
     );
   }
 }

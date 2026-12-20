@@ -21,6 +21,7 @@ import 'settings/settings_screen.dart';
 import 'stats/stats_screen.dart';
 import 'transactions/transaction_form.dart';
 import 'widgets.dart';
+import 'ynab/ynab_screen.dart';
 
 enum Destination {
   budget('Budget', 'Budget', PcIcons.budget),
@@ -44,7 +45,11 @@ const _railFrom = 600.0;
 const _sidebarFrom = 1100.0;
 
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key});
+  const AppShell({super.key, this.destination, this.section});
+
+  /// Where the app opens, instead of the start screen of the preferences.
+  final Destination? destination;
+  final SettingsSection? section;
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
@@ -52,14 +57,16 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
-  late var _destination = switch (ref.read(prefsProvider).start) {
-    StartScreen.budget => Destination.budget,
-    StartScreen.accounts || StartScreen.review => Destination.accounts,
-    StartScreen.reports => Destination.reports,
-  };
+  late var _destination =
+      widget.destination ??
+      switch (ref.read(prefsProvider).start) {
+        StartScreen.budget => Destination.budget,
+        StartScreen.accounts || StartScreen.review => Destination.accounts,
+        StartScreen.reports => Destination.reports,
+      };
 
   /// The settings section shown; null shows the home of « Plus ».
-  SettingsSection? _section;
+  late SettingsSection? _section = widget.section;
 
   /// Where a section opened straight from another screen leads back to.
   Destination? _settingsFrom;
@@ -74,10 +81,15 @@ class _AppShellState extends ConsumerState<AppShell>
   /// Set while a bank file is being imported, over whatever was shown.
   bool _importing = false;
 
+  /// Set while a YNAB budget is being taken over, over whatever was shown,
+  /// which leaving it returns to.
+  bool _ynab = false;
+
   @override
   void initState() {
     super.initState();
-    if (ref.read(prefsProvider).start == StartScreen.review) {
+    if (widget.destination == null &&
+        ref.read(prefsProvider).start == StartScreen.review) {
       _across = RegisterFilter.toReview;
     }
     WidgetsBinding.instance.addObserver(this);
@@ -124,6 +136,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _account = null;
       _across = null;
       _importing = false;
+      _ynab = false;
       _section = null;
       _settingsFrom = null;
     });
@@ -141,6 +154,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _account = null;
       _across = null;
       _importing = false;
+      _ynab = false;
     });
   }
 
@@ -152,6 +166,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _account = null;
       _across = filter;
       _importing = false;
+      _ynab = false;
     });
   }
 
@@ -161,8 +176,11 @@ class _AppShellState extends ConsumerState<AppShell>
       _account = accountId;
       _across = null;
       _importing = false;
+      _ynab = false;
     });
   }
+
+  void _openYnab() => setState(() => _ynab = true);
 
   void _addTransaction() {
     showTransactionForm(context, ref, accountId: _account);
@@ -199,6 +217,13 @@ class _AppShellState extends ConsumerState<AppShell>
     );
 
     final screen = switch (_destination) {
+      _ when _ynab => YnabScreen(
+        wide: wide,
+        onExit: () => setState(() => _ynab = false),
+        onOpenBudget: () => _go(Destination.budget),
+        onOpenBank: () => _go(Destination.bank),
+        onOpenDevices: () => _openSettings(SettingsSection.devices),
+      ),
       _ when _importing => ImportScreen(
         wide: wide,
         accountId: _account,
@@ -206,6 +231,7 @@ class _AppShellState extends ConsumerState<AppShell>
         onOpenReview: () => _showAcross(RegisterFilter.toReview),
         onOpenBudget: () => _go(Destination.budget),
         onOpenAccount: _openAccount,
+        onOpenYnab: _openYnab,
       ),
       Destination.budget => BudgetScreen(
         wide: wide,
@@ -259,10 +285,10 @@ class _AppShellState extends ConsumerState<AppShell>
         onOpenReview: () => _showAcross(RegisterFilter.toReview),
         onOpenScheduled: () => _go(Destination.scheduled),
         onImport: _import,
-        // Filled by the bank sync and YNAB screens once they exist; until
-        // then their entries say they are not available yet.
+        // Filled by the bank sync screen once it exists; until then its
+        // entry says it is not available yet.
         onOpenBank: null,
-        onOpenYnab: null,
+        onOpenYnab: _openYnab,
       ),
       _ => PendingScreen(_destination.title),
     };

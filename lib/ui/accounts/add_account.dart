@@ -2,20 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../budget/account_types.dart';
 import '../../core/money.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../panel.dart';
-
-/// What the user picks, and the family the budget puts it in.
-const accountTypes = <(String type, String kind)>[
-  ('Compte courant', 'cash'),
-  ('Épargne', 'cash'),
-  ('Espèces', 'cash'),
-  ('Carte de crédit', 'credit'),
-  ('Placement', 'tracking'),
-  ('Prêt', 'tracking'),
-];
 
 Future<void> showAddAccount(BuildContext context) {
   return showPanel(context, (_) => const _AddAccountPanel());

@@ -12,10 +12,12 @@ import '../../import/classify.dart';
 import '../../import/statement.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/accounts_screen.dart' show accountType;
+import '../flow.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
+import '../ynab/ynab_entry.dart';
 
 typedef PickedStatement = ({String name, Uint8List bytes});
 
@@ -59,6 +61,7 @@ class ImportScreen extends ConsumerStatefulWidget {
     required this.onOpenReview,
     required this.onOpenBudget,
     required this.onOpenAccount,
+    this.onOpenYnab,
   });
 
   final bool wide;
@@ -69,6 +72,7 @@ class ImportScreen extends ConsumerStatefulWidget {
   final VoidCallback onOpenReview;
   final VoidCallback onOpenBudget;
   final ValueChanged<String> onOpenAccount;
+  final VoidCallback? onOpenYnab;
 
   @override
   ConsumerState<ImportScreen> createState() => _ImportScreenState();
@@ -257,6 +261,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         onRemove: _restart,
         onFormat: (f) => setState(() => _format = f),
         onAccount: (a) => setState(() => _accountId = a.id),
+        onOpenYnab: widget.onOpenYnab,
       ),
       _Step.map => _MapStep(
         csv: _isCsv ? _csv : null,
@@ -396,7 +401,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                         for (final (i, step) in flow.indexed) ...[
                           if (i > 0)
                             Container(width: 28, height: 1, color: c.line),
-                          _StepDot(
+                          StepDot(
                             number: i + 1,
                             label: stepName(step),
                             past: i < index,
@@ -421,7 +426,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               children: [
                 Expanded(child: body),
                 if (_step != _Step.done)
-                  _Summary(
+                  FlowSummary(
                     rows: [
                       ('Fichier', _file?.name ?? '—'),
                       ('Type', _format.name.toUpperCase()),
@@ -540,199 +545,6 @@ extension on Widget {
   Widget expandedUnless(bool fixed) => fixed ? this : Expanded(child: this);
 }
 
-class _StepDot extends StatelessWidget {
-  const _StepDot({
-    required this.number,
-    required this.label,
-    required this.past,
-    required this.current,
-  });
-
-  final int number;
-  final String label;
-  final bool past;
-  final bool current;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      selected: current,
-      child: Row(
-        spacing: 8,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            width: 24,
-            height: 24,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: current
-                  ? c.accent
-                  : past
-                  ? c.accentSoft
-                  : c.surfaceMuted,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              '$number',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: current
-                    ? c.onAccent
-                    : past
-                    ? c.accentText
-                    : c.textTertiary,
-              ).amount,
-            ),
-          ),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: current ? FontWeight.w600 : FontWeight.w500,
-              color: current ? c.text : c.textTertiary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Summary extends StatelessWidget {
-  const _Summary({required this.rows, required this.next});
-
-  final List<(String, String)> rows;
-  final String next;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      width: 300,
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(left: BorderSide(color: c.line)),
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Récapitulatif',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            for (final (label, value) in rows)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: c.line)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 12,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(fontSize: 13, color: c.textSecondary),
-                    ),
-                    Expanded(
-                      child: Text(
-                        value,
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: c.background,
-                borderRadius: BorderRadius.circular(
-                  context.metrics.radiusLarge,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6,
-                children: [
-                  const CapsLabel('Ensuite'),
-                  Text(
-                    next,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Block extends StatelessWidget {
-  const _Block(this.label, this.child);
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [CapsLabel(label), child],
-    );
-  }
-}
-
-/// A bordered list whose lines are separated by a rule.
-class _Card extends StatelessWidget {
-  const _Card({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(context.metrics.radius),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, child) in children.indexed)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: i == 0 ? null : Border(top: BorderSide(color: c.line)),
-              ),
-              child: child,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// A few exclusive choices side by side, the chosen one filled.
 class _Segments<T> extends StatelessWidget {
   const _Segments({
@@ -810,31 +622,7 @@ class _Toggle extends StatelessWidget {
           child: Row(
             spacing: 12,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 44,
-                height: 26,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: value ? c.accent : c.line,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: AnimatedAlign(
-                  duration: const Duration(milliseconds: 180),
-                  curve: peculeCurve,
-                  alignment: value
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ),
+              SwitchTrack(value),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -860,129 +648,6 @@ class _Toggle extends StatelessWidget {
   }
 }
 
-/// Shows the value picked and opens the list of the others.
-class _Select extends StatelessWidget {
-  const _Select({
-    required this.value,
-    required this.label,
-    required this.onTap,
-    this.muted = false,
-    this.width = 168,
-  });
-
-  final String value;
-
-  /// What is being chosen, for screen readers.
-  final String label;
-  final VoidCallback onTap;
-  final bool muted;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final m = context.metrics;
-    return SizedBox(
-      width: width,
-      child: Tappable(
-        onTap: onTap,
-        semanticLabel: '$label\u00A0: $value. Changer',
-        child: Container(
-          height: m.controlHeight,
-          padding: const EdgeInsets.only(left: 12, right: 8),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border: Border.all(color: c.line),
-            borderRadius: BorderRadius.circular(m.radius),
-          ),
-          child: ExcludeSemantics(
-            child: Row(
-              mainAxisSize: width == null ? MainAxisSize.min : MainAxisSize.max,
-              spacing: 6,
-              children: [
-                Flexible(
-                  fit: width == null ? FlexFit.loose : FlexFit.tight,
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: muted ? c.textTertiary : c.text,
-                    ),
-                  ),
-                ),
-                PcIcon(PcIcons.chevD, size: 16, color: c.textTertiary),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Radio extends StatelessWidget {
-  const _Radio(this.on);
-
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      width: 16,
-      height: 16,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: on ? c.accent : null,
-        border: Border.all(
-          color: on ? c.accentSoft : c.line,
-          width: on ? 4 : 1.5,
-        ),
-      ),
-    );
-  }
-}
-
-class _Alert extends StatelessWidget {
-  const _Alert(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: c.warnBackground,
-          borderRadius: BorderRadius.circular(context.metrics.radius),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: PcIcon(PcIcons.warn, size: 16, color: c.warn),
-            ),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(fontSize: 13, height: 1.4, color: c.warn),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _FileStep extends StatelessWidget {
   const _FileStep({
     required this.file,
@@ -995,6 +660,7 @@ class _FileStep extends StatelessWidget {
     required this.onRemove,
     required this.onFormat,
     required this.onAccount,
+    required this.onOpenYnab,
   });
 
   final PickedStatement? file;
@@ -1007,6 +673,7 @@ class _FileStep extends StatelessWidget {
   final VoidCallback onRemove;
   final ValueChanged<StatementFormat> onFormat;
   final ValueChanged<AccountRow> onAccount;
+  final VoidCallback? onOpenYnab;
 
   @override
   Widget build(BuildContext context) {
@@ -1096,7 +763,7 @@ class _FileStep extends StatelessWidget {
               ],
             ),
           ),
-        _Block(
+        LabeledBlock(
           'Type de fichier',
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1158,9 +825,9 @@ class _FileStep extends StatelessWidget {
             ],
           ),
         ),
-        _Block(
+        LabeledBlock(
           'Importer dans',
-          _Card(
+          LinedCard(
             children: [
               for (final a in accounts)
                 Tappable(
@@ -1176,7 +843,7 @@ class _FileStep extends StatelessWidget {
                     child: Row(
                       spacing: 12,
                       children: [
-                        _Radio(a.id == account.id),
+                        RadioDot(a.id == account.id),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1212,6 +879,7 @@ class _FileStep extends StatelessWidget {
             ],
           ),
         ),
+        if (onOpenYnab case final open?) YnabEntry.fromImport(onTap: open),
       ],
     );
   }
@@ -1333,13 +1001,13 @@ class _MapStep extends StatelessWidget {
       spacing: 18,
       children: [
         if (csv != null) ...[
-          _Block(
+          LabeledBlock(
             'Détecté dans le fichier',
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                _Select(
+                SelectBox(
                   width: null,
                   label: 'Séparateur',
                   value: 'Séparateur : ${_separatorNames[csv.separator]}',
@@ -1354,7 +1022,7 @@ class _MapStep extends StatelessWidget {
                     onPick: (s) => onCsv(csv.copyWith(separator: s)),
                   ),
                 ),
-                _Select(
+                SelectBox(
                   width: null,
                   label: 'Encodage',
                   value: 'Encodage : ${_encodingNames[encoding]}',
@@ -1377,7 +1045,7 @@ class _MapStep extends StatelessWidget {
             value: csv.header,
             onTap: () => onCsv(csv.copyWith(header: !csv.header)),
           ),
-          _Block(
+          LabeledBlock(
             'Montants',
             _Segments(
               options: const [(true, 'Deux colonnes'), (false, 'Une colonne')],
@@ -1385,13 +1053,13 @@ class _MapStep extends StatelessWidget {
               onPick: (split) => _setSplit(csv, split),
             ),
           ),
-          _Block(
+          LabeledBlock(
             'Colonnes du fichier',
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                _Card(
+                LinedCard(
                   children: [
                     for (final (i, field) in csv.columns.indexed)
                       Padding(
@@ -1429,7 +1097,7 @@ class _MapStep extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            _Select(
+                            SelectBox(
                               label:
                                   'Colonne ${csv.header && i < titles.length ? titles[i] : i + 1}',
                               value: _fieldNames[field]!,
@@ -1441,7 +1109,7 @@ class _MapStep extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (missing.isNotEmpty) _Alert(missingColumns(missing)),
+                if (missing.isNotEmpty) WarnNote(missingColumns(missing)),
               ],
             ),
           ),
@@ -1469,7 +1137,7 @@ class _MapStep extends StatelessWidget {
                 ],
               ),
             ),
-            _Select(
+            SelectBox(
               label: 'Format des dates du fichier',
               value: _dateOrderNames[dateOrder]!,
               onTap: () => showPicker<DateOrder>(
@@ -1486,7 +1154,7 @@ class _MapStep extends StatelessWidget {
           ],
         ),
         if (csv != null) ...[
-          _Block(
+          LabeledBlock(
             'Séparateur décimal',
             _Segments(
               options: const [
@@ -1510,11 +1178,11 @@ class _MapStep extends StatelessWidget {
           ),
         ],
         if (sample.isNotEmpty)
-          _Block(
+          LabeledBlock(
             sample.length > 1
                 ? 'Aperçu des ${sample.length} premières lignes'
                 : 'Aperçu de la première ligne',
-            _Card(
+            LinedCard(
               children: [
                 for (final row in sample)
                   Container(
@@ -1705,7 +1373,7 @@ class _PreviewStep extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: _Radio(review == toReview),
+                  child: RadioDot(review == toReview),
                 ),
                 Expanded(
                   child: Column(
@@ -1740,7 +1408,7 @@ class _PreviewStep extends StatelessWidget {
       spacing: 18,
       children: [
         if (broken)
-          const _Alert(
+          const WarnNote(
             'Les lignes sont illisibles avec ces réglages. Revenez à l’étape '
             'précédente pour corriger le format des dates ou le séparateur '
             'décimal.',
@@ -1807,7 +1475,7 @@ class _PreviewStep extends StatelessWidget {
               ],
             ),
           ),
-        _Card(
+        LinedCard(
           children: [
             for (final row in rows.take(_previewLimit))
               Padding(
@@ -1864,7 +1532,7 @@ class _PreviewStep extends StatelessWidget {
           linesRead(rows.length, shown: _previewLimit),
           style: TextStyle(fontSize: 12.5, color: c.textTertiary),
         ),
-        _Block(
+        LabeledBlock(
           'Après l’import',
           wide
               ? Row(

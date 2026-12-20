@@ -1,0 +1,519 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/schedule.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/import/statement.dart';
+import 'package:pecule/import/ynab.dart';
+import 'package:pecule/import/ynab_api.dart';
+import 'package:pecule/import/ynab_takeover.dart';
+import 'package:pecule/import/zip.dart';
+
+const _dir = 'test/import/fixtures/ynab';
+const _eur = 'YNAB Export - Budget perso as of 2026-12-20 0915';
+const _usd = 'YNAB Export - Household as of 2026-12-20 0915';
+
+ZipEntry _file(String name) =>
+    (name: name, bytes: File('$_dir/$name').readAsBytesSync());
+
+YnabPlan _euros() => readYnabExport([_file('$_eur.zip')]);
+
+YnabAccount _account(YnabPlan plan, String name) =>
+    plan.accounts.singleWhere((a) => a.name == name);
+
+String _category(YnabPlan plan, String name) =>
+    plan.categories.singleWhere((c) => c.name == name).id;
+
+final _today = DateTime(2026, 12, 20);
+
+BudgetData _convert(YnabPlan plan, YnabChoices choices, {DateTime? today}) {
+  var n = 0;
+  return ynabBudget(
+    plan,
+    choices,
+    today: today ?? _today,
+    newId: () => 'id${n++}',
+  );
+}
+
+Map<String, int> _balancesByName(BudgetData data) {
+  final balances = accountBalances(data);
+  return {for (final a in data.accounts) a.name: balances[a.id] ?? 0};
+}
+
+Map<String, Object?> _apiPlan() =>
+    jsonDecode(File('$_dir/api_plan.json').readAsStringSync())
+        as Map<String, Object?>;
+
+void main() {
+  group('the export file', () {
+    test('a ZIP archive with decimal commas and tabs is read', () {
+      final plan = _euros();
+      expect(plan.name, 'Budget perso');
+      expect(plan.source, YnabSource.file);
+      expect(plan.files, 2);
+      expect(plan.format, (
+        tabs: true,
+        decimalComma: true,
+        dateOrder: DateOrder.dayFirst,
+      ));
+      expect(plan.months, 3);
+      expect(plan.toAssign, isNull);
+      expect(plan.groups.map((g) => g.name), [
+        'Charges fixes',
+        'Quotidien',
+        'Loisirs',
+      ]);
+      expect(plan.categories.map((c) => c.name), [
+        'Électricité',
+        'Courses',
+        'Sorties',
+      ]);
+      expect(plan.cardCategories, ['Visa']);
+      expect(plan.categories.any((c) => c.goal != null), isFalse);
+      expect(plan.scheduled, isEmpty);
+      expect(plan.assignments[(_category(plan, 'Courses'), '2026-10')], 15000);
+      expect(plan.assignments[(_category(plan, 'Sorties'), '2026-12')], 3000);
+    });
+
+    test('accounts get their balance and a likely type', () {
+      final plan = _euros();
+      expect(
+        {for (final a in plan.accounts) a.name: (a.type, a.balance)},
+        {
+          'Compte courant': ('Compte courant', 500850),
+          'Livret A': ('Épargne', 320000),
+          'Visa': ('Carte de crédit', -3550),
+          'Assurance vie': ('Placement', 1004512),
+        },
+      );
+    });
+
+    test('lines keep their date, amount, category, note and pointing', () {
+      final plan = _euros();
+      final courant = _account(plan, 'Compte courant').id;
+      final groceries = plan.transactions.firstWhere(
+        (t) => t.accountId == courant && t.payee == 'Carrefour',
+      );
+      expect(groceries.date, '2026-10-05');
+      expect(groceries.amount, -8420);
+      expect(groceries.memo, 'Semaine 40');
+      expect(groceries.categoryId, _category(plan, 'Courses'));
+      expect(groceries.cleared, isTrue);
+      expect(groceries.inflow, isFalse);
+
+      final pay = plan.transactions.firstWhere(
+        (t) => t.payee == 'Employeur' && t.date == '2026-10-25',
+      );
+      expect(pay.inflow, isTrue);
+      expect(pay.categoryId, isNull);
+      expect(pay.amount, 210000);
+
+      final late = plan.transactions.firstWhere((t) => t.date == '2026-12-02');
+      expect(late.cleared, isFalse);
+    });
+
+    test('each part of a split is a line, its memo without the prefix', () {
+      final plan = _euros();
+      final parts = plan.transactions.where((t) => t.payee == 'Amazon');
+      expect(parts.map((t) => (t.memo, t.amount)), [
+        ('Livre', -2000),
+        ('Câble', -1550),
+      ]);
+    });
+
+    test('both halves of a transfer are paired', () {
+      final plan = _euros();
+      final courant = _account(plan, 'Compte courant').id;
+      final livret = _account(plan, 'Livret A').id;
+      final out = plan.transactions.singleWhere(
+        (t) => t.accountId == courant && t.payee == 'Transfer : Livret A',
+      );
+      final into = plan.transactions.singleWhere((t) => t.id == out.transferId);
+      expect(into.accountId, livret);
+      expect(into.transferId, out.id);
+      expect(into.amount, -out.amount);
+    });
+
+    test('the two files given apart read like the archive', () {
+      final apart = readYnabExport([
+        _file('$_eur - Plan.tsv'),
+        _file('$_eur - Register.tsv'),
+      ]);
+      final zipped = _euros();
+      expect(apart.name, 'Budget perso');
+      expect(apart.files, 2);
+      expect(
+        apart.accounts.map((a) => (a.name, a.balance)),
+        zipped.accounts.map((a) => (a.name, a.balance)),
+      );
+      expect(apart.assignments, zipped.assignments);
+    });
+
+    test('a plan in dollars has commas, a decimal point, months first', () {
+      final plan = readYnabExport([_file('$_usd.zip')]);
+      expect(plan.name, 'Household');
+      expect(plan.format, (
+        tabs: false,
+        decimalComma: false,
+        dateOrder: DateOrder.monthFirst,
+      ));
+      expect(
+        {for (final a in plan.accounts) a.name: (a.type, a.balance)},
+        {'Checking': ('Compte courant', 463766), 'Savings': ('Épargne', 50000)},
+      );
+      final whole = plan.transactions.firstWhere(
+        (t) => t.payee == 'Whole Foods',
+      );
+      expect(whole.date, '2026-09-03');
+      expect(whole.amount, -101234);
+      expect(
+        plan.assignments[(_category(plan, 'Groceries'), '2026-09')],
+        110000,
+      );
+      expect(plan.hiddenCategories, 1);
+    });
+
+    test('what is not an export says what is missing', () {
+      YnabFileProblem? problem(List<ZipEntry> files) {
+        try {
+          readYnabExport(files);
+          return null;
+        } on YnabFileException catch (e) {
+          return e.problem;
+        }
+      }
+
+      expect(problem([_file('$_eur - Register.tsv')]), YnabFileProblem.noPlan);
+      expect(problem([_file('$_eur - Plan.tsv')]), YnabFileProblem.noRegister);
+      expect(
+        problem([
+          (
+            name: 'releve.csv',
+            bytes: Uint8List.fromList(
+              utf8.encode('Date;Libellé;Montant\n15/12/2026;CB;-18,45\n'),
+            ),
+          ),
+        ]),
+        YnabFileProblem.notYnab,
+      );
+      final zip = File('$_dir/$_eur.zip').readAsBytesSync();
+      expect(
+        problem([(name: 'cut.zip', bytes: zip.sublist(0, zip.length ~/ 2))]),
+        YnabFileProblem.badArchive,
+      );
+    });
+  });
+
+  group('the API', () {
+    YnabPlan plan() =>
+        ynabPlanFromApi(_apiPlan(), current: const Month(2026, 12));
+
+    test('accounts keep their type, balance and closing', () {
+      expect(
+        {
+          for (final a in plan().accounts)
+            a.name: (a.type, a.balance, a.closed),
+        },
+        {
+          'Joint': ('Compte courant', 153000, false),
+          'Amex': ('Carte de crédit', -500, false),
+          'Maison': ('Placement', 25000000, false),
+          'Crédit auto': ('Prêt', 0, true),
+        },
+      );
+    });
+
+    test('categories keep goals Pécule follows and say which are hidden', () {
+      final p = plan();
+      expect(p.groups.map((g) => g.name), ['Factures', 'Ancien']);
+      expect(p.cardCategories, ['Amex']);
+      final byName = {for (final c in p.categories) c.name: c};
+      expect(byName.keys, [
+        'Loyer',
+        'Courses',
+        'Vacances',
+        'Prêt étudiant',
+        'Abonnements',
+        'Club',
+      ]);
+      expect(byName['Loyer']!.goal, (
+        kind: 'monthly',
+        amount: 85000,
+        day: 5,
+        month: null,
+      ));
+      expect(byName['Vacances']!.goal, (
+        kind: 'target',
+        amount: 120000,
+        day: null,
+        month: '2027-07',
+      ));
+      expect(byName['Prêt étudiant']!.goal, isNull);
+      expect(p.skippedGoals, ['Prêt étudiant']);
+      expect(byName['Abonnements']!.hidden, isTrue);
+      expect(byName['Club']!.hidden, isTrue);
+      expect(p.hiddenCategories, 2);
+      expect(p.goals, 2);
+    });
+
+    test('assignments and what is left to assign this month', () {
+      final p = plan();
+      expect(p.months, 2);
+      expect(p.toAssign, 45500);
+      expect(p.assignments, {
+        ('c-rent', '2026-11'): 85000,
+        ('c-food', '2026-11'): 30000,
+        ('c-rent', '2026-12'): 85000,
+      });
+    });
+
+    test('a split becomes its parts, a transfer from it pairs with one', () {
+      final p = plan();
+      final byId = {for (final t in p.transactions) t.id: t};
+      expect(byId.containsKey('t-split'), isFalse);
+      expect(byId.containsKey('t-erased'), isFalse);
+      expect(byId['s-food']!.amount, -8000);
+      expect(byId['s-food']!.payee, 'Costco');
+      expect(byId['s-food']!.memo, 'Gros plein');
+      expect(byId['s-pay']!.transferId, 't-card-in');
+      expect(byId['t-card-in']!.transferId, 's-pay');
+      expect(byId['t-start']!.inflow, isTrue);
+      expect(byId['t-start']!.payee, ynabStartingBalance);
+      expect(byId['s-food']!.cleared, isFalse);
+    });
+
+    test('scheduled transactions come with a rhythm Pécule knows', () {
+      final p = plan();
+      expect(p.scheduled.single.id, 'st-rent');
+      expect(p.scheduled.single.every, Repeat.month);
+      expect(p.scheduled.single.date, '2027-01-05');
+      expect(p.skippedScheduled, ['Basic-Fit']);
+    });
+
+    test('the plans of a token, most recently changed first', () async {
+      final asked = <(Uri, String)>[];
+      final api = YnabApi((uri, token) async {
+        asked.add((uri, token));
+        return (
+          status: 200,
+          body: jsonEncode({
+            'data': {
+              'plans': [
+                {
+                  'id': 'a',
+                  'name': 'Ancien',
+                  'last_modified_on': '2025-03-01T10:00:00+00:00',
+                },
+                {
+                  'id': 'b',
+                  'name': 'Actuel',
+                  'last_modified_on': '2026-12-18T10:00:00+00:00',
+                },
+              ],
+            },
+          }),
+        );
+      }, '  secret \n');
+      final plans = await api.plans();
+      expect(plans.map((p) => p.name), ['Actuel', 'Ancien']);
+      expect(asked.single, (
+        Uri.parse('https://api.ynab.com/v1/plans'),
+        'secret',
+      ));
+    });
+
+    test('a plan is read in one request', () async {
+      final asked = <Uri>[];
+      final api = YnabApi((uri, token) async {
+        asked.add(uri);
+        return (
+          status: 200,
+          body: jsonEncode({
+            'data': {'plan': _apiPlan(), 'server_knowledge': 12},
+          }),
+        );
+      }, 'secret');
+      final p = await api.plan('plan-1', current: const Month(2026, 12));
+      expect(p.name, 'Budget familial');
+      expect(asked, [Uri.parse('https://api.ynab.com/v1/plans/plan-1')]);
+    });
+
+    test('refusals and failures are told apart', () async {
+      Future<YnabApiProblem?> problem(YnabFetch fetch) async {
+        try {
+          await YnabApi(fetch, 'secret').plans();
+          return null;
+        } on YnabApiException catch (e) {
+          return e.problem;
+        }
+      }
+
+      YnabFetch status(int code, [String body = '{}']) =>
+          (_, _) async => (status: code, body: body);
+      expect(await problem(status(401)), YnabApiProblem.token);
+      expect(await problem(status(403)), YnabApiProblem.token);
+      expect(await problem(status(404)), YnabApiProblem.notFound);
+      expect(await problem(status(429)), YnabApiProblem.tooMany);
+      expect(await problem(status(500)), YnabApiProblem.unreachable);
+      expect(await problem(status(200, '<html>')), YnabApiProblem.unreachable);
+      expect(
+        await problem((_, _) => throw const SocketException('offline')),
+        YnabApiProblem.unreachable,
+      );
+    });
+  });
+
+  group('the budget a plan becomes', () {
+    test('every balance is the one YNAB has', () {
+      final plan = _euros();
+      final data = _convert(plan, const YnabChoices());
+      expect(_balancesByName(data), {
+        for (final a in plan.accounts) a.name: a.balance,
+      });
+      expect(
+        {for (final a in data.accounts) a.name: (a.type, a.kind)},
+        {
+          'Compte courant': ('Compte courant', 'cash'),
+          'Livret A': ('Épargne', 'cash'),
+          'Visa': ('Carte de crédit', 'credit'),
+          'Assurance vie': ('Placement', 'tracking'),
+        },
+      );
+    });
+
+    test('transfers are linked, opening balances named as in Pécule', () {
+      final data = _convert(_euros(), const YnabChoices());
+      final byId = {for (final t in data.transactions) t.id: t};
+      final transfers = data.transactions.where((t) => t.transferId != null);
+      expect(transfers, hasLength(4));
+      for (final t in transfers) {
+        expect(byId[t.transferId]!.transferId, t.id);
+        expect(t.payee, '');
+      }
+      expect(
+        data.transactions.where((t) => t.payee == openingPayee),
+        hasLength(4),
+      );
+      expect(
+        data.transactions.where((t) => t.payee.startsWith('Transfer')),
+        isEmpty,
+      );
+    });
+
+    test('nothing is left without a category that YNAB had filed', () {
+      final data = _convert(_euros(), const YnabChoices());
+      expect(uncategorized(data), isEmpty);
+    });
+
+    test('what is left to assign is the same with less history', () {
+      final plan = _euros();
+      final whole = _convert(plan, const YnabChoices());
+      final month = Month.of(_today);
+      final full = computeBudget(whole, month);
+      for (final range in [YnabRange.year, YnabRange.balances]) {
+        final cut = _convert(plan, YnabChoices(range: range));
+        final short = computeBudget(cut, month);
+        expect(short.toAssign, full.toAssign, reason: '$range');
+        expect(
+          {for (final c in short.categories) c.category.name: c.available},
+          {for (final c in full.categories) c.category.name: c.available},
+          reason: '$range',
+        );
+        expect(_balancesByName(cut), _balancesByName(whole), reason: '$range');
+      }
+
+      final balances = _convert(
+        plan,
+        const YnabChoices(range: YnabRange.balances),
+      );
+      expect(
+        balances.transactions.every(
+          (t) => t.date!.compareTo('2026-12-01') >= 0,
+        ),
+        isTrue,
+      );
+      expect(balances.assignments.every((a) => a.month == '2026-12'), isTrue);
+      // The card's debt and the tracking account stay out of the budget.
+      final visa = balances.accounts.singleWhere((a) => a.name == 'Visa').id;
+      expect(
+        {
+          for (final t in balances.transactions)
+            if (t.accountId == visa) (t.amount, t.inflow),
+        },
+        {(21450, true), (-25000, false)},
+      );
+    });
+
+    test('a new year opens on the balances of the last', () {
+      final plan = _euros();
+      final later = DateTime(2027, 2, 10);
+      final whole = _convert(plan, const YnabChoices(), today: later);
+      final cut = _convert(
+        plan,
+        const YnabChoices(range: YnabRange.year),
+        today: later,
+      );
+      expect(cut.transactions.every((t) => t.payee == openingPayee), isTrue);
+      expect(
+        computeBudget(cut, Month.of(later)).toAssign,
+        computeBudget(whole, Month.of(later)).toAssign,
+      );
+      expect(_balancesByName(cut), _balancesByName(whole));
+    });
+
+    test('accounts left out take their lines along, transfers unlinked', () {
+      final plan = _euros();
+      final livret = _account(plan, 'Livret A').id;
+      final data = _convert(plan, YnabChoices(off: {livret}));
+      expect(data.accounts.map((a) => a.name), isNot(contains('Livret A')));
+      final out = data.transactions.singleWhere(
+        (t) => t.payee == 'Virement\u00A0: Livret A',
+      );
+      expect(out.transferId, isNull);
+      expect(out.amount, -20000);
+    });
+
+    test('a changed type changes the kind of account', () {
+      final plan = _euros();
+      final av = _account(plan, 'Assurance vie').id;
+      final data = _convert(plan, YnabChoices(types: {av: 'Épargne'}));
+      final account = data.accounts.singleWhere(
+        (a) => a.name == 'Assurance vie',
+      );
+      expect((account.type, account.kind), ('Épargne', 'cash'));
+    });
+
+    test('from the API, goals, hidden categories and schedules follow', () {
+      final plan = ynabPlanFromApi(_apiPlan(), current: const Month(2026, 12));
+      final data = _convert(plan, const YnabChoices());
+      final rent = data.categories.singleWhere((c) => c.name == 'Loyer');
+      expect(
+        (rent.goalKind, rent.goalAmount, rent.goalDay),
+        ('monthly', 85000, 5),
+      );
+      expect(data.categories.where((c) => c.hidden).map((c) => c.name), [
+        'Abonnements',
+        'Club',
+      ]);
+      final scheduled = data.scheduled.single;
+      expect(
+        (scheduled.every, scheduled.day, scheduled.categoryId),
+        ('month', 5, rent.id),
+      );
+      expect(_balancesByName(data), {
+        'Joint': 153000,
+        'Amex': -500,
+        'Maison': 25000000,
+        'Crédit auto': 0,
+      });
+
+      final without = _convert(plan, const YnabChoices(hidden: false));
+      expect(without.categories.where((c) => c.hidden), isEmpty);
+      expect(without.categories, hasLength(4));
+    });
+  });
+}

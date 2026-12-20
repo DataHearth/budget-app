@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../budget/budget_math.dart';
 import '../budget/payees.dart';
 import '../budget/schedule.dart';
+import '../budget/settings.dart';
 import '../core/month.dart';
 import '../import/classify.dart';
 import '../import/rules.dart';
@@ -1032,7 +1033,35 @@ class BudgetRepository {
     if (backup['format'] != backupFormat || backup['tables'] is! Map) {
       throw const FormatException('not a Pécule backup');
     }
-    final tables = backup['tables']! as Map;
+    await _replace(backup['tables']! as Map, 'Restauration d’une sauvegarde');
+  }
+
+  /// Replaces the budget with [budget], a budget taken over from YNAB, as a
+  /// single action that can be undone. The settings of the budget are kept,
+  /// except its [name].
+  Future<void> takeOver(BudgetData budget, {required String name}) async {
+    Map<String, Object?> row(Map<String, Object?> json) => {
+      for (final MapEntry(:key, :value) in json.entries)
+        key.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}'):
+            value,
+    };
+    final settings = {
+      for (final r in await _rows(_db.budgetSettings)) r['id']! as String: r,
+    }..[SettingKey.name] = {'id': SettingKey.name, 'value': name};
+    await _replace({
+      'category_groups': [for (final r in budget.groups) row(r.toJson())],
+      'categories': [for (final r in budget.categories) row(r.toJson())],
+      'assignments': [for (final r in budget.assignments) row(r.toJson())],
+      'accounts': [for (final r in budget.accounts) row(r.toJson())],
+      'transactions': [for (final r in budget.transactions) row(r.toJson())],
+      _scheduled: [for (final r in budget.scheduled) row(r.toJson())],
+      _settings: settings.values.toList(),
+    }, 'Reprise depuis YNAB');
+  }
+
+  /// Brings every synced table to the rows of [tables], by table name, as a
+  /// single action. A table it leaves out is emptied.
+  Future<void> _replace(Map tables, String label) async {
     final changes = <Change>[];
     for (final table in _synced) {
       final name = table.actualTableName;
@@ -1076,7 +1105,7 @@ class BudgetRepository {
       }
     }
     if (changes.isEmpty) return;
-    await _journal.commit('Restauration d’une sauvegarde', changes);
+    await _journal.commit(label, changes);
   }
 
   /// Erases the budget from this device: its data, its journal and its undo

@@ -10,6 +10,7 @@ import 'data/demo_seed.dart';
 import 'theme/pecule_theme.dart';
 import 'ui/onboarding/onboarding_screen.dart';
 import 'ui/settings/lock.dart';
+import 'ui/settings/settings_screen.dart' show SettingsSection;
 import 'ui/shell.dart';
 
 Future<void> main() async {
@@ -102,6 +103,9 @@ class _Home extends ConsumerStatefulWidget {
 class _HomeState extends ConsumerState<_Home> {
   var _setUp = false;
 
+  /// Where the setup asked the budget to open.
+  ({Destination? destination, SettingsSection? section})? _opening;
+
   @override
   Widget build(BuildContext context) {
     // Erasing the budget asks for the setup again.
@@ -115,8 +119,16 @@ class _HomeState extends ConsumerState<_Home> {
     // ask for the code a second time.
     return LockGate(
       child: needsSetup && !_setUp
-          ? OnboardingScreen(onDone: () => setState(() => _setUp = true))
-          : const AppShell(),
+          ? OnboardingScreen(
+              onDone: ({destination, section}) => setState(() {
+                _setUp = true;
+                _opening = (destination: destination, section: section);
+              }),
+            )
+          : AppShell(
+              destination: _opening?.destination,
+              section: _opening?.section,
+            ),
     );
   }
 }

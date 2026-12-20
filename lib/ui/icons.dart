@@ -14,6 +14,8 @@ abstract final class PcIcons {
   static const search = 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4';
   static const warn = 'M12 4l9 16H3z M12 10v4 M12 17v.5';
   static const shield = 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z';
+  static const key =
+      'M15 4a5 5 0 1 0 0 10a5 5 0 1 0 0-10z M11.5 12.5L3 21 M6 18l2 2';
   static const swap = 'M7 7h12l-3-3 M17 17H5l3 3';
   static const calendar = 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4';
   static const note = 'M5 4h14v16H5z M8 9h8 M8 13h8 M8 17h5';

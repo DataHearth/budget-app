@@ -4,12 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/budget/payees.dart';
 import 'package:pecule/budget/schedule.dart';
+import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/classify.dart';
 import 'package:pecule/import/statement.dart';
+import 'package:pecule/import/ynab.dart';
+import 'package:pecule/import/ynab_takeover.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 const _transactionsBeforePointing =
@@ -39,6 +42,134 @@ void main() {
 
   test('a budget that already holds data needs no setup', () async {
     await repo.createGroup('Quotidien', position: 0);
+    expect(await repo.needsSetup(), isFalse);
+  });
+
+  test('a YNAB takeover replaces the budget in one undoable action', () async {
+    final today = DateTime(2026, 12, 20);
+    await repo.finishSetup(const ['Quotidien']);
+    await repo.createAccount(
+      'Ancien compte',
+      kind: 'cash',
+      type: 'Compte courant',
+      balance: 1000,
+      today: today,
+    );
+    await repo.setSetting(SettingKey.currency, 'CHF', label: 'Devise');
+    final before = await repo.watch().first;
+
+    final plan = ynabPlanFromApi({
+      'name': 'Repris',
+      'accounts': [
+        {'id': 'a', 'name': 'Joint', 'type': 'checking', 'on_budget': true},
+      ],
+      'payees': [
+        {'id': 'p', 'name': 'Starting Balance'},
+      ],
+      'category_groups': [
+        {'id': 'i', 'name': 'Internal Master Category', 'internal': true},
+        {'id': 'g', 'name': 'Factures'},
+      ],
+      'categories': [
+        {
+          'id': 'r',
+          'category_group_id': 'i',
+          'name': 'Inflow: Ready to Assign',
+        },
+        {
+          'id': 'c',
+          'category_group_id': 'g',
+          'name': 'Loyer',
+          'goal_type': 'TB',
+          'goal_target': 500000,
+        },
+      ],
+      'months': [
+        {
+          'month': '2026-12-01',
+          'categories': [
+            {'id': 'c', 'budgeted': 300000},
+          ],
+        },
+      ],
+      'transactions': [
+        {
+          'id': 't',
+          'date': '2026-12-01',
+          'amount': 1200000,
+          'cleared': 'reconciled',
+          'account_id': 'a',
+          'payee_id': 'p',
+          'category_id': 'r',
+        },
+      ],
+    }, current: Month.of(today));
+    var n = 0;
+    await repo.takeOver(
+      ynabBudget(
+        plan,
+        const YnabChoices(),
+        today: today,
+        newId: () => 'new${n++}',
+      ),
+      name: 'Repris de YNAB',
+    );
+
+    var data = await repo.watch().first;
+    expect(data.accounts.where((a) => !a.deleted).map((a) => a.name), [
+      'Joint',
+    ]);
+    expect(data.groups.where((g) => !g.deleted).map((g) => g.name), [
+      'Factures',
+    ]);
+    final rent = data.categories.singleWhere((c) => !c.deleted);
+    expect(
+      (rent.name, rent.goalKind, rent.goalAmount),
+      ('Loyer', 'balance', 50000),
+    );
+    expect(
+      data.transactions
+          .where((t) => !t.deleted)
+          .map((t) => (t.payee, t.amount, t.cleared)),
+      [(openingPayee, 120000, true)],
+    );
+    final settings = readSettings(data.settings);
+    expect(settings.name, 'Repris de YNAB');
+    expect(
+      data.settings.singleWhere((s) => s.id == SettingKey.currency).value,
+      'CHF',
+    );
+    expect(computeBudget(data, Month.of(today)).toAssign, 90000);
+    expect(await repo.undoable(), 'Reprise depuis YNAB');
+    expect(await repo.needsSetup(), isFalse);
+
+    await repo.undo();
+    data = await repo.watch().first;
+    expect(
+      data.accounts.where((a) => !a.deleted).map((a) => a.name),
+      before.accounts.where((a) => !a.deleted).map((a) => a.name),
+    );
+    expect(data.groups.where((g) => !g.deleted).map((g) => g.name), [
+      'Quotidien',
+    ]);
+    expect(data.transactions.where((t) => !t.deleted).map((t) => t.amount), [
+      1000,
+    ]);
+    expect(readSettings(data.settings).name, isNull);
+  });
+
+  test('a takeover on the first launch ends the setup', () async {
+    expect(await repo.needsSetup(), isTrue);
+    await repo.takeOver(
+      const BudgetData(
+        groups: [],
+        categories: [],
+        assignments: [],
+        accounts: [],
+        transactions: [],
+      ),
+      name: 'Vide',
+    );
     expect(await repo.needsSetup(), isFalse);
   });
 

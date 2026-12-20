@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Reading a YNAB plan through its API, with the user's token. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Pécule"
         android:name="${applicationName}"

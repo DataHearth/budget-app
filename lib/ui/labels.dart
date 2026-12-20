@@ -1309,3 +1309,348 @@ abstract final class Prefs {
   static const copyLink = 'Copier le lien';
   static const copied = 'Lien copié';
 }
+
+/// The parts the steps of an import or a takeover share.
+abstract final class FlowLabels {
+  static const summary = 'Récapitulatif';
+  static const next = 'Ensuite';
+  static String select(String label, String value) =>
+      '$label\u00A0: $value. Changer';
+}
+
+/// `1 104`, with a narrow no-break space between thousands.
+String thousands(int n) =>
+    '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '\u202F');
+
+String _count(int n, String one, String many) =>
+    '${thousands(n)} ${n > 1 ? many : one}';
+
+/// The strings of the takeover of a YNAB budget.
+abstract final class Ynab {
+  static const title = 'Reprendre depuis YNAB';
+  static const wideTitle = 'Reprendre un budget YNAB';
+  static const exit = 'Quitter la reprise';
+  static const close = 'Fermer';
+  static const cancel = 'Annuler';
+  static const back = 'Retour';
+  static const steps = ['Source', 'Contenu', 'Vérification', 'Terminé'];
+  static const longSteps = [
+    'Choisir la source',
+    'Comptes et catégories',
+    'Vérifier avant de reprendre',
+    'Terminé',
+  ];
+  static String stepLine(int index) =>
+      'Étape ${index + 1} sur ${steps.length} · ${longSteps[index]}';
+
+  // Step 1.
+  static const sourceTitle = 'D’où reprendre votre budget\u00A0?';
+  static const sourceText =
+      'Pécule ne fait que lire\u00A0: rien n’est modifié ni supprimé dans YNAB.';
+  static const sourceGroup = 'Source de la reprise';
+  static const fileSource = 'Fichier d’export';
+  static const fileSourceText =
+      'Le plus simple. Tout se passe hors ligne, sans rien connecter.';
+  static const apiSource = 'Accès direct, avec un jeton';
+  static const apiSourceText =
+      'Le plus complet\u00A0: objectifs et opérations planifiées suivent aussi.';
+  static const pickFile = 'Choisir l’archive exportée de YNAB';
+  static const pickFileText =
+      'L’archive .zip telle quelle, ou ses deux fichiers\u00A0: le plan et le '
+      'registre.';
+  static const removeFile = 'Retirer l’archive';
+  static const fileTypes = 'Export YNAB';
+  static String filesFound(int files, int bytes) {
+    final size = bytes < 1000
+        ? '$bytes octets'
+        : bytes < 1000000
+        ? '${(bytes / 1000).round()} Ko'
+        : '${(bytes / 1000000).toStringAsFixed(1).replaceAll('.', ',')} Mo';
+    return '${_count(files, 'fichier reconnu', 'fichiers reconnus')} · $size';
+  }
+
+  static const plan = 'Plan';
+  static const register = 'Registre';
+  static String planFound(int months, int categories) =>
+      '${_count(months, 'mois', 'mois')} · '
+      '${_count(categories, 'catégorie', 'catégories')}';
+  static String registerFound(int operations, int accounts) =>
+      '${_count(operations, 'opération', 'opérations')} · '
+      '${_count(accounts, 'compte', 'comptes')}';
+  static String detected({
+    required bool tabs,
+    required bool decimalComma,
+    required String dates,
+  }) =>
+      'Détecté\u00A0: colonnes séparées par des '
+      '${tabs ? 'tabulations' : 'virgules'}, '
+      '${decimalComma ? 'virgule' : 'point'} décimal'
+      '${decimalComma ? 'e' : ''}, dates au format $dates.';
+  static const howFile = 'Obtenir l’export';
+  static const fileHow = [
+    'Ouvrez YNAB dans un navigateur\u00A0: l’export n’existe pas dans ses '
+        'applications mobiles.',
+    'Cliquez sur le nom du plan, en haut à gauche, puis sur «\u00A0Export '
+        'Plan\u00A0».',
+    'Donnez ici l’archive téléchargée, telle quelle.',
+  ];
+  static const notYnab =
+      'Ce fichier n’est pas un export de YNAB\u00A0: il n’a ni plan ni '
+      'registre.';
+  static const noRegister =
+      'Il manque le registre, le fichier des opérations. Donnez l’archive '
+      'entière, ou ses deux fichiers ensemble.';
+  static const noPlan =
+      'Il manque le plan, le fichier des catégories. Donnez l’archive '
+      'entière, ou ses deux fichiers ensemble.';
+  static const badArchive =
+      'Cette archive ne s’ouvre pas. Téléchargez-la de nouveau depuis YNAB.';
+
+  static const token = 'Jeton d’accès personnel';
+  static const tokenField = 'Jeton d’accès personnel YNAB';
+  static const tokenHint = 'Collez le jeton ici';
+  static const readPlans = 'Lire mes plans';
+  static const reread = 'Relire';
+  static const reading = 'Lecture…';
+  static String plansFound(int n) =>
+      'Jeton valide · ${_count(n, 'plan trouvé', 'plans trouvés')}';
+  static const planToTake = 'Plan à reprendre';
+  static String modified(DateTime day) => 'Modifié le ${dayMonthYear(day)}';
+  static const howToken = 'Créer le jeton';
+  static const apiHow = [
+    'Dans YNAB sur le web, ouvrez «\u00A0Account Settings\u00A0», puis '
+        '«\u00A0Developer Settings\u00A0».',
+    'Sous «\u00A0Personal Access Tokens\u00A0», créez un jeton avec '
+        '«\u00A0New Token\u00A0». Un compte créé avec Google ou Apple doit '
+        'd’abord se donner un mot de passe.',
+    'Copiez-le aussitôt\u00A0: YNAB ne l’affiche en clair qu’une seule fois.',
+  ];
+  static const tokenNote =
+      'Le jeton sert à une seule lecture, depuis cet appareil. Il n’est ni '
+      'enregistré ni envoyé à vos autres appareils. Vous pouvez le révoquer '
+      'dans YNAB dès la reprise terminée.';
+  static const badToken =
+      'YNAB refuse ce jeton. Vérifiez qu’il est copié en entier, ou créez-en '
+      'un autre.';
+  static const tooMany =
+      'YNAB limite un jeton à 200 demandes par heure. Réessayez un peu plus '
+      'tard.';
+  static const notFound = 'Ce plan n’existe plus dans YNAB. Relisez vos plans.';
+  static const unreachable =
+      'YNAB ne répond pas. Vérifiez la connexion de cet appareil, puis '
+      'réessayez.';
+  static const noPlans = 'Ce compte YNAB n’a aucun plan à reprendre.';
+
+  static const compareTitle = 'Ce que chaque source reprend';
+  static const compareTable = 'Contenu repris selon la source';
+  static const content = 'Contenu';
+  static const file = 'Fichier';
+  static const tokenShort = 'Jeton';
+  static const carried = 'Repris';
+  static const partly = 'Repris en partie';
+  static const notCarried = 'Non repris';
+  static const compareAccounts = 'Comptes, soldes et opérations';
+  static const comparePayees = 'Tiers, notes, pointage';
+  static const compareCategories =
+      'Catégories, groupes, attributions de chaque mois';
+  static const compareSplits = 'Ventilations';
+  static const compareSplitsNote = 'Chaque part devient une opération';
+  static const compareTypes = 'Type de chaque compte';
+  static const compareTypesNote =
+      'Absent du fichier\u00A0: à confirmer à l’étape suivante';
+  static const compareHidden = 'Catégories masquées';
+  static const compareHiddenNote = 'Le fichier ne dit pas lesquelles le sont';
+  static const compareGoals = 'Objectifs';
+  static const compareScheduled = 'Opérations planifiées';
+
+  // Step 2.
+  static const contentTitle = 'Voici ce qui a été lu';
+  static String contentFromPlan(String plan) =>
+      'Tout vient du plan «\u00A0$plan\u00A0». Décochez ce que vous ne voulez '
+      'pas reprendre.';
+  static const contentFromFile =
+      'Tout vient des deux fichiers de l’archive. Décochez ce que vous ne '
+      'voulez pas reprendre.';
+  static const tileAccounts = ('compte', 'comptes');
+  static const tileCategories = ('catégorie', 'catégories');
+  static const tileOperations = ('opération', 'opérations');
+  static const tileMonths = ('mois de budget', 'mois de budget');
+  static const accounts = 'Comptes';
+  static String accountsKept(int kept, int all) => '$kept sur $all repris';
+  static String take(String name) => 'Reprendre $name';
+  static const closed = 'Clôturé';
+  static const tracking = 'Suivi';
+  static String accountSub(int operations, {required bool tracking}) =>
+      _count(operations, 'opération', 'opérations') +
+      (tracking ? ' · hors budget' : '');
+  static String typeOf(String name) => 'Type du compte $name';
+  static const typeNote =
+      'Le fichier ne dit pas de quel type est chaque compte\u00A0: il est '
+      'déduit du nom et des opérations. Corrigez-le si besoin, surtout pour '
+      'les cartes et les comptes de suivi.';
+  static const categories = 'Catégories';
+  static String categoriesHint(int groups, int categories) =>
+      '${_count(groups, 'groupe', 'groupes')} · '
+      '${_count(categories, 'catégorie', 'catégories')}';
+  static const readyToAssign = 'Inflow: Ready to Assign';
+  static const toAssign = 'Reste à attribuer';
+  static const cardPayments = 'Credit Card Payments';
+  static const cardPaymentsTo =
+      'Pas repris\u00A0: la dépense à la carte est prise sur ses catégories';
+  static String takeHidden(int n) =>
+      'Reprendre ${n > 1 ? 'les $n catégories masquées' : 'la catégorie masquée'}';
+  static const takeHiddenLabel = 'Reprendre les catégories masquées';
+  static const hiddenText = 'Elles arrivent masquées, avec leur historique.';
+  static const words = 'Les mots changent, pas les données';
+  static const wordPairs = [
+    ('Payee', 'Tiers'),
+    ('Memo', 'Note'),
+    ('Cleared', 'Pointée'),
+    ('Reconciled', 'Pointée'),
+    ('Target', 'Objectif'),
+    ('Ready to Assign', 'Reste à attribuer'),
+  ];
+
+  // Step 3.
+  static const checkTitle = 'Vérifier avant de reprendre';
+  static const checkText =
+      'Les soldes calculés par Pécule sont comparés à ceux de YNAB, compte '
+      'par compte.';
+  static const history = 'Historique à reprendre';
+  static const allHistory = 'Tout l’historique';
+  static String allHistoryText(int months, String since) =>
+      '${_count(months, 'mois', 'mois')}, depuis $since. Statistiques complètes '
+      'dès le premier jour.';
+  static String sinceYear(int year) => 'Depuis le 1er janvier $year';
+  static const sinceYearText =
+      'Un solde de départ par compte remplace ce qui précède.';
+  static const balancesOnly = 'Les soldes seulement';
+  static const balancesOnlyText =
+      'Un nouveau départ\u00A0: comptes, catégories et attributions du mois en '
+      'cours.';
+  static String operationsShort(int n) =>
+      n == 0 ? 'Aucune op.' : '${thousands(n)} op.';
+  static const name = 'Nom du budget';
+  static const nameNote =
+      'Le nom que porte le budget dans Pécule, sur tous vos appareils.';
+  static const nameMissing = 'Donnez un nom au budget.';
+  static const replaceNote =
+      'La reprise remplace le budget de cet appareil, en une seule action\u00A0: '
+      '«\u00A0Annuler\u00A0» le remet tel qu’il était.';
+  static const balanceCheck = 'Contrôle des soldes';
+  static const balanceTable = 'Soldes dans YNAB et dans Pécule';
+  static const account = 'Compte';
+  static const ynab = 'YNAB';
+  static const pecule = 'Pécule';
+  static const same = 'Identiques';
+  static const differ = 'Différents';
+  static const notGiven = 'Non fourni';
+  static String allMatch(int accounts, {required bool toAssign}) =>
+      'Tout concorde au centime\u00A0: '
+      '${_count(accounts, 'compte', 'comptes')}'
+      '${toAssign ? ' et le reste à attribuer' : ''}.';
+  static String mismatch(int n) =>
+      n > 1 ? '$n montants diffèrent de YNAB.' : 'Un montant diffère de YNAB.';
+  static const toAssignNotGiven =
+      'L’export fichier ne donne pas le reste à attribuer de YNAB\u00A0: celui de '
+      'Pécule est calculé à partir des attributions et des opérations.';
+  static const toAssignCards =
+      'Ce qui était attribué aux paiements des cartes revient au reste à '
+      'attribuer\u00A0: Pécule n’a pas ces catégories.';
+  static const toAssignChoices =
+      'Les comptes ou catégories laissés de côté changent le reste à '
+      'attribuer.';
+  static const todo = 'À refaire à la main';
+  static const todoGoals = 'Objectifs';
+  static const todoGoalsText =
+      'L’export fichier ne les contient pas. Les catégories arrivent sans '
+      'objectif.';
+  static const todoScheduled = 'Opérations planifiées';
+  static const todoScheduledText =
+      'Absentes du registre exporté\u00A0: à recréer dans Planifiées.';
+  static String skippedGoals(int n) =>
+      _count(n, 'objectif non repris', 'objectifs non repris');
+  static String skippedGoalsText(List<String> names) =>
+      '${_list(names)}\u00A0: Pécule ne suit pas ce genre d’objectif.';
+  static String skippedScheduled(int n) => _count(
+    n,
+    'opération planifiée non reprise',
+    'opérations planifiées non reprises',
+  );
+  static String skippedScheduledText(List<String> names) =>
+      '${_list(names)}\u00A0: ventilée ou d’un rythme que Pécule ne connaît '
+      'pas.';
+  static const useToken = 'Les reprendre aussi, avec un jeton d’accès';
+  static String allIn(int goals, int scheduled) =>
+      'Repris aussi grâce au jeton\u00A0: '
+      '${_count(goals, 'objectif', 'objectifs')} et '
+      '${_count(scheduled, 'opération planifiée', 'opérations planifiées')}. '
+      'Rien à refaire à la main.';
+
+  static String _list(List<String> names) {
+    final named = [for (final n in names) n.isEmpty ? 'Sans tiers' : n];
+    return named.length <= 3
+        ? named.join(', ')
+        : '${named.take(3).join(', ')} et ${named.length - 3} autres';
+  }
+
+  // Step 4.
+  static const doneTitle = 'Budget repris';
+  static const doneMatch =
+      'Les soldes concordent avec YNAB. Votre abonnement et vos données '
+      'là-bas ne sont pas touchés.';
+  static const doneText =
+      'Votre abonnement et vos données dans YNAB ne sont pas touchés.';
+  static const doneAccounts = 'Comptes';
+  static const doneCategories = 'Catégories';
+  static const doneOperations = 'Opérations';
+  static const openingsOnly = 'Soldes de départ';
+  static const doneExtras = 'Objectifs · planifiées';
+  static const openBudget = 'Ouvrir le budget';
+  static const openBank = 'Connecter ma banque';
+  static const openDevices = 'Ajouter mes autres appareils';
+
+  // Summary and bar.
+  static const source = 'Source';
+  static const tokenSource = 'Jeton d’accès';
+  static const toChoose = 'À choisir';
+  static const period = 'Période';
+  static const destination = 'Destination';
+  static const newBudget = 'Nouveau budget';
+  static const replacesBudget = 'Remplace ce budget';
+  static String periodOf(String from, String to) => '$from – $to';
+  static String balancesOn(DateTime day) => 'Soldes au ${dayMonthYear(day)}';
+  static String operations(int n) => n == 0
+      ? 'Soldes de départ seulement'
+      : _count(n, 'opération', 'opérations');
+  static String accountsOf(int kept, int all) => '$kept sur $all';
+  static String barText(String source, int accounts, String operations) =>
+      '$source · ${_count(accounts, 'compte', 'comptes')} · $operations';
+  static const nextSource =
+      'Pécule lit le contenu et vous montre les comptes et les catégories '
+      'trouvés. Rien n’est encore créé.';
+  static const nextContent =
+      'Vous choisissez la profondeur d’historique, puis les soldes sont '
+      'comparés à ceux de YNAB.';
+  static const nextCheck =
+      'Le budget est créé sur cet appareil. Vos autres appareils le recevront '
+      'à leur prochaine synchro.';
+  static const readContent = 'Lire le contenu';
+  static const next = 'Continuer';
+  static const takeOver = 'Reprendre le budget';
+  static const takingOver = 'Reprise en cours…';
+  static const takingOverShort = 'Reprise…';
+  static const writing = 'Écriture du budget sur cet appareil…';
+  static const readingContent = 'Lecture du contenu…';
+  static const failed =
+      'La reprise n’a pas pu être enregistrée. Rien n’a été modifié.';
+
+  // Entry points.
+  static const fromImport = 'Vous venez de YNAB\u00A0?';
+  static const fromImportText =
+      'Reprenez tout le budget d’un coup plutôt qu’un compte à la fois.';
+  static const fromSetup = 'Reprendre un budget YNAB';
+  static const fromSetupText =
+      'Avec son fichier d’export ou un jeton d’accès. Les soldes sont '
+      'vérifiés avant la reprise.';
+}

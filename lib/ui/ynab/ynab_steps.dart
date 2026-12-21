@@ -1,9 +1,9 @@
 part of 'ynab_screen.dart';
 
 const _dateOrderNames = {
-  DateOrder.dayFirst: 'JJ/MM/AAAA',
-  DateOrder.monthFirst: 'MM/JJ/AAAA',
-  DateOrder.yearFirst: 'AAAA-MM-JJ',
+  DateOrder.dayFirst: Ynab.dayFirst,
+  DateOrder.monthFirst: Ynab.monthFirst,
+  DateOrder.yearFirst: Ynab.yearFirst,
 };
 
 class _Title extends StatelessWidget {
@@ -802,8 +802,8 @@ class _ContentStep extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 2,
         children: [
-          Text(
-            thousands(t.$1),
+          Text.rich(
+            amountSpan(thousands(t.$1)),
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w600,
@@ -1420,12 +1420,14 @@ class _CheckStep extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Text(
-                            Ynab.operationsShort(
-                              _countFrom(
-                                plan,
-                                choices.copyWith(range: range),
-                                today,
+                          Text.rich(
+                            amountSpan(
+                              Ynab.operationsShort(
+                                _countFrom(
+                                  plan,
+                                  choices.copyWith(range: range),
+                                  today,
+                                ),
                               ),
                             ),
                             style: TextStyle(
@@ -1782,8 +1784,8 @@ class _DoneStep extends StatelessWidget {
                             ),
                           ),
                           Expanded(
-                            child: Text(
-                              value,
+                            child: Text.rich(
+                              amountSpan(value),
                               textAlign: TextAlign.right,
                               style: const TextStyle(
                                 fontSize: 13,

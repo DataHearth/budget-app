@@ -914,6 +914,11 @@ class BudgetRepository {
     final id = '${s.id}|${dayKey(due)}';
     final existing = await _transaction(id);
     if (existing != null && !existing.deleted) return const [];
+    final category = s.categoryId == null
+        ? null
+        : await (_db.select(
+            _db.categories,
+          )..where((c) => c.id.equals(s.categoryId!))).getSingleOrNull();
     return _transactionChanges(
       id,
       TransactionInput(
@@ -922,7 +927,8 @@ class BudgetRepository {
         amount: s.amount,
         payee: s.payee,
         memo: s.memo,
-        categoryId: s.categoryId,
+        // A category deleted since leaves the transaction to be filed.
+        categoryId: category == null || category.deleted ? null : category.id,
         inflow: s.inflow,
         transferAccountId: s.transferAccountId,
         split: s.splitShares,

@@ -258,7 +258,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         }
         return;
       }
-      if (_isCsv && _savePreset) await repo.saveCsvPreset(account.id, _csv!);
+      if (_isCsv && _savePreset) {
+        try {
+          await repo.saveCsvPreset(account.id, _csv!);
+        } catch (_) {
+          // The lines are in: a layout that could not be kept only means
+          // the next file of this account gets its columns guessed again.
+        }
+      }
       int count(LineStatus s) => rows.where((r) => r.status == s).length;
       _done = (
         added: added,

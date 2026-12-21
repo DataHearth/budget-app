@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/app/backup.dart';
@@ -101,6 +102,20 @@ void main() {
         expect(list.first.suggest, isFalse);
       },
     );
+
+    test('count the bank lines held as likely repeats', () async {
+      await spend('Boulangerie', amount: -480);
+      await spend(
+        'Boulangerie',
+        amount: -480,
+        label: 'CB BOULANGERIE',
+        pending: true,
+      );
+      expect((await data()).duplicates, hasLength(1));
+
+      // A rename or a deletion reaches both lines: so does the count.
+      expect((await payee('Boulangerie')).count, 2);
+    });
 
     test('a rule files the waiting lines it catches, in one action', () async {
       // Distinct amounts: a bank line next to an equal entry would be
@@ -496,6 +511,109 @@ void main() {
         isFalse,
       );
     });
+
+    // What each schema version brought, down to 6, the first that wrote
+    // backups: a backup from before it holds none of it.
+    const since = <int, Map<String, List<String>?>>{
+      11: {
+        'transactions': ['bank_reference'],
+      },
+      10: {
+        'transactions': ['split'],
+        'scheduled_transactions': ['split', 'flag'],
+      },
+      9: {
+        'accounts': ['pinned', 'closed_on', 'reconciled_on'],
+        'transactions': ['reconciled', 'flag'],
+      },
+      8: {
+        'categories': ['goal_repeat', 'goal_snoozed', 'note', 'account_id'],
+        'month_notes': null,
+      },
+      7: {'bank_connections': null, 'bank_links': null},
+    };
+
+    /// [backup] as the app at schema [version] would have written it.
+    Map<String, Object?> asWrittenBy(int version, Map<String, Object?> backup) {
+      final tables = {...(backup['tables']! as Map).cast<String, List>()};
+      for (final MapEntry(key: added, value: what) in since.entries) {
+        if (added <= version) continue;
+        for (final MapEntry(key: table, value: columns) in what.entries) {
+          if (columns == null) {
+            tables.remove(table);
+            continue;
+          }
+          tables[table] = [
+            for (final row in tables[table]!.cast<Map>())
+              {...row}..removeWhere((k, _) => columns.contains(k)),
+          ];
+        }
+      }
+      return {...backup, 'tables': tables};
+    }
+
+    for (var version = 6; version <= 10; version++) {
+      test('a backup written at schema $version is restored', () async {
+        final today = DateTime(2026, 12, 20);
+        final lidl = await spend('Lidl', category: groceries);
+        await repo.setSetting(SettingKey.name, 'Avant', label: 'Nom');
+        final copy = asWrittenBy(version, await repo.snapshot());
+
+        // What came since, in the columns the old backup does not name.
+        await repo.setFlag([await transaction(lidl)], 'red');
+        final account = (await data()).accounts.single;
+        await repo.setPinned(account, true);
+        final category = (await data()).categories.firstWhere(
+          (c) => c.id == groceries,
+        );
+        await repo.setCategoryNote(category, 'Note');
+        await repo.setMonthNote(const Month(2026, 12), 'Mois', label: 'Note');
+        await spend('Fnac', category: eating);
+        await repo.createAccount(
+          'Livret',
+          kind: 'cash',
+          balance: 1000,
+          today: today,
+        );
+
+        await repo.restore(copy);
+        final restored = await data();
+        expect(readSettings(restored.settings).name, 'Avant');
+        expect(
+          restored.transactions.where((t) => !t.deleted).map((t) => t.payee),
+          ['Lidl'],
+        );
+        final kept = restored.transactions.singleWhere((t) => t.id == lidl);
+        expect(kept.categoryId, groceries);
+        expect(restored.accounts.where((a) => !a.deleted).map((a) => a.name), [
+          'Compte courant',
+        ]);
+        if (version < 9) {
+          expect(kept.flag, isNull);
+          expect(
+            restored.accounts.singleWhere((a) => a.id == account.id).pinned,
+            isFalse,
+          );
+        }
+        if (version < 8) {
+          expect(
+            restored.categories.singleWhere((c) => c.id == groceries).note,
+            isNull,
+          );
+          expect(restored.monthNotes.where((n) => n.note != null), isEmpty);
+        }
+
+        // The same file, on a device that never held this budget.
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        final other = AppDatabase(NativeDatabase.memory());
+        addTearDown(other.close);
+        final fresh = BudgetRepository(other, await Journal.open(other));
+        await fresh.restore(copy);
+        final there = await fresh.watch().first;
+        expect(there.transactions.single.payee, 'Lidl');
+        expect(there.accounts.single.pinned, isFalse);
+      });
+    }
 
     test('a file that is not a backup is refused', () async {
       expect(

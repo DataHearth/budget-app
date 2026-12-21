@@ -30,13 +30,13 @@ import 'widgets.dart';
 import 'ynab/ynab_screen.dart';
 
 enum Destination {
-  budget('Budget', 'Budget', PcIcons.budget),
-  accounts('Comptes', 'Tous les comptes', PcIcons.accounts),
-  review('À valider', 'À valider', PcIcons.inbox),
-  scheduled('Planifiées', 'Planifiées', PcIcons.repeat),
-  reports('Stats', 'Statistiques', PcIcons.reports),
-  bank('Banque', 'Synchro bancaire', PcIcons.sync),
-  settings('Réglages', 'Réglages', PcIcons.settings);
+  budget(NavLabels.budget, NavLabels.budget, PcIcons.budget),
+  accounts(NavLabels.accounts, NavLabels.allAccounts, PcIcons.accounts),
+  review(NavLabels.review, NavLabels.review, PcIcons.inbox),
+  scheduled(NavLabels.scheduled, NavLabels.scheduled, PcIcons.repeat),
+  reports(NavLabels.statsShort, NavLabels.stats, PcIcons.reports),
+  bank(NavLabels.bankShort, NavLabels.bank, PcIcons.sync),
+  settings(NavLabels.settings, NavLabels.settings, PcIcons.settings);
 
   const Destination(this.short, this.title, this.icon);
 
@@ -585,13 +585,11 @@ class _BottomBar extends StatelessWidget {
                               height: 30,
                               radius: 15,
                             ),
-                            Text(
-                              tab == Destination.settings ? 'Plus' : tab.short,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: _navLabel(context, tab == _lit),
-                              ),
+                            _NavLabel(
+                              tab == Destination.settings
+                                  ? NavLabels.more
+                                  : tab.short,
+                              selected: tab == _lit,
                             ),
                           ],
                         ),
@@ -647,6 +645,40 @@ class _AddButton extends StatelessWidget {
   }
 }
 
+/// The name under the icon of a navigation item. The item keeps its height
+/// whatever the size of text: a larger one, from the system or from the
+/// app's own setting, shrinks the name into what is left of it.
+class _NavLabel extends StatelessWidget {
+  const _NavLabel(
+    this.label, {
+    required this.selected,
+    this.excludeSemantics = false,
+  });
+
+  final String label;
+  final bool selected;
+  final bool excludeSemantics;
+
+  @override
+  Widget build(BuildContext context) => Flexible(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ExcludeSemantics(
+        excluding: excludeSemantics,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: _navLabel(context, selected),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _Rail extends ConsumerWidget {
   const _Rail({required this.current, required this.onGo, required this.onAdd});
 
@@ -681,16 +713,10 @@ class _Rail extends ConsumerWidget {
               height: 40,
               radius: context.metrics.radiusLarge,
             ),
-            ExcludeSemantics(
-              excluding: semanticLabel != null || count > 0,
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: _navLabel(context, selected),
-                ),
-              ),
+            _NavLabel(
+              label,
+              selected: selected,
+              excludeSemantics: semanticLabel != null || count > 0,
             ),
           ],
         ),
@@ -760,8 +786,8 @@ class _Rail extends ConsumerWidget {
                 icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
                 selected: false,
                 semanticLabel: hidden
-                    ? 'Afficher les montants'
-                    : 'Masquer les montants',
+                    ? NavLabels.showAmounts
+                    : NavLabels.hideAmounts,
                 onTap: ref.read(hideAmountsProvider.notifier).toggle,
               ),
               _item(context, Destination.bank),
@@ -998,9 +1024,9 @@ class _Sidebar extends ConsumerWidget {
                     ),
                   ),
                 for (final (kind, label) in const [
-                  ('cash', 'Liquidités'),
-                  ('credit', 'Crédit'),
-                  ('tracking', 'Suivi'),
+                  ('cash', AccountLabels.cashFamily),
+                  ('credit', AccountLabels.creditFamily),
+                  ('tracking', AccountLabels.trackingFamily),
                 ])
                   if (accounts.any((a) => a.kind == kind)) ...[
                     Padding(
@@ -1092,7 +1118,7 @@ class _Sidebar extends ConsumerWidget {
                         children: [
                           PcIcon(PcIcons.plus, size: 16, color: c.accentText),
                           Text(
-                            'Ajouter un compte',
+                            AccountLabels.add,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -1117,9 +1143,7 @@ class _Sidebar extends ConsumerWidget {
               children: [
                 _item(
                   context,
-                  label: hidden
-                      ? 'Afficher les montants'
-                      : 'Masquer les montants',
+                  label: hidden ? NavLabels.showAmounts : NavLabels.hideAmounts,
                   icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
                   selected: false,
                   height: 44,

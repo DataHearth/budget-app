@@ -16,6 +16,7 @@ import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/classify.dart';
+import 'package:pecule/import/statement.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/budget/budget_screen.dart';
@@ -118,6 +119,15 @@ class _RefusingRepository extends BudgetRepository {
     List<ImportRow> rows, {
     required bool pending,
   }) => Future.error(StateError('disk full'));
+}
+
+/// A budget that imports, but whose disk refuses to keep the column layout.
+class _PresetRefusingRepository extends BudgetRepository {
+  _PresetRefusingRepository(super.db, super.journal);
+
+  @override
+  Future<void> saveCsvPreset(String accountId, CsvSettings settings) =>
+      Future.error(StateError('disk full'));
 }
 
 Color? _dropZoneColor(WidgetTester tester) {
@@ -627,6 +637,34 @@ void main() {
       expect(find.text(ImportLabels.importFailed), findsNothing);
       await tapOn(tester, find.text(ImportLabels.close));
       expect(find.byType(ImportScreen), findsNothing);
+    },
+  );
+
+  testApp(
+    'an import whose column layout cannot be kept still finishes',
+    _tablet,
+    picked: (name: 'releve.csv', bytes: _bytes(_csv)),
+    overrides: [
+      repositoryProvider.overrideWith((ref) async {
+        final db = ref.watch(databaseProvider);
+        return _PresetRefusingRepository(db, await Journal.open(db));
+      }),
+    ],
+    (tester) async {
+      await _openFromAccounts(tester);
+      await tapOn(tester, find.text(ImportLabels.browse));
+      await tapOn(tester, find.text('Continuer'));
+      await tapOn(tester, find.text(ImportLabels.seePreview));
+      await tapOn(tester, find.text(ImportLabels.direct));
+      await tapOn(tester, find.text('Importer 3 opérations'));
+
+      expect(find.text(ImportLabels.busy), findsNothing);
+      expect(find.text(ImportLabels.backToBudget), findsOneWidget);
+      final data = await _data(tester);
+      expect(
+        data.transactions.where((t) => t.bankLabel == 'PRLV SEPA EDF'),
+        hasLength(1),
+      );
     },
   );
 

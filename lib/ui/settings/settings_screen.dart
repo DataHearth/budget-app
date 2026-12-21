@@ -1078,8 +1078,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       SizedBox(
                         width: 48,
-                        child: Text(
-                          percent0(100),
+                        child: Text.rich(
+                          amountSpan(percent0(100)),
                           textAlign: TextAlign.right,
                           style: TextStyle(
                             fontSize: 12.5,

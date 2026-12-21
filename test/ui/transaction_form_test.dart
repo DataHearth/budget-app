@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,7 +63,48 @@ TransactionRow _saved(BudgetData data, String payee) => data.transactions
     .where((t) => !t.deleted && t.payee == payee && t.date == '2026-12-20')
     .single;
 
+/// Whether the text of [finder] holds on one line, uncut.
+bool _whole(WidgetTester tester, Finder finder) {
+  final text = tester.renderObject<RenderParagraph>(finder);
+  final line = text.getMinIntrinsicHeight(double.infinity);
+  return !text.didExceedMaxLines &&
+      text.getMaxIntrinsicWidth(double.infinity) <= text.size.width + 0.5 &&
+      text.size.height < line * 1.5;
+}
+
 void main() {
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testApp(
+      'a 320 px phone keeps the kinds and the title whole on one line',
+      const Size(320, 640),
+      platform: platform,
+      (tester) async {
+        await tapOn(tester, _label('Nouvelle opération'));
+        // A larger system font too, as phones often have it.
+        for (final scale in [1.0, 1.3]) {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await settle(tester);
+          for (final kind in ['Sortie', 'Entrée', 'Virement']) {
+            await tapOn(tester, find.text(kind));
+            for (final text in [
+              'Sortie',
+              'Entrée',
+              'Virement',
+              'Nouvelle opération',
+            ]) {
+              expect(
+                _whole(tester, find.text(text)),
+                isTrue,
+                reason: '$text at $scale',
+              );
+            }
+          }
+        }
+      },
+    );
+  }
+
   testApp(
     'the amount is signed and typed on a keypad that chains a calculation',
     _phone,

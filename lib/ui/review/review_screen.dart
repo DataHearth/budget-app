@@ -290,7 +290,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: 'Annuler\u00A0: $undoable',
+            label: CommonLabels.undo(undoable),
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );

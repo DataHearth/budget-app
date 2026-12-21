@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +39,16 @@ Finder _field(String text) => find.widgetWithText(TextField, text);
 
 Finder _sample(String amount) =>
     find.text('${Onboard.sample}$amount', findRichText: true);
+
+/// How wide the space at [index] of the text of [finder] is set, against
+/// the digit before it.
+double _spaceToDigit(WidgetTester tester, Finder finder, int index) {
+  final text = tester.renderObject<RenderParagraph>(finder);
+  double width(int at) => text
+      .getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + 1))
+      .fold(0, (sum, box) => sum + box.right - box.left);
+  return width(index) / width(index - 1);
+}
 
 Finder _icon(String data) =>
     find.byWidgetPredicate((w) => w is PcIcon && w.data == data);
@@ -123,6 +134,23 @@ void main() {
       await tapOn(tester, find.text('Catégories'));
       expect(find.widgetWithText(TextField, 'Charges fixes'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Loisirs'), findsNothing);
+    },
+    seed: false,
+  );
+
+  testApp(
+    'the amount of the preview is spaced as the choice above it',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.text(Onboard.create));
+      final label = find.text(numberStyleLabel(NumberStyle.french));
+      final preview = _sample('1\u202F234,56\u00A0€');
+      final at = Onboard.sample.length + 1;
+      // A narrow space, in the amount's monospace font as in the text
+      // font: a fifth of a digit, not a whole one.
+      expect(_spaceToDigit(tester, label, 1), lessThan(0.3));
+      expect(_spaceToDigit(tester, preview, at), lessThan(0.3));
+      expect(_spaceToDigit(tester, preview, at + 7), lessThan(0.5));
     },
     seed: false,
   );

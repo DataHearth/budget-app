@@ -122,8 +122,8 @@ class RegisterActions {
         if (income)
           const PickOption(
             null,
-            'À attribuer',
-            subtitle: 'Un revenu à répartir dans le budget',
+            RegisterLabels.toAssign,
+            subtitle: RegisterLabels.toAssignSub,
           ),
         for (final group in budget.groups)
           for (final (index, c) in group.categories.indexed)
@@ -154,8 +154,9 @@ class RegisterActions {
     WidgetBuilder? leading,
     WidgetBuilder? footer,
   }) => pickCategory(
-    title:
-        'Catégorie pour ${t.payee.isEmpty ? RegisterLabels.noPayee : t.payee}',
+    title: RegisterLabels.categoryFor(
+      t.payee.isEmpty ? RegisterLabels.noPayee : t.payee,
+    ),
     subtitle: lineFacts(t),
     month: budgetMonthOfDay(data, t.date!),
     income: t.amount > 0,
@@ -201,22 +202,30 @@ class ReviewActions extends StatelessWidget {
       children: [
         if (entered != null) ...[
           _RowAction(
-            'Fusionner',
+            RegisterLabels.merge,
             payee,
             onTap: () => actions.merge(t, entered),
           ),
           _RowAction(
-            'Garder les deux',
+            RegisterLabels.keepBoth,
             payee,
             onTap: () => actions.approve([t]),
           ),
         ] else if (line.unfiled)
-          _RowAction('Catégoriser', payee, onTap: () => actions.categorize(t))
+          _RowAction(
+            RegisterLabels.categorizeLine,
+            payee,
+            onTap: () => actions.categorize(t),
+          )
         else if (t.pending)
-          _RowAction('Valider', payee, onTap: () => actions.approve([t])),
+          _RowAction(
+            RegisterLabels.approve,
+            payee,
+            onTap: () => actions.approve([t]),
+          ),
         if (t.pending)
           _RowAction(
-            'Rejeter',
+            RegisterLabels.reject,
             payee,
             color: c.bad,
             onTap: () => actions.reject(t),
@@ -850,10 +859,10 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
   late final _payee = TextEditingController(text: _t.payee);
   late final _memo = TextEditingController(text: _t.memo);
   late final _out = TextEditingController(
-    text: _t.amount < 0 ? formatCents(-_t.amount, bare: true) : '',
+    text: _t.amount < 0 ? entryCents(-_t.amount) : '',
   );
   late final _in = TextEditingController(
-    text: _t.amount > 0 ? formatCents(_t.amount, bare: true) : '',
+    text: _t.amount > 0 ? entryCents(_t.amount) : '',
   );
   late var _date = _t.date!;
   late String? _category = _t.categoryId;
@@ -1036,7 +1045,7 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
           transfer
               ? null
               : () => widget.actions.pickCategory(
-                  title: 'Catégorie pour ${widget.line.payee}',
+                  title: RegisterLabels.categoryFor(widget.line.payee),
                   month: budgetMonthOfDay(data, _date),
                   income: (_amount ?? 0) > 0,
                   selected: _inflow ? null : _category,

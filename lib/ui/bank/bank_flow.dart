@@ -1011,8 +1011,8 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                         style: TextStyle(fontSize: 14, color: c.textSecondary),
                       ),
                     ),
-                    Text(
-                      value,
+                    Text.rich(
+                      amountSpan(value),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,

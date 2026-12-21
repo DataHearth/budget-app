@@ -457,8 +457,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               TextSpan(
                 text: Onboard.sample,
                 children: [
-                  TextSpan(
-                    text: formatCents(
+                  amountSpan(
+                    formatCents(
                       123456,
                       format: (currency: _currency, style: _numbers),
                     ),

@@ -21,27 +21,27 @@ Future<void> showGoal(BuildContext context, {required String categoryId}) {
 const _kinds = [
   (
     'monthly',
-    'Chaque mois',
-    'Un montant fixe tous les mois',
-    'Montant par mois',
+    BudgetLabels.goalMonthly,
+    BudgetLabels.goalMonthlyHint,
+    BudgetLabels.goalMonthlyAmount,
   ),
   (
     'yearly',
-    'Chaque année',
-    'Une facture qui tombe une fois par an',
-    'Montant par an',
+    BudgetLabels.goalYearly,
+    BudgetLabels.goalYearlyHint,
+    BudgetLabels.goalYearlyAmount,
   ),
   (
     'target',
-    'Montant à une date',
-    'Épargner pour une échéance',
-    'Montant à atteindre',
+    BudgetLabels.goalTarget,
+    BudgetLabels.goalTargetHint,
+    BudgetLabels.goalTargetAmount,
   ),
   (
     'balance',
-    'Réserve à garder',
-    'Remonter jusqu’à un niveau',
-    'Réserve à garder',
+    BudgetLabels.goalReserve,
+    BudgetLabels.goalReserveHint,
+    BudgetLabels.goalReserve,
   ),
 ];
 
@@ -67,7 +67,7 @@ class GoalLink extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             alignment: Alignment.center,
             child: Text(
-              line.hasGoal ? 'Modifier' : 'Ajouter un objectif',
+              line.hasGoal ? BudgetLabels.edit : BudgetLabels.addGoal,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -79,15 +79,13 @@ class GoalLink extends ConsumerWidget {
         if (line.hasGoal)
           IconAction(
             icon: const PcIcon(PcIcons.trash, size: 18),
-            label: 'Supprimer l’objectif',
+            label: BudgetLabels.deleteGoal,
             size: 32,
             onTap: () async {
               final confirmed = await confirmPanel(
                 context,
-                title: 'Supprimer cet objectif ?',
-                text:
-                    'L’argent déjà attribué à ${line.category.name} y reste. '
-                    'La catégorie ne demandera plus rien chaque mois.',
+                title: BudgetLabels.deleteGoalTitle,
+                text: BudgetLabels.deleteGoalText(line.category.name),
               );
               if (!confirmed) return;
               final repo = await ref.read(repositoryProvider.future);
@@ -152,10 +150,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
       _repeat = category.goalRepeat;
       _snooze = category.goalSnoozed == month.key;
       if (category.goalAmount != null) {
-        _amount.text = formatCents(
-          category.goalAmount!,
-          bare: true,
-        ).replaceAll('\u202F', '');
+        _amount.text = entryCents(category.goalAmount!);
       }
     }
     final kind = _kind!;
@@ -183,10 +178,10 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
     final plan = _snooze
         ? BudgetLabels.snoozed
         : amount == 0
-        ? 'Le budget vous indiquera quoi attribuer chaque mois.'
+        ? BudgetLabels.goalHint
         : missing > 0
-        ? 'Attribuez ${formatCents(missing)} ce mois-ci pour tenir le rythme.'
-        : 'Objectif tenu. Rien de plus à attribuer ce mois-ci.';
+        ? BudgetLabels.goalBehind(missing)
+        : BudgetLabels.goalMet;
 
     Future<void> save({required bool remove}) async {
       final repo = await ref.read(repositoryProvider.future);
@@ -219,7 +214,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: 'Objectif · ${category.name}'),
+        PanelHeader(title: BudgetLabels.goalOf(category.name)),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
@@ -229,7 +224,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
               children: [
                 Semantics(
                   container: true,
-                  label: 'Type d’objectif',
+                  label: BudgetLabels.goalType,
                   child: Column(
                     spacing: 8,
                     children: [
@@ -267,7 +262,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 6,
                     children: [
-                      label('Échéance'),
+                      label(BudgetLabels.due),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -275,10 +270,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                           for (final day in _days)
                             ChoicePill(
                               label: day == null
-                                  ? 'la fin du mois'
-                                  : day == 1
-                                  ? 'le 1er'
-                                  : 'le $day',
+                                  ? BudgetLabels.endOfMonth
+                                  : BudgetLabels.dueDay(day),
                               selected: day == _day,
                               onTap: () => setState(() {
                                 _day = day;
@@ -287,8 +280,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                             ),
                           ChoicePill(
                             label: _days.contains(_day)
-                                ? 'Autre jour'
-                                : 'le $_day',
+                                ? BudgetLabels.otherDay
+                                : BudgetLabels.dueDay(_day!),
                             selected: !_days.contains(_day),
                             onTap: () =>
                                 setState(() => _pickingDay = !_pickingDay),
@@ -298,7 +291,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                       if (_pickingDay)
                         Semantics(
                           container: true,
-                          label: 'Jour du mois',
+                          label: BudgetLabels.dayOfMonthLabel,
                           child: GridView.count(
                             crossAxisCount: 7,
                             shrinkWrap: true,
@@ -328,8 +321,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                     children: [
                       label(
                         kind == 'yearly'
-                            ? 'Prochaine échéance'
-                            : 'À atteindre pour',
+                            ? BudgetLabels.nextDue
+                            : BudgetLabels.reachBy,
                       ),
                       Container(
                         decoration: BoxDecoration(
@@ -340,7 +333,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                           children: [
                             IconAction(
                               icon: const PcIcon(PcIcons.chevL),
-                              label: 'Échéance plus tôt',
+                              label: BudgetLabels.dueEarlier,
                               onTap: due.compareTo(month) <= 0
                                   ? null
                                   : () => setState(() => _due = due.previous),
@@ -357,7 +350,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                             ),
                             IconAction(
                               icon: const PcIcon(PcIcons.chevR),
-                              label: 'Échéance plus tard',
+                              label: BudgetLabels.dueLater,
                               onTap: () => setState(() => _due = due.next),
                             ),
                           ],
@@ -404,7 +397,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                           children: [
                             Text(
                               amount == 0
-                                  ? 'Saisissez un montant pour définir l’objectif'
+                                  ? BudgetLabels.goalAmountNeeded
                                   : goalText(preview, month),
                               style: const TextStyle(
                                 fontSize: 14,
@@ -437,7 +430,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
               if (line.hasGoal)
                 Expanded(
                   child: SecondaryButton(
-                    label: 'Supprimer l’objectif',
+                    label: BudgetLabels.deleteGoal,
                     danger: true,
                     onTap: () => save(remove: true),
                   ),
@@ -452,7 +445,7 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
               if (wide && line.hasGoal) const Spacer(flex: 1),
               Expanded(
                 child: PrimaryButton(
-                  label: 'Enregistrer',
+                  label: BudgetLabels.save,
                   onTap: amount == 0 ? null : () => save(remove: false),
                 ),
               ),
@@ -635,6 +628,40 @@ class _DayCell extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// How far [line] is toward its goal in [month]: a meter and a line of
+/// text. Without a goal the meter stays empty, whatever was spent: it
+/// measures a goal, not the category.
+class GoalProgress extends StatelessWidget {
+  const GoalProgress(this.line, this.month, {super.key});
+
+  final CategoryBudget line;
+  final Month month;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Meter(
+          percent: line.hasGoal ? line.percent : 0,
+          color: meterColor(c, line.status),
+          height: 6,
+        ),
+        Amount.text(
+          line.hasGoal ? statusHint(line, month) : BudgetLabels.noGoalHint,
+          wrap: true,
+          style: TextStyle(
+            fontSize: 12.5,
+            color: line.hasGoal ? hintColor(c, line.status) : c.textTertiary,
+          ),
+        ),
+      ],
     );
   }
 }

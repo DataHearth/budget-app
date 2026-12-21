@@ -40,7 +40,7 @@ class _MonthPanel extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: 'Choisir un mois'),
+        const PanelHeader(title: BudgetLabels.pickMonth),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
@@ -193,7 +193,7 @@ class _MonthRow extends StatelessWidget {
                 spacing: 2,
                 children: [
                   Text(
-                    '${monthTitle(month)}${isToday ? ' · mois en cours' : ''}',
+                    '${monthTitle(month)}${isToday ? BudgetLabels.currentMonthSuffix : ''}',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,

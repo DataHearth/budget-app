@@ -93,6 +93,32 @@ void main() {
     expect(find.text('20 DÉC.'), findsNothing);
   });
 
+  testApp(
+    'a line whose category was deleted shows and opens without it',
+    _tallPhone,
+    prepare: (repo) async {
+      final rent = (await repo.watch().first).categories.singleWhere(
+        (c) => c.name == 'Loyer',
+      );
+      await repo.deleteCategory(rent);
+    },
+    (tester) async {
+      await _openPhoneList(tester);
+      expect(
+        find.descendant(
+          of: _row('Propriétaire'),
+          matching: find.text('Sans catégorie · Compte courant'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Loyer'), findsNothing);
+
+      await tapOn(tester, find.text('Propriétaire'));
+      await tapOn(tester, find.text('Modifier'));
+      expect(find.textContaining('Loyer'), findsNothing);
+    },
+  );
+
   testApp('a line is skipped, or deleted and brought back', _tallPhone, (
     tester,
   ) async {

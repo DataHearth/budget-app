@@ -72,7 +72,7 @@ class BudgetScreen extends ConsumerWidget {
       error: (error, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('Le budget n’a pas pu être lu : $error'),
+          child: Text(BudgetLabels.readError(error)),
         ),
       ),
       data: (budget) {
@@ -117,7 +117,7 @@ class _HideAmountsAction extends ConsumerWidget {
     final hidden = ref.watch(hideAmountsProvider);
     return IconAction(
       icon: PcIcon(hidden ? PcIcons.eyeOff : PcIcons.eye, size: 24),
-      label: hidden ? 'Afficher les montants' : 'Masquer les montants',
+      label: hidden ? NavLabels.showAmounts : NavLabels.hideAmounts,
       selected: hidden,
       onTap: ref.read(hideAmountsProvider.notifier).toggle,
     );
@@ -165,7 +165,7 @@ class _PhoneBudget extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: Tappable(
                       onTap: () => showMonthPicker(context),
-                      semanticLabel: 'Choisir un mois',
+                      semanticLabel: BudgetLabels.pickMonth,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: SizedBox(
@@ -195,7 +195,7 @@ class _PhoneBudget extends ConsumerWidget {
                   children: [
                     IconAction(
                       icon: const PcIcon(PcIcons.inbox, size: 24),
-                      label: 'Opérations à valider',
+                      label: BudgetLabels.reviewOps,
                       onTap: onOpenReview,
                     ),
                     if (waiting > 0)
@@ -235,8 +235,8 @@ class _PhoneBudget extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 32),
                     child: Text(
                       budget.categories.isEmpty
-                          ? 'Aucune catégorie pour l’instant. Créez-les dans les réglages.'
-                          : 'Aucune catégorie ne correspond à ce filtre.',
+                          ? BudgetLabels.noCategories
+                          : BudgetLabels.noMatch,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 14, color: c.textSecondary),
                     ),
@@ -338,7 +338,7 @@ class _BannerButton extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: Text(
-              toAssign < 0 ? 'Corriger' : 'Attribuer',
+              toAssign < 0 ? BudgetLabels.fix : BudgetLabels.assign,
               style: TextStyle(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w600,
@@ -364,7 +364,7 @@ class _Banner extends StatelessWidget {
     final tone = _tone(c, budget.toAssign);
     return Semantics(
       container: true,
-      label: 'Reste à attribuer',
+      label: BudgetLabels.toAssign,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -436,14 +436,14 @@ class _Filters extends ConsumerWidget {
     final c = context.colors;
     final current = ref.watch(budgetFilterProvider);
     final chips = [
-      (BudgetFilter.all, 'Toutes', 0),
-      (BudgetFilter.under, 'À compléter', budget.underfunded.length),
-      (BudgetFilter.over, 'Dépassées', budget.overspent.length),
-      (BudgetFilter.withBalance, 'Avec solde', 0),
+      (BudgetFilter.all, BudgetLabels.filterAll, 0),
+      (BudgetFilter.under, BudgetLabels.filterUnder, budget.underfunded.length),
+      (BudgetFilter.over, BudgetLabels.filterOver, budget.overspent.length),
+      (BudgetFilter.withBalance, BudgetLabels.filterBalance, 0),
     ];
     return Semantics(
       container: true,
-      label: 'Filtrer les catégories',
+      label: BudgetLabels.filter,
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -649,7 +649,7 @@ class _PhoneRow extends ConsumerWidget {
           Tappable(
             onTap: () => showAssign(context, categoryId: line.category.id),
             radius: 0,
-            semanticLabel: 'Attribuer de l’argent à ${line.category.name}',
+            semanticLabel: BudgetLabels.assignMoneyTo(line.category.name),
             child: Container(
               constraints: const BoxConstraints(minHeight: 62),
               padding: const EdgeInsets.only(left: 8, right: 12),
@@ -709,14 +709,14 @@ class _WideBudget extends ConsumerWidget {
             children: [
               IconAction(
                 icon: const PcIcon(PcIcons.chevL),
-                label: 'Mois précédent',
+                label: BudgetLabels.previousMonth,
                 size: m.controlHeight,
                 onTap: () =>
                     ref.read(monthProvider.notifier).show(month.previous),
               ),
               Tappable(
                 onTap: () => showMonthPicker(context),
-                semanticLabel: 'Choisir un mois',
+                semanticLabel: BudgetLabels.pickMonth,
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 36),
                   padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -733,7 +733,7 @@ class _WideBudget extends ConsumerWidget {
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevR),
-                label: 'Mois suivant',
+                label: BudgetLabels.nextMonth,
                 size: m.controlHeight,
                 onTap: () => ref.read(monthProvider.notifier).show(month.next),
               ),
@@ -845,8 +845,8 @@ class _WideBudget extends ConsumerWidget {
                           icon: PcIcons.undo,
                           label: BudgetLabels.cancel,
                           semanticLabel: undoable == null
-                              ? 'Rien à annuler'
-                              : 'Annuler : $undoable',
+                              ? BudgetLabels.nothingToUndo
+                              : BudgetLabels.undo(undoable),
                           onTap: undoable == null
                               ? null
                               : () async {
@@ -876,10 +876,10 @@ class _WideBudget extends ConsumerWidget {
                       height: 38,
                       cells: [
                         for (final label in const [
-                          'Catégorie',
-                          'Attribué',
-                          'Activité',
-                          'Disponible',
+                          BudgetLabels.category,
+                          BudgetLabels.assigned,
+                          BudgetLabels.activity,
+                          BudgetLabels.available,
                         ])
                           CapsLabel(label),
                       ],
@@ -987,7 +987,16 @@ class _TableRow extends StatelessWidget {
                   alignment: i == 0
                       ? Alignment.centerLeft
                       : Alignment.centerRight,
-                  child: cell,
+                  // An amount is never cut: it shrinks to its column. The
+                  // assigned one shrinks inside its button instead, which
+                  // keeps its width for the finger.
+                  child: i >= 2
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: cell,
+                        )
+                      : cell,
                 ),
               ),
             ),
@@ -1119,15 +1128,18 @@ class _WideRow extends ConsumerWidget {
           Tappable(
             onTap: () => showAssign(context, categoryId: line.category.id),
             radius: 6,
-            semanticLabel: 'Attribuer de l’argent à ${line.category.name}',
+            semanticLabel: BudgetLabels.assignMoneyTo(line.category.name),
             child: Container(
               height: m.controlHeight - 4,
               constraints: const BoxConstraints(minWidth: 104),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               alignment: Alignment.centerRight,
-              child: Amount(
-                line.assigned,
-                style: const TextStyle(fontSize: 13.5),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Amount(
+                  line.assigned,
+                  style: const TextStyle(fontSize: 13.5),
+                ),
               ),
             ),
           ),
@@ -1212,7 +1224,7 @@ class _MonthSummary extends ConsumerWidget {
               ),
             ),
             Text(
-              'Sélectionnez une catégorie pour voir son détail.',
+              BudgetLabels.selectHint,
               style: TextStyle(
                 fontSize: 13,
                 color: context.colors.textSecondary,
@@ -1222,12 +1234,12 @@ class _MonthSummary extends ConsumerWidget {
         ),
         Column(
           children: [
-            _KeyValue('Report de $previous', budget.carry),
-            _KeyValue('Revenus du mois', budget.income),
-            _KeyValue('Attribué', budget.assigned),
-            _KeyValue('Activité', budget.activity),
+            _KeyValue(BudgetLabels.carryFrom(previous), budget.carry),
+            _KeyValue(BudgetLabels.monthIncome, budget.income),
+            _KeyValue(BudgetLabels.assigned, budget.assigned),
+            _KeyValue(BudgetLabels.activity, budget.activity),
             _KeyValue(
-              'Disponible dans les catégories',
+              BudgetLabels.availableInCategories,
               budget.available,
               strong: true,
             ),
@@ -1432,7 +1444,7 @@ class _CategoryInspector extends ConsumerWidget {
             ),
             IconAction(
               icon: const PcIcon(PcIcons.x),
-              label: 'Fermer le détail de la catégorie',
+              label: BudgetLabels.closeDetail,
               size: 36,
               onTap: () =>
                   ref.read(selectedCategoryProvider.notifier).pick(null),
@@ -1443,7 +1455,7 @@ class _CategoryInspector extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
           children: [
-            const CapsLabel('Disponible'),
+            const CapsLabel(BudgetLabels.available),
             Amount(
               line.available,
               style: TextStyle(
@@ -1456,9 +1468,12 @@ class _CategoryInspector extends ConsumerWidget {
         ),
         Column(
           children: [
-            _KeyValue('Report de ${monthName(month.previous)}', line.carry),
-            _KeyValue('Attribué ce mois-ci', line.assigned),
-            _KeyValue('Activité', line.activity),
+            _KeyValue(
+              BudgetLabels.carryFrom(monthName(month.previous)),
+              line.carry,
+            ),
+            _KeyValue(BudgetLabels.assignedThisMonth, line.assigned),
+            _KeyValue(BudgetLabels.activity, line.activity),
           ],
         ),
         CategoryActions(line),
@@ -1476,7 +1491,7 @@ class _CategoryInspector extends ConsumerWidget {
                 spacing: 8,
                 children: [
                   PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
-                  const Expanded(child: CapsLabel('Objectif')),
+                  const Expanded(child: CapsLabel(BudgetLabels.goal)),
                   GoalLink(line),
                 ],
               ),
@@ -1487,18 +1502,7 @@ class _CategoryInspector extends ConsumerWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              Meter(
-                percent: line.percent,
-                color: meterColor(c, line.status),
-                height: 6,
-              ),
-              Amount.text(
-                statusHint(line, month),
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: hintColor(c, line.status),
-                ),
-              ),
+              GoalProgress(line, month),
               GoalFill(line),
             ],
           ),
@@ -1509,14 +1513,14 @@ class _CategoryInspector extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Expanded(child: CapsLabel('Activité du mois')),
+                const Expanded(child: CapsLabel(BudgetLabels.monthActivity)),
                 Tappable(
                   onTap: () => onOpenCategory(line.category.id),
                   child: SizedBox(
                     height: 28,
                     child: Center(
                       child: Text(
-                        'Tout voir',
+                        BudgetLabels.seeAll,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1560,7 +1564,7 @@ class _CategoryInspector extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  'Aucune dépense ce mois-ci.',
+                  BudgetLabels.noSpending,
                   style: TextStyle(fontSize: 13, color: c.textTertiary),
                 ),
               ),

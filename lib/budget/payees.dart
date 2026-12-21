@@ -33,11 +33,19 @@ bool namesPayee(TransactionRow t) =>
     t.payee.isNotEmpty &&
     t.payee != openingPayee;
 
+/// Every transaction of the budget that names a payee. The bank lines set
+/// aside as likely repeats are out of [BudgetData.transactions] but still in
+/// the account: a rename or a deletion of their payee reaches them too.
+Iterable<TransactionRow> payeeTransactions(BudgetData data) => [
+  ...data.transactions,
+  for (final d in data.duplicates) d.bank,
+].where(namesPayee);
+
 /// Every payee of the budget, sorted by name.
 List<PayeeEntry> payeeList(BudgetData data) {
   final counts = <String, int>{};
-  for (final t in data.transactions) {
-    if (namesPayee(t)) counts[t.payee] = (counts[t.payee] ?? 0) + 1;
+  for (final t in payeeTransactions(data)) {
+    counts[t.payee] = (counts[t.payee] ?? 0) + 1;
   }
   final rows = <String, PayeeRow>{};
   for (final p in data.payees) {

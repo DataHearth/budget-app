@@ -22,7 +22,7 @@ Future<void> showDayPicker(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: 'Date'),
+        const PanelHeader(title: TxnLabels.date),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: DayGrid(

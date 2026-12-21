@@ -264,7 +264,7 @@ const duplicateWindow = 4;
   final pending = rows.where((t) => live(t) && t.pending).toList()
     ..sort((a, b) => a.id.compareTo(b.id));
   for (final bank in pending) {
-    final date = DateTime.parse(bank.date!);
+    final date = parseDay(bank.date!);
     TransactionRow? closest;
     var gap = duplicateWindow + 1;
     for (final t in entered) {
@@ -273,7 +273,7 @@ const duplicateWindow = 4;
           t.amount != bank.amount) {
         continue;
       }
-      final days = date.difference(DateTime.parse(t.date!)).inDays.abs();
+      final days = daysBetween(date, parseDay(t.date!)).abs();
       if (days < gap) {
         closest = t;
         gap = days;
@@ -288,7 +288,9 @@ const duplicateWindow = 4;
   return (rows.where((t) => !aside.contains(t.id)).toList(), duplicates);
 }
 
-/// The bank transactions that wait for the user's approval, latest first.
+/// The bank transactions that wait for the user's approval, latest first,
+/// then by what the bank wrote. Ids are random: ordered by them, the lines
+/// of one day would come in another order on each device and each import.
 List<TransactionRow> awaitingReview(BudgetData data) {
   return [
     for (final t in data.transactions)
@@ -296,7 +298,11 @@ List<TransactionRow> awaitingReview(BudgetData data) {
     for (final d in data.duplicates) d.bank,
   ]..sort((a, b) {
     final byDate = b.date!.compareTo(a.date!);
-    return byDate != 0 ? byDate : a.id.compareTo(b.id);
+    if (byDate != 0) return byDate;
+    final byLabel = a.bankLabel.compareTo(b.bankLabel);
+    if (byLabel != 0) return byLabel;
+    final byAmount = a.amount.compareTo(b.amount);
+    return byAmount != 0 ? byAmount : a.id.compareTo(b.id);
   });
 }
 

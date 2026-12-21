@@ -114,6 +114,37 @@ void main() {
     expect(find.text('La Table du Canal'), findsOneWidget);
   });
 
+  for (final size in const [Size(820, 1180), Size(768, 1024)]) {
+    testApp('a narrow tablet keeps the header in its width', size, (
+      tester,
+    ) async {
+      await tapOn(tester, find.text('Comptes'));
+      expect(find.bySemanticsLabel(RegExp('^Annuler')), findsOneWidget);
+      // The buttons keep their names for screen readers and tooltips.
+      expect(find.text('Importer un fichier'), findsNothing);
+      expect(find.bySemanticsLabel('Importer un fichier'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ajouter un compte'), findsOneWidget);
+      expect(find.text('Dettes'.toUpperCase()), findsOneWidget);
+      expect(find.bySemanticsLabel('Compte sélectionné'), findsOneWidget);
+    });
+  }
+
+  testApp(
+    'a tablet too narrow for the preview opens the account instead',
+    const Size(600, 960),
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      expect(find.bySemanticsLabel(RegExp('^Annuler')), findsOneWidget);
+      expect(find.text('Patrimoine net'.toUpperCase()), findsOneWidget);
+      expect(find.text('Dettes'.toUpperCase()), findsNothing);
+      expect(find.bySemanticsLabel('Compte sélectionné'), findsNothing);
+
+      await tapOn(tester, find.text('Compte courant'));
+      expect(find.bySemanticsLabel('Rapprocher'), findsOneWidget);
+      expect(find.text('Ouvrir les opérations'), findsNothing);
+    },
+  );
+
   testApp(
     'a desktop lists each family as a table, opened with a double click',
     _desktop,

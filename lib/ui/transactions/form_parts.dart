@@ -145,7 +145,12 @@ class Segmented extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                                 color: i == selected ? c.text : c.textSecondary,
                               ),
-                              child: Text(choice, maxLines: 1),
+                              // Shrinks rather than lose its end where a
+                              // narrow phone or a large font leaves it short.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(choice, maxLines: 1),
+                              ),
                             ),
                           ),
                         ),

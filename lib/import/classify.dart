@@ -1,4 +1,5 @@
 import '../budget/budget_math.dart';
+import '../core/month.dart';
 import '../data/database.dart';
 import 'rules.dart';
 import 'statement.dart';
@@ -99,7 +100,7 @@ List<ImportRow> classifyLines(
   // but the transaction kept the day it was entered on.
   for (final (i, line) in lines.indexed) {
     if (status[i] != null) continue;
-    final date = DateTime.parse(line.date!);
+    final date = parseDay(line.date!);
     TransactionRow? closest;
     var gap = duplicateWindow + 1;
     for (final t in read) {
@@ -108,7 +109,7 @@ List<ImportRow> classifyLines(
           t.amount != line.amount) {
         continue;
       }
-      final days = date.difference(DateTime.parse(t.date!)).inDays.abs();
+      final days = daysBetween(date, parseDay(t.date!)).abs();
       if (days < gap) {
         closest = t;
         gap = days;
@@ -121,7 +122,7 @@ List<ImportRow> classifyLines(
   }
   for (final (i, line) in lines.indexed) {
     if (status[i] != null) continue;
-    final date = DateTime.parse(line.date!);
+    final date = parseDay(line.date!);
     TransactionRow? closest;
     var gap = duplicateWindow + 1;
     for (final t in held) {
@@ -131,7 +132,7 @@ List<ImportRow> classifyLines(
           t.amount != line.amount) {
         continue;
       }
-      final days = date.difference(DateTime.parse(t.date!)).inDays.abs();
+      final days = daysBetween(date, parseDay(t.date!)).abs();
       if (days < gap) {
         closest = t;
         gap = days;

@@ -83,6 +83,12 @@ String _format(
   return '$sign$grouped$fraction$currency';
 }
 
+/// An amount as an entry field starts with: `1234,56`, without the narrow
+/// space between thousands, which the monospace font of amounts would draw
+/// a digit wide and which nobody types.
+String entryCents(int cents) =>
+    formatCents(cents, bare: true).replaceAll(NumberStyle.french.thousands, '');
+
 /// Reads what a user typed as an amount (`12`, `12,5`, `1 234.56`,
 /// `1.234,56`) into cents. With both a comma and a point, the last one
 /// starts the decimals. A lone separator starts them too, unless it is the

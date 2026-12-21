@@ -581,7 +581,7 @@ class PickField<T> extends StatelessWidget {
           ),
         ),
         Tappable(
-          semanticLabel: '$label\u00A0: $value. Modifier',
+          semanticLabel: Prefs.editValue(label, value),
           onTap: () => showPicker<T>(
             context,
             title: label,

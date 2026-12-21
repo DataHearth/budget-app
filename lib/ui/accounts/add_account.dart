@@ -67,7 +67,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
     if (name.isEmpty || typed == null) return;
     final (type, kind) = _type;
     // What is owed is typed as a plain number; it is a debt all the same.
-    final owed = kind == 'credit' || type == 'Prêt';
+    final owed = kind == 'credit' || type == loanType;
     final repo = await ref.read(repositoryProvider.future);
     await repo.createAccount(
       name,
@@ -147,7 +147,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeader(title: 'Ajouter un compte'),
+          const PanelHeader(title: AccountLabels.add),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             child: Column(
@@ -187,7 +187,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.onConnectBank == null)
-          const PanelHeader(title: 'Ajouter un compte')
+          const PanelHeader(title: AccountLabels.add)
         else
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
@@ -223,11 +223,11 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
               spacing: 14,
               children: [
                 LabeledField(
-                  label: 'Nom',
+                  label: AccountLabels.name,
                   controller: _name,
-                  hint: 'Compte joint',
+                  hint: AccountLabels.nameHint,
                   autofocus: true,
-                  error: _nameMissing ? 'Donnez un nom au compte.' : null,
+                  error: _nameMissing ? AccountLabels.nameMissing : null,
                   onChanged: (_) {
                     if (_nameMissing) setState(() => _nameMissing = false);
                   },
@@ -237,7 +237,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                   spacing: 6,
                   children: [
                     Text(
-                      'Type',
+                      AccountLabels.type,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -259,11 +259,11 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                   ],
                 ),
                 LabeledField(
-                  label: 'Solde aujourd’hui',
+                  label: AccountLabels.balanceToday,
                   controller: _balance,
                   hint: '0,00',
                   amount: true,
-                  error: _balanceInvalid ? 'Ce n’est pas un montant.' : null,
+                  error: _balanceInvalid ? AccountLabels.notAmount : null,
                   onChanged: (_) {
                     if (_balanceInvalid) {
                       setState(() => _balanceInvalid = false);
@@ -307,13 +307,16 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
               Expanded(
                 flex: 5,
                 child: SecondaryButton(
-                  label: 'Annuler',
+                  label: AccountLabels.cancel,
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ),
               Expanded(
                 flex: 7,
-                child: PrimaryButton(label: 'Créer le compte', onTap: _create),
+                child: PrimaryButton(
+                  label: AccountLabels.create,
+                  onTap: _create,
+                ),
               ),
             ],
           ),

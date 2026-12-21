@@ -63,7 +63,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
   late final int _total = widget.t.amount.abs();
   late final List<_Line> _lines = _initial();
 
-  static String _entry(int cents) => formatCents(cents, bare: true).trim();
+  static String _entry(int cents) => entryCents(cents);
 
   List<_Line> _initial() {
     final shares = widget.t.splitShares;

@@ -6,6 +6,7 @@ import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../widgets.dart';
+import '../../budget/account_types.dart';
 
 /// What the screens say about one account: its figures, and the bank it is
 /// synced with.
@@ -52,9 +53,9 @@ class AccountFacts {
 String accountType(AccountRow account) =>
     account.type ??
     switch (account.kind) {
-      'credit' => 'Carte de crédit',
-      'tracking' => 'Placement',
-      _ => 'Compte courant',
+      'credit' => creditCardType,
+      'tracking' => investmentType,
+      _ => checkingType,
     };
 
 /// The facts of every account of [data] that is not deleted, by id.
@@ -114,9 +115,9 @@ List<AccountFacts> familyOf(Iterable<AccountFacts> facts, String kind) {
 }
 
 const accountFamilies = [
-  ('cash', 'Liquidités'),
-  ('credit', 'Crédit'),
-  ('tracking', 'Suivi'),
+  ('cash', AccountLabels.cashFamily),
+  ('credit', AccountLabels.creditFamily),
+  ('tracking', AccountLabels.trackingFamily),
 ];
 
 /// Green when the account is synced with its bank, a hollow ring when it is
@@ -156,6 +157,7 @@ class ToolButton extends StatelessWidget {
     this.trailing = false,
     this.semanticLabel,
     this.fontSize = 13.5,
+    this.iconOnly = false,
   });
 
   final String label;
@@ -176,11 +178,16 @@ class ToolButton extends StatelessWidget {
   final String? semanticLabel;
   final double fontSize;
 
+  /// A square with the [icon] alone, where a toolbar runs short of room:
+  /// the label is then a tooltip, and what screen readers say.
+  final bool iconOnly;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
     final enabled = onTap != null;
+    final side = height ?? m.controlHeight;
     final (bg, fg) = !enabled
         ? (c.surfaceMuted, c.textTertiary)
         : switch (kind) {
@@ -192,10 +199,10 @@ class ToolButton extends StatelessWidget {
     final outlined =
         enabled && (kind == ToolKind.outline || kind == ToolKind.danger);
     final glyph = icon == null ? null : PcIcon(icon!, size: 16, color: fg);
-    return Semantics(
+    final button = Semantics(
       button: true,
       enabled: enabled,
-      label: semanticLabel,
+      label: iconOnly ? semanticLabel ?? label : semanticLabel,
       child: Material(
         color: bg,
         shape: RoundedRectangleBorder(
@@ -206,41 +213,49 @@ class ToolButton extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(m.radius),
           child: Container(
-            constraints: BoxConstraints(minHeight: height ?? m.controlHeight),
-            padding: EdgeInsets.symmetric(horizontal: padding),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 8,
-              children: [
-                if (!trailing) ?glyph,
-                // A label never wraps: where room runs short, as in the
-                // three buttons of a phone, it shrinks rather than lose
-                // its end.
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: ExcludeSemantics(
-                      excluding: semanticLabel != null,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: fontSize,
-                          fontWeight: FontWeight.w600,
-                          color: fg,
+            constraints: BoxConstraints(
+              minHeight: side,
+              minWidth: iconOnly ? side : 0,
+            ),
+            padding: EdgeInsets.symmetric(horizontal: iconOnly ? 0 : padding),
+            child: iconOnly
+                ? Center(widthFactor: 1, heightFactor: 1, child: glyph)
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (!trailing) ?glyph,
+                      // A label never wraps: where room runs short, as in the
+                      // three buttons of a phone, it shrinks rather than lose
+                      // its end.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: ExcludeSemantics(
+                            excluding: semanticLabel != null,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: fontSize,
+                                fontWeight: FontWeight.w600,
+                                color: fg,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      if (trailing) ?glyph,
+                    ],
                   ),
-                ),
-                if (trailing) ?glyph,
-              ],
-            ),
           ),
         ),
       ),
     );
+    return iconOnly
+        ? Tooltip(message: label, excludeFromSemantics: true, child: button)
+        : button;
   }
 }
 

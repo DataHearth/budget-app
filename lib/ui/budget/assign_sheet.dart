@@ -17,10 +17,10 @@ Future<void> showAssign(BuildContext context, {String? categoryId}) {
 }
 
 enum _Op {
-  add('+', 'Ajouter', 'Montant à ajouter'),
-  take('−', 'Reprendre', 'Montant à reprendre'),
-  times('×', 'Multiplier', 'Multiplier l’attribué par'),
-  divide('÷', 'Diviser', 'Diviser l’attribué par');
+  add('+', BudgetLabels.opAdd, BudgetLabels.opAddHint),
+  take('−', BudgetLabels.opTake, BudgetLabels.opTakeHint),
+  times('×', BudgetLabels.opTimes, BudgetLabels.opTimesHint),
+  divide('÷', BudgetLabels.opDivide, BudgetLabels.opDivideHint);
 
   const _Op(this.sign, this.verb, this.fieldLabel);
 
@@ -93,7 +93,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
   }
 
   void _fill(int cents) {
-    final text = formatCents(cents, bare: true).replaceAll('\u202F', '');
+    final text = entryCents(cents);
     _entry.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -158,7 +158,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
       ),
     );
     final calcLabel = Text(
-      'Attribué :',
+      BudgetLabels.assignedCalc,
       style: TextStyle(fontSize: m.touch ? 13 : 12.5, color: c.textSecondary),
     );
 
@@ -166,7 +166,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: 'Attribuer à ${line.category.name}'),
+        PanelHeader(title: BudgetLabels.assignTo(line.category.name)),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
@@ -191,7 +191,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: 2,
                           children: [
-                            const CapsLabel('Disponible'),
+                            const CapsLabel(BudgetLabels.available),
                             Amount(
                               line.available,
                               style: TextStyle(
@@ -347,12 +347,12 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                 Column(
                   children: [
                     EffectRow(
-                      label: 'Reste à attribuer',
+                      label: BudgetLabels.toAssign,
                       before: budget.toAssign,
                       after: budget.toAssign - delta,
                     ),
                     EffectRow(
-                      label: 'Disponible · ${line.category.name}',
+                      label: BudgetLabels.availableIn(line.category.name),
                       before: line.available,
                       after: line.available + delta,
                     ),
@@ -366,8 +366,8 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: PrimaryButton(
             label: delta == 0
-                ? 'Saisir un montant'
-                : '${delta > 0 ? 'Attribuer' : 'Reprendre'} ${formatCents(delta.abs())}',
+                ? BudgetLabels.enterAmount
+                : BudgetLabels.assignOrTake(delta),
             onTap: delta == 0 ? null : () => _apply(line),
           ),
         ),
@@ -536,8 +536,8 @@ class _CategoryPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PanelHeader(
-          title: 'Attribuer',
-          subtitle: 'Choisir une catégorie',
+          title: BudgetLabels.assign,
+          subtitle: BudgetLabels.chooseCategory,
         ),
         Flexible(
           child: ListView(

@@ -14,6 +14,27 @@ Color? _color(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text).last).style?.color;
 
 void main() {
+  // The app's « Grande » size is 1.1 and a phone's own setting goes beyond.
+  for (final (size, place) in [
+    (const Size(768, 1024), 'the rail of a tablet'),
+    (const Size(320, 640), 'the tab bar of a phone'),
+  ]) {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testApp('$place holds a larger text', size, platform: platform, (
+        tester,
+      ) async {
+        for (final scale in [1.1, 1.3]) {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await settle(tester);
+          await tapOn(tester, find.text('Comptes').last);
+          await tapOn(tester, find.text('Budget').last);
+          expect(find.text('Comptes'), findsWidgets);
+        }
+      });
+    }
+  }
+
   for (final (platform, ios) in [
     (TargetPlatform.android, false),
     (TargetPlatform.iOS, true),

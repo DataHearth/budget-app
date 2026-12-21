@@ -103,7 +103,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: 'Annuler\u00A0: $undoable',
+            label: CommonLabels.undo(undoable),
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
@@ -133,38 +133,71 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         color: c.surface,
         border: Border(bottom: BorderSide(color: c.line)),
       ),
-      child: Row(
-        spacing: 16,
-        children: [
-          Semantics(
-            header: true,
-            child: const Text(
-              AccountLabels.title,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final labelled = box.maxWidth >= _labelledHeader;
+          final allFigures = box.maxWidth >= _allFiguresHeader;
+          return Row(
+            spacing: 16,
+            children: [
+              Semantics(
+                header: true,
+                child: const Text(
+                  AccountLabels.title,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                ),
               ),
-            ),
-          ),
-          Container(width: 1, height: 36, color: c.line),
-          _Figure(AccountLabels.netWorth, assets - debts, size: 16, bold: true),
-          _Figure(AccountLabels.assets, assets, color: c.textSecondary),
-          _Figure(AccountLabels.debts, debts, color: c.bad),
-          const Spacer(),
-          ?undo,
-          ToolButton(
-            label: AccountLabels.importFile,
-            icon: PcIcons.upload,
-            onTap: () => widget.onImport(selected?.account.id),
-          ),
-          ToolButton(
-            label: AccountLabels.add,
-            icon: PcIcons.plus,
-            kind: ToolKind.primary,
-            onTap: add,
-          ),
-        ],
+              Container(width: 1, height: 36, color: c.line),
+              // Shrinks rather than push the buttons out, for amounts
+              // longer than the widths above were measured with.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      spacing: 16,
+                      children: [
+                        _Figure(
+                          AccountLabels.netWorth,
+                          assets - debts,
+                          size: 16,
+                          bold: true,
+                        ),
+                        if (allFigures) ...[
+                          _Figure(
+                            AccountLabels.assets,
+                            assets,
+                            color: c.textSecondary,
+                          ),
+                          _Figure(AccountLabels.debts, debts, color: c.bad),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              ?undo,
+              ToolButton(
+                label: AccountLabels.importFile,
+                icon: PcIcons.upload,
+                iconOnly: !labelled,
+                onTap: () => widget.onImport(selected?.account.id),
+              ),
+              ToolButton(
+                label: AccountLabels.add,
+                icon: PcIcons.plus,
+                kind: ToolKind.primary,
+                iconOnly: !labelled,
+                onTap: add,
+              ),
+            ],
+          );
+        },
       ),
     );
     if (open.isEmpty && closed.isEmpty) {
@@ -234,14 +267,15 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         ],
       );
     } else {
-      body = Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            width: 360,
+      body = LayoutBuilder(
+        builder: (context, box) {
+          // Without room for the preview, an account opens instead.
+          final side = box.maxWidth >= _paneWidth + _previewWidth;
+          final list = Container(
+            width: side ? _paneWidth : null,
             decoration: BoxDecoration(
               color: c.surface,
-              border: Border(right: BorderSide(color: c.line)),
+              border: side ? Border(right: BorderSide(color: c.line)) : null,
             ),
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -253,8 +287,10 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                     _PaneRow(
                       facts: f,
                       now: now,
-                      selected: f.account.id == selected?.account.id,
-                      onTap: () => select(f.account.id),
+                      selected: side && f.account.id == selected?.account.id,
+                      onTap: side
+                          ? () => select(f.account.id)
+                          : () => widget.onOpen(f.account.id),
                     ),
                   const SizedBox(height: 16),
                 ],
@@ -269,26 +305,33 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                   ),
               ],
             ),
-          ),
-          Expanded(
-            child: preview == null
-                ? const SizedBox()
-                : Semantics(
-                    label: AccountLabels.selected,
-                    container: true,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(28),
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 520),
-                          child: preview,
+          );
+          if (!side) return list;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              list,
+              Expanded(
+                child: preview == null
+                    ? const SizedBox()
+                    : Semantics(
+                        label: AccountLabels.selected,
+                        container: true,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(28),
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 520),
+                              child: preview,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       );
     }
     return Column(
@@ -471,6 +514,17 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   }
 }
 
+/// The width inside the wide header from which its buttons have room for
+/// their labels, undo shown, and from which it shows the assets and the
+/// debts beside the net worth.
+const _labelledHeader = 840.0;
+const _allFiguresHeader = 580.0;
+
+/// The list of accounts of a tablet, and the least the preview beside it
+/// needs, its padding included.
+const _paneWidth = 360.0;
+const _previewWidth = 300.0;
+
 class _Figure extends StatelessWidget {
   const _Figure(
     this.label,
@@ -544,11 +598,8 @@ Future<bool> deleteAccount(
 ) async {
   final confirmed = await confirmPanel(
     context,
-    title: 'Supprimer ${account.name} ?',
-    text:
-        'Ses opérations sont supprimées avec lui : son solde sort du '
-        'budget et les dépenses qu’il portait ne comptent plus dans leurs '
-        'catégories.',
+    title: AccountLabels.deleteTitle(account.name),
+    text: AccountLabels.deleteText,
   );
   if (!confirmed) return false;
   await (await ref.read(repositoryProvider.future)).deleteAccount(account);
@@ -1548,13 +1599,11 @@ class _Empty extends StatelessWidget {
         spacing: 6,
         children: [
           const Text(
-            'Aucun compte pour l’instant',
+            AccountLabels.emptyTitle,
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           Text(
-            'Ajoutez ceux que vous utilisez, avec leur solde d’aujourd’hui. '
-            'L’argent des comptes courants, d’épargne et d’espèces devient '
-            'votre «\u00A0Reste à attribuer\u00A0».',
+            AccountLabels.emptyText,
             style: TextStyle(
               fontSize: 13.5,
               height: 1.45,

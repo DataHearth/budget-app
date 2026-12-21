@@ -29,7 +29,7 @@ class MovesPanel extends ConsumerWidget {
         category.id: category.name,
     };
     String name(String? id) =>
-        id == null ? 'Reste à attribuer' : names[id] ?? '';
+        id == null ? BudgetLabels.toAssign : names[id] ?? '';
     final now = ref.watch(clockProvider)();
 
     return Column(

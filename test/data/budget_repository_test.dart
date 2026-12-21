@@ -869,6 +869,35 @@ void main() {
       },
     );
 
+    test('one whose category was deleted is entered without it', () async {
+      final group = await repo.createGroup('Logement', position: 0);
+      final rent = await repo.createCategory(
+        'Loyer',
+        groupId: group,
+        position: 0,
+      );
+      await repo.saveScheduled(
+        TransactionInput(
+          accountId: bank,
+          date: '2027-01-05',
+          amount: -72000,
+          payee: 'Propriétaire',
+          categoryId: rent,
+        ),
+        every: Repeat.month,
+        today: today,
+      );
+      final data = await repo.watch().first;
+      await repo.deleteCategory(
+        data.categories.singleWhere((c) => c.id == rent),
+      );
+
+      await repo.enterDue(DateTime(2027, 1, 5));
+      expect((await entered()).single.categoryId, isNull);
+      await repo.enterScheduled(await planned(), today: today);
+      expect((await entered()).map((t) => t.categoryId), [null, null]);
+    });
+
     test('an occurrence entered twice is one transaction', () async {
       await repo.saveScheduled(input('2027-01-05'), today: today);
       final stale = (await planned()).single;

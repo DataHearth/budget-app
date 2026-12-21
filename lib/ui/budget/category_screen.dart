@@ -52,7 +52,7 @@ class CategoryScreen extends ConsumerWidget {
         .where((l) => l.category.id == categoryId)
         .firstOrNull;
     if (budget == null || data == null || line == null) {
-      return const PendingScreen('Catégorie introuvable');
+      return const PendingScreen(BudgetLabels.missing);
     }
     final view = _View.of(data, budget, line);
     if (!wide) return _PhoneLayout(view: view, onBack: onBack);
@@ -168,7 +168,7 @@ class _PhoneLayout extends StatelessWidget {
               children: [
                 IconAction(
                   icon: PcIcon(ios ? PcIcons.chevL : PcIcons.back, size: 24),
-                  label: 'Retour au budget',
+                  label: BudgetLabels.returnToBudget,
                   onTap: onBack,
                 ),
                 Expanded(
@@ -233,7 +233,7 @@ class _Column extends StatelessWidget {
                   StatusBadge(statusLabel(line.status), line.status),
                   const SizedBox(height: 4),
                 ],
-                const CapsLabel('Disponible'),
+                const CapsLabel(BudgetLabels.available),
                 Amount(
                   line.available,
                   style: TextStyle(
@@ -345,9 +345,12 @@ class _Detail extends StatelessWidget {
       label: BudgetLabels.detail,
       child: Column(
         children: [
-          row('Report de ${monthName(view.month.previous)}', line.carry),
-          row('Attribué ce mois-ci', line.assigned, plus: true),
-          row('Activité', line.activity, last: !total),
+          row(
+            BudgetLabels.carryFrom(monthName(view.month.previous)),
+            line.carry,
+          ),
+          row(BudgetLabels.assignedThisMonth, line.assigned, plus: true),
+          row(BudgetLabels.activity, line.activity, last: !total),
           if (total)
             Padding(
               padding: EdgeInsets.symmetric(vertical: vertical),
@@ -398,7 +401,7 @@ class _Goal extends StatelessWidget {
           spacing: 8,
           children: [
             PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
-            const Expanded(child: CapsLabel('Objectif')),
+            const Expanded(child: CapsLabel(BudgetLabels.goal)),
             GoalLink(line),
           ],
         ),
@@ -407,19 +410,7 @@ class _Goal extends StatelessWidget {
           wrap: true,
           style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w500),
         ),
-        Meter(
-          percent: line.hasGoal ? line.percent : 0,
-          color: meterColor(c, line.status),
-          height: 6,
-        ),
-        Amount.text(
-          line.hasGoal ? statusHint(line, view.month) : BudgetLabels.noGoalHint,
-          wrap: true,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: line.hasGoal ? hintColor(c, line.status) : c.textTertiary,
-          ),
-        ),
+        GoalProgress(line, view.month),
         GoalFill(line),
       ],
     );
@@ -768,7 +759,7 @@ class _WideHeader extends ConsumerWidget {
         children: [
           Tappable(
             onTap: onBack,
-            semanticLabel: 'Retour au budget',
+            semanticLabel: BudgetLabels.returnToBudget,
             child: Container(
               constraints: BoxConstraints(minHeight: m.controlHeight),
               padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
@@ -956,7 +947,7 @@ class _TwoPanes extends StatelessWidget {
           ),
           child: Semantics(
             container: true,
-            label: 'Résumé de la catégorie',
+            label: BudgetLabels.summary,
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -964,7 +955,7 @@ class _TwoPanes extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    const CapsLabel('Disponible'),
+                    const CapsLabel(BudgetLabels.available),
                     Amount(
                       line.available,
                       style: TextStyle(
@@ -1046,7 +1037,7 @@ class _TableState extends ConsumerState<_Table> {
 
     return Semantics(
       container: true,
-      label: 'Opérations de la catégorie',
+      label: BudgetLabels.categoryOps,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

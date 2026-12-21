@@ -1,8 +1,13 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/ui/budget/keypad.dart';
+import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
 
@@ -172,6 +177,107 @@ void main() {
       );
       await tapOn(tester, find.text('Annuler'));
       expect(find.text(formatCents(18400)), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'an overspent category without a goal has an empty goal meter',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Restaurants'));
+      final inspector = find.ancestor(
+        of: find.text('OBJECTIF'),
+        matching: find.byType(Column),
+      );
+      final meter = tester.widget<Meter>(
+        find.descendant(of: inspector.first, matching: find.byType(Meter)),
+      );
+      expect(meter.percent, 0);
+      expect(find.text(BudgetLabels.noGoalHint), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'an amount keeps narrow spaces in its monospace font',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      final amount = formatCents(624986);
+      final text = tester.renderObject<RenderParagraph>(find.text(amount));
+      double width(int at) => text
+          .getBoxesForSelection(
+            TextSelection(baseOffset: at, extentOffset: at + 1),
+          )
+          .fold(0, (sum, box) => sum + box.right - box.left);
+      // `6 249,86 €`: a narrow space after the 6, a space before the €.
+      expect(width(1) / width(0), lessThan(0.3));
+      expect(width(amount.length - 2) / width(0), lessThan(0.5));
+    },
+  );
+
+  /// Whether [amount], in the budget table, is drawn whole and clear of
+  /// the padding of its cell.
+  void expectWhole(WidgetTester tester, String amount) {
+    final found = find.text(amount);
+    final text = tester.renderObject<RenderParagraph>(found);
+    expect(
+      text.size.width,
+      greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity) - 0.5),
+      reason: amount,
+    );
+    final tag = tester.getRect(
+      find.ancestor(of: found, matching: find.byType(AvailableTag)),
+    );
+    final row = tester.getRect(
+      find.ancestor(of: found, matching: find.byType(Tappable)).first,
+    );
+    expect(tag.right, lessThanOrEqualTo(row.right - 12 + 0.5), reason: amount);
+  }
+
+  testApp(
+    'a tablet shows an overspent amount whole in its cell',
+    const Size(1024, 768),
+    platform: TargetPlatform.iOS,
+    (tester) async => expectWhole(tester, formatCents(-10760)),
+  );
+
+  testApp(
+    'a tablet shrinks an amount too long for its cell',
+    const Size(1024, 768),
+    platform: TargetPlatform.iOS,
+    prepare: (repo) async {
+      final data = await repo.load();
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: data.accounts
+              .firstWhere((a) => a.name == 'Compte courant')
+              .id,
+          date: '2026-12-18',
+          amount: -1000000,
+          payee: 'Traiteur',
+          categoryId: data.categories
+              .firstWhere((c) => c.name == 'Restaurants')
+              .id,
+        ),
+      );
+      await repo.assign(
+        data.categories.firstWhere((c) => c.name == 'Loyer'),
+        const Month(2026, 12),
+        9999900,
+      );
+    },
+    (tester) async {
+      expectWhole(tester, formatCents(-1010760));
+      final assigned = tester.renderObject<RenderParagraph>(
+        find.text(formatCents(9999900)),
+      );
+      expect(
+        assigned.size.width,
+        greaterThanOrEqualTo(
+          assigned.getMaxIntrinsicWidth(double.infinity) - 0.5,
+        ),
+      );
     },
   );
 

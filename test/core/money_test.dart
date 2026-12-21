@@ -22,6 +22,12 @@ void main() {
     expect(formatCents(72000, bare: true), '720,00');
   });
 
+  test('an entry field starts without the narrow space', () {
+    expect(entryCents(295000), '2950,00');
+    expect(entryCents(-123456789), '\u22121234567,89');
+    expect(parseSignedCents(entryCents(-123456789)), -123456789);
+  });
+
   test('parses typed amounts into cents', () {
     expect(parseCents('12'), 1200);
     expect(parseCents('12,5'), 1250);

@@ -135,8 +135,7 @@ class PickerFrame extends StatelessWidget {
 /// the suggestions.
 List<PayeeEntry> knownPayees(BudgetData data) {
   final latest = <String, String>{};
-  for (final t in data.transactions) {
-    if (!namesPayee(t)) continue;
+  for (final t in payeeTransactions(data)) {
     final date = t.date ?? '';
     if (date.compareTo(latest[t.payee] ?? '') > 0) latest[t.payee] = date;
   }

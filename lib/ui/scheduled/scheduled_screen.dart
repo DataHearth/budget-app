@@ -63,7 +63,7 @@ class _Line {
     if (account?.kind == 'tracking') return '';
     if (s.inflow) return Planned.toAssign;
     return data.categories
-            .where((c) => c.id == s.categoryId)
+            .where((c) => c.id == s.categoryId && !c.deleted)
             .firstOrNull
             ?.name ??
         Planned.noCategory;

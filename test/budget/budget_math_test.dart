@@ -345,6 +345,40 @@ void main() {
     expect(kept.map((t) => t.id), ['entered', 'old', 'other', 'b']);
   });
 
+  test('bank lines of one day wait in an order their ids do not change', () {
+    List<String> order(List<String> ids) {
+      TransactionRow line(String id, String label, int amount) => _txn(
+        '2026-12-15',
+        amount,
+        id: id,
+      ).copyWith(pending: true, bankLabel: label);
+      final lines = [
+        line(ids[0], 'PRLV SEPA FREE MOBILE', -1299),
+        line(ids[1], 'CB CARREFOUR CITY', -2360),
+        line(ids[2], 'CB CARREFOUR CITY', -980),
+        _txn('2026-12-16', -500, id: ids[3]).copyWith(pending: true),
+      ];
+      final data = BudgetData(
+        groups: const [],
+        categories: const [],
+        assignments: const [],
+        accounts: const [],
+        transactions: lines,
+      );
+      return [for (final t in awaitingReview(data)) '${t.date} ${t.amount}'];
+    }
+
+    final first = order(['a', 'b', 'c', 'd']);
+    expect(first, [
+      '2026-12-16 -500',
+      '2026-12-15 -2360',
+      '2026-12-15 -980',
+      '2026-12-15 -1299',
+    ]);
+    expect(order(['d', 'c', 'b', 'a']), first);
+    expect(order(['b', 'd', 'a', 'c']), first);
+  });
+
   test('a bank line without a category waits in the review only', () {
     final budget = _budget(
       categories: [_category('food')],

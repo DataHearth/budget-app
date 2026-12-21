@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/pecule_theme.dart';
 import 'icons.dart';
 import 'widgets.dart';
+import 'labels.dart';
 
 /// Opens a panel as a bottom sheet on a phone and as a dialog on wider
 /// layouts, over the view it was opened from.
@@ -103,7 +104,7 @@ class PanelHeader extends StatelessWidget {
           ),
           IconAction(
             icon: const PcIcon(PcIcons.x),
-            label: 'Fermer',
+            label: CommonLabels.close,
             onTap: () => Navigator.of(context).pop(),
           ),
         ],
@@ -368,7 +369,7 @@ Future<bool> confirmPanel(
   BuildContext context, {
   required String title,
   required String text,
-  String keep = 'Garder',
+  String keep = CommonLabels.keep,
   bool danger = false,
 }) async {
   var confirmed = false;
@@ -403,7 +404,7 @@ Future<bool> confirmPanel(
               ),
               Expanded(
                 child: PrimaryButton(
-                  label: 'Supprimer',
+                  label: CommonLabels.delete,
                   danger: danger,
                   onTap: () {
                     confirmed = true;

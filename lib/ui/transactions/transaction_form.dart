@@ -131,12 +131,11 @@ Future<void> _askForAccount(BuildContext context) {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: 'Ajoutez d’abord un compte'),
+        const PanelHeader(title: TxnLabels.noAccountTitle),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
           child: Text(
-            'Une opération se range dans un compte. Créez celui où elle a eu '
-            'lieu, avec son solde d’aujourd’hui.',
+            TxnLabels.noAccountText,
             style: TextStyle(
               fontSize: 14,
               height: 1.45,
@@ -147,7 +146,7 @@ Future<void> _askForAccount(BuildContext context) {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: PrimaryButton(
-            label: 'Ajouter un compte',
+            label: AccountLabels.add,
             onTap: () {
               Navigator.of(panel).pop();
               showAddAccount(context);
@@ -297,7 +296,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       _account = s.accountId ?? accounts.first.id;
       _to = s.transferAccountId;
       if (_kind != _Kind.transfer) _payee.text = s.payee;
-      _category = s.categoryId;
+      _category = data.categories
+          .where((c) => c.id == s.categoryId && !c.deleted)
+          .firstOrNull
+          ?.id;
       _setAmount(s.amount.abs());
       _setSplit(s.splitShares);
       _flag = s.flag;
@@ -642,7 +644,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           if (l.cents != 0) (categoryId: l.category!, amount: sign * l.cents),
     ];
     final payee = transfer
-        ? 'Virement\u00A0: ${name(_account)} → ${name(_to)}'
+        ? TxnLabels.transferLine(name(_account), name(_to))
         : _payee.text.trim();
     final amount = sign * cents;
     final repo = await ref.read(repositoryProvider.future);
@@ -810,17 +812,22 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   Widget _header(BuildContext context, {required bool tablet}) {
     final c = context.colors;
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    // On a narrow phone the title shrinks to stay whole on its line, between
+    // the two buttons.
     final title = Semantics(
       header: true,
-      child: Text(
-        _title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: ios ? TextAlign.center : TextAlign.start,
-        style: TextStyle(
-          fontSize: ios ? 17 : 20,
-          fontWeight: FontWeight.w600,
-          letterSpacing: ios ? 0 : -0.2,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: ios ? Alignment.center : Alignment.centerLeft,
+        child: Text(
+          _title,
+          maxLines: 1,
+          textAlign: ios ? TextAlign.center : TextAlign.start,
+          style: TextStyle(
+            fontSize: ios ? 17 : 20,
+            fontWeight: FontWeight.w600,
+            letterSpacing: ios ? 0 : -0.2,
+          ),
         ),
       ),
     );

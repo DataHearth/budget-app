@@ -20,16 +20,24 @@ import 'register_panels.dart';
 import 'register_rows.dart';
 
 enum RegisterFilter {
-  all('Toutes'),
-  toReview('À valider'),
-  uncleared('Non pointées'),
-  uncategorised('Sans catégorie'),
-  flagged('Marquées');
+  all(RegisterLabels.filterAll),
+  toReview(RegisterLabels.pending),
+  uncleared(RegisterLabels.filterUncleared),
+  uncategorised(RegisterLabels.noCategory),
+  flagged(RegisterLabels.filterFlagged);
 
   const RegisterFilter(this.label);
 
   final String label;
 }
+
+/// Widths of the wide register, inside its padding: under [_sumsFrom] the
+/// header shows the balance alone; under [_labelledTools] the toolbar
+/// buttons other than « Nouvelle opération » show their icon alone, and
+/// under [_labelledNew] that one too.
+const _sumsFrom = 600.0;
+const _labelledTools = 830.0;
+const _labelledNew = 560.0;
 
 /// The transactions of one account, or of all the accounts of the budget,
 /// most recent first. Bank lines are approved, merged or rejected from their
@@ -145,7 +153,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         .where((a) => a.id == widget.accountId && !a.deleted)
         .firstOrNull;
     if (data == null || (account == null && widget.accountId != null)) {
-      return const PendingScreen('Compte introuvable');
+      return const PendingScreen(RegisterLabels.missing);
     }
     final now = ref.read(clockProvider)();
     final today = ref.watch(todayProvider);
@@ -254,7 +262,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: 'Annuler\u00A0: $undoable',
+            label: CommonLabels.undo(undoable),
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
@@ -420,75 +428,79 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               color: c.surface,
               border: Border(bottom: BorderSide(color: c.line)),
             ),
-            child: Row(
-              spacing: 16,
-              children: [
-                ?back,
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 3,
+            child: LayoutBuilder(
+              builder: (context, box) => Row(
+                spacing: 16,
+                children: [
+                  ?back,
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 3,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            account?.name ?? RegisterLabels.allTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        meta(
+                          [
+                            if (account != null) identity,
+                            syncText,
+                            ?reconcileText,
+                          ].join(' · '),
+                          12.5,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    spacing: 12,
                     children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          account?.name ?? RegisterLabels.allTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                      if (box.maxWidth >= _sumsFrom) ...[
+                        sumOf(
+                          RegisterLabels.cleared,
+                          Amount(cleared, style: figure),
+                        ),
+                        op,
+                        sumOf(
+                          RegisterLabels.uncleared,
+                          Amount(balance - cleared, style: figure),
+                        ),
+                        Text(
+                          '=',
+                          style: TextStyle(fontSize: 14, color: c.textTertiary),
+                        ),
+                      ],
+                      sumOf(
+                        RegisterLabels.balance,
+                        Amount(
+                          balance,
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
-                            letterSpacing: -0.2,
+                            color: balance < 0 ? c.bad : c.text,
                           ),
                         ),
                       ),
-                      meta(
-                        [
-                          if (account != null) identity,
-                          syncText,
-                          ?reconcileText,
-                        ].join(' · '),
-                        12.5,
-                      ),
                     ],
                   ),
-                ),
-                Row(
-                  spacing: 12,
-                  children: [
-                    sumOf(
-                      RegisterLabels.cleared,
-                      Amount(cleared, style: figure),
+                  if (undo != null || manage != null)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [?undo, ?manage],
                     ),
-                    op,
-                    sumOf(
-                      RegisterLabels.uncleared,
-                      Amount(balance - cleared, style: figure),
-                    ),
-                    Text(
-                      '=',
-                      style: TextStyle(fontSize: 14, color: c.textTertiary),
-                    ),
-                    sumOf(
-                      RegisterLabels.balance,
-                      Amount(
-                        balance,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: balance < 0 ? c.bad : c.text,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (undo != null || manage != null)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [?undo, ?manage],
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           Padding(
@@ -497,41 +509,56 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                Row(
-                  spacing: 8,
-                  children: [
-                    ToolButton(
-                      label: RegisterLabels.newOne,
-                      icon: PcIcons.plus,
-                      kind: ToolKind.primary,
-                      onTap: add,
-                    ),
-                    if (onImport != null)
-                      ToolButton(
-                        label: RegisterLabels.importFile,
-                        icon: PcIcons.upload,
-                        onTap: onImport,
-                      ),
-                    if (onReconcile != null)
-                      ToolButton(
-                        label: RegisterLabels.reconcile,
-                        icon: PcIcons.lock,
-                        onTap: onReconcile,
-                      ),
-                    if (toReview > 0 && _filter != RegisterFilter.toReview)
-                      ToolButton(
-                        label: RegisterLabels.reviewShort(toReview),
-                        icon: PcIcons.inbox,
-                        kind: ToolKind.warn,
-                        onTap: () => _setFilter(RegisterFilter.toReview),
-                      ),
-                    const Spacer(),
-                    SizedBox(
-                      width: 260,
-                      height: context.metrics.controlHeight,
-                      child: search,
-                    ),
-                  ],
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final labelled = box.maxWidth >= _labelledTools;
+                    return Row(
+                      spacing: 8,
+                      children: [
+                        ToolButton(
+                          label: RegisterLabels.newOne,
+                          icon: PcIcons.plus,
+                          kind: ToolKind.primary,
+                          iconOnly: box.maxWidth < _labelledNew,
+                          onTap: add,
+                        ),
+                        if (onImport != null)
+                          ToolButton(
+                            label: RegisterLabels.importFile,
+                            icon: PcIcons.upload,
+                            iconOnly: !labelled,
+                            onTap: onImport,
+                          ),
+                        if (onReconcile != null)
+                          ToolButton(
+                            label: RegisterLabels.reconcile,
+                            icon: PcIcons.lock,
+                            iconOnly: !labelled,
+                            onTap: onReconcile,
+                          ),
+                        if (toReview > 0 && _filter != RegisterFilter.toReview)
+                          ToolButton(
+                            label: RegisterLabels.reviewShort(toReview),
+                            icon: PcIcons.inbox,
+                            kind: ToolKind.warn,
+                            iconOnly: !labelled,
+                            onTap: () => _setFilter(RegisterFilter.toReview),
+                          ),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 260),
+                              child: SizedBox(
+                                height: context.metrics.controlHeight,
+                                child: search,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 Row(
                   children: [

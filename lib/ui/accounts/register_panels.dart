@@ -625,7 +625,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
             LabeledField(
               label: RegisterLabels.bankBalance,
               controller: _typed,
-              hint: formatCents(cleared, bare: true),
+              hint: entryCents(cleared),
               amount: true,
               autofocus: true,
               error: text.isNotEmpty && typed == null

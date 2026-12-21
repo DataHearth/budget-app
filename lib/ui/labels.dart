@@ -408,6 +408,121 @@ abstract final class BudgetLabels {
       ' · tapez + − * / dans le champ pour changer d’opération';
   static const eraseDigit = 'Effacer le dernier chiffre';
   static const comma = 'Virgule';
+  static const opAdd = 'Ajouter';
+  static const opAddHint = 'Montant à ajouter';
+  static const opTake = 'Reprendre';
+  static const opTakeHint = 'Montant à reprendre';
+  static const opTimes = 'Multiplier';
+  static const opTimesHint = 'Multiplier l’attribué par';
+  static const opDivide = 'Diviser';
+  static const opDivideHint = 'Diviser l’attribué par';
+  static const assignedCalc = 'Attribué :';
+  static String assignTo(String name) => 'Attribuer à $name';
+  static const toAssign = 'Reste à attribuer';
+  static String availableIn(String name) => 'Disponible · $name';
+  static const enterAmount = 'Saisir un montant';
+  static const assign = 'Attribuer';
+  static String assignOrTake(int delta) =>
+      '${delta > 0 ? assign : opTake} ${formatCents(delta.abs())}';
+  static String moveSide(String field, String? name) =>
+      '$field : ${name ?? 'à choisir'}';
+  static const currentMonthSuffix = ' · mois en cours';
+  static const chooseCategory = 'Choisir une catégorie';
+  static String readError(Object error) =>
+      'Le budget n’a pas pu être lu : $error';
+  static const pickMonth = 'Choisir un mois';
+  static const reviewOps = 'Opérations à valider';
+  static const noCategories =
+      'Aucune catégorie pour l’instant. Créez-les dans les réglages.';
+  static const noMatch = 'Aucune catégorie ne correspond à ce filtre.';
+  static const fix = 'Corriger';
+  static const filterAll = 'Toutes';
+  static const filterUnder = 'À compléter';
+  static const filterOver = 'Dépassées';
+  static const filterBalance = 'Avec solde';
+  static const filter = 'Filtrer les catégories';
+  static String assignMoneyTo(String name) => 'Attribuer de l’argent à $name';
+  static const previousMonth = 'Mois précédent';
+  static const nextMonth = 'Mois suivant';
+  static const nothingToUndo = 'Rien à annuler';
+  static String undo(String label) => 'Annuler : $label';
+  static const category = 'Catégorie';
+  static const activity = 'Activité';
+  static const selectHint = 'Sélectionnez une catégorie pour voir son détail.';
+  static String carryFrom(String month) => 'Report de $month';
+  static const monthIncome = 'Revenus du mois';
+  static const availableInCategories = 'Disponible dans les catégories';
+  static const closeDetail = 'Fermer le détail de la catégorie';
+  static const assignedThisMonth = 'Attribué ce mois-ci';
+  static const goal = 'Objectif';
+  static const seeAll = 'Tout voir';
+  static const noSpending = 'Aucune dépense ce mois-ci.';
+  static const cover = 'Couvrir';
+  static const move = 'Déplacer';
+  static const missing = 'Catégorie introuvable';
+  static const returnToBudget = 'Retour au budget';
+  static const summary = 'Résumé de la catégorie';
+  static const categoryOps = 'Opérations de la catégorie';
+  static const goalMonthly = 'Chaque mois';
+  static const goalMonthlyHint = 'Un montant fixe tous les mois';
+  static const goalMonthlyAmount = 'Montant par mois';
+  static const goalYearly = 'Chaque année';
+  static const goalYearlyHint = 'Une facture qui tombe une fois par an';
+  static const goalYearlyAmount = 'Montant par an';
+  static const goalTarget = 'Montant à une date';
+  static const goalTargetHint = 'Épargner pour une échéance';
+  static const goalTargetAmount = 'Montant à atteindre';
+  static const goalReserve = 'Réserve à garder';
+  static const goalReserveHint = 'Remonter jusqu’à un niveau';
+  static const edit = 'Modifier';
+  static const addGoal = 'Ajouter un objectif';
+  static const deleteGoal = 'Supprimer l’objectif';
+  static const deleteGoalTitle = 'Supprimer cet objectif ?';
+  static String deleteGoalText(String name) =>
+      'L’argent déjà attribué à $name y reste. '
+      'La catégorie ne demandera plus rien chaque mois.';
+  static const goalHint =
+      'Le budget vous indiquera quoi attribuer chaque mois.';
+  static String goalBehind(int missing) =>
+      'Attribuez ${formatCents(missing)} ce mois-ci pour tenir le rythme.';
+  static const goalMet = 'Objectif tenu. Rien de plus à attribuer ce mois-ci.';
+  static String goalOf(String name) => 'Objectif · $name';
+  static const goalType = 'Type d’objectif';
+  static const due = 'Échéance';
+  static const endOfMonth = 'la fin du mois';
+  static String dueDay(int day) => 'le ${dayOfMonth(day)}';
+  static const otherDay = 'Autre jour';
+  static const dayOfMonthLabel = 'Jour du mois';
+  static const nextDue = 'Prochaine échéance';
+  static const reachBy = 'À atteindre pour';
+  static const dueEarlier = 'Échéance plus tôt';
+  static const dueLater = 'Échéance plus tard';
+  static const goalAmountNeeded =
+      'Saisissez un montant pour définir l’objectif';
+  static const moveFrom = 'Déplacer depuis';
+  static const moveTo = 'Déplacer vers';
+  static const notAssigned = 'Argent pas encore attribué';
+  static String onlyMovable(int amount) =>
+      'Il n’y a que ${formatCents(amount)} à déplacer.';
+  static const all = 'Tout';
+  static const moveTitle = 'Déplacer de l’argent';
+  static const moveFromField = 'De';
+  static const moveToField = 'Vers';
+  static const swap = 'Inverser le sens';
+  static const moveAmount = 'Montant à déplacer';
+  static const pickDestination = 'Choisir la destination';
+  static String moveAction(int amount) => 'Déplacer ${formatCents(amount)}';
+  static const choose = 'Choisir…';
+  static const coverTitle = 'Couvrir un dépassement';
+  static String overspentBy(String name, int amount) =>
+      '$name : dépassement de ${formatCents(amount)}';
+  static const nothingLeft = 'Il ne reste d’argent nulle part ce mois-ci.';
+  static const takeFrom = 'Prenez ce montant là où il reste de l’argent.';
+  static String coversAll(int rest) =>
+      'Couvre tout, il restera ${formatCents(rest)}';
+  static String coversPart(int amount) =>
+      'Couvre ${formatCents(amount)} seulement';
+  static const alreadyTaken = 'Déjà retirées du reste à attribuer';
 }
 
 /// The strings of the import of a bank file.
@@ -1701,6 +1816,8 @@ abstract final class Prefs {
   static const releasesDesc = 'Chaque version publiée, avec ce qui change.';
   static const copyLink = 'Copier le lien';
   static const copied = 'Lien copié';
+  static String editValue(String label, String value) =>
+      '$label\u00A0: $value. Modifier';
 }
 
 /// The parts the steps of an import or a takeover share.
@@ -2046,6 +2163,9 @@ abstract final class Ynab {
   static const fromSetupText =
       'Avec son fichier d’export ou un jeton d’accès. Les soldes sont '
       'vérifiés avant la reprise.';
+  static const dayFirst = 'JJ/MM/AAAA';
+  static const monthFirst = 'MM/JJ/AAAA';
+  static const yearFirst = 'AAAA-MM-JJ';
 }
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -2071,21 +2191,13 @@ abstract final class BankLabels {
     if (gap.inMinutes < 1) return 'à l’instant';
     if (gap.inMinutes < 60) return 'il y a ${gap.inMinutes}\u00A0min';
     if (gap.inHours < 24) return 'il y a ${gap.inHours}\u00A0h';
-    final days = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime(at.year, at.month, at.day)).inDays;
+    final days = daysBetween(at, now);
     return days <= 1 ? 'hier' : 'il y a $days jours';
   }
 
   /// `Aujourd’hui 11:52`, `Hier 23:52`, `18 déc. 11:52`.
   static String logAt(DateTime at, DateTime now) {
-    final days = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime(at.year, at.month, at.day)).inDays;
+    final days = daysBetween(at, now);
     final day = switch (days) {
       0 => 'Aujourd’hui',
       1 => 'Hier',
@@ -2645,6 +2757,28 @@ abstract final class AccountLabels {
         ? shortDate(day)
         : '${shortDate(day)} ${day.substring(0, 4)}';
   }
+
+  static const cashFamily = 'Liquidités';
+  static const creditFamily = 'Crédit';
+  static const trackingFamily = 'Suivi';
+  static String deleteTitle(String name) => 'Supprimer $name ?';
+  static const deleteText =
+      'Ses opérations sont supprimées avec lui : son solde sort du '
+      'budget et les dépenses qu’il portait ne comptent plus dans leurs '
+      'catégories.';
+  static const emptyTitle = 'Aucun compte pour l’instant';
+  static const emptyText =
+      'Ajoutez ceux que vous utilisez, avec leur solde d’aujourd’hui. '
+      'L’argent des comptes courants, d’épargne et d’espèces devient '
+      'votre «\u00A0Reste à attribuer\u00A0».';
+  static const name = 'Nom';
+  static const nameHint = 'Compte joint';
+  static const nameMissing = 'Donnez un nom au compte.';
+  static const type = 'Type';
+  static const balanceToday = 'Solde aujourd’hui';
+  static const notAmount = 'Ce n’est pas un montant.';
+  static const cancel = 'Annuler';
+  static const create = 'Créer le compte';
 }
 
 /// The strings of the transactions of an account, or of all of them.
@@ -2780,6 +2914,18 @@ abstract final class RegisterLabels {
       'Le solde pointé de ${formatCents(cleared)} correspond à votre banque. '
       '$locked opération${locked > 1 ? 's' : ''} '
       'verrouillée${locked > 1 ? 's' : ''}.';
+  static const toAssign = 'À attribuer';
+  static const toAssignSub = 'Un revenu à répartir dans le budget';
+  static String categoryFor(String payee) => 'Catégorie pour $payee';
+  static const merge = 'Fusionner';
+  static const keepBoth = 'Garder les deux';
+  static const categorizeLine = 'Catégoriser';
+  static const approve = 'Valider';
+  static const reject = 'Rejeter';
+  static const filterAll = 'Toutes';
+  static const filterUncleared = 'Non pointées';
+  static const filterFlagged = 'Marquées';
+  static const missing = 'Compte introuvable';
 }
 
 /// The strings of the transaction form.
@@ -2914,6 +3060,12 @@ abstract final class TxnLabels {
   static const keypadPlus = 'Ajouter';
   static const keypadMinus = 'Soustraire';
   static const keypadComma = 'Virgule';
+  static const noAccountTitle = 'Ajoutez d’abord un compte';
+  static const noAccountText =
+      'Une opération se range dans un compte. Créez celui où elle a eu '
+      'lieu, avec son solde d’aujourd’hui.';
+  static String transferLine(String from, String to) =>
+      'Virement\u00A0: $from → $to';
 }
 
 /// The strings of the review of bank lines.
@@ -3012,4 +3164,28 @@ abstract final class ReviewLabels {
   static String lineAmount(int line) => 'Montant de la ligne $line';
   static String removeLine(int line) => 'Retirer la ligne $line';
   static String moveRest(int line) => 'Reporter l’écart sur la ligne $line';
+}
+
+abstract final class CommonLabels {
+  static const close = 'Fermer';
+  static const keep = 'Garder';
+  static const delete = 'Supprimer';
+  static const notYet = 'Cet écran n’est pas encore disponible.';
+  static String undo(String label) => 'Annuler\u00A0: $label';
+}
+
+abstract final class NavLabels {
+  static const budget = 'Budget';
+  static const accounts = 'Comptes';
+  static const allAccounts = 'Tous les comptes';
+  static const review = 'À valider';
+  static const scheduled = 'Planifiées';
+  static const statsShort = 'Stats';
+  static const stats = 'Statistiques';
+  static const bankShort = 'Banque';
+  static const bank = 'Synchro bancaire';
+  static const settings = 'Réglages';
+  static const more = 'Plus';
+  static const showAmounts = 'Afficher les montants';
+  static const hideAmounts = 'Masquer les montants';
 }

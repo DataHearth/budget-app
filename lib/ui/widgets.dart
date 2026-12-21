@@ -8,6 +8,7 @@ import '../budget/budget_math.dart';
 import '../core/money.dart';
 import '../theme/pecule_theme.dart';
 import 'icons.dart';
+import 'labels.dart';
 
 const peculeCurve = Cubic(0.2, 0.8, 0.2, 1);
 
@@ -37,8 +38,8 @@ class Amount extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hidden = ref.watch(hideAmountsProvider);
     final base = DefaultTextStyle.of(context).style.merge(style);
-    final label = Text(
-      text ?? formatCents(cents, plus: plus),
+    final label = Text.rich(
+      amountSpan(text ?? formatCents(cents, plus: plus)),
       style: text == null ? base.amount : base,
       maxLines: wrap ? null : 1,
       softWrap: wrap,
@@ -55,6 +56,27 @@ class Amount extends ConsumerWidget {
       child: ExcludeSemantics(excluding: hidden, child: label),
     );
   }
+}
+
+final _moneySpaces = RegExp('[\u00A0\u202F]+');
+
+/// [text], an amount or a sentence holding amounts, with its money spaces
+/// (the narrow one between thousands, the one before the currency) in the
+/// text font. Every glyph of the monospace font of amounts is as wide as a
+/// digit, so they would open a gap a digit wide; set in the text font, they
+/// keep the width they have everywhere else. Elsewhere, a no-op.
+InlineSpan amountSpan(String text, {TextStyle? style}) {
+  if (!text.contains(_moneySpaces)) return TextSpan(text: text, style: style);
+  const spaces = TextStyle(fontFamily: peculeFontFamily);
+  final children = <InlineSpan>[];
+  var at = 0;
+  for (final m in _moneySpaces.allMatches(text)) {
+    if (m.start > at) children.add(TextSpan(text: text.substring(at, m.start)));
+    children.add(TextSpan(text: m[0], style: spaces));
+    at = m.end;
+  }
+  if (at < text.length) children.add(TextSpan(text: text.substring(at)));
+  return TextSpan(style: style, children: children);
 }
 
 /// Foreground and background of a category status.
@@ -400,7 +422,7 @@ class PendingScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             Text(
-              'Cet écran n’est pas encore disponible.',
+              CommonLabels.notYet,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5, color: c.textSecondary),
             ),

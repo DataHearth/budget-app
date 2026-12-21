@@ -52,7 +52,7 @@ class UncategorizedNotice extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Déjà retirées du reste à attribuer',
+                        BudgetLabels.alreadyTaken,
                         style: TextStyle(fontSize: 12.5, color: c.warn),
                       ),
                     ],

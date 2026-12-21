@@ -33,6 +33,33 @@ Future<int> _balance(WidgetTester tester, String account) async {
 
 void main() {
   testApp(
+    'a 1000 px tablet keeps the toolbar in its width',
+    const Size(1000, 800),
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Ouvrir les opérations'));
+      expect(find.text('Importer un fichier'), findsOneWidget);
+      expect(find.text('4 à valider'), findsOneWidget);
+      expect(find.text('Pointé'.toUpperCase()), findsOneWidget);
+    },
+  );
+
+  testApp('a narrow tablet shows the tools as icons', const Size(820, 1180), (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Comptes'));
+    await tapOn(tester, find.text('Ouvrir les opérations'));
+    expect(find.text('Nouvelle opération'), findsOneWidget);
+    expect(find.text('Importer un fichier'), findsNothing);
+    expect(find.bySemanticsLabel('Importer un fichier'), findsOneWidget);
+    expect(find.bySemanticsLabel('Rapprocher'), findsOneWidget);
+    expect(find.bySemanticsLabel('4 à valider'), findsOneWidget);
+
+    await tapOn(tester, find.bySemanticsLabel('4 à valider'));
+    expect(find.bySemanticsLabel('4 à valider'), findsNothing);
+  });
+
+  testApp(
     'the menu of a row duplicates, marks, points and deletes',
     _tallPhone,
     (tester) async {
@@ -172,6 +199,19 @@ void main() {
     await tapOn(tester, find.bySemanticsLabel('Fermer le détail'));
     expect(find.bySemanticsLabel('Détail de l’opération'), findsNothing);
   });
+
+  testApp(
+    'a desktop edits an amount as it would be typed',
+    const Size(1280, 2400),
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Compte courant').first);
+      await tapOn(tester, find.text('ACME SAS'));
+      // Without the narrow space of thousands, which the monospace font of
+      // amounts would draw a digit wide.
+      expect(_field('2950,00'), findsOneWidget);
+    },
+  );
 
   testApp(
     'a desktop edits a line in place and acts on the lines ticked',

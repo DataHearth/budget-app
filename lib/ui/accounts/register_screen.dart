@@ -177,11 +177,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       for (final d in data.duplicates)
         if (here(d.bank)) d.bank.id: d.entered,
     };
-    int newestFirst(TransactionRow a, TransactionRow b) {
-      final byDate = (b.date ?? '').compareTo(a.date ?? '');
-      return byDate != 0 ? byDate : b.id.compareTo(a.id);
-    }
-
     final all = [...counted, ...data.duplicates.map((d) => d.bank).where(here)]
       ..sort(newestFirst);
     final running = <String, int>{};
@@ -932,7 +927,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
     }
     return PopScope(
-      canPop: false,
+      canPop: widget.onBack == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onBack?.call();
       },

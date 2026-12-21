@@ -200,3 +200,38 @@ Future<void> openField(WidgetTester tester, String label) => tapOn(
   tester,
   find.descendant(of: find.byType(FieldRow), matching: find.text(label)),
 );
+
+/// Six transactions of Livret A on one day, entered in no particular order:
+/// their ids, drawn at random, say nothing of the order they show in.
+const sameDay = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'];
+
+Future<void> enterSameDay(BudgetRepository repo) async {
+  final data = await repo.watch().first;
+  final livret = data.accounts.singleWhere((a) => a.name == 'Livret A');
+  for (final payee in sameDay.reversed) {
+    await repo.saveTransaction(
+      TransactionInput(
+        accountId: livret.id,
+        date: '2026-12-19',
+        amount: -1000,
+        payee: payee,
+      ),
+    );
+  }
+}
+
+/// The [names] found by [of], top to bottom.
+List<String> topToBottom(
+  WidgetTester tester,
+  List<String> names, {
+  Finder? of,
+}) {
+  double top(String name) => tester
+      .getTopLeft(
+        of == null
+            ? find.text(name).first
+            : find.descendant(of: of, matching: find.text(name)).first,
+      )
+      .dy;
+  return [...names]..sort((a, b) => top(a).compareTo(top(b)));
+}

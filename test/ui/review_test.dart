@@ -16,6 +16,9 @@ import 'harness.dart';
 
 const _phone = Size(390, 844);
 
+/// A Pixel phone of 1080 × 2400 pixels, in logical pixels.
+const _pixel = Size(412, 915);
+
 /// A phone long enough to build a whole register at once: its list is lazy,
 /// and what sits above the transactions would push some out of reach.
 const _tallPhone = Size(390, 1600);
@@ -403,6 +406,83 @@ void main() {
     expect(find.text('Boulangerie'), findsNWidgets(2));
     expect(find.textContaining('Doublon possible'), findsNothing);
   });
+
+  testApp(
+    'income without a category opens its panel with nothing chosen',
+    _pixel,
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
+      await settle(tester);
+      await _openReview(tester);
+      final payee = payeeOf('VIR SEPA MUTUELLE REMBT');
+      expect(
+        _inCard(payee, find.text(ReviewLabels.chooseCategory)),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.bySemanticsLabel('Catégoriser $payee'));
+      // The rule switch at the foot of the panel clears the gesture bar.
+      expect(
+        tester.getRect(find.byType(RuleToggle)).bottom,
+        lessThanOrEqualTo(_pixel.height - 24),
+      );
+      final toAssign = tester.widget<Tappable>(
+        find.ancestor(
+          of: find.text(RegisterLabels.toAssign),
+          matching: find.byType(Tappable),
+        ),
+      );
+      expect(toAssign.selected, isFalse);
+      expect(
+        tester
+            .widgetList<Tappable>(
+              find.descendant(
+                of: find.byType(BottomSheet),
+                matching: find.byType(Tappable),
+              ),
+            )
+            .where((t) => t.selected ?? false),
+        isEmpty,
+      );
+
+      await tapOn(tester, find.text(RegisterLabels.toAssign));
+      expect(_inCard(payee, find.text(RegisterLabels.inflow)), findsOneWidget);
+      await tapOn(
+        tester,
+        find.bySemanticsLabel('Modifier ${RegisterLabels.inflow}'),
+      );
+      expect(
+        tester
+            .widget<Tappable>(
+              find.ancestor(
+                of: find.text(RegisterLabels.toAssign),
+                matching: find.byType(Tappable),
+              ),
+            )
+            .selected,
+        isTrue,
+      );
+    },
+    prepare: (repo) async {
+      final data = await repo.watch().first;
+      final bank = data.accounts.singleWhere((a) => a.name == 'Compte courant');
+      await repo.importStatement(
+        bank,
+        classifyLines(
+          [
+            const StatementLine(
+              date: '2026-12-18',
+              amount: 4500,
+              label: 'VIR SEPA MUTUELLE REMBT',
+            ),
+          ],
+          bank.id,
+          data.transactions,
+        ),
+        pending: true,
+      );
+    },
+  );
 
   testApp('an entry without a category is counted on its account', _phone, (
     tester,

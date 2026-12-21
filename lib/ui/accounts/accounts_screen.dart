@@ -1367,15 +1367,13 @@ class _Preview extends StatelessWidget {
     final m = context.metrics;
     final account = facts.account;
     final tracked = account.kind == 'tracking';
-    final recent =
-        [
-          for (final t in data.transactions)
-            if (!t.deleted && t.accountId == account.id) t,
-        ]..sort((a, b) {
-          final byDate = (b.date ?? '').compareTo(a.date ?? '');
-          return byDate != 0 ? byDate : b.id.compareTo(a.id);
-        });
+    final recent = [
+      for (final t in data.transactions)
+        if (!t.deleted && t.accountId == account.id) t,
+    ]..sort(newestFirst);
     final linked = facts.linked;
+    // The dates line up in a column that grows with the text.
+    final dateWidth = MediaQuery.textScalerOf(context).scale(52);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 20,
@@ -1522,9 +1520,11 @@ class _Preview extends StatelessWidget {
                     spacing: 10,
                     children: [
                       SizedBox(
-                        width: 52,
+                        width: dateWidth,
                         child: Text(
                           t.date == null ? '' : shortDate(t.date!),
+                          maxLines: 1,
+                          softWrap: false,
                           style: TextStyle(fontSize: 13, color: c.textTertiary),
                         ),
                       ),

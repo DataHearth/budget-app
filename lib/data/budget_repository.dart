@@ -914,11 +914,14 @@ class BudgetRepository {
     final id = '${s.id}|${dayKey(due)}';
     final existing = await _transaction(id);
     if (existing != null && !existing.deleted) return const [];
-    final category = s.categoryId == null
-        ? null
-        : await (_db.select(
-            _db.categories,
-          )..where((c) => c.id.equals(s.categoryId!))).getSingleOrNull();
+    final live = await _liveCategories();
+    final shares = s.splitShares;
+    // A category deleted since leaves the transaction to be filed. A share
+    // cannot go without one, and the others alone would not add up to the
+    // amount: one share lost drops the whole split.
+    final split = shares.every((share) => live.contains(share.categoryId))
+        ? shares
+        : const <SplitShare>[];
     return _transactionChanges(
       id,
       TransactionInput(
@@ -927,11 +930,10 @@ class BudgetRepository {
         amount: s.amount,
         payee: s.payee,
         memo: s.memo,
-        // A category deleted since leaves the transaction to be filed.
-        categoryId: category == null || category.deleted ? null : category.id,
+        categoryId: live.contains(s.categoryId) ? s.categoryId : null,
         inflow: s.inflow,
         transferAccountId: s.transferAccountId,
-        split: s.splitShares,
+        split: split,
         flag: (color: s.flag),
       ),
       existing,
@@ -1364,11 +1366,21 @@ class BudgetRepository {
       ]);
     }
     if (changes.isNotEmpty) {
-      final count = fresh.length + matches.length;
+      // Says what the end of the import said: lines added, lines merged
+      // into what the user had entered.
+      String lines(int n, String done) =>
+          n == 1 ? '1 opération $done' : '$n opérations ${done}s';
+      final added = fresh.length;
+      final merged = matches.length;
+      final what = [
+        if (added > 0) lines(added, 'ajoutée'),
+        if (merged > 0)
+          added > 0
+              ? '$merged ${merged == 1 ? 'fusionnée' : 'fusionnées'}'
+              : lines(merged, 'fusionnée'),
+      ].join(', ');
       await _journal.commit(
-        count == 1
-            ? 'Import d’une opération dans ${account.name}'
-            : 'Import de $count opérations dans ${account.name}',
+        'Import dans ${account.name}\u00A0: $what',
         changes,
       );
     }

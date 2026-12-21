@@ -251,7 +251,10 @@ void main() {
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
       expect(find.text('7 opérations en attente'), findsOneWidget);
       expect(
-        _undo('Import de 3 opérations dans Compte courant'),
+        _undo(
+          'Import dans Compte courant\u00A0: 2 opérations ajoutées, '
+          '1 fusionnée',
+        ),
         findsOneWidget,
       );
     },

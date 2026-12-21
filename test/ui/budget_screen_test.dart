@@ -426,4 +426,62 @@ void main() {
       expect(find.bySemanticsLabel('Supprimer l’objectif'), findsNothing);
     },
   );
+
+  testApp(
+    'the banner claims funded goals only when there are goals',
+    _phone,
+    (tester) async {
+      expect(find.text(toAssignNoGoal), findsOneWidget);
+      expect(find.textContaining('objectifs'), findsNothing);
+    },
+    prepare: (repo) async {
+      for (final category in (await repo.watch().first).categories) {
+        await repo.setGoal(category);
+      }
+    },
+  );
+
+  testApp(
+    'the banner says goals are funded once they are',
+    _phone,
+    (tester) async {
+      expect(
+        find.text('Tous les objectifs du mois sont financés'),
+        findsOneWidget,
+      );
+    },
+    prepare: (repo) async {
+      for (final category in (await repo.watch().first).categories) {
+        await repo.setGoal(category);
+      }
+      final rent = (await repo.watch().first).categories.singleWhere(
+        (c) => c.name == 'Loyer',
+      );
+      await repo.setGoal(rent, kind: 'monthly', amount: 100);
+    },
+  );
+
+  testApp(
+    'a narrow phone with a larger text keeps the amount left whole',
+    const Size(320, 640),
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await settle(tester);
+      final amount = tester.renderObject<RenderParagraph>(
+        find.text(formatCents(18400)),
+      );
+      expect(
+        amount.size.width,
+        greaterThanOrEqualTo(amount.getMaxIntrinsicWidth(double.infinity)),
+        reason: 'the amount is laid out whole, not cut',
+      );
+      expect(
+        tester.getRect(find.text(formatCents(18400))).right,
+        lessThan(tester.getRect(find.text(BudgetLabels.assign).first).left),
+        reason: 'the amount stops short of the button',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

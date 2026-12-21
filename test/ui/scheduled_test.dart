@@ -18,6 +18,14 @@ const _desktop = Size(1280, 800);
 
 Finder _label(Pattern label) => find.bySemanticsLabel(label);
 
+/// The title of the transaction form, when it reads [text].
+Finder _title(String text) => find.descendant(
+  of: find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.header == true,
+  ),
+  matching: find.text(text),
+);
+
 /// Whether the text of [finder] is cut, by an ellipsis or by its box.
 bool _clipped(WidgetTester tester, Finder finder) {
   final text = tester.renderObject<RenderParagraph>(finder);
@@ -172,6 +180,7 @@ void main() {
   testApp('a new one starts tomorrow, every month', _tallPhone, (tester) async {
     await _openPhoneList(tester);
     await tapOn(tester, _label('Nouvelle opération planifiée').first);
+    expect(_title(Planned.add), findsOneWidget);
     expect(find.text('21 déc.'), findsOneWidget);
     expect(find.text('Chaque mois'), findsOneWidget);
     await openField(tester, 'Date');
@@ -196,6 +205,7 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, _label('Nouvelle opération'));
+    expect(_title(TxnLabels.newTitle), findsOneWidget);
     expect(find.text('Pointée'), findsOneWidget);
     await typeAmount(tester, '40');
     await pickPayee(tester, 'Garage');
@@ -207,6 +217,12 @@ void main() {
     await tapOn(tester, _label(longDate(DateTime(2026, 12, 22))));
     expect(find.text('22 déc.'), findsOneWidget);
     expect(find.text('Pointée'), findsNothing);
+    expect(_title(Planned.add), findsOneWidget);
+    await tapOn(tester, find.text('Jamais'));
+    await tapOn(tester, find.text('Chaque mois'));
+    expect(_title(Planned.add), findsOneWidget);
+    await tapOn(tester, find.text('Chaque mois'));
+    await tapOn(tester, find.text('Jamais'));
     await tapOn(tester, find.text('Enregistrer'));
 
     await _openPhoneList(tester);

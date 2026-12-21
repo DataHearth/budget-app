@@ -28,6 +28,7 @@ class BankScreen extends ConsumerStatefulWidget {
     required this.onOpenReview,
     required this.onImport,
     this.onBack,
+    this.onLeave,
     this.connect = false,
   });
 
@@ -37,6 +38,10 @@ class BankScreen extends ConsumerStatefulWidget {
 
   /// Null where the screen is reached from the navigation itself.
   final VoidCallback? onBack;
+
+  /// Where the system back leads without [onBack], once nothing the screen
+  /// opened is left to close.
+  final VoidCallback? onLeave;
 
   /// Opens straight on the connection of a new bank.
   final bool connect;
@@ -416,97 +421,107 @@ class _BankScreenState extends ConsumerState<BankScreen> {
           ],
         ),
       );
-      screen = PopScope(
-        canPop: !_app,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && _app) setState(() => _app = false);
-        },
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: KeyedSubtree(
-                      key: ValueKey(_app),
-                      child: _app
-                          ? const BankAppPane(wide: false)
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: 16,
-                              children: [
-                                if (connections.length > 1)
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    spacing: 8,
-                                    children: [
-                                      const CapsLabel(BankLabels.connections),
-                                      ...connectionCards,
-                                    ],
-                                  ),
-                                detail,
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  spacing: 4,
-                                  children: [
-                                    _outlined(
-                                      context,
-                                      BankLabels.addBank,
-                                      () => _addBank(device),
-                                    ),
-                                    Center(
-                                      child: TextAction(
-                                        label: BankLabels.ratherImport,
-                                        icon: PcIcons.upload,
-                                        fontSize: 14,
-                                        onTap: widget.onImport,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+      screen = SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: KeyedSubtree(
+                    key: ValueKey(_app),
+                    child: _app
+                        ? const BankAppPane(wide: false)
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 16,
+                            children: [
+                              if (connections.length > 1)
                                 Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   spacing: 8,
                                   children: [
-                                    const CapsLabel(BankLabels.configuration),
-                                    appRow,
+                                    const CapsLabel(BankLabels.connections),
+                                    ...connectionCards,
                                   ],
                                 ),
-                                log,
-                              ],
-                            ),
-                    ),
+                              detail,
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: 4,
+                                children: [
+                                  _outlined(
+                                    context,
+                                    BankLabels.addBank,
+                                    () => _addBank(device),
+                                  ),
+                                  Center(
+                                    child: TextAction(
+                                      label: BankLabels.ratherImport,
+                                      icon: PcIcons.upload,
+                                      fontSize: 14,
+                                      onTap: widget.onImport,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: 8,
+                                children: [
+                                  const CapsLabel(BankLabels.configuration),
+                                  appRow,
+                                ],
+                              ),
+                              log,
+                            ],
+                          ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
 
-    return Stack(
-      children: [
-        Positioned.fill(child: screen),
-        if (_flow)
-          Positioned.fill(
-            child: BankFlow(
-              key: ValueKey(_renew?.id),
-              wide: widget.wide,
-              renew: _renew,
-              onClose: () => setState(() => _flow = false),
-              onOpenReview: widget.onOpenReview,
+    // A single column shows the application in place of the list, which
+    // back returns to. The flow over the screen takes back itself; what was
+    // open is read as built, since the flow's own handler may close it
+    // before this one runs.
+    final flowOpen = _flow;
+    final appOpen = !split && _app;
+    final leave = widget.onBack ?? widget.onLeave;
+    return PopScope(
+      canPop: !flowOpen && !appOpen && leave == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || flowOpen) return;
+        if (appOpen) {
+          setState(() => _app = false);
+        } else {
+          leave?.call();
+        }
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(child: screen),
+          if (_flow)
+            Positioned.fill(
+              child: BankFlow(
+                key: ValueKey(_renew?.id),
+                wide: widget.wide,
+                renew: _renew,
+                onClose: () => setState(() => _flow = false),
+                onOpenReview: widget.onOpenReview,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 

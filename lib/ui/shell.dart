@@ -272,6 +272,22 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _closeCategory() => setState(() => _category = null);
 
+  /// Whether the screen shown answers the system back itself: to close what
+  /// it opened, or to return where it was reached from. Mirrors the back
+  /// callbacks handed to the screens in [build].
+  bool _screenTakesBack({required bool wide, required bool sidebar}) =>
+      _ynab ||
+      _importing ||
+      switch (_destination) {
+        Destination.budget => _category != null,
+        Destination.accounts when _account != null => !sidebar,
+        Destination.accounts => _across != null && !wide,
+        Destination.review || Destination.scheduled => !wide,
+        Destination.bank => true,
+        Destination.settings => !wide && _section != null,
+        Destination.reports => false,
+      };
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -400,6 +416,7 @@ class _AppShellState extends ConsumerState<AppShell>
         wide: wide,
         connect: _bankConnect,
         onBack: wide ? null : () => _go(Destination.settings),
+        onLeave: () => _go(Destination.budget),
         onOpenReview: _openReview,
         onImport: _import,
       ),
@@ -423,43 +440,54 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
     };
 
-    return Theme(
-      data: theme.copyWith(
-        extensions: [theme.extension<PeculeColors>()!, metrics],
-      ),
-      child: Builder(
-        builder: (context) => Scaffold(
-          body: wide
-              ? Row(
-                  children: [
-                    sidebar
-                        ? _Sidebar(
-                            current: _destination,
-                            account: _account,
-                            across: _across,
-                            onGo: _go,
-                            onSearch: _openSearch,
-                            onOpenSettings: _openSettings,
-                            onOpenAccount: _openAccount,
-                            onAdd: () => _addTransaction(context),
-                            onConnectBank: () => _openBank(connect: true),
-                          )
-                        : _Rail(
-                            current: _destination,
-                            onGo: _go,
-                            onAdd: () => _addTransaction(context),
-                          ),
-                    Expanded(child: screen),
-                  ],
-                )
-              : screen,
-          bottomNavigationBar: wide
-              ? null
-              : _BottomBar(
-                  current: _destination,
-                  onGo: _go,
-                  onAdd: () => _addTransaction(context),
-                ),
+    // Back on the root of a tab goes to the budget; only the budget's own
+    // root leaves the app. Every PopScope of the route hears a back that one
+    // of them holds, so this one stands aside when the screen answers it.
+    final root = !_screenTakesBack(wide: wide, sidebar: sidebar);
+    final home = root && _destination == Destination.budget;
+    return PopScope(
+      canPop: home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && root && !home) _go(Destination.budget);
+      },
+      child: Theme(
+        data: theme.copyWith(
+          extensions: [theme.extension<PeculeColors>()!, metrics],
+        ),
+        child: Builder(
+          builder: (context) => Scaffold(
+            body: wide
+                ? Row(
+                    children: [
+                      sidebar
+                          ? _Sidebar(
+                              current: _destination,
+                              account: _account,
+                              across: _across,
+                              onGo: _go,
+                              onSearch: _openSearch,
+                              onOpenSettings: _openSettings,
+                              onOpenAccount: _openAccount,
+                              onAdd: () => _addTransaction(context),
+                              onConnectBank: () => _openBank(connect: true),
+                            )
+                          : _Rail(
+                              current: _destination,
+                              onGo: _go,
+                              onAdd: () => _addTransaction(context),
+                            ),
+                      Expanded(child: screen),
+                    ],
+                  )
+                : screen,
+            bottomNavigationBar: wide
+                ? null
+                : _BottomBar(
+                    current: _destination,
+                    onGo: _go,
+                    onAdd: () => _addTransaction(context),
+                  ),
+          ),
         ),
       ),
     );

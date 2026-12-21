@@ -21,11 +21,13 @@ Future<T?> showPanel<T>(BuildContext context, WidgetBuilder builder) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(radius + 4)),
       ),
+      // useSafeArea leaves the bottom out: the gesture bar is cleared here,
+      // and the keyboard, when up, takes its place.
       builder: (context) => Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: builder(context),
+        child: SafeArea(top: false, child: Builder(builder: builder)),
       ),
     );
   }

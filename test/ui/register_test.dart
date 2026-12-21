@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/main.dart';
+import 'package:pecule/ui/accounts/register_rows.dart';
+import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
 
@@ -251,6 +255,67 @@ void main() {
       expect(find.text('Free'), findsNothing);
       expect(find.text('Biocoop'), findsNothing);
       expect(find.text('2 sélectionnées'), findsNothing);
+    },
+  );
+
+  testApp('the register lists a day in a stable order', _tallPhone, (
+    tester,
+  ) async {
+    await _openAccount(tester, 'Livret A');
+    expect(topToBottom(tester, sameDay), sameDay);
+  }, prepare: enterSameDay);
+
+  testApp(
+    'an income without a category is edited in place with nothing chosen',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Compte courant').first);
+      await tapOn(tester, find.text('Remboursement'));
+      final cell = find.descendant(
+        of: find.byType(InlineEditor),
+        matching: find.bySemanticsLabel(RegisterLabels.category),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(InlineEditor),
+          matching: find.text(RegisterLabels.noCategory),
+        ),
+        findsOneWidget,
+      );
+      await tapOn(tester, cell);
+      bool? toAssign() => tester
+          .widget<Tappable>(
+            find.ancestor(
+              of: find.text(RegisterLabels.toAssign),
+              matching: find.byType(Tappable),
+            ),
+          )
+          .selected;
+      expect(toAssign(), isFalse);
+
+      await tapOn(tester, find.text(RegisterLabels.toAssign));
+      expect(
+        find.descendant(
+          of: find.byType(InlineEditor),
+          matching: find.text(RegisterLabels.inflow),
+        ),
+        findsOneWidget,
+      );
+      await tapOn(tester, cell);
+      expect(toAssign(), isTrue);
+    },
+    prepare: (repo) async {
+      final data = await repo.watch().first;
+      final bank = data.accounts.singleWhere((a) => a.name == 'Compte courant');
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: bank.id,
+          date: '2026-12-19',
+          amount: 4500,
+          payee: 'Remboursement',
+        ),
+      );
     },
   );
 }

@@ -160,7 +160,9 @@ class RegisterActions {
     subtitle: lineFacts(t),
     month: budgetMonthOfDay(data, t.date!),
     income: t.amount > 0,
-    selected: t.inflow ? null : t.categoryId,
+    // « À attribuer » is the null choice: a line with no category yet must
+    // not read as one already filed there.
+    selected: t.inflow ? null : t.categoryId ?? '',
     leading: leading,
     footer: footer,
     onPick: (category) => _run(
@@ -1048,7 +1050,7 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
                   title: RegisterLabels.categoryFor(widget.line.payee),
                   month: budgetMonthOfDay(data, _date),
                   income: (_amount ?? 0) > 0,
-                  selected: _inflow ? null : _category,
+                  selected: _inflow ? null : _category ?? '',
                   onPick: (category) => setState(() {
                     _category = category?.id;
                     _inflow = category == null;

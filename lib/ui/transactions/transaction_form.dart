@@ -780,6 +780,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   String get _title => _planned != null
       ? Planned.formTitle
+      : _schedules
+      ? Planned.add
       : _editing == null
       ? TxnLabels.newTitle
       : TxnLabels.editTitle;

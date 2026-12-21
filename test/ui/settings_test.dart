@@ -641,6 +641,59 @@ void main() {
     expect(find.text(Prefs.lockAfter), findsNothing);
   });
 
+  testApp('the code fields keep the keyboard from learning the code', _phone, (
+    tester,
+  ) async {
+    /// What the keyboard is told about the code field [label] once it is
+    /// focused.
+    Future<Map<Object?, Object?>> keyboardFor(String label) async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      tester.testTextInput.log.clear();
+      await tester.tap(_code(label));
+      await tester.pump();
+      final attach = tester.testTextInput.log.lastWhere(
+        (call) => call.method == 'TextInput.setClient',
+      );
+      return (attach.arguments as List)[1] as Map<Object?, Object?>;
+    }
+
+    void expectSecret(Map<Object?, Object?> config) {
+      expect(config['obscureText'], isTrue);
+      expect(config['autocorrect'], isFalse);
+      expect(config['enableSuggestions'], isFalse);
+      expect(config['enableIMEPersonalizedLearning'], isFalse);
+      expect((config['inputType'] as Map)['name'], 'TextInputType.number');
+    }
+
+    await _open(tester, Prefs.security);
+    await tapOn(tester, _toggle(Prefs.lock));
+    expectSecret(await keyboardFor(Prefs.codeAgain));
+    expectSecret(await keyboardFor(Prefs.code));
+    await tester.enterText(_code(Prefs.code), '1234');
+    await tester.enterText(_code(Prefs.codeAgain), '1234');
+    await tapOn(tester, find.text(Prefs.codeSave));
+
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    clock = clock.add(const Duration(minutes: 2));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(find.text(Prefs.locked), findsOneWidget);
+    expectSecret(await keyboardFor(Prefs.code));
+    await tester.enterText(_code(Prefs.code), '1234');
+    await tapOn(tester, find.text(Prefs.unlock));
+
+    await tapOn(tester, _toggle(Prefs.lock));
+    expect(find.text(Prefs.removeConfirm), findsOneWidget);
+    expectSecret(await keyboardFor(Prefs.code));
+  });
+
   testApp(
     'a locked app opens on its lock screen',
     _phone,

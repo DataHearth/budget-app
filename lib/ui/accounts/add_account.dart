@@ -217,7 +217,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
           ),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
@@ -299,8 +299,10 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
             ),
           ),
         ),
+        // The gap sits outside the scroll, so that a form scrolled under a
+        // keyboard still stops short of the buttons.
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Row(
             spacing: 8,
             children: [

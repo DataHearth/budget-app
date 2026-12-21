@@ -209,6 +209,9 @@ class _CodeField extends StatelessWidget {
             controller: controller,
             autofocus: autofocus,
             obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
             keyboardType: TextInputType.number,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,

@@ -54,99 +54,96 @@ Future<void> showLineMenu(
         ),
       ),
     );
-    return SafeArea(
-      top: false,
-      child: Semantics(
-        label: RegisterLabels.actions(line.payee),
-        container: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 2,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: c.line,
-                    borderRadius: BorderRadius.circular(2),
+    return Semantics(
+      label: RegisterLabels.actions(line.payee),
+      container: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 2,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: c.line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+              child: Row(
+                spacing: 12,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          line.payee,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          [
+                            if (t.date != null) shortDate(t.date!),
+                            if (line.category.isNotEmpty) line.category,
+                          ].join(' · '),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: c.textTertiary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 2,
-                        children: [
-                          Text(
-                            line.payee,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            [
-                              if (t.date != null) shortDate(t.date!),
-                              if (line.category.isNotEmpty) line.category,
-                            ].join(' · '),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: c.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
+                  Amount(
+                    t.amount,
+                    plus: true,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: t.amount > 0 ? c.ok : c.text,
                     ),
-                    Amount(
-                      t.amount,
-                      plus: true,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: t.amount > 0 ? c.ok : c.text,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              item(PcIcons.edit, RegisterLabels.edit, () => actions.open(t)),
+            ),
+            item(PcIcons.edit, RegisterLabels.edit, () => actions.open(t)),
+            item(
+              PcIcons.plus,
+              RegisterLabels.duplicate,
+              () => actions.duplicate(t),
+            ),
+            item(
+              PcIcons.flag,
+              t.flag == null
+                  ? RegisterLabels.addFlag
+                  : RegisterLabels.removeFlag,
+              () => actions.toggleFlag(t),
+            ),
+            if (!t.reconciled)
               item(
-                PcIcons.plus,
-                RegisterLabels.duplicate,
-                () => actions.duplicate(t),
+                PcIcons.check,
+                t.cleared ? RegisterLabels.unclear : RegisterLabels.clear,
+                () => actions.toggle(t),
               ),
-              item(
-                PcIcons.flag,
-                t.flag == null
-                    ? RegisterLabels.addFlag
-                    : RegisterLabels.removeFlag,
-                () => actions.toggleFlag(t),
-              ),
-              if (!t.reconciled)
-                item(
-                  PcIcons.check,
-                  t.cleared ? RegisterLabels.unclear : RegisterLabels.clear,
-                  () => actions.toggle(t),
-                ),
-              item(
-                PcIcons.trash,
-                RegisterLabels.delete,
-                () => actions.delete([t]),
-                color: c.bad,
-              ),
-            ],
-          ),
+            item(
+              PcIcons.trash,
+              RegisterLabels.delete,
+              () => actions.delete([t]),
+              color: c.bad,
+            ),
+          ],
         ),
       ),
     );

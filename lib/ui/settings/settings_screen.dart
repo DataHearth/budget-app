@@ -455,10 +455,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
     }
 
+    // Back on the Plus home is the shell's: it leads to the budget.
+    final home = widget.wide || section == null;
     return PopScope(
-      canPop: widget.wide || section == null,
+      canPop: home,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) (widget.onBack ?? () => widget.onSection(null))();
+        if (!didPop && !home) {
+          (widget.onBack ?? () => widget.onSection(null))();
+        }
       },
       child: SafeArea(
         bottom: false,

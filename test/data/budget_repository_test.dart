@@ -636,6 +636,10 @@ void main() {
       pending: true,
     );
     expect(counts, (1, 1));
+    expect(
+      await repo.undoable(),
+      'Import dans Compte courant\u00A0: 1 opération ajoutée, 1 fusionnée',
+    );
 
     final after = await held();
     expect(after, hasLength(2));
@@ -657,6 +661,11 @@ void main() {
       [LineStatus.duplicate, LineStatus.duplicate, LineStatus.unreadable],
     );
     expect(await repo.importStatement(account, again, pending: true), (0, 0));
+    expect(
+      await repo.undoable(),
+      'Import dans Compte courant\u00A0: 1 opération ajoutée, 1 fusionnée',
+      reason: 'an import that brings nothing is no action',
+    );
 
     await repo.undo();
     final undone = await held();
@@ -897,6 +906,50 @@ void main() {
       await repo.enterScheduled(await planned(), today: today);
       expect((await entered()).map((t) => t.categoryId), [null, null]);
     });
+
+    test(
+      'one split with a category deleted since is entered to be filed',
+      () async {
+        final group = await repo.createGroup('Logement', position: 0);
+        final rent = await repo.createCategory(
+          'Loyer',
+          groupId: group,
+          position: 0,
+        );
+        final charges = await repo.createCategory(
+          'Charges',
+          groupId: group,
+          position: 1,
+        );
+        await repo.saveScheduled(
+          TransactionInput(
+            accountId: bank,
+            date: '2027-01-05',
+            amount: -80000,
+            payee: 'Propriétaire',
+            split: [
+              (categoryId: rent, amount: -72000),
+              (categoryId: charges, amount: -8000),
+            ],
+          ),
+          every: Repeat.month,
+          today: today,
+        );
+        final data = await repo.watch().first;
+        await repo.deleteCategory(
+          data.categories.singleWhere((c) => c.id == charges),
+        );
+
+        await repo.enterDue(DateTime(2027, 1, 5));
+        final first = (await entered()).single;
+        expect(first.split, isNull);
+        expect(first.categoryId, isNull);
+        expect(first.amount, -80000);
+        await repo.enterScheduled(await planned(), today: today);
+        expect([for (final t in await entered()) t.split], [null, null]);
+        expect(uncategorized(await repo.watch().first), hasLength(2));
+      },
+    );
 
     test('an occurrence entered twice is one transaction', () async {
       await repo.saveScheduled(input('2027-01-05'), today: today);

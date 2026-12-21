@@ -1,7 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/theme/pecule_theme.dart';
+import 'package:pecule/ui/accounts/accounts_screen.dart';
+import 'package:pecule/ui/accounts/register_screen.dart';
+import 'package:pecule/ui/bank/bank_screen.dart';
+import 'package:pecule/ui/budget/budget_screen.dart';
 import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/review/review_screen.dart';
+import 'package:pecule/ui/settings/settings_screen.dart';
+import 'package:pecule/ui/stats/stats_screen.dart';
 import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
@@ -9,6 +17,9 @@ import 'harness.dart';
 const _phone = Size(390, 844);
 const _tablet = Size(1024, 800);
 const _desktop = Size(1280, 1000);
+
+/// A Pixel phone of 1080 × 2400 pixels, in logical pixels.
+const _pixel = Size(412, 915);
 
 Color? _color(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text).last).style?.color;
@@ -113,4 +124,135 @@ void main() {
       expect(find.text(Prefs.syncState), findsNothing);
     },
   );
+
+  group('the system back', () {
+    late int Function() exits;
+    Future<void> back(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+    }
+
+    void at(Type screen) {
+      expect(find.byType(screen), findsOneWidget);
+      expect(exits(), 0, reason: 'the app is still open');
+    }
+
+    void watch(WidgetTester tester) {
+      var count = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemNavigator.pop') count++;
+          return null;
+        },
+      );
+      exits = () => count;
+    }
+
+    testApp('goes from a tab to the budget before leaving', _pixel, (
+      tester,
+    ) async {
+      watch(tester);
+      await tapOn(tester, find.text('Plus'));
+      await tapOn(tester, find.text(Prefs.security));
+      expect(find.text(Prefs.lock), findsOneWidget);
+      await back(tester);
+      at(SettingsScreen);
+      expect(find.text(Prefs.security), findsOneWidget);
+      await back(tester);
+      at(BudgetScreen);
+
+      await tapOn(tester, find.text('Plus'));
+      await tapOn(tester, find.text(Prefs.bank));
+      at(BankScreen);
+      await back(tester);
+      at(SettingsScreen);
+      await back(tester);
+      at(BudgetScreen);
+
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Compte courant'));
+      at(RegisterScreen);
+      await back(tester);
+      at(AccountsScreen);
+      await back(tester);
+      at(BudgetScreen);
+
+      await tapOn(tester, find.text(NavLabels.statsShort));
+      at(StatsScreen);
+      await back(tester);
+      at(BudgetScreen);
+
+      await back(tester);
+      expect(exits(), 1, reason: 'back on the budget leaves the app');
+    });
+
+    testApp('of a tablet goes from a rail destination to the budget', _tablet, (
+      tester,
+    ) async {
+      watch(tester);
+      await tapOn(
+        tester,
+        find.bySemanticsLabel('À valider, 5 opérations en attente'),
+      );
+      at(ReviewScreen);
+      await back(tester);
+      at(BudgetScreen);
+
+      await tapOn(tester, find.text(NavLabels.bankShort));
+      at(BankScreen);
+      await back(tester);
+      at(BudgetScreen);
+
+      await tapOn(tester, find.text(NavLabels.settings).last);
+      await tapOn(tester, find.text(Prefs.security));
+      await back(tester);
+      at(BudgetScreen);
+
+      await back(tester);
+      expect(exits(), 1);
+    });
+
+    testApp(
+      'of a desktop goes from an account or the settings to the budget',
+      _desktop,
+      platform: TargetPlatform.linux,
+      (tester) async {
+        watch(tester);
+        await tapOn(tester, find.text('Compte courant').first);
+        at(RegisterScreen);
+        await back(tester);
+        at(BudgetScreen);
+
+        await tapOn(tester, find.text('Compte courant').first);
+        await tapOn(
+          tester,
+          find.bySemanticsLabel(Prefs.switchBudget('Budget perso')),
+        );
+        await tapOn(tester, find.text(Prefs.devices));
+        at(SettingsScreen);
+        await back(tester);
+        at(BudgetScreen);
+
+        await back(tester);
+        expect(exits(), 1);
+      },
+    );
+
+    testApp(
+      'closes what a screen opened before leaving it',
+      const Size(768, 1024),
+      (tester) async {
+        watch(tester);
+        await tapOn(tester, find.text(NavLabels.bankShort));
+        await tapOn(tester, find.text(BankLabels.appTitle));
+        expect(find.text(BankLabels.title), findsNothing);
+        await back(tester);
+        at(BankScreen);
+        expect(find.text(BankLabels.title), findsOneWidget);
+        await back(tester);
+        at(BudgetScreen);
+      },
+    );
+  });
 }

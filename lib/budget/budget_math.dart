@@ -288,22 +288,28 @@ const duplicateWindow = 4;
   return (rows.where((t) => !aside.contains(t.id)).toList(), duplicates);
 }
 
-/// The bank transactions that wait for the user's approval, latest first,
-/// then by what the bank wrote. Ids are random: ordered by them, the lines
-/// of one day would come in another order on each device and each import.
+/// Latest first, then by what the bank wrote, the payee and the amount.
+/// Ids are random: ordered by them, the transactions of one day would come
+/// in another order on each device and each import.
+int newestFirst(TransactionRow a, TransactionRow b) {
+  final byDate = (b.date ?? '').compareTo(a.date ?? '');
+  if (byDate != 0) return byDate;
+  final byLabel = a.bankLabel.compareTo(b.bankLabel);
+  if (byLabel != 0) return byLabel;
+  final byPayee = a.payee.compareTo(b.payee);
+  if (byPayee != 0) return byPayee;
+  final byAmount = a.amount.compareTo(b.amount);
+  return byAmount != 0 ? byAmount : a.id.compareTo(b.id);
+}
+
+/// The bank transactions that wait for the user's approval, in the order
+/// of [newestFirst].
 List<TransactionRow> awaitingReview(BudgetData data) {
   return [
     for (final t in data.transactions)
       if (!t.deleted && t.pending && t.date != null) t,
     for (final d in data.duplicates) d.bank,
-  ]..sort((a, b) {
-    final byDate = b.date!.compareTo(a.date!);
-    if (byDate != 0) return byDate;
-    final byLabel = a.bankLabel.compareTo(b.bankLabel);
-    if (byLabel != 0) return byLabel;
-    final byAmount = a.amount.compareTo(b.amount);
-    return byAmount != 0 ? byAmount : a.id.compareTo(b.id);
-  });
+  ]..sort(newestFirst);
 }
 
 /// What an account still asks of the user: bank lines to review, and

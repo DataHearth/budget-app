@@ -181,6 +181,9 @@ String toAssignLine(int toAssign) => toAssign > 0
     ? 'Trop attribué : ${formatCents(-toAssign)}'
     : 'Tout est attribué';
 
+/// Under « Reste à attribuer » when no category of the month has a goal.
+const toAssignNoGoal = 'À répartir entre vos catégories';
+
 String toAssignHint(BudgetMonth budget) {
   final toAssign = budget.toAssign;
   if (toAssign < 0) {
@@ -188,7 +191,11 @@ String toAssignHint(BudgetMonth budget) {
   }
   if (toAssign == 0) return 'Plus rien à répartir ce mois-ci';
   final count = budget.underfunded.length;
-  if (count == 0) return 'Tous les objectifs du mois sont financés';
+  if (count == 0) {
+    return budget.categories.any((c) => c.hasGoal && !c.isCard)
+        ? 'Tous les objectifs du mois sont financés'
+        : toAssignNoGoal;
+  }
   final noun = count > 1 ? 'catégories' : 'catégorie';
   return '$count $noun à compléter : ${formatCents(budget.missing)}';
 }

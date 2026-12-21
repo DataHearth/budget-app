@@ -1,6 +1,9 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/panel.dart';
 
 import 'harness.dart';
 
@@ -193,4 +196,83 @@ void main() {
     await tapOn(tester, find.bySemanticsLabel('Retour'));
     expect(find.text('Connecter une banque'), findsOneWidget);
   });
+
+  testApp(
+    'the note of a new account keeps its gap above the buttons',
+    const Size(412, 915),
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.bySemanticsLabel('Ajouter un compte').first);
+      await tapOn(tester, find.text('Compte manuel'));
+      double buttonsTop() => tester
+          .getRect(find.widgetWithText(SecondaryButton, AccountLabels.cancel))
+          .top;
+      expect(
+        buttonsTop() - tester.getRect(find.text(AccountLabels.cashHint)).bottom,
+        greaterThanOrEqualTo(16),
+      );
+
+      // A tall keyboard leaves the form to scroll above the buttons.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 440);
+      addTearDown(tester.view.resetViewInsets);
+      await settle(tester);
+      final form = find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      expect(
+        buttonsTop() - tester.getRect(form).bottom,
+        greaterThanOrEqualTo(16),
+      );
+    },
+  );
+
+  testApp(
+    'a narrow tablet with a larger text keeps the dates on one line',
+    const Size(768, 1024),
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tapOn(tester, find.text('Comptes').last);
+      final preview = find.bySemanticsLabel('Compte sélectionné');
+      Finder inPreview(String text) =>
+          find.descendant(of: preview, matching: find.text(text));
+      await tester.scrollUntilVisible(
+        inPreview('Free Mobile'),
+        200,
+        scrollable: find
+            .descendant(of: preview, matching: find.byType(Scrollable))
+            .first,
+      );
+      await settle(tester);
+      expect(
+        tester.getSize(inPreview('15 déc.').first).height,
+        tester.getSize(inPreview('Free Mobile')).height,
+        reason: 'the date takes one line, as the payee beside it',
+      );
+      final date = tester.renderObject<RenderParagraph>(
+        inPreview('15 déc.').first,
+      );
+      expect(
+        date.size.width,
+        greaterThanOrEqualTo(date.getMaxIntrinsicWidth(double.infinity)),
+        reason: 'the date is whole, not cut at its column',
+      );
+    },
+  );
+
+  testApp('the preview lists a day in a stable order', _tablet, (tester) async {
+    await tapOn(tester, find.text('Comptes'));
+    await tapOn(tester, find.text('Livret A'));
+    expect(
+      topToBottom(
+        tester,
+        sameDay,
+        of: find.bySemanticsLabel('Compte sélectionné'),
+      ),
+      sameDay,
+    );
+  }, prepare: enterSameDay);
 }

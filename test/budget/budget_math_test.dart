@@ -390,4 +390,24 @@ void main() {
     expect(budget.toAssign, 48800);
     expect(budget.uncategorized, isEmpty);
   });
+
+  test('a day is ordered by what it holds, the id coming last', () {
+    final rows = [
+      _txn('2026-12-14', -500, id: 'a', payee: 'Zinc'),
+      _txn('2026-12-15', -900, id: 'b', payee: 'Marché'),
+      _txn('2026-12-15', -300, id: 'c', payee: 'Marché'),
+      _txn('2026-12-15', -100, id: 'd', payee: 'Boulangerie'),
+      _txn('2026-12-15', -300, id: 'e', payee: 'Marché'),
+    ];
+    expect(
+      [
+        for (final t in [...rows]..sort(newestFirst)) t.id,
+      ],
+      ['d', 'b', 'c', 'e', 'a'],
+    );
+    expect(
+      [for (final t in rows.reversed.toList()..sort(newestFirst)) t.id],
+      ['d', 'b', 'c', 'e', 'a'],
+    );
+  });
 }

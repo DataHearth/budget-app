@@ -390,12 +390,18 @@ class _Banner extends StatelessWidget {
                         letterSpacing: 0.8,
                       ),
                     ),
-                    Amount(
-                      budget.toAssign,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w600,
-                        height: 1.1,
+                    // A narrow phone with a larger text has less room than
+                    // the figure takes: it shrinks rather than lose digits.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Amount(
+                        budget.toAssign,
+                        style: const TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
+                        ),
                       ),
                     ),
                     Text(

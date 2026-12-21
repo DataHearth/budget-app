@@ -335,5 +335,9 @@ StatementLine? enableBankingLine(Map t) {
     amount: (t['transaction_amount'] as Map)['amount'] as String,
     debit: debit,
     label: label,
+    reference: switch (t['entry_reference']) {
+      final String reference => reference.trim(),
+      _ => null,
+    },
   );
 }

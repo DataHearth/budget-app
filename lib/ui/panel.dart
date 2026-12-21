@@ -45,10 +45,18 @@ Future<T?> showPanel<T>(BuildContext context, WidgetBuilder builder) {
 }
 
 class PanelHeader extends StatelessWidget {
-  const PanelHeader({super.key, required this.title, this.subtitle});
+  const PanelHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.detail,
+  });
 
   final String title;
   final String? subtitle;
+
+  /// In place of [subtitle], for one that holds amounts to hide with them.
+  final Widget? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +89,14 @@ class PanelHeader extends StatelessWidget {
                       fontSize: 13,
                       color: context.colors.textSecondary,
                     ),
+                  ),
+                if (detail != null)
+                  DefaultTextStyle.merge(
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: context.colors.textSecondary,
+                    ),
+                    child: detail!,
                   ),
               ],
             ),
@@ -486,12 +502,17 @@ class PickOption<T> {
 }
 
 /// Lets the user pick one of [options] in a panel, then calls [onPick].
+/// [subtitle] goes under the title. [leading] is built above the options and scrolls with them; [footer]
+/// stays under the list. Both get the context of the panel, to close it.
 Future<void> showPicker<T>(
   BuildContext context, {
   required String title,
+  Widget? subtitle,
   required List<PickOption<T>> options,
   required T selected,
   required ValueChanged<T> onPick,
+  WidgetBuilder? leading,
+  WidgetBuilder? footer,
 }) {
   return showPanel(context, (context) {
     final c = context.colors;
@@ -499,13 +520,14 @@ Future<void> showPicker<T>(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: title),
+        PanelHeader(title: title, detail: subtitle),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+            padding: EdgeInsets.fromLTRB(8, 0, 8, footer == null ? 16 : 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                ?leading?.call(context),
                 for (final option in options) ...[
                   if (option.header != null)
                     Padding(
@@ -581,6 +603,7 @@ Future<void> showPicker<T>(
             ),
           ),
         ),
+        ?footer?.call(context),
       ],
     );
   });

@@ -199,6 +199,11 @@ class Transactions extends Table {
   /// add up to [amount].
   TextColumn get split => text().nullable()();
 
+  /// The bank's own identifier of the line it sent: an OFX `FITID` or an
+  /// Enable Banking `entry_reference`. Null on a transaction entered by
+  /// hand, or from a file that writes none.
+  TextColumn get bankReference => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -366,7 +371,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -411,6 +416,9 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(scheduledTransactions, scheduledTransactions.split);
           await m.addColumn(scheduledTransactions, scheduledTransactions.flag);
         }
+      }
+      if (from < 11) {
+        await m.addColumn(transactions, transactions.bankReference);
       }
     },
   );

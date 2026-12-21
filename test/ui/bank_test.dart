@@ -247,7 +247,7 @@ void main() {
       expect(data.bankLinks.length, 2);
 
       await tapOn(tester, find.text(BankLabels.openReview));
-      expect(find.bySemanticsLabel('À valider, 6'), findsOneWidget);
+      expect(find.textContaining('6 opérations en attente'), findsOneWidget);
     },
     prepare: (r) async => repo = r,
     overrides: overrides(),
@@ -290,7 +290,7 @@ void main() {
       await tapOn(tester, find.text(BankLabels.sync));
       expect(find.text(BankLabels.added(1)), findsWidgets);
       await tapOn(tester, find.text(BankLabels.toReview).first);
-      expect(find.bySemanticsLabel('À valider, 6'), findsOneWidget);
+      expect(find.textContaining('6 opérations en attente'), findsOneWidget);
 
       await tapOn(tester, find.text(Prefs.bank).first);
       api.fail = BankProblem.unreachable;
@@ -461,7 +461,11 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('^À valider')), findsNothing);
       await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
       await tapOn(tester, find.text('À valider'));
-      expect(find.text('Tout est validé.'), findsOneWidget);
+      expect(find.text('Tout est validé'), findsOneWidget);
+      expect(
+        find.textContaining('Aucune opération en attente.'),
+        findsOneWidget,
+      );
       await tapOn(tester, find.text(BankLabels.title));
       expect(find.text('Banque Populaire'), findsWidgets);
       expect(find.text(BankLabels.disconnect), findsOneWidget);

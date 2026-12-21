@@ -1379,6 +1379,13 @@ abstract final class Prefs {
   static const sections = 'Rubriques des réglages';
   static const footer = 'Pécule $appVersion';
   static const untitled = 'Budget sans nom';
+  static const searchShort = 'Rechercher…';
+  static const budgetsHere = 'Budgets sur cet appareil';
+  static const budgetOpen = 'Ouvert';
+  static const budgetSettings = 'Réglages du budget';
+  static const closeBudgets = 'Fermer le menu des budgets';
+  static String switchBudget(String name) =>
+      'Budget ouvert\u00A0: $name. Changer de budget';
   static const onlyHere = 'Sur cet appareil uniquement';
   static const budgetCard = 'Nom, devise et formats';
   static const notYet = 'Pas encore disponible';
@@ -2907,4 +2914,102 @@ abstract final class TxnLabels {
   static const keypadPlus = 'Ajouter';
   static const keypadMinus = 'Soustraire';
   static const keypadComma = 'Virgule';
+}
+
+/// The strings of the review of bank lines.
+abstract final class ReviewLabels {
+  static const title = 'À valider';
+  static const importFile = 'Importer un fichier';
+  static const importBank = 'Importer un fichier bancaire';
+  static const allDone = 'Tout est validé';
+  static const ready = 'Prête';
+  static const toFile = 'À classer';
+  static const duplicate = 'Doublon';
+  static const duplicateTitle = 'Doublon possible';
+  static const chooseCategory = 'Catégorie à choisir';
+  static const change = 'Modifier';
+  static const approve = 'Valider';
+  static const categorize = 'Catégoriser';
+  static const merge = 'Fusionner';
+  static const keepBoth = 'Garder les deux';
+  static const keepAll = 'Tout garder';
+  static const approveChecked = 'Valider la sélection';
+  static const rejectChecked = 'Rejeter la sélection';
+  static const checkHint =
+      'Cochez des lignes pour en valider ou en rejeter plusieurs à la fois.';
+  static const selected = 'Opération sélectionnée';
+  static const bankData = 'Données de la banque';
+  static const label = 'Libellé';
+  static const date = 'Date d’opération';
+  static const account = 'Compte';
+  static const reference = 'Référence';
+  static const yourEntry = 'Votre saisie';
+  static const mergeKeeps =
+      'La fusion conserve votre catégorie et votre note, et marque '
+      'l’opération comme pointée.';
+  static const previous = 'Opérations précédentes de ce tiers';
+  static const firstOne = 'Première opération avec ce tiers.';
+  static const category = 'Catégorie';
+  static const splitAmount = 'Ventiler le montant…';
+  static const oneBankLine = '1 opération bancaire';
+  static const editSplit = 'Modifier la ventilation';
+  static const removeSplit = 'Retirer';
+  static const reasonRule = Prefs.ruleReason;
+  static const reasonScheduled = 'Correspond à une opération planifiée';
+  static const reasonChosen = 'Choisie par vous';
+  static const reasonMissing = 'Choisissez-en une pour pouvoir valider';
+  static const reasonSplitWide = 'Chaque catégorie ne compte que sa part';
+  static const mergedToast = 'Fusionnée avec votre saisie';
+  static const keptToast = 'Les deux opérations sont conservées';
+  static const unsplitToast = 'Ventilation retirée';
+  static const ruleSaved = ' · règle enregistrée';
+
+  static String reasonDuplicate(String date) =>
+      'Correspond à l’opération que vous avez saisie le ${shortDate(date)}';
+  static String lastSync(String ago) => 'Dernière synchro $ago';
+  static String emptyText(String? ago, String? bank) => ago == null
+      ? 'Aucune opération en attente.'
+      : 'Aucune opération en attente. Dernière synchro $ago'
+            '${bank == null ? '' : ' avec $bank'}.';
+  static String rule(String payee) =>
+      'Toujours utiliser cette catégorie pour $payee';
+  static String ruleChooser(String payee) =>
+      'Toujours utiliser la catégorie choisie pour $payee';
+  static String reject(String payee) => 'Rejeter $payee';
+  static String categoryOf(String payee) => 'Catégorie de $payee';
+  static String editSplitOf(String payee) =>
+      'Modifier la ventilation de $payee';
+  static String parts(int count) => '$count catégories';
+  static String approvedToast(String payee) => '$payee validée';
+  static String rejectedToast(String payee) => '$payee rejetée';
+  static String approvedMany(int count) =>
+      count > 1 ? '$count opérations validées' : '1 opération validée';
+  static String rejectedMany(int count) =>
+      count > 1 ? '$count opérations rejetées' : '1 opération rejetée';
+  static String splitToast(int count) => 'Ventilée sur $count catégories';
+  static String filedToast(String category) => 'Classée en $category';
+
+  // The split editor.
+  static const splitTitle = 'Ventiler l’opération';
+  static const splitClose = 'Fermer la ventilation';
+  static const addLine = 'Ajouter une ligne';
+  static const equalParts = 'Parts égales';
+  static const allShared = 'Tout est réparti';
+  static const restToShare = 'Reste à répartir';
+  static const overBy = 'Dépasse le montant de';
+  static const complete = 'Compléter';
+  static const adjust = 'Ajuster';
+  static const sharedAria = 'Tout le montant est réparti';
+  static const apply = 'Appliquer';
+  static const cancel = 'Annuler';
+  static const pickCategory = 'Choisir une catégorie';
+  static String bankText(int amount) =>
+      'Côté banque et dans le compte, cela reste une seule opération de '
+      '${formatCents(amount)}. Seules vos catégories se partagent le montant.';
+  static String afterwards(int amount) =>
+      'Disponible ensuite\u00A0: ${formatCents(amount)}';
+  static String lineCategory(int line) => 'Catégorie de la ligne $line';
+  static String lineAmount(int line) => 'Montant de la ligne $line';
+  static String removeLine(int line) => 'Retirer la ligne $line';
+  static String moveRest(int line) => 'Reporter l’écart sur la ligne $line';
 }

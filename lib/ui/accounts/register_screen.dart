@@ -48,6 +48,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
     this.accountId,
     this.filter = RegisterFilter.all,
     this.reconcile = false,
+    this.focusSearch = false,
   });
 
   /// Null for the transactions of every account.
@@ -72,6 +73,9 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
   /// Opens on the reconciliation of the account.
   final bool reconcile;
+
+  /// Opens with the search field focused.
+  final bool focusSearch;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -331,6 +335,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       label: RegisterLabels.search,
       child: TextField(
         controller: _search,
+        autofocus: widget.focusSearch,
         onChanged: (_) => setState(() {}),
         style: TextStyle(fontSize: wide ? 13.5 : 14.5),
         decoration: fieldDecoration(context, hint: RegisterLabels.searchHint)

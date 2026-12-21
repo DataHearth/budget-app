@@ -9,6 +9,7 @@ enum PeculeForm { phone, tablet, desktop }
 class PeculeMetrics extends ThemeExtension<PeculeMetrics> {
   const PeculeMetrics({
     this.form = PeculeForm.phone,
+    this.ios = false,
     required this.radius,
     required this.radiusLarge,
     required this.navHeight,
@@ -28,6 +29,7 @@ class PeculeMetrics extends ThemeExtension<PeculeMetrics> {
     final desktop = form == PeculeForm.desktop;
     return PeculeMetrics(
       form: form,
+      ios: ios,
       radius: ios ? 10 : 8,
       radiusLarge: ios ? 16 : 12,
       navHeight: wide
@@ -55,6 +57,10 @@ class PeculeMetrics extends ThemeExtension<PeculeMetrics> {
 
   final PeculeForm form;
 
+  /// Laid out the iOS way: the navigation tints what is current instead of
+  /// lighting a pill behind it.
+  final bool ios;
+
   /// Driven by touch: amounts are typed on a keypad of the app's own.
   bool get touch => form != PeculeForm.desktop;
 
@@ -73,6 +79,7 @@ class PeculeMetrics extends ThemeExtension<PeculeMetrics> {
     if (other == null) return this;
     return PeculeMetrics(
       form: t < 0.5 ? form : other.form,
+      ios: t < 0.5 ? ios : other.ios,
       radius: lerpDouble(radius, other.radius, t)!,
       radiusLarge: lerpDouble(radiusLarge, other.radiusLarge, t)!,
       navHeight: lerpDouble(navHeight, other.navHeight, t)!,

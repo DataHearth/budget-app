@@ -45,6 +45,7 @@ class StatementLine {
     this.memo = '',
     this.dateText = '',
     this.blank = false,
+    this.reference,
   });
 
   /// `YYYY-MM-DD`.
@@ -63,6 +64,9 @@ class StatementLine {
   /// The file wrote neither a date nor an amount on the line: a title or a
   /// total, which no setting would read.
   final bool blank;
+
+  /// The bank's identifier of the line, when the file or the bank gives one.
+  final String? reference;
 
   bool get readable => date != null && amount != null;
 
@@ -402,6 +406,7 @@ List<StatementLine> readOfx(String text) {
         final name = tag(block, 'NAME') ?? '';
         final memo = tag(block, 'MEMO') ?? '';
         final amount = tag(block, 'TRNAMT') ?? '';
+        final fitid = tag(block, 'FITID')?.trim() ?? '';
         return StatementLine(
           date: posted.length < 8
               ? null
@@ -415,6 +420,7 @@ List<StatementLine> readOfx(String text) {
           memo: name.isEmpty ? '' : memo,
           dateText: posted,
           blank: posted.isEmpty && amount.isEmpty,
+          reference: fitid.isEmpty ? null : fitid,
         );
       }(),
   ];
@@ -488,9 +494,8 @@ const _labelPrefixes = [
   'VIR',
 ];
 
-/// A name to show for a bank line: without the bank's prefix and the date
-/// of the card payment, and no longer in capitals.
-String payeeOf(String label) {
+/// A bank line without the bank's prefix and the date of the card payment.
+String _labelCore(String label) {
   var text = label.trim().replaceAll(RegExp(r'\s+'), ' ');
   final upper = text.toUpperCase();
   for (final prefix in _labelPrefixes) {
@@ -499,7 +504,17 @@ String payeeOf(String label) {
       break;
     }
   }
-  text = text.replaceAll(RegExp(r'\s+\d{2}/\d{2}(/\d{2,4})?$'), '');
+  return text.replaceAll(RegExp(r'\s+\d{2}/\d{2}(/\d{2,4})?$'), '');
+}
+
+/// The text a rule looks for in the next lines of the same payee: [label]
+/// without what changes from one payment to the next.
+String ruleTextOf(String label) => _labelCore(label).toUpperCase();
+
+/// A name to show for a bank line: without the bank's prefix and the date
+/// of the card payment, and no longer in capitals.
+String payeeOf(String label) {
+  final text = _labelCore(label);
   if (text != text.toUpperCase()) return text;
   final words = text.split(' ');
   // A lone short word in capitals is an acronym: EDF, SNCF, MAIF.

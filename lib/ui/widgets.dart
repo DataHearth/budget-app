@@ -7,6 +7,7 @@ import '../app/providers.dart';
 import '../budget/budget_math.dart';
 import '../core/money.dart';
 import '../theme/pecule_theme.dart';
+import 'icons.dart';
 
 const peculeCurve = Cubic(0.2, 0.8, 0.2, 1);
 
@@ -402,6 +403,60 @@ class PendingScreen extends StatelessWidget {
               'Cet écran n’est pas encore disponible.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A short confirmation over the bottom of a screen: what was just done.
+class ToastPill extends StatelessWidget {
+  const ToastPill(this.text, {super.key, this.ok = true});
+
+  final String text;
+
+  /// A check; otherwise a warning.
+  final bool ok;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: c.text,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33142019),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            PcIcon(
+              ok ? PcIcons.check : PcIcons.warn,
+              size: 16,
+              color: c.background,
+            ),
+            Flexible(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: c.background,
+                ),
+              ),
             ),
           ],
         ),

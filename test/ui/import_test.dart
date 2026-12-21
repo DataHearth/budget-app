@@ -239,7 +239,7 @@ void main() {
       expect(find.text(ImportLabels.seeAccount), findsOneWidget);
 
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
-      expect(find.bySemanticsLabel('À valider, 7'), findsOneWidget);
+      expect(find.text('7 opérations en attente'), findsOneWidget);
       expect(
         _undo('Import de 3 opérations dans Compte courant'),
         findsOneWidget,

@@ -3107,6 +3107,17 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _bankReferenceMeta = const VerificationMeta(
+    'bankReference',
+  );
+  @override
+  late final GeneratedColumn<String> bankReference = GeneratedColumn<String>(
+    'bank_reference',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3125,6 +3136,7 @@ class $TransactionsTable extends Transactions
     reconciled,
     flag,
     split,
+    bankReference,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3233,6 +3245,15 @@ class $TransactionsTable extends Transactions
         split.isAcceptableOrUnknown(data['split']!, _splitMeta),
       );
     }
+    if (data.containsKey('bank_reference')) {
+      context.handle(
+        _bankReferenceMeta,
+        bankReference.isAcceptableOrUnknown(
+          data['bank_reference']!,
+          _bankReferenceMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3306,6 +3327,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}split'],
       ),
+      bankReference: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bank_reference'],
+      ),
     );
   }
 
@@ -3359,6 +3384,11 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// one field, so that two devices never merge into shares that no longer
   /// add up to [amount].
   final String? split;
+
+  /// The bank's own identifier of the line it sent: an OFX `FITID` or an
+  /// Enable Banking `entry_reference`. Null on a transaction entered by
+  /// hand, or from a file that writes none.
+  final String? bankReference;
   const TransactionRow({
     required this.id,
     this.accountId,
@@ -3376,6 +3406,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.reconciled,
     this.flag,
     this.split,
+    this.bankReference,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3408,6 +3439,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     if (!nullToAbsent || split != null) {
       map['split'] = Variable<String>(split);
     }
+    if (!nullToAbsent || bankReference != null) {
+      map['bank_reference'] = Variable<String>(bankReference);
+    }
     return map;
   }
 
@@ -3437,6 +3471,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       split: split == null && nullToAbsent
           ? const Value.absent()
           : Value(split),
+      bankReference: bankReference == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bankReference),
     );
   }
 
@@ -3462,6 +3499,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       reconciled: serializer.fromJson<bool>(json['reconciled']),
       flag: serializer.fromJson<String?>(json['flag']),
       split: serializer.fromJson<String?>(json['split']),
+      bankReference: serializer.fromJson<String?>(json['bankReference']),
     );
   }
   @override
@@ -3484,6 +3522,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'reconciled': serializer.toJson<bool>(reconciled),
       'flag': serializer.toJson<String?>(flag),
       'split': serializer.toJson<String?>(split),
+      'bankReference': serializer.toJson<String?>(bankReference),
     };
   }
 
@@ -3504,6 +3543,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     bool? reconciled,
     Value<String?> flag = const Value.absent(),
     Value<String?> split = const Value.absent(),
+    Value<String?> bankReference = const Value.absent(),
   }) => TransactionRow(
     id: id ?? this.id,
     accountId: accountId.present ? accountId.value : this.accountId,
@@ -3521,6 +3561,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     reconciled: reconciled ?? this.reconciled,
     flag: flag.present ? flag.value : this.flag,
     split: split.present ? split.value : this.split,
+    bankReference: bankReference.present
+        ? bankReference.value
+        : this.bankReference,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
     return TransactionRow(
@@ -3546,6 +3589,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           : this.reconciled,
       flag: data.flag.present ? data.flag.value : this.flag,
       split: data.split.present ? data.split.value : this.split,
+      bankReference: data.bankReference.present
+          ? data.bankReference.value
+          : this.bankReference,
     );
   }
 
@@ -3567,7 +3613,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('deleted: $deleted, ')
           ..write('reconciled: $reconciled, ')
           ..write('flag: $flag, ')
-          ..write('split: $split')
+          ..write('split: $split, ')
+          ..write('bankReference: $bankReference')
           ..write(')'))
         .toString();
   }
@@ -3590,6 +3637,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     reconciled,
     flag,
     split,
+    bankReference,
   );
   @override
   bool operator ==(Object other) =>
@@ -3610,7 +3658,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.deleted == this.deleted &&
           other.reconciled == this.reconciled &&
           other.flag == this.flag &&
-          other.split == this.split);
+          other.split == this.split &&
+          other.bankReference == this.bankReference);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
@@ -3630,6 +3679,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<bool> reconciled;
   final Value<String?> flag;
   final Value<String?> split;
+  final Value<String?> bankReference;
   final Value<int> rowid;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -3648,6 +3698,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.reconciled = const Value.absent(),
     this.flag = const Value.absent(),
     this.split = const Value.absent(),
+    this.bankReference = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -3667,6 +3718,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.reconciled = const Value.absent(),
     this.flag = const Value.absent(),
     this.split = const Value.absent(),
+    this.bankReference = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<TransactionRow> custom({
@@ -3686,6 +3738,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<bool>? reconciled,
     Expression<String>? flag,
     Expression<String>? split,
+    Expression<String>? bankReference,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3705,6 +3758,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (reconciled != null) 'reconciled': reconciled,
       if (flag != null) 'flag': flag,
       if (split != null) 'split': split,
+      if (bankReference != null) 'bank_reference': bankReference,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3726,6 +3780,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<bool>? reconciled,
     Value<String?>? flag,
     Value<String?>? split,
+    Value<String?>? bankReference,
     Value<int>? rowid,
   }) {
     return TransactionsCompanion(
@@ -3745,6 +3800,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       reconciled: reconciled ?? this.reconciled,
       flag: flag ?? this.flag,
       split: split ?? this.split,
+      bankReference: bankReference ?? this.bankReference,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3800,6 +3856,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     if (split.present) {
       map['split'] = Variable<String>(split.value);
     }
+    if (bankReference.present) {
+      map['bank_reference'] = Variable<String>(bankReference.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3825,6 +3884,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('reconciled: $reconciled, ')
           ..write('flag: $flag, ')
           ..write('split: $split, ')
+          ..write('bankReference: $bankReference, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8269,6 +8329,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<bool> reconciled,
       Value<String?> flag,
       Value<String?> split,
+      Value<String?> bankReference,
       Value<int> rowid,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -8289,6 +8350,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<bool> reconciled,
       Value<String?> flag,
       Value<String?> split,
+      Value<String?> bankReference,
       Value<int> rowid,
     });
 
@@ -8378,6 +8440,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get split => $composableBuilder(
     column: $table.split,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bankReference => $composableBuilder(
+    column: $table.bankReference,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8470,6 +8537,11 @@ class $$TransactionsTableOrderingComposer
     column: $table.split,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get bankReference => $composableBuilder(
+    column: $table.bankReference,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -8534,6 +8606,11 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<String> get split =>
       $composableBuilder(column: $table.split, builder: (column) => column);
+
+  GeneratedColumn<String> get bankReference => $composableBuilder(
+    column: $table.bankReference,
+    builder: (column) => column,
+  );
 }
 
 class $$TransactionsTableTableManager
@@ -8583,6 +8660,7 @@ class $$TransactionsTableTableManager
                 Value<bool> reconciled = const Value.absent(),
                 Value<String?> flag = const Value.absent(),
                 Value<String?> split = const Value.absent(),
+                Value<String?> bankReference = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -8601,6 +8679,7 @@ class $$TransactionsTableTableManager
                 reconciled: reconciled,
                 flag: flag,
                 split: split,
+                bankReference: bankReference,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8621,6 +8700,7 @@ class $$TransactionsTableTableManager
                 Value<bool> reconciled = const Value.absent(),
                 Value<String?> flag = const Value.absent(),
                 Value<String?> split = const Value.absent(),
+                Value<String?> bankReference = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -8639,6 +8719,7 @@ class $$TransactionsTableTableManager
                 reconciled: reconciled,
                 flag: flag,
                 split: split,
+                bankReference: bankReference,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

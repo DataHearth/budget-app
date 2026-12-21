@@ -131,18 +131,22 @@ void main() {
   });
 
   testApp(
-    'all accounts are the budget\'s, without what is only tracked',
-    _tallPhone,
+    'the sidebar search opens all accounts, without what is only tracked',
+    _desktop,
+    platform: TargetPlatform.linux,
     (tester) async {
-      await tapOn(tester, find.text('Comptes'));
-      await tapOn(tester, find.text('À valider'));
-      expect(find.text('Tous les comptes'), findsOneWidget);
-      expect(find.text('Liquidités et crédit'), findsOneWidget);
+      await tapOn(tester, find.text('Rechercher…'));
+      expect(find.text('Tous les comptes'), findsNWidgets(2));
       expect(find.text('Tous les comptes du budget'), findsOneWidget);
       expect(find.text('Rapprocher'), findsNothing);
-      await tapOn(tester, find.text('Toutes'));
       expect(find.text('Le Petit Bistrot'), findsOneWidget);
       expect(find.text('La Table du Canal'), findsOneWidget);
+
+      // The search has the focus: typing goes straight into it.
+      tester.testTextInput.enterText('bistrot');
+      await settle(tester);
+      expect(find.text('Le Petit Bistrot'), findsOneWidget);
+      expect(find.text('La Table du Canal'), findsNothing);
     },
   );
 

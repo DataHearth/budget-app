@@ -1220,6 +1220,68 @@ class BudgetRepository {
     );
   }
 
+  /// Accepts the bank line [transaction] and makes its category the rule of
+  /// its payee: the next lines that look like it arrive filed. A single
+  /// action. The payee keeps the text its rule already looked for; without
+  /// one, it looks for the label of this line.
+  Future<void> approveWithRule(TransactionRow transaction) async {
+    final category = transaction.categoryId;
+    if (!transaction.pending) return;
+    if (category == null || transaction.payee.isEmpty) {
+      return approve([transaction]);
+    }
+    final row = (await _db.select(_db.payees).get())
+        .where((p) => !p.deleted && p.name == transaction.payee)
+        .firstOrNull;
+    final payee = PayeeEntry(
+      transaction.payee,
+      row: row,
+      categoryId: row?.categoryId,
+    );
+    final rule = await _ruleChanges(
+      payee,
+      categoryId: category,
+      labelContains: payee.rule ?? ruleTextOf(transaction.bankLabel),
+    );
+    await _journal.commit('Validation de ${_named(transaction)}', [
+      Change('transactions', transaction.id, 'pending', false),
+      ...rule,
+    ]);
+  }
+
+  /// Shares [transaction] between the categories of [shares], which add up
+  /// to its amount; shares of the same category become one. Fewer than two
+  /// categories files it under the one left.
+  Future<void> splitTransaction(
+    TransactionRow transaction,
+    List<SplitShare> shares,
+  ) async {
+    final merged = <String, int>{};
+    for (final s in shares) {
+      merged[s.categoryId] = (merged[s.categoryId] ?? 0) + s.amount;
+    }
+    final total = merged.values.fold(0, (sum, a) => sum + a);
+    if (merged.isEmpty || total != transaction.amount) {
+      throw ArgumentError.value(shares, 'shares', 'do not add up');
+    }
+    if (merged.length == 1) {
+      final only = (await _db.select(_db.categories).get())
+          .where((c) => c.id == merged.keys.single)
+          .firstOrNull;
+      return categorize(transaction, category: only);
+    }
+    final changes = _changes(transaction.id, transaction, {
+      'category_id': null,
+      'inflow': false,
+      'split': encodeSplit([
+        for (final MapEntry(:key, :value) in merged.entries)
+          (categoryId: key, amount: value),
+      ]),
+    });
+    if (changes.isEmpty) return;
+    await _journal.commit('Ventilation de ${_named(transaction)}', changes);
+  }
+
   /// Throws away bank [transactions] the user does not want in the budget.
   Future<void> reject(List<TransactionRow> transactions) async {
     if (transactions.isEmpty) return;
@@ -1241,6 +1303,14 @@ class BudgetRepository {
       if (!entered.cleared) Change('transactions', entered.id, 'cleared', true),
       if (entered.bankLabel != bank.bankLabel)
         Change('transactions', entered.id, 'bank_label', bank.bankLabel),
+      if (bank.bankReference != null &&
+          entered.bankReference != bank.bankReference)
+        Change(
+          'transactions',
+          entered.id,
+          'bank_reference',
+          bank.bankReference,
+        ),
       Change('transactions', bank.id, 'deleted', true),
     ]);
   }
@@ -1271,6 +1341,8 @@ class BudgetRepository {
           Change('transactions', id, 'memo', row.line.memo),
         if (pending) Change('transactions', id, 'pending', true),
         Change('transactions', id, 'bank_label', row.line.label),
+        if (row.line.reference case final reference?)
+          Change('transactions', id, 'bank_reference', reference),
         if (live.contains(category))
           Change('transactions', id, 'category_id', category),
       ]);
@@ -1281,6 +1353,8 @@ class BudgetRepository {
         if (!entered.cleared)
           Change('transactions', entered.id, 'cleared', true),
         Change('transactions', entered.id, 'bank_label', row.line.label),
+        if (row.line.reference case final reference?)
+          Change('transactions', entered.id, 'bank_reference', reference),
       ]);
     }
     if (changes.isNotEmpty) {
@@ -1464,6 +1538,22 @@ class BudgetRepository {
     required String? categoryId,
     required String? labelContains,
   }) async {
+    final changes = await _ruleChanges(
+      payee,
+      categoryId: categoryId,
+      labelContains: labelContains,
+    );
+    if (changes.isEmpty) return;
+    await _journal.commit('Règle de ${payee.name}', changes);
+  }
+
+  /// The changes that give [payee] its rule, and file the bank lines still
+  /// waiting for a review that it catches.
+  Future<List<Change>> _ruleChanges(
+    PayeeEntry payee, {
+    required String? categoryId,
+    required String? labelContains,
+  }) async {
     final text = labelContains?.trim() ?? '';
     final rule = text.isEmpty ? null : text;
     final (id, born) = _payeeRow(payee);
@@ -1475,7 +1565,7 @@ class BudgetRepository {
       if (row?.labelContains != rule)
         Change('payees', id, 'label_contains', rule),
     ];
-    if (changes.isEmpty) return;
+    if (changes.isEmpty) return changes;
     if (rule != null && categoryId != null) {
       final others = [
         for (final p in await _db.select(_db.payees).get())
@@ -1507,7 +1597,7 @@ class BudgetRepository {
         }
       }
     }
-    await _journal.commit('Règle de ${payee.name}', changes);
+    return changes;
   }
 
   Future<void> setPayeeSuggested(PayeeEntry payee, bool suggest) async {

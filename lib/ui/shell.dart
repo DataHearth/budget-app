@@ -20,6 +20,7 @@ import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
 import 'icons.dart';
 import 'import/import_screen.dart';
+import 'review/review_screen.dart';
 import 'labels.dart';
 import 'scheduled/scheduled_screen.dart';
 import 'settings/settings_screen.dart';
@@ -31,6 +32,7 @@ import 'ynab/ynab_screen.dart';
 enum Destination {
   budget('Budget', 'Budget', PcIcons.budget),
   accounts('Comptes', 'Tous les comptes', PcIcons.accounts),
+  review('À valider', 'À valider', PcIcons.inbox),
   scheduled('Planifiées', 'Planifiées', PcIcons.repeat),
   reports('Stats', 'Statistiques', PcIcons.reports),
   bank('Banque', 'Synchro bancaire', PcIcons.sync),
@@ -78,7 +80,8 @@ class _AppShellState extends ConsumerState<AppShell>
       widget.destination ??
       switch (ref.read(prefsProvider).start) {
         StartScreen.budget => Destination.budget,
-        StartScreen.accounts || StartScreen.review => Destination.accounts,
+        StartScreen.accounts => Destination.accounts,
+        StartScreen.review => Destination.review,
         StartScreen.reports => Destination.reports,
       };
 
@@ -94,6 +97,12 @@ class _AppShellState extends ConsumerState<AppShell>
   /// Set when the transactions of all accounts were asked for, with the
   /// filter they open on.
   RegisterFilter? _across;
+
+  /// Bumped to open the transactions of all accounts on their search.
+  var _search = 0;
+
+  /// Where the review was opened from, which its back button returns to.
+  Destination? _reviewFrom;
 
   /// Set when the account opened is to show its reconciliation first.
   var _reconcile = false;
@@ -121,10 +130,6 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void initState() {
     super.initState();
-    if (widget.destination == null &&
-        ref.read(prefsProvider).start == StartScreen.review) {
-      _across = RegisterFilter.toReview;
-    }
     WidgetsBinding.instance.addObserver(this);
     _enterDue();
     _backUp();
@@ -180,6 +185,9 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _go(Destination destination) {
     setState(() {
+      if (destination == Destination.review && _destination != destination) {
+        _reviewFrom = _destination;
+      }
       _destination = destination;
       _category = null;
       _account = null;
@@ -220,7 +228,16 @@ class _AppShellState extends ConsumerState<AppShell>
     _importInto = accountId ?? _account;
   });
 
+  void _openReview() => _go(Destination.review);
+
+  /// The transactions of all accounts, on their search.
+  void _openSearch() {
+    _showAcross(RegisterFilter.all);
+    setState(() => _search++);
+  }
+
   void _showAcross(RegisterFilter filter) {
+    if (filter == RegisterFilter.toReview) return _openReview();
     setState(() {
       _destination = Destination.accounts;
       _account = null;
@@ -290,7 +307,7 @@ class _AppShellState extends ConsumerState<AppShell>
         desktop: desktop,
         accountId: _importInto,
         onExit: () => setState(() => _importing = false),
-        onOpenReview: () => _showAcross(RegisterFilter.toReview),
+        onOpenReview: _openReview,
         onOpenBudget: () => _go(Destination.budget),
         onOpenAccount: _openAccount,
         onOpenYnab: _openYnab,
@@ -303,7 +320,7 @@ class _AppShellState extends ConsumerState<AppShell>
           BudgetScreen(
             wide: wide,
             onOpenCategory: _openCategory,
-            onOpenReview: () => _showAcross(RegisterFilter.toReview),
+            onOpenReview: _openReview,
             onOpenUncategorized: () =>
                 _showAcross(RegisterFilter.uncategorised),
             onOpenScheduled: () => _go(Destination.scheduled),
@@ -341,8 +358,9 @@ class _AppShellState extends ConsumerState<AppShell>
         onOpenBank: _openBank,
       ),
       Destination.accounts when _across != null => RegisterScreen(
-        key: ValueKey(_across),
+        key: ValueKey((_across, _search)),
         filter: _across!,
+        focusSearch: _search > 0,
         wide: wide,
         desktop: sidebar,
         onBack: wide ? null : () => _go(Destination.accounts),
@@ -359,6 +377,18 @@ class _AppShellState extends ConsumerState<AppShell>
         onOpenScheduled: () => _go(Destination.scheduled),
         onConnectBank: () => _openBank(connect: true),
       ),
+      Destination.review => ReviewScreen(
+        wide: wide,
+        desktop: sidebar,
+        onBack: wide
+            ? null
+            : () => _go(switch (_reviewFrom) {
+                final from? when from != Destination.review => from,
+                _ => Destination.accounts,
+              }),
+        onImport: _import,
+        onOpenBank: _openBank,
+      ),
       Destination.scheduled => ScheduledScreen(
         wide: wide,
         desktop: sidebar,
@@ -370,7 +400,7 @@ class _AppShellState extends ConsumerState<AppShell>
         wide: wide,
         connect: _bankConnect,
         onBack: wide ? null : () => _go(Destination.settings),
-        onOpenReview: () => _showAcross(RegisterFilter.toReview),
+        onOpenReview: _openReview,
         onImport: _import,
       ),
       Destination.settings => SettingsScreen(
@@ -385,7 +415,7 @@ class _AppShellState extends ConsumerState<AppShell>
           final from? => () => _go(from),
           null => null,
         },
-        onOpenReview: () => _showAcross(RegisterFilter.toReview),
+        onOpenReview: _openReview,
         onOpenScheduled: () => _go(Destination.scheduled),
         onImport: _import,
         onOpenBank: _openBank,
@@ -407,16 +437,15 @@ class _AppShellState extends ConsumerState<AppShell>
                             current: _destination,
                             account: _account,
                             across: _across,
-                            onShowAcross: _showAcross,
                             onGo: _go,
+                            onSearch: _openSearch,
+                            onOpenSettings: _openSettings,
                             onOpenAccount: _openAccount,
                             onAdd: () => _addTransaction(context),
                             onConnectBank: () => _openBank(connect: true),
                           )
                         : _Rail(
                             current: _destination,
-                            across: _across,
-                            onShowAcross: _showAcross,
                             onGo: _go,
                             onAdd: () => _addTransaction(context),
                           ),
@@ -455,22 +484,35 @@ class _NavPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final ios = context.metrics.ios;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       width: width,
       height: height,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: selected ? c.accentSoft : null,
+        color: selected && !ios ? c.accentSoft : null,
         borderRadius: BorderRadius.circular(radius),
       ),
       child: PcIcon(
         icon,
         size: 24,
-        color: selected ? c.accentText : c.textTertiary,
+        color: !selected
+            ? c.textTertiary
+            : ios
+            ? c.accent
+            : c.accentText,
       ),
     );
   }
+}
+
+/// The label under a tab or a rail item: tinted with the accent when it is
+/// current on iOS, darker on Android, whose pill already says it.
+Color _navLabel(BuildContext context, bool selected) {
+  final c = context.colors;
+  if (!selected) return c.textTertiary;
+  return context.metrics.ios ? c.accent : c.text;
 }
 
 class _BottomBar extends StatelessWidget {
@@ -493,7 +535,7 @@ class _BottomBar extends StatelessWidget {
 
   /// Screens without a tab of their own light the tab they are reached from.
   Destination get _lit => switch (current) {
-    Destination.scheduled => Destination.accounts,
+    Destination.scheduled || Destination.review => Destination.accounts,
     Destination.bank => Destination.settings,
     _ => current,
   };
@@ -519,7 +561,12 @@ class _BottomBar extends StatelessWidget {
                   if (tab == Destination.reports)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: _AddButton(onTap: onAdd),
+                      child: _AddButton(
+                        onTap: onAdd,
+                        width: 52,
+                        height: 44,
+                        radius: context.metrics.ios ? 22 : 14,
+                      ),
                     ),
                   Expanded(
                     child: Tappable(
@@ -543,7 +590,7 @@ class _BottomBar extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: tab == _lit ? c.text : c.textTertiary,
+                                color: _navLabel(context, tab == _lit),
                               ),
                             ),
                           ],
@@ -563,24 +610,33 @@ class _BottomBar extends StatelessWidget {
 
 /// The square accent button that opens a new transaction.
 class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onTap});
+  const _AddButton({
+    required this.onTap,
+    required this.width,
+    required this.height,
+    required this.radius,
+  });
 
   final VoidCallback onTap;
+  final double width;
+  final double height;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
       button: true,
-      label: 'Nouvelle opération',
+      label: RegisterLabels.newOne,
       child: Material(
         color: c.accent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(radius),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: SizedBox.square(
-            dimension: 52,
+          borderRadius: BorderRadius.circular(radius),
+          child: SizedBox(
+            width: width,
+            height: height,
             child: Center(
               child: PcIcon(PcIcons.plus, size: 24, color: c.onAccent),
             ),
@@ -592,32 +648,11 @@ class _AddButton extends StatelessWidget {
 }
 
 class _Rail extends ConsumerWidget {
-  const _Rail({
-    required this.current,
-    required this.across,
-    required this.onGo,
-    required this.onShowAcross,
-    required this.onAdd,
-  });
+  const _Rail({required this.current, required this.onGo, required this.onAdd});
 
   final Destination current;
-  final RegisterFilter? across;
   final ValueChanged<Destination> onGo;
-  final ValueChanged<RegisterFilter> onShowAcross;
   final VoidCallback onAdd;
-
-  bool get _reviewing =>
-      current == Destination.accounts && across == RegisterFilter.toReview;
-
-  Widget _item(BuildContext context, Destination destination) => _entry(
-    context,
-    label: destination.short,
-    icon: destination.icon,
-    selected:
-        destination == current &&
-        (destination != Destination.accounts || !_reviewing),
-    onTap: () => onGo(destination),
-  );
 
   Widget _entry(
     BuildContext context, {
@@ -625,13 +660,13 @@ class _Rail extends ConsumerWidget {
     required String icon,
     required bool selected,
     required VoidCallback onTap,
+    String? semanticLabel,
     int count = 0,
   }) {
-    final c = context.colors;
     final item = Tappable(
       onTap: onTap,
       selected: selected,
-      semanticLabel: count > 0 ? reviewEntry(label, count) : null,
+      semanticLabel: count > 0 ? reviewEntry(label, count) : semanticLabel,
       child: SizedBox(
         width: 72,
         height: 60,
@@ -642,16 +677,19 @@ class _Rail extends ConsumerWidget {
             _NavPill(
               icon: icon,
               selected: selected,
-              width: 56,
-              height: 32,
-              radius: 16,
+              width: 40,
+              height: 40,
+              radius: context.metrics.radiusLarge,
             ),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: selected ? c.text : c.textTertiary,
+            ExcludeSemantics(
+              excluding: semanticLabel != null || count > 0,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: _navLabel(context, selected),
+                ),
               ),
             ),
           ],
@@ -667,12 +705,23 @@ class _Rail extends ConsumerWidget {
     );
   }
 
+  Widget _item(
+    BuildContext context,
+    Destination destination, {
+    int count = 0,
+  }) => _entry(
+    context,
+    label: destination.short,
+    icon: destination.icon,
+    selected: destination == current,
+    count: count,
+    onTap: () => onGo(destination),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
-    final asked = totalAttention(ref.watch(accountAttentionProvider).values);
-    final waiting = asked.toReview + asked.uncategorized;
     return Container(
       width: 80,
       decoration: BoxDecoration(
@@ -688,28 +737,31 @@ class _Rail extends ConsumerWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: _AddButton(onTap: onAdd),
+                child: _AddButton(
+                  onTap: onAdd,
+                  width: 56,
+                  height: 56,
+                  radius: 16,
+                ),
               ),
               _item(context, Destination.budget),
               _item(context, Destination.accounts),
-              _entry(
+              _item(
                 context,
-                label: AccountLabels.review,
-                icon: PcIcons.inbox,
-                selected: _reviewing,
-                count: waiting,
-                onTap: () => onShowAcross(RegisterFilter.toReview),
+                Destination.review,
+                count: ref.watch(reviewCountProvider),
               ),
               _item(context, Destination.scheduled),
               _item(context, Destination.reports),
               const Spacer(),
-              IconAction(
-                icon: PcIcon(hidden ? PcIcons.eyeOff : PcIcons.eye, size: 24),
-                label: hidden
+              _entry(
+                context,
+                label: Prefs.amounts,
+                icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
+                selected: false,
+                semanticLabel: hidden
                     ? 'Afficher les montants'
                     : 'Masquer les montants',
-                selected: hidden,
-                size: 56,
                 onTap: ref.read(hideAmountsProvider.notifier).toggle,
               ),
               _item(context, Destination.bank),
@@ -727,8 +779,9 @@ class _Sidebar extends ConsumerWidget {
     required this.current,
     required this.account,
     required this.across,
-    required this.onShowAcross,
     required this.onGo,
+    required this.onSearch,
+    required this.onOpenSettings,
     required this.onOpenAccount,
     required this.onAdd,
     required this.onConnectBank,
@@ -737,8 +790,9 @@ class _Sidebar extends ConsumerWidget {
   final Destination current;
   final String? account;
   final RegisterFilter? across;
-  final ValueChanged<RegisterFilter> onShowAcross;
   final ValueChanged<Destination> onGo;
+  final VoidCallback onSearch;
+  final ValueChanged<SettingsSection> onOpenSettings;
   final ValueChanged<String> onOpenAccount;
   final VoidCallback onAdd;
   final VoidCallback onConnectBank;
@@ -807,14 +861,11 @@ class _Sidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
-    final asked = totalAttention(ref.watch(accountAttentionProvider).values);
-    final waiting = asked.toReview + asked.uncategorized;
+    final waiting = ref.watch(reviewCountProvider);
     final data = ref.watch(budgetDataProvider).value;
     final balances = data == null
         ? const <String, int>{}
         : accountBalances(data);
-    final reviewing =
-        current == Destination.accounts && across == RegisterFilter.toReview;
     final open = [
       for (final a in data?.accounts ?? const <AccountRow>[])
         if (!a.deleted && a.closedOn == null) a,
@@ -851,58 +902,18 @@ class _Sidebar extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: c.line)),
-            ),
-            child: Row(
-              spacing: 10,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: c.accent,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: PcIcon(PcIcons.budget, color: c.onAccent),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        (data == null
-                                ? null
-                                : readSettings(data.settings).name) ??
-                            Prefs.appName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        Prefs.onlyHere,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: c.textTertiary),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          _BudgetSwitcher(
+            name:
+                (data == null ? null : readSettings(data.settings).name) ??
+                Prefs.untitled,
+            onOpenSettings: onOpenSettings,
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: Material(
                     color: c.accent,
                     borderRadius: BorderRadius.circular(context.metrics.radius),
@@ -919,7 +930,7 @@ class _Sidebar extends ConsumerWidget {
                           children: [
                             PcIcon(PcIcons.plus, size: 16, color: c.onAccent),
                             Text(
-                              'Nouvelle opération',
+                              RegisterLabels.newOne,
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
@@ -932,34 +943,59 @@ class _Sidebar extends ConsumerWidget {
                     ),
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Tappable(
+                    onTap: onSearch,
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: c.line),
+                        borderRadius: BorderRadius.circular(
+                          context.metrics.radius,
+                        ),
+                      ),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          PcIcon(
+                            PcIcons.search,
+                            size: 16,
+                            color: c.textTertiary,
+                          ),
+                          Text(
+                            Prefs.searchShort,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: c.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 for (final destination in const [
                   Destination.budget,
                   Destination.reports,
                   Destination.accounts,
-                  null,
+                  Destination.review,
                   Destination.scheduled,
                 ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
-                    child: destination == null
-                        ? _item(
-                            context,
-                            label: AccountLabels.review,
-                            icon: PcIcons.inbox,
-                            selected: reviewing,
-                            onTap: () => onShowAcross(RegisterFilter.toReview),
-                            count: waiting,
-                          )
-                        : _item(
-                            context,
-                            label: destination.title,
-                            icon: destination.icon,
-                            selected:
-                                destination == current &&
-                                (destination != Destination.accounts ||
-                                    (account == null && !reviewing)),
-                            onTap: () => onGo(destination),
-                          ),
+                    child: _item(
+                      context,
+                      label: destination.title,
+                      icon: destination.icon,
+                      selected:
+                          destination == current &&
+                          (destination != Destination.accounts ||
+                              account == null),
+                      count: destination == Destination.review ? waiting : 0,
+                      onTap: () => onGo(destination),
+                    ),
                   ),
                 for (final (kind, label) in const [
                   ('cash', 'Liquidités'),
@@ -1113,6 +1149,189 @@ class _Sidebar extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The budget open, at the top of the sidebar, and the menu it unfolds.
+class _BudgetSwitcher extends StatelessWidget {
+  const _BudgetSwitcher({required this.name, required this.onOpenSettings});
+
+  final String name;
+  final ValueChanged<SettingsSection> onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    Widget action(String icon, String label, SettingsSection section) =>
+        MenuItemButton(
+          onPressed: () => onOpenSettings(section),
+          style: MenuItemButton.styleFrom(
+            minimumSize: Size(224, m.controlHeight),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          leadingIcon: PcIcon(icon, size: 16, color: c.text),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: c.text,
+            ),
+          ),
+        );
+    return MenuAnchor(
+      alignmentOffset: const Offset(8, -6),
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(c.surface),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(m.radius),
+            side: BorderSide(color: c.line),
+          ),
+        ),
+      ),
+      menuChildren: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+          child: const CapsLabel(Prefs.budgetsHere),
+        ),
+        Semantics(
+          checked: true,
+          child: Container(
+            width: 224,
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: c.accentSoft,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.accentText,
+                        ),
+                      ),
+                      Text(
+                        Prefs.budgetOpen,
+                        style: TextStyle(fontSize: 12, color: c.textTertiary),
+                      ),
+                    ],
+                  ),
+                ),
+                PcIcon(PcIcons.check, size: 16, color: c.accentText),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          height: 1,
+          width: 224,
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          color: c.line,
+        ),
+        action(PcIcons.devices, Prefs.devices, SettingsSection.devices),
+        action(PcIcons.settings, Prefs.budgetSettings, SettingsSection.budget),
+      ],
+      builder: (context, menu, _) => Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.line)),
+        ),
+        child: Semantics(
+          expanded: menu.isOpen,
+          child: Tappable(
+            radius: 0,
+            semanticLabel: Prefs.switchBudget(name),
+            onTap: () => menu.isOpen ? menu.close() : menu.open(),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              child: ExcludeSemantics(
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: c.accent,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: PcIcon(PcIcons.budget, color: c.onAccent),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Row(
+                            spacing: 6,
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: c.textTertiary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              Flexible(
+                                child: Text(
+                                  Prefs.onlyHere,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: c.textTertiary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: menu.isOpen ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: peculeCurve,
+                      child: PcIcon(
+                        PcIcons.chevD,
+                        size: 16,
+                        color: c.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

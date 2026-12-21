@@ -475,40 +475,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     duration: const Duration(milliseconds: 200),
                     child: _toast == null
                         ? const SizedBox.shrink()
-                        : Semantics(
+                        : ToastPill(
+                            _toast!,
                             key: ValueKey(_toast),
-                            liveRegion: true,
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 40),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              decoration: BoxDecoration(
-                                color: c.text,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: 8,
-                                children: [
-                                  PcIcon(
-                                    _toastOk ? PcIcons.check : PcIcons.warn,
-                                    size: 16,
-                                    color: c.background,
-                                  ),
-                                  Flexible(
-                                    child: Text(
-                                      _toast!,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: c.background,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            ok: _toastOk,
                           ),
                   ),
                 ),

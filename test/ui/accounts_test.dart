@@ -128,6 +128,8 @@ void main() {
 
       await tapOn(tester, find.text('Visa Premier').last);
       expect(find.text('Steam'), findsOneWidget);
+      // Reaching the account scrolled the sidebar past its top.
+      await scrollToTop(tester);
       expect(find.text('Nouvelle opération').hitTestable(), findsOneWidget);
 
       final row = find.text('Livret A').last;

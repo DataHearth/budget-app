@@ -10,6 +10,7 @@ import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/review/review_parts.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
 import 'package:pecule/ui/stats/stats_export.dart';
 import 'package:pecule/ui/widgets.dart';
@@ -110,7 +111,7 @@ void main() {
     expect(find.text(Prefs.footer), findsOneWidget);
 
     await tapOn(tester, find.text(Prefs.review));
-    expect(find.bySemanticsLabel('À valider, 5'), findsOneWidget);
+    expect(find.text('5 opérations en attente'), findsOneWidget);
 
     await tapOn(tester, find.text('Plus'));
     await tapOn(tester, find.text(Prefs.scheduled));
@@ -337,25 +338,20 @@ void main() {
     await tapOn(tester, find.text('Plus'));
     await tapOn(tester, find.text(Prefs.review));
     // The demo's rules filed their own lines.
-    expect(
-      find.textContaining('Courses · ${Prefs.ruleReason}'),
-      findsOneWidget,
-    );
+    Finder card(String payee) =>
+        find.ancestor(of: find.text(payee), matching: find.byType(ReviewCard));
+    Finder inCard(String payee, String text) =>
+        find.descendant(of: card(payee), matching: find.text(text));
+    expect(inCard('Carrefour City', 'Courses'), findsOneWidget);
+    expect(inCard('Carrefour City', Prefs.ruleReason), findsOneWidget);
     await tester.scrollUntilVisible(
-      _label(RegExp('^SNCF Connect')),
+      find.text('SNCF Connect'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(
-      _label(
-        RegExp(
-          '^SNCF Connect\nTransport et carburant · '
-          '${Prefs.ruleReason} · Visa Premier · CB SNCF INTERNET PARIS\n'
-          'À valider',
-        ),
-      ),
-      findsOneWidget,
-    );
+    expect(inCard('SNCF Connect', 'Transport et carburant'), findsOneWidget);
+    expect(inCard('SNCF Connect', Prefs.ruleReason), findsOneWidget);
+    expect(inCard('SNCF Connect', 'CB SNCF INTERNET PARIS'), findsOneWidget);
   });
 
   testApp('payees are merged and deleted, and come back', _phone, (
@@ -446,9 +442,21 @@ void main() {
       expect(find.text('Lidl'), findsOneWidget);
       await tapOn(tester, find.text(ImportLabels.importShort));
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
+      final lidl = find.ancestor(
+        of: find.text('CB LIDL TOULOUSE 18/12'),
+        matching: find.byType(ReviewCard),
+      );
       expect(
-        find.textContaining('Courses · ${Prefs.ruleReason}'),
-        findsNWidgets(2),
+        find.descendant(of: lidl, matching: find.text('Lidl')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: lidl, matching: find.text('Courses')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: lidl, matching: find.text(Prefs.ruleReason)),
+        findsOneWidget,
       );
     },
   );

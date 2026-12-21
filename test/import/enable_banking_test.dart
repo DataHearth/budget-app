@@ -289,6 +289,23 @@ void main() {
     );
   });
 
+  test('a line keeps the bank\'s entry reference', () {
+    Map<String, Object?> json([Object? reference]) => {
+      'transaction_amount': {'currency': 'EUR', 'amount': '4.80'},
+      'credit_debit_indicator': 'DBIT',
+      'status': 'BOOK',
+      'booking_date': '2026-12-14',
+      'remittance_information': ['CB BOULANGERIE'],
+      'entry_reference': ?reference,
+    };
+    expect(
+      enableBankingLine(json(' 2026121400017 '))!.reference,
+      '2026121400017',
+    );
+    expect(enableBankingLine(json())!.reference, isNull);
+    expect(enableBankingLine(json(''))!.reference, isNull);
+  });
+
   test('a session is closed with DELETE', () async {
     final server = _Server({
       'DELETE /sessions/s1': [

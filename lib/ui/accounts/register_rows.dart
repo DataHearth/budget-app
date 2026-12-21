@@ -102,16 +102,22 @@ class RegisterActions {
   /// then every category with what it holds in [month].
   void pickCategory({
     required String title,
+    Widget? subtitle,
     required Month month,
     required bool income,
     required String? selected,
     required void Function(CategoryRow? category) onPick,
+    WidgetBuilder? leading,
+    WidgetBuilder? footer,
   }) {
     final budget = computeBudget(data, month);
     showPicker<String?>(
       context,
       title: title,
+      subtitle: subtitle,
       selected: selected,
+      leading: leading,
+      footer: footer,
       options: [
         if (income)
           const PickOption(
@@ -133,12 +139,29 @@ class RegisterActions {
     );
   }
 
-  void categorize(TransactionRow t) => pickCategory(
+  /// `−64,00 € · Visa Premier · 14 déc.`: what the chooser of [t] says
+  /// under its title, the amount hidden with the others.
+  Widget lineFacts(TransactionRow t) => Amount.text(
+    [
+      formatCents(t.amount, plus: true),
+      ?data.accounts.where((a) => a.id == t.accountId).firstOrNull?.name,
+      if (t.date != null) shortDate(t.date!),
+    ].join(' · '),
+  );
+
+  void categorize(
+    TransactionRow t, {
+    WidgetBuilder? leading,
+    WidgetBuilder? footer,
+  }) => pickCategory(
     title:
         'Catégorie pour ${t.payee.isEmpty ? RegisterLabels.noPayee : t.payee}',
+    subtitle: lineFacts(t),
     month: budgetMonthOfDay(data, t.date!),
     income: t.amount > 0,
     selected: t.inflow ? null : t.categoryId,
+    leading: leading,
+    footer: footer,
     onPick: (category) => _run(
       (repo) =>
           repo.categorize(t, category: category, inflow: category == null),

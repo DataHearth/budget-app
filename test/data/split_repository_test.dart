@@ -186,6 +186,7 @@ void main() {
     await before.close();
     raw
       ..execute('ALTER TABLE transactions DROP COLUMN split')
+      ..execute('ALTER TABLE transactions DROP COLUMN bank_reference')
       ..execute('ALTER TABLE scheduled_transactions DROP COLUMN split')
       ..execute('ALTER TABLE scheduled_transactions DROP COLUMN flag')
       ..execute('PRAGMA user_version = 9');
@@ -218,6 +219,6 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.transactions.single.splitShares.length, 2);
     expect(data.scheduled.single.flag, 'green');
-    expect(raw.select('PRAGMA user_version').single.values.single, 10);
+    expect(raw.select('PRAGMA user_version').single.values.single, 11);
   });
 }

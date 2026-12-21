@@ -139,6 +139,29 @@ OFXHEADER:100
     expect(readOfx(xml).single.label, 'CB MONOPRIX');
   });
 
+  test('OFX keeps the bank\'s FITID as the line\'s reference', () {
+    const ofx =
+        '<STMTTRN><DTPOSTED>20261215<TRNAMT>-18.45<FITID> 2026121500042 '
+        '<NAME>CB MONOPRIX</STMTTRN>'
+        '<STMTTRN><DTPOSTED>20261215<TRNAMT>-1<NAME>FRAIS</STMTTRN>';
+    expect(
+      [for (final l in readOfx(ofx)) l.reference],
+      ['2026121500042', null],
+    );
+  });
+
+  test('a rule reads the label without its card prefix or date', () {
+    expect(
+      ruleTextOf('CB Carrefour City Toulouse 14/12'),
+      'CARREFOUR CITY TOULOUSE',
+    );
+    expect(ruleTextOf('PRLV SEPA FREE MOBILE'), 'FREE MOBILE');
+    expect(
+      payeeOf('CB CARREFOUR CITY TOULOUSE 14/12'),
+      'Carrefour City Toulouse',
+    );
+  });
+
   test('QIF dates need an order', () {
     const qif = '''
 !Type:Bank

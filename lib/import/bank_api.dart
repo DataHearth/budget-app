@@ -190,11 +190,13 @@ StatementLine bankLine({
   required String amount,
   required bool debit,
   required String label,
+  String? reference,
 }) {
   final cents = parseStatementAmount(amount, decimalComma: false)?.abs();
   return StatementLine(
     date: date,
     amount: cents == null ? null : (debit ? -cents : cents),
     label: label,
+    reference: reference == null || reference.isEmpty ? null : reference,
   );
 }

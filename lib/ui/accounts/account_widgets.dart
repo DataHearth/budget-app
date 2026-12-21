@@ -154,6 +154,8 @@ class ToolButton extends StatelessWidget {
     this.height,
     this.padding = 14,
     this.trailing = false,
+    this.semanticLabel,
+    this.fontSize = 13.5,
   });
 
   final String label;
@@ -169,6 +171,10 @@ class ToolButton extends StatelessWidget {
 
   /// The icon after the label instead of before.
   final bool trailing;
+
+  /// Read in place of [label], where several buttons share it.
+  final String? semanticLabel;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +195,7 @@ class ToolButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
+      label: semanticLabel,
       child: Material(
         color: bg,
         shape: RoundedRectangleBorder(
@@ -213,13 +220,16 @@ class ToolButton extends StatelessWidget {
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: fg,
+                    child: ExcludeSemantics(
+                      excluding: semanticLabel != null,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: fontSize,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
                       ),
                     ),
                   ),

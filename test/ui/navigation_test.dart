@@ -6,9 +6,12 @@ import 'package:pecule/ui/accounts/accounts_screen.dart';
 import 'package:pecule/ui/accounts/register_screen.dart';
 import 'package:pecule/ui/bank/bank_screen.dart';
 import 'package:pecule/ui/budget/budget_screen.dart';
+import 'package:pecule/ui/import/import_screen.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/review/review_screen.dart';
+import 'package:pecule/ui/scheduled/scheduled_screen.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
+import 'package:pecule/ui/shell.dart';
 import 'package:pecule/ui/stats/stats_screen.dart';
 import 'package:pecule/ui/widgets.dart';
 
@@ -124,6 +127,67 @@ void main() {
       expect(find.text(Prefs.syncState), findsNothing);
     },
   );
+
+  // An Android tablet draws its status bar over the app: every screen of a
+  // rail or a sidebar starts below it, once.
+  for (final (size, sidebar) in [
+    (const Size(768, 1024), false),
+    (const Size(1280, 800), true),
+  ]) {
+    testApp(
+      'the ${sidebar ? 'sidebar' : 'rail'} keeps every screen below the '
+      'status bar',
+      size,
+      (tester) async {
+        double top(Finder within) => tester
+            .widgetList<Text>(
+              find.descendant(of: within, matching: find.byType(Text)),
+            )
+            .map((text) => tester.getRect(find.byWidget(text)).top)
+            .reduce((a, b) => a < b ? a : b);
+
+        Future<void> below(Type screen) async {
+          tester.view.padding = FakeViewPadding.zero;
+          tester.view.viewPadding = FakeViewPadding.zero;
+          await settle(tester);
+          final bare = top(find.byType(screen));
+          tester.view.padding = const FakeViewPadding(top: 24);
+          tester.view.viewPadding = const FakeViewPadding(top: 24);
+          await settle(tester);
+          expect(top(find.byType(screen)), bare + 24, reason: '$screen');
+        }
+
+        Future<void> go(Destination destination) => tapOn(
+          tester,
+          find.text(sidebar ? destination.title : destination.short).first,
+        );
+
+        await below(BudgetScreen);
+        expect(
+          top(find.byType(Scaffold).first),
+          greaterThanOrEqualTo(24),
+          reason: 'the ${sidebar ? 'sidebar' : 'rail'} too',
+        );
+        for (final (destination, screen) in const [
+          (Destination.accounts, AccountsScreen),
+          (Destination.review, ReviewScreen),
+          (Destination.scheduled, ScheduledScreen),
+          (Destination.reports, StatsScreen),
+          (Destination.bank, BankScreen),
+          (Destination.settings, SettingsScreen),
+        ]) {
+          await go(destination);
+          await below(screen);
+        }
+        await go(Destination.accounts);
+        await tapOn(tester, find.text(AccountLabels.open));
+        await below(RegisterScreen);
+        await go(Destination.accounts);
+        await tapOn(tester, find.bySemanticsLabel(AccountLabels.importFile));
+        await below(ImportScreen);
+      },
+    );
+  }
 
   group('the system back', () {
     late int Function() exits;

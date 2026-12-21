@@ -457,27 +457,29 @@ class _AppShellState extends ConsumerState<AppShell>
         child: Builder(
           builder: (context) => Scaffold(
             body: wide
-                ? Row(
-                    children: [
-                      sidebar
-                          ? _Sidebar(
-                              current: _destination,
-                              account: _account,
-                              across: _across,
-                              onGo: _go,
-                              onSearch: _openSearch,
-                              onOpenSettings: _openSettings,
-                              onOpenAccount: _openAccount,
-                              onAdd: () => _addTransaction(context),
-                              onConnectBank: () => _openBank(connect: true),
-                            )
-                          : _Rail(
-                              current: _destination,
-                              onGo: _go,
-                              onAdd: () => _addTransaction(context),
-                            ),
-                      Expanded(child: screen),
-                    ],
+                ? _BelowStatusBar(
+                    child: Row(
+                      children: [
+                        sidebar
+                            ? _Sidebar(
+                                current: _destination,
+                                account: _account,
+                                across: _across,
+                                onGo: _go,
+                                onSearch: _openSearch,
+                                onOpenSettings: _openSettings,
+                                onOpenAccount: _openAccount,
+                                onAdd: () => _addTransaction(context),
+                                onConnectBank: () => _openBank(connect: true),
+                              )
+                            : _Rail(
+                                current: _destination,
+                                onGo: _go,
+                                onAdd: () => _addTransaction(context),
+                              ),
+                        Expanded(child: screen),
+                      ],
+                    ),
                   )
                 : screen,
             bottomNavigationBar: wide
@@ -492,6 +494,33 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
     );
   }
+}
+
+/// The wide layouts, under an Android status bar: the band it covers takes
+/// the colour of the rail and of the screen headers, and nothing below
+/// insets itself from it a second time.
+class _BelowStatusBar extends StatelessWidget {
+  const _BelowStatusBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ColoredBox(
+        color: context.colors.surface,
+        child: SizedBox(height: MediaQuery.paddingOf(context).top),
+      ),
+      Expanded(
+        child: MediaQuery.removePadding(
+          context: context,
+          removeTop: true,
+          child: child,
+        ),
+      ),
+    ],
+  );
 }
 
 class _NavPill extends StatelessWidget {

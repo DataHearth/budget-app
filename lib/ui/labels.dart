@@ -529,7 +529,8 @@ abstract final class BudgetLabels {
       'Couvre tout, il restera ${formatCents(rest)}';
   static String coversPart(int amount) =>
       'Couvre ${formatCents(amount)} seulement';
-  static const alreadyTaken = 'Déjà retirées du reste à attribuer';
+  static String alreadyTaken(int count) =>
+      'Déjà ${count > 1 ? 'retirées' : 'retirée'} du reste à attribuer';
 }
 
 /// The strings of the import of a bank file.
@@ -770,7 +771,7 @@ abstract final class ImportLabels {
     String plural(int n, String one, String many) => '$n ${n > 1 ? many : one}';
     return [
       if (counts.added > 0)
-        'Dans $account${toReview ? ', en attente dans «\u00A0À valider\u00A0».' : ', déjà validées.'}',
+        'Dans $account${toReview ? ', en attente dans «\u00A0À valider\u00A0».' : ', déjà ${counts.added > 1 ? 'validées' : 'validée'}.'}',
       if (counts.merged > 0)
         '${plural(counts.merged, 'fusionnée', 'fusionnées')} avec votre saisie.',
       '${plural(counts.duplicates, 'doublon ignoré', 'doublons ignorés')}, '
@@ -1516,9 +1517,11 @@ abstract final class Prefs {
   static String undo(String label) => 'Annuler\u00A0: $label';
 
   static const review = 'À valider';
-  static String reviewDesc(int count) => count == 0
-      ? 'Rien à valider'
-      : 'Lignes bancaires en attente de validation';
+  static String reviewDesc(int count) => switch (count) {
+    0 => 'Rien à valider',
+    1 => 'Ligne bancaire en attente de validation',
+    _ => 'Lignes bancaires en attente de validation',
+  };
   static const scheduled = 'Planifiées';
   static String scheduledDesc(String? payee, DateTime? next) => next == null
       ? 'Rien de planifié'
@@ -1704,9 +1707,11 @@ abstract final class Prefs {
       'opérations sont regroupées.';
   static String deletePayeeTitle(String name) =>
       'Supprimer «\u00A0$name\u00A0»\u00A0?';
-  static String deletePayeeText(int count) =>
-      'Ses opérations ($count) gardent leur montant et leur catégorie, mais '
-      'perdent le tiers et sa règle.';
+  static String deletePayeeText(int count) => count == 1
+      ? 'Son opération garde son montant et sa catégorie, mais perd le tiers '
+            'et sa règle.'
+      : 'Ses opérations ($count) gardent leur montant et leur catégorie, mais '
+            'perdent le tiers et sa règle.';
   static const ruleReason = 'Catégorie issue de votre règle';
 
   static const appearance = 'Apparence';
@@ -2016,8 +2021,9 @@ abstract final class Ynab {
       'Pas repris\u00A0: la dépense à la carte est prise sur ses catégories';
   static String takeHidden(int n) =>
       'Reprendre ${n > 1 ? 'les $n catégories masquées' : 'la catégorie masquée'}';
-  static const takeHiddenLabel = 'Reprendre les catégories masquées';
-  static const hiddenText = 'Elles arrivent masquées, avec leur historique.';
+  static String hiddenText(int n) => n > 1
+      ? 'Elles arrivent masquées, avec leur historique.'
+      : 'Elle arrive masquée, avec son historique.';
   static const words = 'Les mots changent, pas les données';
   static const wordPairs = [
     ('Payee', 'Tiers'),
@@ -2095,8 +2101,8 @@ abstract final class Ynab {
     'opérations planifiées non reprises',
   );
   static String skippedScheduledText(List<String> names) =>
-      '${_list(names)}\u00A0: ventilée ou d’un rythme que Pécule ne connaît '
-      'pas.';
+      '${_list(names)}\u00A0: ${names.length > 1 ? 'ventilées' : 'ventilée'} '
+      'ou d’un rythme que Pécule ne connaît pas.';
   static const useToken = 'Les reprendre aussi, avec un jeton d’accès';
   static String allIn(int goals, int scheduled) =>
       'Repris aussi grâce au jeton\u00A0: '
@@ -2108,7 +2114,8 @@ abstract final class Ynab {
     final named = [for (final n in names) n.isEmpty ? 'Sans tiers' : n];
     return named.length <= 3
         ? named.join(', ')
-        : '${named.take(3).join(', ')} et ${named.length - 3} autres';
+        : '${named.take(3).join(', ')} et '
+              '${_plural(named.length - 3, 'autre', 'autres')}';
   }
 
   // Step 4.

@@ -225,6 +225,7 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
       amount: carried + 18400 + 6400 + 210300 - 295000,
       payee: openingPayee,
       inflow: true,
+      cleared: true,
     ),
   );
   await repo.saveTransaction(

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/providers.dart';
+import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
@@ -114,6 +115,13 @@ Future<void> setUpBudget(WidgetTester tester) async {
   await tapOn(tester, find.text('Plus tard'));
   await tapOn(tester, find.text('Ouvrir mon budget'));
 }
+
+/// The opening balance of the demo's current account, cleared from the
+/// start: what its cleared balance holds before anything is pointed.
+Future<int> demoOpening(BudgetRepository repo) async =>
+    (await repo.watch().first).transactions
+        .singleWhere((t) => t.payee == openingPayee)
+        .amount;
 
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);

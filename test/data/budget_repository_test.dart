@@ -262,8 +262,8 @@ void main() {
     );
     final opening = (await db.select(db.transactions).get()).single;
     expect(
-      (opening.amount, opening.date, opening.inflow),
-      (150000, '2026-12-20', true),
+      (opening.amount, opening.date, opening.inflow, opening.cleared),
+      (150000, '2026-12-20', true, true),
     );
     expect((await db.select(db.accounts).get()).single.type, 'Épargne');
 

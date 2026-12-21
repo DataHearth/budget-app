@@ -2,6 +2,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/ui/accounts/account_widgets.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
 
@@ -16,6 +18,44 @@ double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
 
 void main() {
+  var opening = 0;
+  testApp(
+    'an account starts cleared at its opening balance',
+    _tablet,
+    (tester) async {
+      int? fact(String label) => tester
+          .widget<FactRow>(
+            find.byWidgetPredicate((w) => w is FactRow && w.label == label),
+          )
+          .amount;
+      await tapOn(tester, find.text(NavLabels.accounts).first);
+      expect(find.text(AccountLabels.open), findsOneWidget);
+      expect(fact(AccountLabels.cleared), opening, reason: 'the demo');
+
+      await tapOn(tester, find.text('Livret Bleu'));
+      expect(fact(AccountLabels.cleared), 100000 - 4250);
+      expect(fact(AccountLabels.uncleared), 0);
+    },
+    prepare: (repo) async {
+      opening = await demoOpening(repo);
+      final id = await repo.createAccount(
+        'Livret Bleu',
+        kind: 'cash',
+        balance: 100000,
+        today: DateTime(2026, 12, 20),
+      );
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: id,
+          date: '2026-12-20',
+          amount: -4250,
+          payee: 'Boulangerie',
+          cleared: true,
+        ),
+      );
+    },
+  );
+
   testApp(
     'the phone leads to what waits, what is planned and imports',
     _phone,

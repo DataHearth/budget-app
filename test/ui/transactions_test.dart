@@ -101,6 +101,7 @@ void main() {
     },
   );
 
+  var opening = 0;
   testApp('an operation is pointed, then filtered out', _tallPhone, (
     tester,
   ) async {
@@ -113,8 +114,8 @@ void main() {
     await tapOn(tester, find.bySemanticsLabel('Pointer EDF'));
     expect(find.bySemanticsLabel('Dépointer EDF'), findsOneWidget);
     await scrollToTop(tester);
-    // The row, and now the cleared balance.
-    expect(find.text(formatCents(-6130)), findsNWidgets(2));
+    // The cleared balance, from the opening balance on.
+    expect(find.text(formatCents(opening - 6130)), findsOneWidget);
 
     await scrollToTop(tester);
     await tapOn(tester, find.textContaining('Non pointées'));
@@ -126,7 +127,7 @@ void main() {
     expect(find.text('Aucune opération ne correspond.'), findsOneWidget);
     await tapOn(tester, find.text('Effacer les filtres'));
     expect(find.text('EDF'), findsOneWidget);
-  });
+  }, prepare: (repo) async => opening = await demoOpening(repo));
 
   testApp('an operation is changed, deleted, and brought back', _tallPhone, (
     tester,
@@ -220,6 +221,7 @@ void main() {
     await tapOn(tester, find.text('Enregistrer'));
 
     expect(find.text('1 opération sans catégorie'), findsOneWidget);
+    expect(find.text('Déjà retirée du reste à attribuer'), findsOneWidget);
     expect(find.text(formatCents(16000)), findsOneWidget);
 
     await tapOn(tester, find.text('1 opération sans catégorie'));

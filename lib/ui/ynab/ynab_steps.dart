@@ -985,7 +985,7 @@ class _ContentStep extends StatelessWidget {
               if (plan.hiddenCategories > 0)
                 Semantics(
                   toggled: choices.hidden,
-                  label: Ynab.takeHiddenLabel,
+                  label: Ynab.takeHidden(plan.hiddenCategories),
                   child: Tappable(
                     onTap: () =>
                         onChoices(choices.copyWith(hidden: !choices.hidden)),
@@ -1012,7 +1012,7 @@ class _ContentStep extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    Ynab.hiddenText,
+                                    Ynab.hiddenText(plan.hiddenCategories),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       height: 1.4,

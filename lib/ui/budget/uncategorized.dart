@@ -52,7 +52,7 @@ class UncategorizedNotice extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        BudgetLabels.alreadyTaken,
+                        BudgetLabels.alreadyTaken(count),
                         style: TextStyle(fontSize: 12.5, color: c.warn),
                       ),
                     ],

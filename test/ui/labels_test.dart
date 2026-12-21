@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/import/classify.dart';
+import 'package:pecule/ui/labels.dart';
 
 /// The string literals of [source], comments left out, with `${…}` and `$name`
 /// interpolations removed, each with the line it starts on. The literals
@@ -122,6 +124,50 @@ final g = '\${n ?? 'à choisir'}';
           if (_wording(text, raw: raw)) '$line: $text',
       ],
       ['4: Garder', r'5: Annuler\u00A0: ', '9: à choisir'],
+    );
+  });
+
+  test('wording beside a count agrees with one', () {
+    ImportCounts added(int n) =>
+        (added: n, merged: 0, duplicates: 0, unreadable: 0);
+    String done(int n) => ImportLabels.doneText(
+      added(n),
+      account: 'Compte courant',
+      toReview: false,
+      presetSaved: false,
+    ).split('.').first;
+    expect(
+      [
+        BudgetLabels.alreadyTaken(1),
+        Prefs.reviewDesc(1),
+        Prefs.deletePayeeText(1),
+        Ynab.hiddenText(1),
+        Ynab.skippedScheduledText(['Loyer']),
+        done(1),
+      ],
+      [
+        'Déjà retirée du reste à attribuer',
+        'Ligne bancaire en attente de validation',
+        'Son opération garde son montant et sa catégorie, mais perd le tiers '
+            'et sa règle.',
+        'Elle arrive masquée, avec son historique.',
+        'Loyer\u00A0: ventilée ou d’un rythme que Pécule ne connaît pas.',
+        'Dans Compte courant, déjà validée',
+      ],
+    );
+    expect(BudgetLabels.alreadyTaken(3), 'Déjà retirées du reste à attribuer');
+    expect(
+      Ynab.skippedScheduledText(['Loyer', 'Gym']),
+      contains('ventilées ou'),
+    );
+    expect(done(2), 'Dans Compte courant, déjà validées');
+    expect(
+      Ynab.skippedGoalsText(['Loyer', 'Gym', 'Eau', 'Gaz']),
+      startsWith('Loyer, Gym, Eau et 1 autre\u00A0:'),
+    );
+    expect(
+      Ynab.skippedGoalsText(['Loyer', 'Gym', 'Eau', 'Gaz', 'Net']),
+      startsWith('Loyer, Gym, Eau et 2 autres\u00A0:'),
     );
   });
 }

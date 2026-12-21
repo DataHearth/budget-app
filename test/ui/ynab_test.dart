@@ -111,7 +111,7 @@ void main() {
       expect(find.text(Ynab.accountsKept(4, 4)), findsOneWidget);
       expect(find.text(Ynab.cardPaymentsTo), findsOneWidget);
       // The file cannot say which categories are hidden.
-      expect(find.text(Ynab.takeHiddenLabel), findsNothing);
+      expect(find.textContaining('masquée'), findsNothing);
       await tapOn(tester, find.bySemanticsLabel(Ynab.take('Livret A')));
       expect(find.text(Ynab.accountsKept(3, 4)), findsOneWidget);
       await tapOn(tester, find.bySemanticsLabel(Ynab.take('Livret A')));
@@ -321,9 +321,10 @@ void main() {
       expect(find.text(Ynab.contentFromPlan('Budget familial')), findsOne);
       expect(find.text(Ynab.closed), findsOneWidget);
       expect(find.text(Ynab.takeHidden(2)), findsOneWidget);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.takeHiddenLabel));
+      expect(find.text(Ynab.hiddenText(2)), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(Ynab.takeHidden(2)));
       expect(find.text(Ynab.categoriesHint(2, 4)), findsOneWidget);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.takeHiddenLabel));
+      await tapOn(tester, find.bySemanticsLabel(Ynab.takeHidden(2)));
       await tapOn(tester, _button(Ynab.next));
 
       // What YNAB assigned to the card's payment is free again in Pécule.

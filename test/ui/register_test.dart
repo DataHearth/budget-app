@@ -95,6 +95,7 @@ void main() {
     },
   );
 
+  var opening = 0;
   testApp(
     'reconciling locks what is pointed, and can be taken back',
     _tallPhone,
@@ -106,10 +107,11 @@ void main() {
 
       await tapOn(tester, find.text('Rapprocher'));
       expect(find.text('Rapprocher Compte courant'), findsOneWidget);
-      expect(find.text(formatCents(-6130 - 2999)), findsWidgets);
+      expect(find.text(formatCents(opening - 6130 - 2999)), findsWidgets);
       await tapOn(tester, find.text('Oui, c’est le même'));
       expect(find.text('Compte rapproché'), findsOneWidget);
-      expect(find.textContaining('2 opérations verrouillées'), findsOneWidget);
+      // The opening balance with them.
+      expect(find.textContaining('3 opérations verrouillées'), findsOneWidget);
 
       await tapOn(tester, find.text('Annuler le rapprochement'));
       expect(find.text('Oui, c’est le même'), findsOneWidget);
@@ -134,6 +136,7 @@ void main() {
       expect(find.text('Dépointer'), findsNothing);
       expect(find.text('Pointer'), findsNothing);
     },
+    prepare: (repo) async => opening = await demoOpening(repo),
   );
 
   testApp('a gap with the bank is closed by an adjustment', _tallPhone, (

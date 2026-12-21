@@ -435,6 +435,8 @@ class BudgetRepository {
         // Money already on a cash account is there to be assigned; a debt is
         // not income, and no category has spent it either.
         Change('transactions', opening, 'inflow', kind == 'cash'),
+        // The balance is the one the bank shows today: already cleared.
+        Change('transactions', opening, 'cleared', true),
       ],
     ]);
     return id;

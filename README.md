@@ -6,7 +6,7 @@ category, month by month.
 ## Development
 
 The environment is provided by a Nix flake (flake-parts + numtide/devshell),
-loaded automatically by direnv. It brings Flutter, JDK 17 and the Android SDK.
+loaded automatically by direnv. It brings Flutter, JDK 21 and the Android SDK.
 
 ```sh
 direnv allow        # or: nix develop

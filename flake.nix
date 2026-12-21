@@ -30,7 +30,7 @@
         }:
         let
           flutter = pkgs.flutter;
-          jdk = pkgs.jdk17;
+          jdk = pkgs.jdk21;
           # Gradle cannot install a missing component into the read-only
           # store, so every version a build asks for has to be listed: those
           # of this Flutter (FlutterExtension.kt in its Gradle plugin), and

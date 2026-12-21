@@ -5,7 +5,7 @@ application id `io.github.datahearth.pecule`.
 
 ## Commands
 
-The environment comes from the flake (loaded by direnv): Flutter, JDK 17, the
+The environment comes from the flake (loaded by direnv): Flutter, JDK 21, the
 Android SDK, treefmt.
 
 | Command                                | Purpose                                         |

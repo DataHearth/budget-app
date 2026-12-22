@@ -124,10 +124,26 @@ Future<int> demoOpening(BudgetRepository repo) async =>
         .amount;
 
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
+  await reveal(tester, finder);
   await settle(tester);
   await tester.tap(finder);
   await settle(tester);
+}
+
+/// Scrolls [finder] into view only as far as it takes, as the user would:
+/// `ensureVisible` brings it to the top of every scroll view around it, even
+/// one it was already whole in, and leaves the screen in a state the user
+/// never sees.
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  final element = tester.element(finder);
+  await Scrollable.ensureVisible(
+    element,
+    alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+  );
+  await Scrollable.ensureVisible(
+    element,
+    alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+  );
 }
 
 Future<void> scrollToTop(WidgetTester tester) async {

@@ -57,22 +57,34 @@ class Journal {
     return _commit(label, changes, undoes: null);
   }
 
+  /// Records [changes] the app makes on its own, which are no action of the
+  /// user's. Like the operations merged from a paired device, they get no
+  /// batch on this device: undo never offers to take them back. Their
+  /// operations carry [batch], the same on every device, so that the journal
+  /// tells which rows any device already changed that way once merged.
+  Future<void> commitSilently(String batch, List<Change> changes) {
+    return _commit(null, changes, undoes: null, batch: batch);
+  }
+
   Future<String> _commit(
-    String label,
+    String? label,
     List<Change> changes, {
     required String? undoes,
+    String? batch,
   }) {
     return _db.transaction(() async {
-      final batch = _uuid.v4();
-      await _db
-          .into(_db.batches)
-          .insert(
-            BatchesCompanion.insert(
-              id: batch,
-              label: label,
-              undoes: Value(undoes),
-            ),
-          );
+      final batchId = batch ?? _uuid.v4();
+      if (label != null) {
+        await _db
+            .into(_db.batches)
+            .insert(
+              BatchesCompanion.insert(
+                id: batchId,
+                label: label,
+                undoes: Value(undoes),
+              ),
+            );
+      }
       final born = <(String, String)>{};
       for (final change in changes) {
         final table = _table(change.entity);
@@ -93,7 +105,7 @@ class Journal {
             .insert(
               OpsCompanion.insert(
                 id: _clock.pack(),
-                batch: batch,
+                batch: batchId,
                 entity: change.entity,
                 row: change.row,
                 field: change.field,
@@ -103,7 +115,7 @@ class Journal {
             );
         await _set(table, column, change.row, change.value);
       }
-      return batch;
+      return batchId;
     });
   }
 

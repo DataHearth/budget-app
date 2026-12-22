@@ -157,6 +157,11 @@ final g = '\${n ?? 'à choisir'}';
     );
     expect(BudgetLabels.alreadyTaken(3), 'Déjà retirées du reste à attribuer');
     expect(
+      Prefs.deletePayeeText(0),
+      'Aucune opération ne porte ce tiers\u00A0: il disparaît avec ses '
+      'réglages.',
+    );
+    expect(
       Ynab.skippedScheduledText(['Loyer', 'Gym']),
       contains('ventilées ou'),
     );

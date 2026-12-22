@@ -60,10 +60,6 @@ PCPAM
 
 Uint8List _bytes(String text) => Uint8List.fromList(latin1.encode(text));
 
-Finder _undo(String label) => find.byWidgetPredicate(
-  (w) => w is Tooltip && (w.message ?? '').contains(label),
-);
-
 Future<BudgetData> _data(WidgetTester tester) async {
   final container = ProviderScope.containerOf(
     tester.element(find.byType(PeculeApp)),
@@ -250,10 +246,14 @@ void main() {
 
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
       expect(find.text('7 opérations en attente'), findsOneWidget);
+      // The whole tooltip reads as one sentence, with a single colon.
       expect(
-        _undo(
-          'Import dans Compte courant\u00A0: 2 opérations ajoutées, '
-          '1 fusionnée',
+        find.byWidgetPredicate(
+          (w) =>
+              w is Tooltip &&
+              w.message ==
+                  'Annuler\u00A0: Import dans Compte courant '
+                      '(2 opérations ajoutées, 1 fusionnée)',
         ),
         findsOneWidget,
       );

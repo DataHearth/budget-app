@@ -632,8 +632,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
       );
     }
 
+    // The shell holds every back while this screen shows, and passes it on.
     return PopScope(
-      canPop: widget.onBack == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onBack?.call();
       },

@@ -510,4 +510,37 @@ void main() {
     // The navigation counts only what the bank sent.
     expect(find.widgetWithText(CountBadge, '5'), findsOneWidget);
   });
+
+  testApp(
+    'the pane keeps the date of your entry on one line at a larger text',
+    _tablet,
+    (tester) async {
+      await tapOn(tester, find.bySemanticsLabel(RegExp('^À valider, ')).first);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await settle(tester);
+      await tapOn(tester, find.text('Boulangerie').first);
+      final entry = find
+          .ancestor(
+            of: find.text(ReviewLabels.yourEntry.toUpperCase()),
+            matching: find.byType(Column),
+          )
+          .first;
+      final date = find.descendant(
+        of: entry,
+        matching: find.byWidgetPredicate(
+          (w) => w is Text && RegExp(r'^\d+ \S+$').hasMatch(w.data ?? ''),
+        ),
+      );
+      final payee = find.descendant(
+        of: entry,
+        matching: find.text('Boulangerie'),
+      );
+      expect(
+        tester.getSize(date).height,
+        tester.getSize(payee).height,
+        reason: 'the date takes one line, as the payee beside it',
+      );
+    },
+  );
 }

@@ -236,7 +236,7 @@ class ReviewPane extends StatelessWidget {
                 spacing: 10,
                 children: [
                   SizedBox(
-                    width: 48,
+                    width: MediaQuery.textScalerOf(context).scale(48),
                     child: Text(
                       entered.date == null ? '' : shortDate(entered.date!),
                       style: TextStyle(fontSize: 13, color: c.textTertiary),

@@ -101,6 +101,52 @@ void main() {
     expect(find.text('20 DÉC.'), findsNothing);
   });
 
+  // The panel the detail opens in keeps it clear of the gesture bar; the
+  // detail adds nothing to that, as a sheet or as a dialog.
+  for (final (size, sheet) in [
+    (_phone, true),
+    (const Size(768, 1024), false),
+  ]) {
+    testApp(
+      'the detail clears the gesture bar once, as a '
+      '${sheet ? 'sheet' : 'dialog'}',
+      size,
+      (tester) async {
+        /// The panel, and the bottom of its last button.
+        Future<(Rect, double)> detail(double bar) async {
+          tester.view.padding = FakeViewPadding(top: 24, bottom: bar);
+          tester.view.viewPadding = FakeViewPadding(top: 24, bottom: bar);
+          await settle(tester);
+          await tapOn(tester, find.text('Netflix').first);
+          final panel = tester.getRect(
+            sheet
+                ? find.byType(BottomSheet)
+                : find
+                      .descendant(
+                        of: find.byType(Dialog),
+                        matching: find.byType(Material),
+                      )
+                      .first,
+          );
+          final delete = tester.getRect(find.text(Planned.delete).last);
+          await tester.tapAt(const Offset(10, 300));
+          await settle(tester);
+          return (panel, delete.bottom);
+        }
+
+        if (sheet) await _openPhoneList(tester);
+        await tapOn(tester, find.text(Planned.tab).first);
+        final (bare, bareButton) = await detail(0);
+        final (barred, barredButton) = await detail(34);
+        if (sheet) {
+          expect(barredButton, bareButton - 34);
+        } else {
+          expect(barred.height, bare.height);
+        }
+      },
+    );
+  }
+
   testApp(
     'a line whose category was deleted shows and opens without it',
     _tallPhone,

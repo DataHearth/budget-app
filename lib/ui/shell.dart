@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -457,29 +458,25 @@ class _AppShellState extends ConsumerState<AppShell>
         child: Builder(
           builder: (context) => Scaffold(
             body: wide
-                ? _BelowStatusBar(
-                    child: Row(
-                      children: [
-                        sidebar
-                            ? _Sidebar(
-                                current: _destination,
-                                account: _account,
-                                across: _across,
-                                onGo: _go,
-                                onSearch: _openSearch,
-                                onOpenSettings: _openSettings,
-                                onOpenAccount: _openAccount,
-                                onAdd: () => _addTransaction(context),
-                                onConnectBank: () => _openBank(connect: true),
-                              )
-                            : _Rail(
-                                current: _destination,
-                                onGo: _go,
-                                onAdd: () => _addTransaction(context),
-                              ),
-                        Expanded(child: screen),
-                      ],
-                    ),
+                ? _WideFrame(
+                    nav: sidebar
+                        ? _Sidebar(
+                            current: _destination,
+                            account: _account,
+                            across: _across,
+                            onGo: _go,
+                            onSearch: _openSearch,
+                            onOpenSettings: _openSettings,
+                            onOpenAccount: _openAccount,
+                            onAdd: () => _addTransaction(context),
+                            onConnectBank: () => _openBank(connect: true),
+                          )
+                        : _Rail(
+                            current: _destination,
+                            onGo: _go,
+                            onAdd: () => _addTransaction(context),
+                          ),
+                    screen: screen,
                   )
                 : screen,
             bottomNavigationBar: wide
@@ -496,31 +493,136 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 }
 
-/// The wide layouts, under an Android status bar: the band it covers takes
-/// the colour of the rail and of the screen headers, and nothing below
-/// insets itself from it a second time.
-class _BelowStatusBar extends StatelessWidget {
-  const _BelowStatusBar({required this.child});
+/// The wide layouts, drawn under the system bars: the rail or the sidebar
+/// runs under them and keeps its own content clear of them, and the screen
+/// beside it is kept clear of every one of them here, once, so that no
+/// screen insets itself from them.
+class _WideFrame extends StatelessWidget {
+  const _WideFrame({required this.nav, required this.screen});
 
-  final Widget child;
+  final Widget nav;
+  final Widget screen;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      ColoredBox(
-        color: context.colors.surface,
-        child: SizedBox(height: MediaQuery.paddingOf(context).top),
-      ),
-      Expanded(
-        child: MediaQuery.removePadding(
-          context: context,
-          removeTop: true,
-          child: child,
+  Widget build(BuildContext context) {
+    final bars = MediaQuery.paddingOf(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        nav,
+        Expanded(
+          child: _StatusBand(
+            height: bars.top,
+            page: context.colors.background,
+            child: Padding(
+              padding: EdgeInsets.only(right: bars.right, bottom: bars.bottom),
+              child: MediaQuery.removePadding(
+                context: context,
+                removeLeft: true,
+                removeTop: true,
+                removeRight: true,
+                removeBottom: true,
+                child: screen,
+              ),
+            ),
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
+}
+
+/// Lays its child out below a band of [height], the status bar's, painted
+/// in the colour found at the top edge of the child: the surface of a
+/// screen's header, or the [page] where a screen has none.
+class _StatusBand extends SingleChildRenderObjectWidget {
+  const _StatusBand({
+    required this.height,
+    required this.page,
+    required super.child,
+  });
+
+  final double height;
+  final Color page;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderStatusBand(height, page);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderStatusBand band) => band
+    ..height = height
+    ..page = page;
+}
+
+class _RenderStatusBand extends RenderShiftedBox {
+  _RenderStatusBand(this._height, this._page) : super(null);
+
+  double _height;
+  set height(double value) {
+    if (value == _height) return;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  Color _page;
+  set page(Color value) {
+    if (value == _page) return;
+    _page = value;
+    markNeedsPaint();
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final child = this.child;
+    if (child == null) return;
+    child.layout(constraints.deflate(EdgeInsets.only(top: _height)));
+    (child.parentData! as BoxParentData).offset = Offset(0, _height);
+  }
+
+  /// The colour of what the child paints at its top left corner, found as a
+  /// tap there would find it. What scrolls is left out: it passes under the
+  /// band, which would change colour without being repainted.
+  Color _top(RenderBox child) {
+    final result = BoxHitTestResult();
+    child.hitTest(result, position: const Offset(1, 0.5));
+    Color? found;
+    for (final entry in result.path) {
+      final target = entry.target;
+      if (target is RenderAbstractViewport) {
+        found = null;
+        continue;
+      }
+      if (found != null) continue;
+      final color = switch (target) {
+        RenderDecoratedBox(
+          decoration: BoxDecoration(:final color?),
+          position: DecorationPosition.background,
+        ) =>
+          color,
+        RenderPhysicalShape(:final color) => color,
+        RenderPhysicalModel(:final color) => color,
+        _ => null,
+      };
+      if (color != null && color.a > 0) found = color;
+    }
+    return found ?? _page;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset);
+    final child = this.child;
+    if (_height <= 0 || child == null) return;
+    context.canvas.drawRect(
+      offset & Size(size.width, _height),
+      Paint()..color = _top(child),
+    );
+  }
 }
 
 class _NavPill extends StatelessWidget {
@@ -806,7 +908,8 @@ class _Rail extends ConsumerWidget {
     final c = context.colors;
     final hidden = ref.watch(hideAmountsProvider);
     return Container(
-      width: 80,
+      // A display cutout on the left widens the rail rather than crowd it.
+      width: 80 + MediaQuery.paddingOf(context).left,
       decoration: BoxDecoration(
         color: c.surface,
         border: Border(right: BorderSide(color: c.line)),
@@ -977,47 +1080,88 @@ class _Sidebar extends ConsumerWidget {
         );
 
     return Container(
-      width: 248,
+      width: 248 + MediaQuery.paddingOf(context).left,
       decoration: BoxDecoration(
         color: c.surface,
         border: Border(right: BorderSide(color: c.line)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _BudgetSwitcher(
-            name:
-                (data == null ? null : readSettings(data.settings).name) ??
-                Prefs.untitled,
-            onOpenSettings: onOpenSettings,
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Material(
-                    color: c.accent,
-                    borderRadius: BorderRadius.circular(context.metrics.radius),
-                    child: InkWell(
-                      onTap: onAdd,
+      child: SafeArea(
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _BudgetSwitcher(
+              name:
+                  (data == null ? null : readSettings(data.settings).name) ??
+                  Prefs.untitled,
+              onOpenSettings: onOpenSettings,
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 10,
+                ),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Material(
+                      color: c.accent,
                       borderRadius: BorderRadius.circular(
                         context.metrics.radius,
                       ),
+                      child: InkWell(
+                        onTap: onAdd,
+                        borderRadius: BorderRadius.circular(
+                          context.metrics.radius,
+                        ),
+                        child: Container(
+                          height: 38,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Row(
+                            spacing: 10,
+                            children: [
+                              PcIcon(PcIcons.plus, size: 16, color: c.onAccent),
+                              Text(
+                                RegisterLabels.newOne,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.onAccent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Tappable(
+                      onTap: onSearch,
                       child: Container(
-                        height: 38,
+                        height: 36,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: c.line),
+                          borderRadius: BorderRadius.circular(
+                            context.metrics.radius,
+                          ),
+                        ),
                         child: Row(
-                          spacing: 10,
+                          spacing: 8,
                           children: [
-                            PcIcon(PcIcons.plus, size: 16, color: c.onAccent),
+                            PcIcon(
+                              PcIcons.search,
+                              size: 16,
+                              color: c.textTertiary,
+                            ),
                             Text(
-                              RegisterLabels.newOne,
+                              Prefs.searchShort,
                               style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                color: c.onAccent,
+                                fontSize: 13,
+                                color: c.textTertiary,
                               ),
                             ),
                           ],
@@ -1025,211 +1169,182 @@ class _Sidebar extends ConsumerWidget {
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Tappable(
-                    onTap: onSearch,
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: c.line),
-                        borderRadius: BorderRadius.circular(
-                          context.metrics.radius,
+                  for (final destination in const [
+                    Destination.budget,
+                    Destination.reports,
+                    Destination.accounts,
+                    Destination.review,
+                    Destination.scheduled,
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: _item(
+                        context,
+                        label: destination.title,
+                        icon: destination.icon,
+                        selected:
+                            destination == current &&
+                            (destination != Destination.accounts ||
+                                account == null),
+                        count: destination == Destination.review ? waiting : 0,
+                        onTap: () => onGo(destination),
+                      ),
+                    ),
+                  for (final (kind, label) in const [
+                    ('cash', AccountLabels.cashFamily),
+                    ('credit', AccountLabels.creditFamily),
+                    ('tracking', AccountLabels.trackingFamily),
+                  ])
+                    if (accounts.any((a) => a.kind == kind)) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 16, 10, 6),
+                        child: Row(
+                          children: [
+                            Expanded(child: CapsLabel(label)),
+                            Amount(
+                              accounts
+                                  .where((a) => a.kind == kind)
+                                  .fold(
+                                    0,
+                                    (sum, a) => sum + (balances[a.id] ?? 0),
+                                  ),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          PcIcon(
-                            PcIcons.search,
-                            size: 16,
-                            color: c.textTertiary,
-                          ),
-                          Text(
-                            Prefs.searchShort,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: c.textTertiary,
+                      for (final account in accounts.where(
+                        (a) => a.kind == kind,
+                      ))
+                        Tappable(
+                          onTap: () => onOpenAccount(account.id),
+                          selected: account.id == this.account,
+                          child: Container(
+                            height: 34,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: account.id == this.account
+                                  ? c.accentSoft
+                                  : null,
+                              borderRadius: BorderRadius.circular(
+                                context.metrics.radius,
+                              ),
+                            ),
+                            child: Row(
+                              spacing: 10,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: linked.contains(account.id)
+                                        ? c.ok
+                                        : c.line,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    account.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                                if (attention[account.id] case final asked?)
+                                  CountBadge(
+                                    asked.toReview + asked.uncategorized,
+                                    soft: true,
+                                    semanticLabel: attentionLabel(asked),
+                                  ),
+                                Amount(
+                                  balances[account.id] ?? 0,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: (balances[account.id] ?? 0) < 0
+                                        ? c.bad
+                                        : c.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
+                    ],
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Tappable(
+                      onTap: () =>
+                          showAddAccount(context, onConnectBank: onConnectBank),
+                      child: Container(
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            PcIcon(PcIcons.plus, size: 16, color: c.accentText),
+                            Text(
+                              AccountLabels.add,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: c.accentText,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                for (final destination in const [
-                  Destination.budget,
-                  Destination.reports,
-                  Destination.accounts,
-                  Destination.review,
-                  Destination.scheduled,
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: _item(
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: c.line)),
+              ),
+              child: Column(
+                spacing: 2,
+                children: [
+                  _item(
+                    context,
+                    label: hidden
+                        ? NavLabels.showAmounts
+                        : NavLabels.hideAmounts,
+                    icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
+                    selected: false,
+                    height: 44,
+                    onTap: ref.read(hideAmountsProvider.notifier).toggle,
+                  ),
+                  for (final destination in const [
+                    Destination.bank,
+                    Destination.settings,
+                  ])
+                    _item(
                       context,
                       label: destination.title,
                       icon: destination.icon,
-                      selected:
-                          destination == current &&
-                          (destination != Destination.accounts ||
-                              account == null),
-                      count: destination == Destination.review ? waiting : 0,
+                      selected: destination == current,
+                      height: 44,
                       onTap: () => onGo(destination),
+                      sub:
+                          destination == Destination.bank &&
+                              connections.isNotEmpty
+                          ? BankLabels.sidebarSub(
+                              lastSync,
+                              ref.read(clockProvider)(),
+                            )
+                          : null,
                     ),
-                  ),
-                for (final (kind, label) in const [
-                  ('cash', AccountLabels.cashFamily),
-                  ('credit', AccountLabels.creditFamily),
-                  ('tracking', AccountLabels.trackingFamily),
-                ])
-                  if (accounts.any((a) => a.kind == kind)) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 16, 10, 6),
-                      child: Row(
-                        children: [
-                          Expanded(child: CapsLabel(label)),
-                          Amount(
-                            accounts
-                                .where((a) => a.kind == kind)
-                                .fold(
-                                  0,
-                                  (sum, a) => sum + (balances[a.id] ?? 0),
-                                ),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    for (final account in accounts.where((a) => a.kind == kind))
-                      Tappable(
-                        onTap: () => onOpenAccount(account.id),
-                        selected: account.id == this.account,
-                        child: Container(
-                          height: 34,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          decoration: BoxDecoration(
-                            color: account.id == this.account
-                                ? c.accentSoft
-                                : null,
-                            borderRadius: BorderRadius.circular(
-                              context.metrics.radius,
-                            ),
-                          ),
-                          child: Row(
-                            spacing: 10,
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: linked.contains(account.id)
-                                      ? c.ok
-                                      : c.line,
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  account.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              ),
-                              if (attention[account.id] case final asked?)
-                                CountBadge(
-                                  asked.toReview + asked.uncategorized,
-                                  soft: true,
-                                  semanticLabel: attentionLabel(asked),
-                                ),
-                              Amount(
-                                balances[account.id] ?? 0,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: (balances[account.id] ?? 0) < 0
-                                      ? c.bad
-                                      : c.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Tappable(
-                    onTap: () =>
-                        showAddAccount(context, onConnectBank: onConnectBank),
-                    child: Container(
-                      height: 34,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          PcIcon(PcIcons.plus, size: 16, color: c.accentText),
-                          Text(
-                            AccountLabels.add,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: c.accentText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: c.line)),
-            ),
-            child: Column(
-              spacing: 2,
-              children: [
-                _item(
-                  context,
-                  label: hidden ? NavLabels.showAmounts : NavLabels.hideAmounts,
-                  icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
-                  selected: false,
-                  height: 44,
-                  onTap: ref.read(hideAmountsProvider.notifier).toggle,
-                ),
-                for (final destination in const [
-                  Destination.bank,
-                  Destination.settings,
-                ])
-                  _item(
-                    context,
-                    label: destination.title,
-                    icon: destination.icon,
-                    selected: destination == current,
-                    height: 44,
-                    onTap: () => onGo(destination),
-                    sub:
-                        destination == Destination.bank &&
-                            connections.isNotEmpty
-                        ? BankLabels.sidebarSub(
-                            lastSync,
-                            ref.read(clockProvider)(),
-                          )
-                        : null,
-                  ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

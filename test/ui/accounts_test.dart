@@ -57,6 +57,46 @@ void main() {
   );
 
   testApp(
+    'an opening balance an earlier version left uncleared is cleared',
+    _tablet,
+    (tester) async {
+      await tapOn(tester, find.text(NavLabels.accounts).first);
+      await tapOn(tester, find.text('Livret Bleu'));
+      expect(
+        tester
+            .widget<FactRow>(
+              find.byWidgetPredicate(
+                (w) => w is FactRow && w.label == AccountLabels.cleared,
+              ),
+            )
+            .amount,
+        150025 - 4250,
+      );
+    },
+    prepare: (repo) async {
+      final id = await repo.createAccount(
+        'Livret Bleu',
+        kind: 'cash',
+        balance: 150025,
+        today: DateTime(2026, 12, 1),
+      );
+      final opening = (await repo.load()).transactions.singleWhere(
+        (t) => t.accountId == id,
+      );
+      await repo.setCleared(opening, false);
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: id,
+          date: '2026-12-20',
+          amount: -4250,
+          payee: 'Boulangerie',
+          cleared: true,
+        ),
+      );
+    },
+  );
+
+  testApp(
     'the phone leads to what waits, what is planned and imports',
     _phone,
     (tester) async {

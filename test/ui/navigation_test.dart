@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +29,29 @@ const _pixel = Size(412, 915);
 
 Color? _color(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text).last).style?.color;
+
+/// The colour of each logical pixel of the app as it is drawn now.
+Future<Color Function(double x, double y)> _pixels(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byType(RepaintBoundary).first,
+  );
+  late final ByteData bytes;
+  late final int width;
+  await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    width = image.width;
+    bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+  });
+  return (x, y) {
+    final i = (y.floor() * width + x.floor()) * 4;
+    return Color.fromARGB(
+      bytes.getUint8(i + 3),
+      bytes.getUint8(i),
+      bytes.getUint8(i + 1),
+      bytes.getUint8(i + 2),
+    );
+  };
+}
 
 void main() {
   // The app's « Grande » size is 1.1 and a phone's own setting goes beyond.
@@ -188,6 +214,156 @@ void main() {
       },
     );
   }
+
+  // The band of the status bar takes the colour of what it sits on: the
+  // surface of a header, or the page of a screen without one, as the
+  // phone-like budget of a narrow tablet. The rail runs up beneath it.
+  for (final (size, sidebar) in [
+    (const Size(768, 1024), false),
+    (const Size(1280, 800), true),
+  ]) {
+    testApp(
+      'the status bar of the ${sidebar ? 'sidebar' : 'rail'} matches what '
+      'lies under it',
+      size,
+      (tester) async {
+        tester.view.padding = const FakeViewPadding(top: 24);
+        tester.view.viewPadding = const FakeViewPadding(top: 24);
+        await settle(tester);
+        final nav = sidebar ? 248.0 : 80.0;
+        final edge = size.width - 6;
+
+        final shot = await _pixels(tester);
+        expect(shot(nav - 1, 10), shot(nav - 1, size.height / 2));
+        expect(shot(nav - 1, 10), isNot(shot(nav / 2, 10)));
+        for (final destination in [
+          Destination.budget,
+          Destination.accounts,
+          Destination.review,
+          Destination.scheduled,
+          Destination.reports,
+          Destination.bank,
+          Destination.settings,
+        ]) {
+          await tapOn(
+            tester,
+            find.text(sidebar ? destination.title : destination.short).first,
+          );
+          final shot = await _pixels(tester);
+          expect(shot(edge, 10), shot(edge, 26), reason: destination.name);
+        }
+      },
+    );
+  }
+
+  testApp(
+    'a narrow tablet shows its budget on the page, up to the status bar',
+    const Size(768, 1024),
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 24);
+      await settle(tester);
+      final page = tester.element(find.byType(BudgetScreen)).colors.background;
+      expect((await _pixels(tester))(700, 10), page);
+    },
+  );
+
+  // A gesture bar below and a display cutout to the left, on a tablet held
+  // sideways: the rail widens over the cutout, and the screen beside it
+  // keeps its controls above the bar, without a gap of its own.
+  testApp(
+    'the rail and its screen stay clear of the bars and of a cutout',
+    const Size(1024, 768),
+    (tester) async {
+      final rail = find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_Rail',
+      );
+      final add = find.bySemanticsLabel(RegisterLabels.newOne);
+      Future<double> titleInset() async {
+        await tapOn(tester, find.text(Destination.settings.short).first);
+        return tester.getTopLeft(find.text(NavLabels.settings).last).dx -
+            tester.getTopLeft(find.byType(SettingsScreen)).dx;
+      }
+
+      final bare = await titleInset();
+      tester.view.padding = const FakeViewPadding(
+        top: 24,
+        left: 40,
+        bottom: 48,
+      );
+      tester.view.viewPadding = const FakeViewPadding(
+        top: 24,
+        left: 40,
+        bottom: 48,
+      );
+      await settle(tester);
+      expect(await titleInset(), bare, reason: 'no inset of the settings');
+      expect(tester.getSize(rail).width, 80 + 40.0);
+      expect(
+        tester.getRect(find.byType(SettingsScreen)).left,
+        tester.getRect(rail).right,
+      );
+      expect(tester.getRect(add).left, greaterThanOrEqualTo(40));
+      expect(tester.getRect(add).right, lessThanOrEqualTo(80 + 40.0));
+
+      await tapOn(tester, find.text(Destination.review.short).first);
+      await tapOn(tester, find.text('Carrefour City').first);
+      expect(
+        tester.getRect(find.text(ReviewLabels.approve).last).bottom,
+        lessThanOrEqualTo(768 - 48),
+        reason: 'the buttons at the foot of the pane clear the gesture bar',
+      );
+      expect(tester.getRect(rail).bottom, 768, reason: 'the rail runs under');
+    },
+  );
+
+  // A phone keeps insetting each screen on its own.
+  testApp('a phone screen stays below the status bar', _phone, (tester) async {
+    await tapOn(tester, find.text(NavLabels.more));
+    double top() => tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((text) => tester.getRect(find.byWidget(text)).top)
+        .reduce((a, b) => a < b ? a : b);
+    final bare = top();
+    tester.view.padding = const FakeViewPadding(top: 24, left: 30);
+    tester.view.viewPadding = const FakeViewPadding(top: 24, left: 30);
+    await settle(tester);
+    expect(top(), bare + 24);
+  });
+
+  testApp(
+    'a tap in the sidebar leaves its list where it was',
+    const Size(1280, 800),
+    (tester) async {
+      final search = find.text(Prefs.searchShort);
+      final list = find
+          .ancestor(of: search, matching: find.byType(Scrollable))
+          .first;
+      final top = tester.getTopLeft(list).dy;
+      for (final label in [
+        Destination.reports.title,
+        Destination.budget.title,
+        'Compte courant',
+      ]) {
+        await tapOn(
+          tester,
+          find.descendant(of: list, matching: find.text(label)),
+        );
+        expect(
+          tester.state<ScrollableState>(list).position.pixels,
+          0,
+          reason: label,
+        );
+        expect(tester.getTopLeft(search).dy, greaterThan(top), reason: label);
+      }
+    },
+    platform: TargetPlatform.linux,
+  );
 
   group('the system back', () {
     late int Function() exits;

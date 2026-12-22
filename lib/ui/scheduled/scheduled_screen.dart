@@ -202,8 +202,8 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
           ? _wide(context, lines, soon, undo)
           : _phone(context, lines, soon, undo),
     );
+    // The shell holds every back while this screen shows, and passes it on.
     return PopScope(
-      canPop: widget.onBack == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) widget.onBack?.call();
       },
@@ -1250,49 +1250,46 @@ class _Detail extends StatelessWidget {
     );
 
     if (sheet) {
-      return SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: c.line,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: c.line,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Expanded(child: title),
-                  Amount(
-                    line.amount,
-                    plus: true,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
-                    ),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Expanded(child: title),
+                Amount(
+                  line.amount,
+                  plus: true,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              facts,
-              const SizedBox(height: 16),
-              actions,
-              const SizedBox(height: 4),
-              manage,
-            ],
-          ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            facts,
+            const SizedBox(height: 16),
+            actions,
+            const SizedBox(height: 4),
+            manage,
+          ],
         ),
       );
     }

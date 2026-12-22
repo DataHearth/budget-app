@@ -15,7 +15,9 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 
 final repositoryProvider = FutureProvider<BudgetRepository>((ref) async {
   final db = ref.watch(databaseProvider);
-  return BudgetRepository(db, await Journal.open(db));
+  final repo = BudgetRepository(db, await Journal.open(db));
+  await repo.clearOpenings();
+  return repo;
 });
 
 final budgetDataProvider = StreamProvider<BudgetData>((ref) async* {

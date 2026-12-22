@@ -1707,11 +1707,17 @@ abstract final class Prefs {
       'opérations sont regroupées.';
   static String deletePayeeTitle(String name) =>
       'Supprimer «\u00A0$name\u00A0»\u00A0?';
-  static String deletePayeeText(int count) => count == 1
-      ? 'Son opération garde son montant et sa catégorie, mais perd le tiers '
-            'et sa règle.'
-      : 'Ses opérations ($count) gardent leur montant et leur catégorie, mais '
-            'perdent le tiers et sa règle.';
+  static String deletePayeeText(int count) => switch (count) {
+    0 =>
+      'Aucune opération ne porte ce tiers\u00A0: il disparaît avec ses '
+          'réglages.',
+    1 =>
+      'Son opération garde son montant et sa catégorie, mais perd le tiers '
+          'et sa règle.',
+    _ =>
+      'Ses opérations ($count) gardent leur montant et leur catégorie, mais '
+          'perdent le tiers et sa règle.',
+  };
   static const ruleReason = 'Catégorie issue de votre règle';
 
   static const appearance = 'Apparence';

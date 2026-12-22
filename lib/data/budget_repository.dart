@@ -129,6 +129,7 @@ class BudgetRepository {
 
   static const _uuid = Uuid();
   static const _setupKey = 'setup';
+  static const _openingsKey = 'openings_cleared';
 
   final AppDatabase _db;
   final Journal _journal;
@@ -617,6 +618,63 @@ class BudgetRepository {
     if (done != null) return false;
     final op = await (_db.select(_db.ops)..limit(1)).getSingleOrNull();
     return op == null;
+  }
+
+  /// Clears, once per database, the opening balances earlier versions left
+  /// uncleared: an opening balance is what the bank showed, and the cleared
+  /// balance falls short of the bank's without it. On an account reconciled
+  /// on or after its date it is locked too, as that reconciliation would
+  /// have locked it: the bank's balance checked then already held it. A
+  /// reconciliation adjustment made up for the missing opening stays: it is
+  /// the user's, and the next reconciliation shows the gap it leaves.
+  ///
+  /// The app's own repair, not an action that undo offers. Once only, so
+  /// that an opening the user unclears afterwards stays so, and never on an
+  /// opening a paired device already repaired: its user may have uncleared
+  /// it since. Every device writes the same values. A device without a
+  /// budget yet waits for one, which may come from a device that never ran
+  /// it.
+  Future<void> clearOpenings() {
+    return _db.transaction(() async {
+      final done = await (_db.select(
+        _db.meta,
+      )..where((m) => m.key.equals(_openingsKey))).getSingleOrNull();
+      if (done != null) return;
+      if (await (_db.select(_db.ops)..limit(1)).getSingleOrNull() == null) {
+        return;
+      }
+      final repaired = {
+        for (final op in await (_db.select(
+          _db.ops,
+        )..where((o) => o.batch.equals(_openingsKey))).get())
+          op.row,
+      };
+      final reconciledOn = {
+        for (final a in await _db.select(_db.accounts).get())
+          a.id: a.reconciledOn,
+      };
+      final openings =
+          await (_db.select(_db.transactions)..where(
+                (t) =>
+                    t.payee.equals(openingPayee) &
+                    t.deleted.equals(false) &
+                    t.cleared.equals(false),
+              ))
+              .get();
+      await _journal.commitSilently(_openingsKey, [
+        for (final t in openings)
+          if (!repaired.contains(t.id)) ...[
+            Change('transactions', t.id, 'cleared', true),
+            if ((reconciledOn[t.accountId], t.date)
+                case (final reconciled?, final date?)
+                when date.compareTo(reconciled) <= 0)
+              Change('transactions', t.id, 'reconciled', true),
+          ],
+      ]);
+      await _db
+          .into(_db.meta)
+          .insert(MetaCompanion.insert(key: _openingsKey, value: 'done'));
+    });
   }
 
   /// Ends the first-launch setup, creating the starter [groups] in order
@@ -1381,10 +1439,8 @@ class BudgetRepository {
               ? '$merged ${merged == 1 ? 'fusionnée' : 'fusionnées'}'
               : lines(merged, 'fusionnée'),
       ].join(', ');
-      await _journal.commit(
-        'Import dans ${account.name}\u00A0: $what',
-        changes,
-      );
+      // The undo button says « Annuler : » before it: no second colon.
+      await _journal.commit('Import dans ${account.name} ($what)', changes);
     }
     return (fresh.length, matches.length);
   }

@@ -638,7 +638,7 @@ void main() {
     expect(counts, (1, 1));
     expect(
       await repo.undoable(),
-      'Import dans Compte courant\u00A0: 1 opération ajoutée, 1 fusionnée',
+      'Import dans Compte courant (1 opération ajoutée, 1 fusionnée)',
     );
 
     final after = await held();
@@ -663,7 +663,7 @@ void main() {
     expect(await repo.importStatement(account, again, pending: true), (0, 0));
     expect(
       await repo.undoable(),
-      'Import dans Compte courant\u00A0: 1 opération ajoutée, 1 fusionnée',
+      'Import dans Compte courant (1 opération ajoutée, 1 fusionnée)',
       reason: 'an import that brings nothing is no action',
     );
 

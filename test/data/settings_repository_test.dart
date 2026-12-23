@@ -742,7 +742,7 @@ void main() {
       );
       await repo.setPreference('theme', null);
       expect(Preferences(await repo.preferences()).theme, ThemeChoice.system);
-      expect(await repo.undoable(), 'Nouvelle catégorie Restaurants');
+      expect(await repo.undoable(), 'Création de Restaurants');
     });
   });
 

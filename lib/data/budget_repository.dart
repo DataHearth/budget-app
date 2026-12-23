@@ -379,7 +379,7 @@ class BudgetRepository {
 
   Future<String> createGroup(String name, {required int position}) async {
     final id = _uuid.v4();
-    await _journal.commit('Nouveau groupe $name', [
+    await _journal.commit('Création de $name', [
       Change('category_groups', id, 'deleted', false),
       Change('category_groups', id, 'name', name),
       Change('category_groups', id, 'position', position),
@@ -397,7 +397,7 @@ class BudgetRepository {
     String? goalMonth,
   }) async {
     final id = _uuid.v4();
-    await _journal.commit('Nouvelle catégorie $name', [
+    await _journal.commit('Création de $name', [
       Change('categories', id, 'deleted', false),
       Change('categories', id, 'name', name),
       Change('categories', id, 'group_id', groupId),

@@ -339,7 +339,7 @@ void main() {
       expect(find.text(Ynab.doneText), findsOneWidget);
       expect(find.text('2 · 1'), findsOneWidget);
       await tapOn(tester, find.text(Ynab.openDevices));
-      expect(find.text(Prefs.syncNote), findsOneWidget);
+      expect(find.text(SyncLabels.pairedNote), findsOneWidget);
     },
   );
 

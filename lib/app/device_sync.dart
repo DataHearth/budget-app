@@ -115,7 +115,8 @@ class DeviceStatus {
   final bool inSight;
   final bool syncing;
 
-  /// How many operations it did not have at the end of the last exchange.
+  /// How many changes, as the user counts them, it does not have as far as
+  /// the last exchange tells.
   final int waiting;
 
   /// Why the last exchange failed; null once one went through. A device that
@@ -146,6 +147,23 @@ class HostedPairing {
 
   /// The content of the QR code. Null while there is no address to give.
   final String? invite;
+}
+
+/// Where this device stands with the ones it is paired with, taken together.
+enum SyncStanding {
+  /// It is paired with none.
+  alone,
+  running,
+
+  /// Something other than distance stopped the last exchange with one.
+  failing,
+
+  /// None is within reach.
+  away,
+
+  /// One within reach lacks changes of this one.
+  behind,
+  upToDate,
 }
 
 class DeviceSyncState {
@@ -180,6 +198,21 @@ class DeviceSyncState {
   final PairingState? joining;
 
   bool get running => devices.any((d) => d.syncing);
+
+  SyncStanding get standing {
+    if (devices.isEmpty) return SyncStanding.alone;
+    if (running) return SyncStanding.running;
+    // One that just left stays in sight for a while without answering.
+    bool absent(DeviceStatus d) => d.problem == SyncProblem.unreachable;
+    if (devices.any((d) => d.problem != null && !absent(d))) {
+      return SyncStanding.failing;
+    }
+    final near = devices.where((d) => d.inSight && !absent(d));
+    if (near.isEmpty) return SyncStanding.away;
+    return near.any((d) => d.waiting > 0)
+        ? SyncStanding.behind
+        : SyncStanding.upToDate;
+  }
 
   /// The devices this one could join: they show their code.
   List<NearbyDevice> get joinable => [
@@ -241,6 +274,10 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   String? _invite;
   PairingJoin? _join;
   PairingState? _joining;
+
+  /// Grows with every join started or given up: one still on its way to
+  /// start when that happens never does.
+  var _joins = 0;
 
   /// The devices just paired, whose first exchange is under way.
   final _first = <String>{};
@@ -483,7 +520,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
         _refreshAgain = false;
         _waiting = {
           for (final device in _devices)
-            device.info.id: await _store.countAfter(device.known),
+            device.info.id: await _store.changesAfter(device.known),
         };
       } while (_refreshAgain && ref.mounted);
     } catch (error) {
@@ -805,7 +842,10 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     try {
       invite = PairingInvite.parse(text);
     } on SyncException catch (error) {
-      await cancelJoin();
+      final cancelled = cancelJoin();
+      final turn = _joins;
+      await cancelled;
+      if (turn != _joins) return;
       _joining = PairingFailed(error.problem);
       return _publish();
     }
@@ -823,13 +863,23 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   );
 
   Future<void> _startJoin(PairingJoin Function(SyncEndpoint) start) async {
-    await cancelJoin();
+    final cancelled = cancelJoin();
+    final turn = _joins;
+    _joining = const PairingWaiting();
+    _publish();
+    await cancelled;
+    if (turn != _joins || !ref.mounted) return;
     // The listener first: the other device notes where to call this one.
     final looking = _looking;
     _looking = true;
     await _settle();
+    if (turn != _joins || !ref.mounted) return;
     final endpoint = _endpoint;
-    if (endpoint == null || !ref.mounted) return;
+    if (endpoint == null) {
+      _looking = looking;
+      _joining = null;
+      return _publish();
+    }
     final join = _join = start(endpoint);
     _looking = looking;
     _joining = join.state;
@@ -843,6 +893,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   /// Gives up the join. Once the devices are paired this only cuts the first
   /// exchange, which the next sync goes on with.
   Future<void> cancelJoin() async {
+    _joins++;
     final join = _join;
     _join = null;
     _joining = null;

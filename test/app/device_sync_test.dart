@@ -107,6 +107,21 @@ void main() {
       expect(await (await b.repo).needsSetup(), isTrue);
     });
 
+    test('a join given up before it starts never does', () async {
+      await a.sync.host();
+      final offer = await a.until((s) => s.hosting?.invite != null);
+      await b.sync.look();
+      final joining = b.sync.joinScanned(offer.hosting!.invite!);
+      expect(b.state.joining, isA<PairingWaiting>());
+      await b.sync.stopLooking();
+      await joining;
+      expect(b.state.joining, isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(b.state.joining, isNull);
+      expect(a.state.hosting!.state, isA<PairingWaiting>());
+      expect(b.discovery.isLooking, isFalse);
+    });
+
     test('says that what was scanned is no pairing code', () async {
       await b.sync.joinScanned('https://example.org');
       expect(

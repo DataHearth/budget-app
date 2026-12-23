@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/device_sync.dart';
 import '../../app/providers.dart';
 import '../../budget/settings.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
+import '../../sync/pairing.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
 import '../icons.dart';
@@ -17,11 +20,25 @@ import '../settings/settings_screen.dart'
     show SettingsSection, backupPickerProvider;
 import '../settings/settings_widgets.dart';
 import '../shell.dart' show Destination;
+import '../sync/qr_reader.dart';
 import '../widgets.dart';
 import '../ynab/ynab_entry.dart';
 import '../ynab/ynab_screen.dart';
+import 'join_step.dart';
 
-enum _Step { welcome, budget, start, bank, done }
+enum _Step { welcome, join, budget, start, bank, done }
+
+/// The steps of a budget created on this device.
+const _creating = [
+  _Step.welcome,
+  _Step.budget,
+  _Step.start,
+  _Step.bank,
+  _Step.done,
+];
+
+/// The steps of a device that joins one which already holds the budget.
+const _joining = [_Step.welcome, _Step.join, _Step.done];
 
 enum _Start { scratch, import, restore }
 
@@ -58,7 +75,7 @@ const _numberStyles = [
 
 /// First launch: settles the budget's name and formats, then starts it from
 /// a few groups, from a YNAB budget or from a backup, and points at where
-/// its transactions will come from.
+/// its transactions will come from. Or receives it from another device.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, required this.onDone});
 
@@ -87,13 +104,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   _Backup? _backup;
   var _backupBad = false;
 
+  final _form = JoinForm();
+
+  /// How the join ended, once this device is paired.
+  PairingDone? _joined;
+
+  late final DeviceSync _sync = ref.read(deviceSyncProvider.notifier);
+
   /// Set while a YNAB budget is taken over instead.
   var _ynab = false;
   var _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    _form.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _name.dispose();
+    _form.dispose();
+    if (_step == _Step.join) scheduleMicrotask(_sync.stopLooking);
     super.dispose();
   }
 
@@ -102,11 +134,57 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _step = step;
   });
 
-  bool get _canBack =>
-      _step == _Step.budget || _step == _Step.start || _step == _Step.bank;
+  List<_Step> get _steps =>
+      _step == _Step.join || _joined != null ? _joining : _creating;
+
+  bool get _canBack => _step != _Step.welcome && _step != _Step.done;
 
   void _back() {
-    if (_canBack) _go(_Step.values[_step.index - 1]);
+    if (_step == _Step.join) {
+      unawaited(_leaveJoin());
+    } else if (_canBack) {
+      _go(_steps[_steps.indexOf(_step) - 1]);
+    }
+  }
+
+  void _openJoin() {
+    _form.clear();
+    unawaited(_sync.look());
+    _go(_Step.join);
+  }
+
+  /// Once the budget is on its way, this device belongs to the others: going
+  /// back takes erasing what arrived.
+  Future<void> _leaveJoin() async {
+    if (_busy) return;
+    if (ref.read(deviceSyncProvider).joining is PairingAccepted) {
+      final sure = await askPanel(
+        context,
+        title: SyncLabels.stopTitle,
+        text: SyncLabels.stopText,
+        confirm: SyncLabels.stopConfirm,
+        danger: true,
+      );
+      // Everything may have arrived meanwhile.
+      if (!sure || !mounted || _step != _Step.join) return;
+      setState(() => _busy = true);
+      try {
+        await _sync.erase();
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted) return;
+    } else {
+      unawaited(_sync.stopLooking());
+    }
+    _go(_Step.welcome);
+  }
+
+  void _onJoining(PairingState? state) {
+    if (state is! PairingDone || _step != _Step.join) return;
+    _joined = state;
+    unawaited(_sync.stopLooking());
+    _go(_Step.done);
   }
 
   MonthStart get _monthStart => _monthKind == MonthStartKind.first
@@ -129,6 +207,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// settings.
   Future<void> _create() async {
     final repo = await ref.read(repositoryProvider.future);
+    // A join given up at the very moment it was accepted leaves this device
+    // paired: a second budget would mix with the one of the other device.
+    if (!await repo.needsSetup()) return;
     final backup = _backup;
     if (_start == _Start.restore && backup != null) {
       await repo.restore(backup.content);
@@ -238,8 +319,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       );
     }
 
+    if (_step == _Step.join) {
+      ref.listen<PairingState?>(
+        deviceSyncProvider.select((s) => s.joining),
+        (_, state) => _onJoining(state),
+      );
+    }
+
+    final joining = _step == _Step.join
+        ? ref.watch(deviceSyncProvider.select((s) => s.joining))
+        : null;
     final Widget? footer = switch (_step) {
       _Step.welcome => null,
+      _Step.join => _busy ? null : joinFooter(_form, joining, _sync),
       _Step.budget => PrimaryButton(
         label: Onboard.next,
         onTap: () => _go(_Step.start),
@@ -284,7 +376,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: Row(
                   spacing: 6,
                   children: [
-                    for (final step in _Step.values)
+                    for (final step in _steps)
                       Expanded(
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
@@ -300,10 +392,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ],
                 ),
               ),
-              SizedBox(
-                width: 52,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 52),
                 child: Text(
-                  Onboard.stepOf(_step.index + 1, _Step.values.length),
+                  Onboard.stepOf(_steps.indexOf(_step) + 1, _steps.length),
                   textAlign: TextAlign.right,
                   style: TextStyle(fontSize: 12, color: c.textTertiary).amount,
                 ),
@@ -324,7 +416,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               },
               duration: Duration(milliseconds: _forward == null ? 300 : 260),
               child: switch (_step) {
-                _Step.welcome => _Welcome(onCreate: () => _go(_Step.budget)),
+                _Step.welcome => _Welcome(
+                  onCreate: () => _go(_Step.budget),
+                  onJoin: _openJoin,
+                ),
+                _Step.join => JoinStep(_form, erasing: _busy),
                 _Step.budget => _budget(context),
                 _Step.start => _startChoice(context),
                 _Step.bank => _Bank(
@@ -343,7 +439,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   onManual: () => _finish(null),
                 ),
-                _Step.done => const _Done(),
+                _Step.done => switch (_joined) {
+                  final joined? => _Joined(joined),
+                  null => const _Done(),
+                },
               },
             ),
           ),
@@ -414,7 +513,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 18,
       children: [
-        const _Title(Onboard.budgetTitle, Onboard.budgetText),
+        const StepTitle(Onboard.budgetTitle, text: Onboard.budgetText),
         LabeledField(
           label: Onboard.name,
           controller: _name,
@@ -556,7 +655,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 18,
       children: [
-        const _Title(Onboard.startTitle),
+        const StepTitle(Onboard.startTitle),
         Semantics(
           container: true,
           label: Onboard.startTitle,
@@ -729,43 +828,6 @@ class _EntranceState extends State<_Entrance>
   }
 }
 
-class _Title extends StatelessWidget {
-  const _Title(this.title, [this.text]);
-
-  final String title;
-  final String? text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 6,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.4,
-            ),
-          ),
-        ),
-        if (text != null)
-          Text(
-            text!,
-            style: TextStyle(
-              fontSize: 14.5,
-              height: 1.45,
-              color: context.colors.textSecondary,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// A control, or several, under the label of a field.
 class _Labeled extends StatelessWidget {
   const _Labeled({required this.label, required this.children});
@@ -796,14 +858,14 @@ class _Labeled extends StatelessWidget {
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.onCreate});
+  const _Welcome({required this.onCreate, required this.onJoin});
 
   final VoidCallback onCreate;
+  final VoidCallback onJoin;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final m = context.metrics;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 18,
@@ -843,56 +905,24 @@ class _Welcome extends StatelessWidget {
           container: true,
           label: Onboard.ways,
           explicitChildNodes: true,
-          child: Tappable(
-            onTap: onCreate,
-            radius: m.radiusLarge,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 76),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border.all(color: c.line),
-                borderRadius: BorderRadius.circular(m.radiusLarge),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              _WayIn(
+                icon: PcIcons.plus,
+                title: Onboard.create,
+                text: Onboard.createText,
+                lead: true,
+                onTap: onCreate,
               ),
-              child: Row(
-                spacing: 14,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: c.accent,
-                      borderRadius: BorderRadius.circular(m.radius),
-                    ),
-                    child: PcIcon(PcIcons.plus, size: 24, color: c.onAccent),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        const Text(
-                          Onboard.create,
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          Onboard.createText,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.4,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
-                ],
+              _WayIn(
+                icon: PcIcons.devices,
+                title: Onboard.join,
+                text: Onboard.joinText(camera: canReadQrCodes),
+                onTap: onJoin,
               ),
-            ),
+            ],
           ),
         ),
         Row(
@@ -916,6 +946,86 @@ class _Welcome extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// One of the two ways in, on the first step.
+class _WayIn extends StatelessWidget {
+  const _WayIn({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.onTap,
+    this.lead = false,
+  });
+
+  final String icon;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+
+  /// The usual one, in the full accent.
+  final bool lead;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    return Tappable(
+      onTap: onTap,
+      radius: m.radiusLarge,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 76),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(m.radiusLarge),
+        ),
+        child: Row(
+          spacing: 14,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: lead ? c.accent : c.accentSoft,
+                borderRadius: BorderRadius.circular(m.radius),
+              ),
+              child: PcIcon(
+                icon,
+                size: 24,
+                color: lead ? c.onAccent : c.accentText,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    text,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1269,7 +1379,7 @@ class _Bank extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 18,
       children: [
-        const _Title(Onboard.bankTitle, Onboard.bankText),
+        const StepTitle(Onboard.bankTitle, text: Onboard.bankText),
         LinedCard(
           large: true,
           children: [
@@ -1386,7 +1496,7 @@ class _Done extends ConsumerWidget {
           ),
           child: PcIcon(PcIcons.check, size: 24, color: c.ok),
         ),
-        const _Title(Onboard.doneTitle, Onboard.doneText),
+        const StepTitle(Onboard.doneTitle, text: Onboard.doneText),
         _Numbered(
           accounts
               ? [
@@ -1402,6 +1512,58 @@ class _Done extends ConsumerWidget {
                   Onboard.assignLater,
                 ],
         ),
+      ],
+    );
+  }
+}
+
+/// What a device that joined holds, or why the budget is still on its way.
+class _Joined extends ConsumerWidget {
+  const _Joined(this.joined);
+
+  final PairingDone joined;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors;
+    final data = ref.watch(budgetDataProvider).value;
+    final name = SyncLabels.name(joined.device.info);
+    final problem = joined.syncProblem;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 18,
+      children: [
+        const SizedBox(height: 8),
+        Container(
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: problem == null ? c.okBackground : c.warnBackground,
+            shape: BoxShape.circle,
+          ),
+          child: PcIcon(
+            problem == null ? PcIcons.check : PcIcons.sync,
+            size: 24,
+            color: problem == null ? c.ok : c.warn,
+          ),
+        ),
+        if (problem == null)
+          StepTitle(SyncLabels.doneTitle, text: SyncLabels.doneText(name))
+        else ...[
+          StepTitle(SyncLabels.cutTitle, text: SyncLabels.cutText(name)),
+          WarnNote(SyncLabels.exchangeProblem(problem)),
+        ],
+        _Numbered([
+          if (problem == null)
+            SyncLabels.arrived(
+              data?.accounts.where((a) => !a.deleted).length ?? 0,
+              data?.categories.where((c) => !c.deleted).length ?? 0,
+              name,
+            ),
+          SyncLabels.byItself,
+          SyncLabels.anywhere,
+        ]),
       ],
     );
   }

@@ -369,6 +369,44 @@ class RadioDot extends StatelessWidget {
   }
 }
 
+/// The title of a step of the setup, and what it is about.
+class StepTitle extends StatelessWidget {
+  const StepTitle(this.title, {super.key, this.text});
+
+  final String title;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.4,
+            ),
+          ),
+        ),
+        if (text != null)
+          Text(
+            text!,
+            style: TextStyle(
+              fontSize: 14.5,
+              height: 1.45,
+              color: context.colors.textSecondary,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// A warning in a step, read out when it appears.
 class WarnNote extends StatelessWidget {
   const WarnNote(this.text, {super.key});

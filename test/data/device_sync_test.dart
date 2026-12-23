@@ -172,6 +172,9 @@ void main() {
       final before = await b.store.vector();
       final missing = await a.store.countAfter(before);
       expect(missing, greaterThan(5));
+      // One action of the user, whatever it takes in operations.
+      expect(await a.store.changesAfter(before), 1);
+      expect(await b.store.changesAfter(before), 0);
 
       final all = await a.store.opsAfter(before, limit: 1000);
       expect(all, hasLength(missing));

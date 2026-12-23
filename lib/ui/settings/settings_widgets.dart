@@ -114,6 +114,7 @@ class SettingRow extends StatelessWidget {
     super.key,
     required this.label,
     this.description,
+    this.warning,
     this.trailing,
     this.color,
     this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -121,6 +122,9 @@ class SettingRow extends StatelessWidget {
 
   final String label;
   final String? description;
+
+  /// What goes wrong with it, under the description.
+  final String? warning;
   final Widget? trailing;
   final Color? color;
 
@@ -150,6 +154,11 @@ class SettingRow extends StatelessWidget {
               height: 1.4,
               color: c.textTertiary,
             ),
+          ),
+        if (warning != null)
+          Text(
+            warning!,
+            style: TextStyle(fontSize: 12.5, height: 1.4, color: c.warn),
           ),
       ],
     );

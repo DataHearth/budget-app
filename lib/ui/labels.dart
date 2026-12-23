@@ -1,3 +1,4 @@
+import '../app/device_sync.dart';
 import '../app/preferences.dart';
 import '../budget/budget_math.dart';
 import '../budget/schedule.dart';
@@ -10,6 +11,7 @@ import '../import/bank_sync.dart';
 import '../import/classify.dart';
 import '../import/rules.dart';
 import '../import/statement.dart';
+import '../sync/problem.dart';
 import '../sync/sync_store.dart';
 
 // Every user-facing sentence lives here, in French, the source language.
@@ -1535,7 +1537,6 @@ abstract final class Prefs {
   static const budget = 'Budget';
   static const budgetSummary = 'Nom, devise et formats';
   static const devices = 'Appareils et synchro';
-  static const devicesSummary = 'Synchro à venir · sauvegardes';
   static const language = 'Langue et formats';
   static const languageSummary = 'Français · formats régionaux';
   static const categories = 'Catégories';
@@ -1548,7 +1549,7 @@ abstract final class Prefs {
   static const display = 'Affichage';
   static const displaySummary = 'Thème, taille du texte, montants';
   static const security = 'Sécurité';
-  static const securitySummary = 'Verrouillage par code';
+  static const securitySummary = 'Verrouillage et chiffrement';
   static const data = 'Import et export';
   static const dataSummary = 'Fichiers, sauvegardes, suppression';
   static const about = 'À propos';
@@ -1570,11 +1571,7 @@ abstract final class Prefs {
   static const exportCta = 'Exporter';
 
   static const sync = 'Synchronisation';
-  static const syncNote =
-      'Pas de serveur : vos appareils échangeront leurs modifications entre '
-      'eux, sur le même Wi-Fi. Cette synchronisation n’est pas encore là.';
   static const syncState = 'État';
-  static const syncStateDesc = 'Ce budget ne vit que sur cet appareil.';
   static const backups = 'Sauvegardes';
   static const lastBackup = 'Dernière sauvegarde';
   static const never = 'Jamais';
@@ -1606,6 +1603,8 @@ abstract final class Prefs {
   static const restore = 'Restaurer une sauvegarde';
   static const restoreDesc =
       'Remplace ce budget par une copie antérieure. Annulable ensuite.';
+  static const restoreDevices =
+      'Vos autres appareils suivent à la prochaine synchro.';
   static const restoreCta = 'Restaurer';
   static const restorePick = 'Choisir une sauvegarde';
   static const restoreOther = 'Autre fichier…';
@@ -1825,6 +1824,10 @@ abstract final class Prefs {
   static const lockedText = 'Saisissez votre code pour continuer.';
   static const unlock = 'Déverrouiller';
 
+  static const encryption = 'Chiffrement';
+  static const encryptionNote =
+      'Sans compte ni serveur, la sécurité tient à vos appareils.';
+
   static const importTitle = 'Importer';
   static const ynab = 'Budget YNAB';
   static const ynabDesc =
@@ -1853,6 +1856,9 @@ abstract final class Prefs {
       'Tous les comptes, catégories et opérations sont effacés de cet '
       'appareil, avec l’historique qui permet d’annuler. Vos fichiers de '
       'sauvegarde ne sont pas touchés. Cette action est définitive.';
+  static const deleteBudgetDevices =
+      'Vos autres appareils gardent le budget ; celui-ci ne se '
+      'synchronise plus avec eux.';
   static const deleteBudgetField = 'Saisissez le nom du budget pour confirmer';
   static const deleteBudgetConfirm = 'Supprimer le budget';
   static const csvHeader = [
@@ -2606,12 +2612,19 @@ abstract final class Onboard {
 
   static const appName = 'Pécule';
   static const intro =
-      'Votre budget vit sur cet appareil. Pas de compte à créer, pas de '
-      'serveur.';
+      'Votre budget vit sur vos appareils. Pas de compte à créer, pas de '
+      'serveur : ils se synchronisent entre eux, en Wi-Fi.';
   static const ways = 'Comment commencer';
   static const create = 'Créer un budget sur cet appareil';
-  static const createText = 'Vous partez de zéro ou d’un import.';
-  static const private = 'Rien ne quitte cet appareil.';
+  static const createText =
+      'Votre premier appareil. Vous partez de zéro ou d’un import.';
+  static const join = 'Rejoindre un appareil qui a déjà le budget';
+  static String joinText({required bool camera}) => camera
+      ? 'Scannez son code QR, ou retrouvez-le sur le Wi-Fi.'
+      : 'Retrouvez-le sur le Wi-Fi, ou donnez son adresse.';
+  static const private =
+      'Rien ne quitte vos appareils : la synchro passe par votre réseau '
+      'local et reste chiffrée de bout en bout.';
 
   static const budgetTitle = 'Votre budget';
   static const budgetText = 'Tout se modifie plus tard dans les réglages.';
@@ -2723,7 +2736,7 @@ abstract final class Onboard {
     ),
   ];
   static String methodNumber(int index) => '${index + 1}'.padLeft(2, '0');
-  static const free = 'Logiciel libre. Vos données restent sur cet appareil.';
+  static const free = 'Logiciel libre. Vos données restent sur vos appareils.';
 }
 
 /// The strings of the accounts overview and of the panel that adds one.
@@ -3260,5 +3273,416 @@ abstract final class SyncLabels {
     DeviceKind.phone => 'Téléphone',
     DeviceKind.tablet => 'Tablette',
     DeviceKind.computer => 'Ordinateur',
+  };
+
+  static String name(DeviceInfo device) =>
+      device.name.isEmpty ? unnamed(device.kind) : device.name;
+
+  // Where the devices stand, beside the name of the budget.
+  static const running = 'Synchro des appareils…';
+  static const failing = 'Synchro à vérifier';
+  static const behind = 'Modifications à envoyer';
+  static const away = 'Aucun appareil à portée';
+  static String upToDate(String? ago) =>
+      'Appareils à jour${ago == null ? '' : ' · $ago'}';
+
+  static String summary(int devices) =>
+      '${devices == 0 ? 'Aucun autre appareil' : _plural(devices, 'appareil appairé', 'appareils appairés')}'
+      ' · sauvegardes';
+
+  static const thisDevice = 'Cet appareil';
+  static const deviceName = 'Nom de cet appareil';
+  static const visible = 'Visible par mes autres appareils';
+  static const visibleDesc =
+      'Seulement sur le réseau où vous êtes. Masqué, il se synchronise encore '
+      'avec ceux qui connaissent son adresse.';
+
+  static const paired = 'Appareils appairés';
+  static const pairedNote =
+      'Pas de serveur\u00A0: vos appareils échangent leurs modifications entre '
+      'eux, dès que Pécule est ouvert sur le même Wi-Fi.';
+  static const exchanging = 'Échange en cours…';
+  static String near(String? ago) => ago == null
+      ? 'Sur ce Wi-Fi · jamais synchronisé'
+      : 'Sur ce Wi-Fi · synchronisé $ago';
+  static String far(String? ago) => ago == null
+      ? 'Hors de portée · jamais synchronisé'
+      : 'Hors de portée · synchronisé $ago';
+  static String toSend(int changes) =>
+      '${_plural(changes, 'modification', 'modifications')} à lui envoyer';
+  static const remove = 'Retirer';
+  static String removeDevice(String name) => 'Retirer $name';
+  static const add = 'Ajouter un appareil';
+  static const addDesc =
+      'Affiche un code QR à scanner depuis le nouvel appareil.';
+  static const addCta = 'Ajouter';
+
+  static String removeTitle(String name) =>
+      'Retirer «\u00A0$name\u00A0»\u00A0?';
+  static String removeText({required bool others}) =>
+      'Il ne recevra plus vos modifications et n’enverra plus les siennes. Le '
+      'budget qu’il contient déjà y reste, tant que vous ne l’effacez pas '
+      'là-bas.'
+      '${others ? ' S’il est aussi appairé à un autre de vos appareils, '
+                'retirez-le là-bas également.' : ''}';
+  static const removeConfirm = 'Retirer l’appareil';
+
+  static String state(SyncStanding standing) => switch (standing) {
+    SyncStanding.alone => 'Aucun appareil',
+    SyncStanding.running => 'En cours',
+    SyncStanding.failing => 'À vérifier',
+    SyncStanding.away || SyncStanding.behind => 'En attente',
+    SyncStanding.upToDate => 'À jour',
+  };
+  static const stateAlone = 'Ce budget ne vit que sur cet appareil.';
+  static const stateRunning = 'Échange avec les appareils à portée.';
+  static const stateFailing =
+      'Un échange n’a pas abouti\u00A0: voyez pourquoi sous le nom de '
+      'l’appareil.';
+  static const stateAway =
+      'Aucun appareil appairé sur ce Wi-Fi pour l’instant.';
+  static const stateBehind = 'Des modifications restent à envoyer.';
+  static String stateUpToDate(String? ago) =>
+      ago == null ? 'Tout est échangé.' : 'Dernier échange $ago.';
+  static String waitingAway(int changes) => changes == 1
+      ? '1 modification attend un appareil hors de portée.'
+      : '$changes modifications attendent un appareil hors de portée.';
+  static const syncNow = 'Synchroniser maintenant';
+  static const syncNowDesc =
+      'Cherche vos appareils sur le Wi-Fi et échange les modifications.';
+  static const syncCta = 'Synchroniser';
+  static const syncing = 'Synchro…';
+  static const auto = 'Synchro automatique';
+  static const autoDesc =
+      'Dès que deux appareils appairés se retrouvent sur le même Wi-Fi. '
+      'Désactivée ici, vos autres appareils peuvent encore la lancer.';
+
+  static const nobody =
+      'Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même '
+      'réseau, puis synchronisez à nouveau.';
+  static const cannotListen =
+      'Vos autres appareils ne peuvent pas joindre celui-ci\u00A0: aucun port '
+      'réseau n’a pu être ouvert. Vérifiez que le système laisse Pécule accéder '
+      'au réseau, puis relancez-le.';
+
+  // On the security of the exchanges.
+  static const encrypted = 'Synchro entre appareils';
+  static const encryptedDesc =
+      'Chaque paire d’appareils chiffre ses échanges avec sa propre clé. Elle '
+      'est créée à l’appairage et transmise par une liaison déjà chiffrée, que '
+      'vous vérifiez en comparant les six chiffres.';
+  static const encryptedTag = 'Chiffrée';
+
+  // On the device that holds the budget, while it waits for a new one.
+  static const pairText =
+      'Sur le nouvel appareil, ouvrez Pécule, choisissez «\u00A0Rejoindre un '
+      'appareil\u00A0» et scannez ce code. Les deux appareils doivent être sur '
+      'le même Wi-Fi.';
+  static const hidden =
+      'Cet appareil est masqué\u00A0: il n’apparaîtra pas dans la recherche '
+      'Wi-Fi. Le code QR et l’adresse, eux, fonctionnent.';
+  static const qr = 'Code QR d’appairage';
+  static const preparing = 'Préparation du code…';
+  static const noCamera = 'Sans appareil photo';
+  static const code = 'Code d’appairage';
+  static const waiting = 'En attente du nouvel appareil…';
+  static String attempts(int left) => left == 1
+      ? 'Encore 1 essai avant que ce code ne serve plus.'
+      : 'Encore $left essais avant que ce code ne serve plus.';
+  static String asks(String name) => '$name demande à rejoindre ce budget';
+  static const compare =
+      'Acceptez seulement si ce code s’affiche aussi sur le nouvel appareil';
+  static const refuse = 'Refuser';
+  static const accept = 'Accepter';
+  static const newCode = 'Afficher un nouveau code';
+  static const retry = 'Réessayer';
+  static const noNetwork =
+      'Cet appareil n’est relié à aucun réseau local. Connectez-le au même '
+      'Wi-Fi que le nouvel appareil, puis réessayez.';
+  static String joined(String name) => '$name a rejoint ce budget';
+
+  /// Two groups of three digits.
+  static String digits(String code) => code.length == 6
+      ? '${code.substring(0, 3)}\u00A0${code.substring(3)}'
+      : code;
+
+  /// One digit after the other: read as a number, it could not be compared.
+  static String spokenDigits(String code) => code.split('').join(' ');
+
+  // On the device that joins.
+  static const join = 'Rejoindre un appareil';
+  static const joinText =
+      'Sur l’appareil qui a déjà votre budget, ouvrez Réglages, Appareils et '
+      'synchro, puis Ajouter un appareil.';
+  static const ways = 'Moyen d’appairage';
+  static const wayQr = 'Code QR';
+  static const wayWifi = 'Wi-Fi';
+  static const wayAddress = 'Adresse';
+
+  static const camera = 'Aperçu de l’appareil photo';
+  static const aim = 'Visez le code QR affiché sur l’autre appareil';
+  static const aimHint =
+      'Pécule demande l’appareil photo uniquement pour lire ce code.';
+  static const scanned = 'Code QR reconnu';
+  static const scanAgain = 'Scanner à nouveau';
+  static const cameraDenied = 'Pas d’accès à l’appareil photo';
+  static const cameraDeniedHint =
+      'Autorisez-le pour Pécule dans les réglages du système, ou passez par le '
+      'Wi-Fi ou l’adresse.';
+  static const cameraMissing = 'Appareil photo indisponible';
+  static const cameraMissingHint =
+      'Fermez les applications qui s’en servent, ou passez par le Wi-Fi ou '
+      'l’adresse.';
+
+  static const found = 'Appareils trouvés sur ce Wi-Fi';
+  static const searching = 'Recherche de vos appareils…';
+  static String notOffering(List<String> names) => names.length == 1
+      ? '${names.single} est sur ce réseau, mais n’attend personne\u00A0: '
+            'ouvrez-y Ajouter un appareil.'
+      : 'Vos appareils sont sur ce réseau, mais aucun n’attend personne\u00A0: '
+            'ouvrez Ajouter un appareil sur l’un d’eux.';
+  static String foundDesc(DeviceKind kind, String host) =>
+      '${unnamed(kind)} · $host';
+  static const nothingFound =
+      'Rien ne s’affiche\u00A0? Les Wi-Fi invités ou d’hôtel bloquent souvent '
+      'la recherche, un pare-feu aussi. Certains systèmes demandent l’accès au '
+      'réseau local\u00A0: acceptez-le, ou passez par un autre moyen.';
+
+  static const address = 'Adresse de l’appareil';
+  static const addressHint = '192.168.1.24:47800';
+  static const addressBad = 'Une adresse s’écrit comme $addressHint.';
+  static const codeHint = '4827-9153';
+  static const codeBad = 'Le code a huit chiffres, comme $codeHint.';
+  static const addressText =
+      'Les deux sont écrits sous le code QR, sur l’autre appareil. Les deux '
+      'appareils doivent être sur le même réseau.';
+  static const joinCta = 'Rejoindre ce budget';
+  static const cancel = 'Annuler';
+
+  static const connecting = 'Connexion à l’autre appareil…';
+  static const verification = 'Code de vérification';
+  static String verify(String name) =>
+      'Vérifiez que ce code s’affiche aussi sur $name, puis acceptez la '
+      'demande là-bas.';
+
+  static const receiving = 'Réception du budget';
+  static String receivingText(String name) =>
+      'Gardez Pécule ouvert ici et sur $name jusqu’à la fin.';
+  static const receivingStart = 'L’autre appareil prépare l’envoi…';
+  static String receivedShare(double percent) => '${percent0(percent)} reçus';
+  static const stopTitle = 'Arrêter la réception\u00A0?';
+  static const stopText =
+      'Ce qui est déjà arrivé est effacé de cet appareil. L’autre garde son '
+      'budget\u00A0; retirez-y cet appareil de la liste si vous ne le '
+      'rejoignez plus.';
+  static const stopConfirm = 'Arrêter et effacer';
+  static const erasing = 'Effacement de ce qui était arrivé…';
+
+  static const doneTitle = 'Budget reçu';
+  static String doneText(String name) =>
+      'Cet appareil et $name restent maintenant à jour l’un de l’autre.';
+  static (String, String) arrived(int accounts, int categories, String name) =>
+      (
+        'Tout est arrivé',
+        '${_plural(accounts, 'compte', 'comptes')}, '
+            '${_plural(categories, 'catégorie', 'catégories')} et tout '
+            'l’historique, reçus de $name.',
+      );
+  static const byItself = (
+    'La synchro se fait toute seule',
+    'Dès que deux de vos appareils ouvrent Pécule sur le même Wi-Fi, ils '
+        'échangent leurs modifications.',
+  );
+  static const anywhere = (
+    'Saisissez où que vous soyez',
+    'Sans réseau, tout fonctionne. Vos saisies partent à la prochaine '
+        'rencontre des appareils.',
+  );
+  static const cutTitle = 'Appareils appairés';
+  static String cutText(String name) =>
+      'Le budget de $name n’est pas encore arrivé en entier. La réception '
+      'reprend dès que les deux appareils ouvrent Pécule sur le même réseau.';
+
+  static const _repair =
+      'supprimez le budget sur l’appareil le moins à jour, puis, depuis '
+      'celui-là, rejoignez l’autre.';
+  static const _clocks =
+      'Les horloges des deux appareils ont plus d’un jour d’écart. Réglez la '
+      'date et l’heure de celui qui se trompe';
+  static const _versions =
+      'Les deux appareils ont des versions de Pécule trop différentes. '
+      'Mettez-les à jour tous les deux';
+  static const _local =
+      'Le budget de cet appareil n’a pas pu être lu ou écrit. Libérez de '
+      'l’espace si besoin, relancez Pécule';
+  static const _tampered =
+      'Des données altérées en route ont été rejetées. Recommencez, de '
+      'préférence sur un réseau de confiance.';
+
+  /// Why the last exchange with a paired device failed, and what to do.
+  static String exchangeProblem(SyncProblem problem) => switch (problem) {
+    SyncProblem.unreachable =>
+      'Il est sur ce réseau, mais ne répond pas. Ouvrez-y Pécule\u00A0; s’il a '
+          'un pare-feu, autorisez-y le port TCP 47800.',
+    SyncProblem.connectionLost ||
+    SyncProblem.timeout ||
+    SyncProblem.cancelled ||
+    SyncProblem.peerCancelled ||
+    SyncProblem.busy =>
+      'L’échange a été coupé avant la fin. Gardez Pécule ouvert sur les deux '
+          'appareils, puis synchronisez à nouveau.',
+    SyncProblem.protocol =>
+      'Il a répondu de façon inattendue. Mettez Pécule à jour sur les deux '
+          'appareils, puis synchronisez à nouveau.',
+    SyncProblem.tampered => _tampered,
+    SyncProblem.unsupportedVersion =>
+      '$_versions, puis synchronisez à nouveau.',
+    SyncProblem.cannotListen => cannotListen,
+    SyncProblem.unknownDevice =>
+      'Il ne reconnaît plus cet appareil. Pour les appairer de nouveau, '
+          'retirez-le ici, $_repair',
+    SyncProblem.wrongKey ||
+    SyncProblem.wrongCode ||
+    SyncProblem.badInvite ||
+    SyncProblem.noOffer ||
+    SyncProblem.tooManyAttempts ||
+    SyncProblem.offerExpired ||
+    SyncProblem.refused ||
+    SyncProblem.notEmpty ||
+    SyncProblem.peerNotEmpty =>
+      'Les deux appareils n’ont plus la même clé. Pour les appairer de '
+          'nouveau, retirez-le ici, $_repair',
+    SyncProblem.localOutdated =>
+      'Cet appareil a une version de Pécule plus ancienne que lui. Mettez '
+          'celle-ci à jour pour reprendre la synchro.',
+    SyncProblem.peerOutdated =>
+      'Il a une version de Pécule plus ancienne. Mettez-la à jour là-bas pour '
+          'reprendre la synchro.',
+    SyncProblem.clockSkew => '$_clocks, puis synchronisez à nouveau.',
+    SyncProblem.sameDevice =>
+      'Les deux appareils portent la même identité, sans doute parce que les '
+          'données de l’un ont été copiées sur l’autre. Retirez-le ici, '
+          '$_repair',
+    SyncProblem.storeFailed => '$_local, puis synchronisez à nouveau.',
+    SyncProblem.peerFailed =>
+      'Il n’a pas pu lire ou écrire son budget. Libérez-y de l’espace si '
+          'besoin, relancez-y Pécule, puis synchronisez à nouveau.',
+  };
+
+  /// Why this device could not join another, and what to do.
+  static String joinProblem(SyncProblem problem) => switch (problem) {
+    SyncProblem.unreachable =>
+      'L’autre appareil ne répond pas. Gardez-y ouvert Ajouter un appareil et '
+          'vérifiez qu’ils sont sur le même réseau. S’il a un pare-feu, '
+          'autorisez-y le port TCP 47800.',
+    SyncProblem.connectionLost || SyncProblem.timeout =>
+      'La connexion a été coupée avant la fin. Gardez Pécule ouvert sur les '
+          'deux appareils, puis recommencez.',
+    SyncProblem.protocol =>
+      'L’autre appareil a répondu de façon inattendue. Vérifiez l’adresse, et '
+          'mettez Pécule à jour sur les deux appareils.',
+    SyncProblem.tampered => _tampered,
+    SyncProblem.unsupportedVersion => '$_versions, puis recommencez.',
+    SyncProblem.cannotListen =>
+      'Aucun port réseau n’a pu être ouvert. Vérifiez que le système laisse '
+          'Pécule accéder au réseau, puis relancez-le.',
+    SyncProblem.unknownDevice ||
+    SyncProblem.wrongKey ||
+    SyncProblem.wrongCode =>
+      'Ce code n’est pas, ou plus, celui de l’autre appareil. Il change à '
+          'chaque fois\u00A0: prenez celui qui s’y affiche en ce moment.',
+    SyncProblem.localOutdated =>
+      'Cet appareil a une version de Pécule plus ancienne que l’autre. '
+          'Mettez-la à jour ici, puis recommencez.',
+    SyncProblem.peerOutdated =>
+      'L’autre appareil a une version de Pécule plus ancienne. Mettez-la à '
+          'jour là-bas, puis recommencez.',
+    SyncProblem.clockSkew => '$_clocks, puis recommencez.',
+    SyncProblem.sameDevice =>
+      'Les deux appareils portent la même identité. Vérifiez l’adresse\u00A0; '
+          'si elle est bonne, effacez les données de Pécule sur celui-ci dans '
+          'les réglages du système, puis recommencez.',
+    SyncProblem.notEmpty || SyncProblem.peerNotEmpty =>
+      'Cet appareil contient déjà un budget, et deux budgets ne se mélangent '
+          'pas. Supprimez-le d’abord dans Réglages, Import et export.',
+    SyncProblem.badInvite =>
+      'Ce n’est pas un code d’appairage de Pécule. Scannez celui qu’affiche '
+          'Ajouter un appareil sur l’autre appareil.',
+    SyncProblem.noOffer =>
+      'L’autre appareil n’attend personne. Ouvrez-y Réglages, Appareils et '
+          'synchro, puis Ajouter un appareil, et recommencez.',
+    SyncProblem.busy =>
+      'L’autre appareil répond déjà à un autre. Attendez un instant, puis '
+          'recommencez.',
+    SyncProblem.tooManyAttempts =>
+      'Trop d’essais manqués\u00A0: ce code ne sert plus. Affichez-en un '
+          'nouveau sur l’autre appareil, puis recommencez.',
+    SyncProblem.offerExpired =>
+      'Ce code a expiré. Affichez-en un nouveau sur l’autre appareil, puis '
+          'recommencez.',
+    SyncProblem.refused =>
+      'La demande a été refusée sur l’autre appareil. Si les deux codes '
+          'étaient bien les mêmes, recommencez et acceptez-la là-bas.',
+    SyncProblem.cancelled =>
+      'La demande a été annulée. Recommencez quand vous voulez.',
+    SyncProblem.peerCancelled =>
+      'La fenêtre s’est fermée sur l’autre appareil. Rouvrez-y Ajouter un '
+          'appareil, puis recommencez.',
+    SyncProblem.storeFailed => '$_local, puis recommencez.',
+    SyncProblem.peerFailed =>
+      'L’autre appareil n’a pas pu lire ou écrire son budget. Relancez-y '
+          'Pécule, puis recommencez.',
+  };
+
+  /// Why a new device could not join this one, and what to do.
+  static String hostProblem(SyncProblem problem) => switch (problem) {
+    SyncProblem.connectionLost ||
+    SyncProblem.timeout ||
+    SyncProblem.unreachable ||
+    SyncProblem.noOffer ||
+    SyncProblem.busy =>
+      'La connexion avec le nouvel appareil a été coupée. Gardez Pécule ouvert '
+          'des deux côtés, puis recommencez là-bas.',
+    SyncProblem.protocol =>
+      'Un appareil a répondu de façon inattendue. Mettez Pécule à jour des '
+          'deux côtés, puis recommencez là-bas.',
+    SyncProblem.tampered => _tampered,
+    SyncProblem.unsupportedVersion => '$_versions, puis recommencez là-bas.',
+    SyncProblem.cannotListen => cannotListen,
+    SyncProblem.unknownDevice ||
+    SyncProblem.wrongKey ||
+    SyncProblem.wrongCode ||
+    SyncProblem.badInvite =>
+      'Un appareil a donné un mauvais code. Vérifiez là-bas les chiffres '
+          'saisis, puis recommencez.',
+    SyncProblem.localOutdated =>
+      'Cet appareil a une version de Pécule plus ancienne que le nouveau. '
+          'Mettez-la à jour ici, puis recommencez.',
+    SyncProblem.peerOutdated =>
+      'Le nouvel appareil a une version de Pécule plus ancienne. Mettez-la à '
+          'jour là-bas, puis recommencez.',
+    SyncProblem.clockSkew => '$_clocks, puis recommencez là-bas.',
+    SyncProblem.sameDevice =>
+      'Les deux appareils portent la même identité. Effacez les données de '
+          'Pécule sur le nouveau dans les réglages de son système, puis '
+          'recommencez.',
+    SyncProblem.notEmpty || SyncProblem.peerNotEmpty =>
+      'Le nouvel appareil contient déjà un budget, et deux budgets ne se '
+          'mélangent pas. Supprimez-le d’abord là-bas, dans Réglages, Import '
+          'et export.',
+    SyncProblem.tooManyAttempts =>
+      'Trop d’essais manqués\u00A0: ce code ne sert plus. Affichez-en un '
+          'nouveau.',
+    SyncProblem.offerExpired => 'Ce code a expiré. Affichez-en un nouveau.',
+    SyncProblem.refused =>
+      'Demande refusée. Le code reste valable\u00A0: recommencez là-bas si '
+          'c’était une erreur.',
+    SyncProblem.cancelled => 'Ce code ne sert plus. Affichez-en un nouveau.',
+    SyncProblem.peerCancelled =>
+      'Le nouvel appareil a abandonné. Recommencez là-bas quand vous voulez.',
+    SyncProblem.storeFailed => '$_local, puis affichez un nouveau code.',
+    SyncProblem.peerFailed =>
+      'Le nouvel appareil n’a pas pu écrire le budget. Libérez-y de l’espace '
+          'si besoin, relancez-y Pécule, puis recommencez.',
   };
 }

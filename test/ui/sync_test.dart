@@ -1,0 +1,435 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/device_sync.dart';
+import 'package:pecule/app/preferences.dart';
+import 'package:pecule/sync/address.dart';
+import 'package:pecule/sync/pairing.dart';
+import 'package:pecule/sync/problem.dart';
+import 'package:pecule/ui/labels.dart';
+import 'package:pecule/ui/settings/settings_widgets.dart';
+import 'package:pecule/ui/sync/pair_panel.dart';
+import 'package:pecule/ui/sync/qr_code.dart';
+
+import 'harness.dart';
+import 'sync_fake.dart';
+
+const _phone = Size(390, 844);
+const _desktop = Size(1280, 824);
+
+final _justNow = DateTime(2026, 12, 19, 23, 58);
+final _daysAgo = DateTime(2026, 12, 17);
+
+final _devices = [
+  deviceStatus(phone, lastSync: _justNow),
+  deviceStatus(tablet, near: false, lastSync: _daysAgo, waiting: 2),
+];
+
+Finder _label(Pattern label) => find.bySemanticsLabel(label);
+
+RowButton _button(WidgetTester tester, String label) =>
+    tester.widget(find.widgetWithText(RowButton, label));
+
+Preferences _prefs(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+        .read(prefsProvider);
+
+Future<void> _open(WidgetTester tester, String section) async {
+  await tapOn(tester, find.text('Plus'));
+  await tapOn(tester, find.text(section));
+}
+
+void main() {
+  late FakeSync sync;
+  FakeSync start(DeviceSyncState state) => sync = FakeSync(state);
+
+  testApp(
+    'alone, a device says so and offers to add another',
+    _phone,
+    overrides: [fakeSync(() => start(syncState()))],
+    (tester) async {
+      await tapOn(tester, find.text('Plus'));
+      expect(find.text(Prefs.onlyHere), findsOneWidget);
+      expect(find.text('Aucun autre appareil · sauvegardes'), findsOneWidget);
+      await tapOn(tester, find.text(Prefs.devices));
+      expect(find.text(SyncLabels.stateAlone), findsOneWidget);
+      expect(find.text(SyncLabels.state(SyncStanding.alone)), findsOneWidget);
+      expect(_button(tester, SyncLabels.syncCta).onTap, isNull);
+      expect(_label(SyncLabels.add), findsOneWidget);
+      expect(find.text(Prefs.backupNow), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'the paired devices show where they stand',
+    _phone,
+    overrides: [fakeSync(() => start(syncState(devices: _devices)))],
+    (tester) async {
+      await tapOn(tester, find.text('Plus'));
+      expect(find.text('Appareils à jour · il y a 2\u00A0min'), findsOneWidget);
+      expect(find.text('2 appareils appairés · sauvegardes'), findsOneWidget);
+      await tapOn(tester, find.text(Prefs.devices));
+      expect(
+        find.text('Sur ce Wi-Fi · synchronisé il y a 2\u00A0min'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Hors de portée · synchronisé il y a 3 jours · 2 modifications à '
+          'lui envoyer',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Dernier échange il y a 2\u00A0min. 2 modifications attendent un '
+          'appareil hors de portée.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('À jour'), findsOneWidget);
+
+      await tapOn(tester, find.text(SyncLabels.syncCta));
+      expect(sync.asked, ['syncNow']);
+      sync.show(
+        syncState(devices: [deviceStatus(phone, syncing: true), _devices[1]]),
+      );
+      await settle(tester);
+      expect(find.text(SyncLabels.exchanging), findsOneWidget);
+      expect(find.text('En cours'), findsOneWidget);
+      expect(_button(tester, SyncLabels.syncing).onTap, isNull);
+
+      sync.show(syncState(devices: [_devices[1]]));
+      await settle(tester);
+      expect(find.text('En attente'), findsOneWidget);
+      expect(find.textContaining(SyncLabels.stateAway), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'time passing shows without anything else changing',
+    _phone,
+    overrides: [fakeSync(() => start(syncState(devices: _devices)))],
+    (tester) async {
+      await tapOn(tester, find.text('Plus'));
+      clock = clock.add(const Duration(minutes: 3));
+      await tester.pump(const Duration(minutes: 1));
+      expect(find.text('Appareils à jour · il y a 5\u00A0min'), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'what stopped an exchange is said where it can be acted on',
+    _phone,
+    overrides: [fakeSync(() => start(syncState(devices: _devices)))],
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      for (final problem in SyncProblem.values) {
+        sync.show(
+          syncState(
+            devices: [
+              deviceStatus(phone, problem: problem),
+              _devices[1],
+            ],
+            problem: problem,
+          ),
+        );
+        await settle(tester);
+        expect(
+          find.text(SyncLabels.exchangeProblem(problem)),
+          findsWidgets,
+          reason: problem.name,
+        );
+        // One that no longer answers is most often just gone.
+        expect(
+          find.text(
+            problem == SyncProblem.unreachable ? 'En attente' : 'À vérifier',
+          ),
+          findsOneWidget,
+          reason: problem.name,
+        );
+      }
+
+      // Nobody answered, though nothing is wrong with any device.
+      sync.show(
+        syncState(devices: [_devices[1]], problem: SyncProblem.unreachable),
+      );
+      await settle(tester);
+      expect(find.text(SyncLabels.nobody), findsOneWidget);
+      sync.show(
+        syncState(devices: _devices, problem: SyncProblem.cannotListen),
+      );
+      await settle(tester);
+      expect(find.text(SyncLabels.cannotListen), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'this device is renamed, hidden and kept from syncing on its own',
+    _phone,
+    overrides: [fakeSync(() => start(syncState(devices: _devices)))],
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      final field = find.widgetWithText(TextField, 'Portable du bureau');
+      await tester.enterText(field, 'Portable');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      // Emptied, it goes back to the name of the system.
+      await tester.enterText(find.byType(TextField), '');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(sync.asked, ['rename Portable', 'rename ']);
+      expect(field, findsOneWidget);
+
+      await tapOn(tester, find.text(SyncLabels.visible));
+      expect(_prefs(tester).syncVisible, isFalse);
+      await tapOn(tester, find.text(SyncLabels.auto));
+      expect(_prefs(tester).syncAuto, isFalse);
+    },
+  );
+
+  testApp(
+    'a device is unpaired once the user is sure',
+    _phone,
+    overrides: [fakeSync(() => start(syncState(devices: _devices)))],
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      final remove = _label(SyncLabels.removeDevice(phone.name));
+      await tapOn(tester, remove);
+      expect(find.text(SyncLabels.removeTitle(phone.name)), findsOneWidget);
+      expect(find.text(SyncLabels.removeText(others: true)), findsOneWidget);
+      await tapOn(tester, find.text(Prefs.cancel));
+      expect(sync.asked, isEmpty);
+      await tapOn(tester, remove);
+      await tapOn(tester, find.text(SyncLabels.removeConfirm));
+      expect(sync.asked, ['remove tel']);
+    },
+  );
+
+  testApp(
+    'a new device is let in after its code was compared',
+    _phone,
+    overrides: [fakeSync(() => start(syncState()))],
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      await tapOn(tester, _label(SyncLabels.add));
+      expect(sync.asked, ['host']);
+      expect(find.text(SyncLabels.preparing), findsOneWidget);
+
+      sync.showHosting(offer(const PairingWaiting()));
+      await settle(tester);
+      expect(find.byType(QrCodeView), findsOneWidget);
+      expect(_label(SyncLabels.qr), findsOneWidget);
+      expect(find.text('192.168.1.24:47800'), findsOneWidget);
+      expect(find.textContaining('4827-9153', findRichText: true), findsOne);
+      expect(find.text(SyncLabels.waiting), findsOneWidget);
+
+      sync.showHosting(offer(const PairingCompare(tablet, '482917')));
+      await settle(tester);
+      expect(find.text(SyncLabels.asks(tablet.name)), findsOneWidget);
+      expect(find.text('482\u00A0917'), findsOneWidget);
+      expect(_label('4 8 2 9 1 7'), findsOneWidget);
+      await tapOn(tester, find.text(SyncLabels.refuse));
+      expect(sync.asked.last, 'refuse');
+      expect(_button(tester, SyncLabels.accept).onTap, isNull);
+
+      sync.showHosting(
+        offer(
+          const PairingWaiting(lastProblem: SyncProblem.refused),
+          attemptsLeft: 4,
+        ),
+      );
+      await settle(tester);
+      expect(find.textContaining('Encore 4 essais'), findsOneWidget);
+
+      sync.showHosting(offer(const PairingCompare(tablet, '103002')));
+      await settle(tester);
+      await tapOn(tester, find.text(SyncLabels.accept));
+      expect(sync.asked.last, 'accept');
+      sync.showHosting(offer(PairingAccepted(pairedWith(tablet))));
+      await settle(tester);
+      expect(find.byType(PairPanel), findsNothing);
+      expect(find.text(SyncLabels.joined(tablet.name)), findsOneWidget);
+      expect(sync.asked.last, 'stopHosting');
+      // The end of the exchange must not close anything else.
+      sync.showHosting(offer(PairingDone(pairedWith(tablet))));
+      await settle(tester);
+      expect(find.text(SyncLabels.thisDevice.toUpperCase()), findsOneWidget);
+      // The confirmation goes away on its own.
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  testApp(
+    'an offer that cannot be made or no longer holds can be made again',
+    _phone,
+    prepare: (repo) => repo.setPreference('sync_visible', 'false'),
+    overrides: [fakeSync(() => start(syncState()))],
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      await tapOn(tester, _label(SyncLabels.add));
+      expect(find.text(SyncLabels.hidden), findsOneWidget);
+      sync.showHosting(offer(const PairingWaiting(), addresses: const []));
+      await settle(tester);
+      expect(find.text(SyncLabels.noNetwork), findsOneWidget);
+      await tapOn(tester, find.text(SyncLabels.retry));
+      sync.showHosting(
+        offer(const PairingWaiting(), addresses: const []),
+        problem: SyncProblem.cannotListen,
+      );
+      await settle(tester);
+      expect(find.text(SyncLabels.cannotListen), findsOneWidget);
+
+      for (final problem in SyncProblem.values) {
+        sync.showHosting(offer(PairingFailed(problem)));
+        await settle(tester);
+        expect(find.text(SyncLabels.hostProblem(problem)), findsOneWidget);
+      }
+      await tapOn(tester, find.text(SyncLabels.newCode));
+      expect(sync.asked, ['host', 'host', 'host']);
+
+      await tapOn(tester, _label(CommonLabels.close));
+      expect(sync.asked.last, 'stopHosting');
+      expect(find.byType(PairPanel), findsNothing);
+    },
+  );
+
+  for (final locks in [true, false]) {
+    testApp(
+      'leaving the app ${locks ? 'closes' : 'keeps'} the offer '
+      '${locks ? 'when it locks' : 'when it does not lock'}',
+      _phone,
+      overrides: [fakeSync(() => start(syncState()))],
+      (tester) async {
+        await _open(tester, Prefs.devices);
+        if (locks) {
+          final prefs = ProviderScope.containerOf(
+            tester.element(find.byType(Scaffold).first),
+          ).read(preferencesProvider.notifier);
+          await tester.runAsync(() => prefs.set('lock_hash', 'x'));
+        }
+        await tapOn(tester, _label(SyncLabels.add));
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await settle(tester);
+        expect(find.byType(PairPanel), locks ? findsNothing : findsOneWidget);
+        expect(sync.asked.contains('stopHosting'), locks);
+      },
+    );
+  }
+
+  testApp('the security section says how the exchanges are encrypted', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.security);
+    expect(find.text(SyncLabels.encryptedDesc), findsOneWidget);
+    expect(find.text(SyncLabels.encryptedTag), findsOneWidget);
+  });
+
+  testApp(
+    'erasing or restoring says what becomes of the other devices',
+    _phone,
+    overrides: [fakeSync(() => start(syncState(devices: _devices)))],
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      expect(find.textContaining(Prefs.restoreDevices), findsOneWidget);
+      await tapOn(tester, _label(Prefs.backHome));
+      await tapOn(tester, find.text(Prefs.data));
+      await tapOn(tester, find.text(Prefs.deleteBudgetCta));
+      expect(find.textContaining(Prefs.deleteBudgetDevices), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'the sidebar follows the devices',
+    _desktop,
+    platform: TargetPlatform.linux,
+    overrides: [fakeSync(() => start(syncState()))],
+    (tester) async {
+      Future<void> expectLine(String line, List<DeviceStatus> devices) async {
+        sync.show(syncState(devices: devices));
+        await settle(tester);
+        expect(find.text(line), findsOneWidget);
+        expect(
+          tester.getSemantics(_label(Prefs.switchBudget('Budget perso'))),
+          isSemantics(value: line),
+        );
+      }
+
+      await expectLine(Prefs.onlyHere, const []);
+      await expectLine(SyncLabels.running, [
+        deviceStatus(phone, syncing: true, problem: SyncProblem.timeout),
+      ]);
+      await expectLine(SyncLabels.upToDate(null), _devices);
+      await expectLine(SyncLabels.away, [_devices[1]]);
+      await expectLine(SyncLabels.away, [
+        deviceStatus(phone, problem: SyncProblem.unreachable),
+      ]);
+      await expectLine(SyncLabels.failing, [
+        _devices[0],
+        deviceStatus(tablet, near: false, problem: SyncProblem.wrongKey),
+      ]);
+      await expectLine(SyncLabels.behind, [deviceStatus(phone, waiting: 1)]);
+    },
+  );
+
+  for (final (size, platform) in [
+    (const Size(320, 640), TargetPlatform.android),
+    (const Size(768, 1024), TargetPlatform.android),
+    (_desktop, TargetPlatform.linux),
+  ]) {
+    testApp(
+      'the devices fit ${size.width.round()} px in a larger text',
+      size,
+      platform: platform,
+      overrides: [fakeSync(() => start(syncState(devices: _devices)))],
+      (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await settle(tester);
+        await tapOn(
+          tester,
+          find.text(size.width < 600 ? 'Plus' : 'Réglages').last,
+        );
+        await tapOn(tester, find.text(Prefs.devices).last);
+        sync.show(
+          syncState(
+            devices: [
+              deviceStatus(phone, problem: SyncProblem.sameDevice),
+              _devices[1],
+            ],
+            problem: SyncProblem.cannotListen,
+          ),
+        );
+        await settle(tester);
+        await reveal(tester, find.text(SyncLabels.auto));
+        await settle(tester);
+        await tapOn(tester, _label(SyncLabels.add).last);
+        const two = [
+          SyncAddress('192.168.100.124'),
+          SyncAddress('172.31.255.254', 50123),
+        ];
+        sync.showHosting(offer(const PairingWaiting(), addresses: two));
+        await settle(tester);
+        sync.showHosting(
+          offer(const PairingCompare(tablet, '482917'), addresses: two),
+        );
+        await settle(tester);
+        // In sight without scrolling: nothing else says that it came.
+        expect(find.text(SyncLabels.accept).hitTestable(), findsOneWidget);
+        for (final problem in SyncProblem.values) {
+          sync.showHosting(
+            offer(PairingWaiting(lastProblem: problem), addresses: two),
+          );
+          await settle(tester);
+        }
+      },
+    );
+  }
+}

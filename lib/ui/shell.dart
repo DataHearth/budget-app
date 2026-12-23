@@ -27,6 +27,7 @@ import 'labels.dart';
 import 'scheduled/scheduled_screen.dart';
 import 'settings/settings_screen.dart';
 import 'stats/stats_screen.dart';
+import 'sync/sync_line.dart';
 import 'transactions/transaction_form.dart';
 import 'widgets.dart';
 import 'ynab/ynab_screen.dart';
@@ -1028,7 +1029,7 @@ class _Sidebar extends ConsumerWidget {
       selected: selected,
       semanticLabel: count > 0 ? reviewEntry(label, count) : null,
       child: Container(
-        height: height,
+        constraints: BoxConstraints(minHeight: height),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: selected ? c.accentSoft : null,
@@ -1040,7 +1041,7 @@ class _Sidebar extends ConsumerWidget {
             PcIcon(icon, color: selected ? c.accentText : c.text),
             Expanded(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -1380,16 +1381,21 @@ class _Sidebar extends ConsumerWidget {
 }
 
 /// The budget open, at the top of the sidebar, and the menu it unfolds.
-class _BudgetSwitcher extends StatelessWidget {
+class _BudgetSwitcher extends ConsumerWidget {
   const _BudgetSwitcher({required this.name, required this.onOpenSettings});
 
   final String name;
   final ValueChanged<SettingsSection> onOpenSettings;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final m = context.metrics;
+    final sync = ref.watch(deviceSyncProvider.select(syncLine));
+    final (dot, _) = standingColors(
+      c,
+      ref.watch(deviceSyncProvider.select((s) => s.standing)),
+    );
     Widget action(String icon, String label, SettingsSection section) =>
         MenuItemButton(
           onPressed: () => onOpenSettings(section),
@@ -1481,6 +1487,7 @@ class _BudgetSwitcher extends StatelessWidget {
         ),
         child: Semantics(
           expanded: menu.isOpen,
+          value: sync,
           child: Tappable(
             radius: 0,
             semanticLabel: Prefs.switchBudget(name),
@@ -1521,13 +1528,13 @@ class _BudgetSwitcher extends StatelessWidget {
                                 width: 7,
                                 height: 7,
                                 decoration: BoxDecoration(
-                                  color: c.textTertiary,
+                                  color: dot,
                                   shape: BoxShape.circle,
                                 ),
                               ),
                               Flexible(
                                 child: Text(
-                                  Prefs.onlyHere,
+                                  sync,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(

@@ -27,8 +27,10 @@ import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
 import '../stats/stats_export.dart';
+import '../sync/sync_line.dart';
 import '../widgets.dart';
 import 'categories_screen.dart';
+import 'devices_section.dart';
 import 'lock.dart';
 import 'payees_section.dart';
 import 'settings_widgets.dart';
@@ -70,6 +72,10 @@ Future<PickedFile?> _pickBackup() async {
 /// Overridden in tests, which cannot open the system's file dialog.
 final backupPickerProvider = Provider<Future<PickedFile?> Function()>(
   (ref) => _pickBackup,
+);
+
+final _deviceCountProvider = Provider.autoDispose<int>(
+  (ref) => ref.watch(deviceSyncProvider.select((s) => s.devices.length)),
 );
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -338,7 +344,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _deleteBudget(String name) async {
     final sure = await showPanel<bool>(
       context,
-      (_) => _DeleteBudget(name: name),
+      (_) =>
+          _DeleteBudget(name: name, paired: ref.read(_deviceCountProvider) > 0),
     );
     if (sure != true || !mounted) return;
     await ref.read(deviceSyncProvider.notifier).erase();
@@ -503,7 +510,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.budget:
         return Prefs.budgetSummary;
       case SettingsSection.devices:
-        return Prefs.devicesSummary;
+        return SyncLabels.summary(ref.watch(_deviceCountProvider));
       case SettingsSection.language:
         return Prefs.languageSummary;
       case SettingsSection.categories:
@@ -684,11 +691,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            Text(
-                              Prefs.onlyHere,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: c.textTertiary,
+                            EveryMinute(
+                              builder: (context, now) => Consumer(
+                                builder: (context, ref, _) => Text(
+                                  ref.watch(
+                                    deviceSyncProvider.select(
+                                      (s) => syncLine(s, now: now),
+                                    ),
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: c.textTertiary,
+                                  ),
+                                ),
                               ),
                             ),
                             Text(
@@ -963,21 +978,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         final today = ref.watch(todayProvider);
         final last = prefs.lastBackup;
         return [
-          SettingsBlock(
-            title: Prefs.sync,
-            note: Prefs.syncNote,
-            children: [
-              SettingRow(
-                label: Prefs.syncState,
-                description: Prefs.syncStateDesc,
-                trailing: ToneTag(
-                  Prefs.notYet,
-                  fg: c.warn,
-                  bg: c.warnBackground,
-                ),
-              ),
-            ],
-          ),
+          DevicesSection(onDone: _show),
           SettingsBlock(
             title: Prefs.backups,
             children: [
@@ -1021,7 +1022,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               SettingRow(
                 label: Prefs.restore,
-                description: Prefs.restoreDesc,
+                description: ref.watch(_deviceCountProvider) == 0
+                    ? Prefs.restoreDesc
+                    : '${Prefs.restoreDesc} ${Prefs.restoreDevices}',
                 trailing: RowButton(label: Prefs.restoreCta, onTap: _restore),
               ),
             ],
@@ -1237,6 +1240,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
             ],
           ),
+          SettingsBlock(
+            title: Prefs.encryption,
+            note: Prefs.encryptionNote,
+            children: [
+              SettingRow(
+                label: SyncLabels.encrypted,
+                description: SyncLabels.encryptedDesc,
+                trailing: ToneTag(
+                  SyncLabels.encryptedTag,
+                  fg: c.ok,
+                  bg: c.okBackground,
+                ),
+              ),
+            ],
+          ),
         ];
       case SettingsSection.data:
         return [
@@ -1346,7 +1364,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 }
 
 /// The permanent list of the sections, on wider layouts.
-class _SectionNav extends StatelessWidget {
+class _SectionNav extends ConsumerWidget {
   const _SectionNav({
     required this.current,
     required this.budgetName,
@@ -1358,7 +1376,7 @@ class _SectionNav extends StatelessWidget {
   final ValueChanged<SettingsSection> onPick;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final m = context.metrics;
     return Container(
@@ -1414,7 +1432,7 @@ class _SectionNav extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              Prefs.onlyHere,
+                              ref.watch(deviceSyncProvider.select(syncLine)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1550,9 +1568,12 @@ class _Swatches extends StatelessWidget {
 
 /// Asks for the name of the budget before erasing it. Pops true to go on.
 class _DeleteBudget extends StatefulWidget {
-  const _DeleteBudget({required this.name});
+  const _DeleteBudget({required this.name, required this.paired});
 
   final String name;
+
+  /// With other devices, which this one does not erase.
+  final bool paired;
 
   @override
   State<_DeleteBudget> createState() => _DeleteBudgetState();
@@ -1584,7 +1605,9 @@ class _DeleteBudgetState extends State<_DeleteBudget> {
               spacing: 14,
               children: [
                 Text(
-                  Prefs.deleteBudgetText,
+                  widget.paired
+                      ? '${Prefs.deleteBudgetText} ${Prefs.deleteBudgetDevices}'
+                      : Prefs.deleteBudgetText,
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.5,

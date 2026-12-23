@@ -54,6 +54,9 @@ abstract final class PcIcons {
   static const tag = 'M4 4h8l8 8-8 8-8-8z M8.5 8.5h.01';
   static const devices =
       'M4 6h11v8H4z M2 17h12 M17 9h4a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z';
+  static const phone = 'M7 3h10v18H7z M11 18h2';
+  static const tablet = 'M5 3h14v18H5z M11 18h2';
+  static const computer = 'M3 5h18v11H3z M9 20h6 M12 16v4';
   static const grip =
       'M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01';
   static const link =

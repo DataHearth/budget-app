@@ -66,6 +66,10 @@ class BudgetSyncStore implements SyncStore {
   @override
   Future<int> countAfter(VersionVector known) => _journal.countAfter(known);
 
+  /// How many actions of a user the operations [known] does not cover make
+  /// up: what to show of them, one action being many operations.
+  Future<int> changesAfter(VersionVector known) => _journal.batchesAfter(known);
+
   @override
   Future<void> merge(List<Op> ops) async {
     if (ops.isEmpty) return;

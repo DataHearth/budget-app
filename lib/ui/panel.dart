@@ -295,6 +295,7 @@ class LabeledField extends StatelessWidget {
     required this.controller,
     this.hint,
     this.amount = false,
+    this.keyboard,
     this.autofocus = false,
     this.focusNode,
     this.error,
@@ -308,6 +309,10 @@ class LabeledField extends StatelessWidget {
 
   /// Right-aligned, in the amount face, with a numeric keyboard.
   final bool amount;
+
+  /// For what is copied character by character, an address or a code: in the
+  /// amount face, and left as typed.
+  final TextInputType? keyboard;
   final bool autofocus;
   final FocusNode? focusNode;
   final String? error;
@@ -345,18 +350,20 @@ class LabeledField extends StatelessWidget {
                     decimal: true,
                     signed: true,
                   )
-                : TextInputType.text,
-            textCapitalization: amount
+                : keyboard ?? TextInputType.text,
+            autocorrect: keyboard == null,
+            enableSuggestions: keyboard == null,
+            textCapitalization: amount || keyboard != null
                 ? TextCapitalization.none
                 : TextCapitalization.sentences,
             inputFormatters: [
               LengthLimitingTextInputFormatter(amount ? 14 : 60),
             ],
-            style: amount ? style.amount : style,
+            style: amount || keyboard != null ? style.amount : style,
             decoration: fieldDecoration(
               context,
               hint: hint,
-            ).copyWith(errorText: error),
+            ).copyWith(errorText: error, errorMaxLines: 3),
           ),
         ),
       ],

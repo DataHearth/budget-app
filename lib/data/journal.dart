@@ -269,11 +269,17 @@ class Journal {
     ];
   }
 
-  Future<int> countAfter(VersionVector known) async {
+  Future<int> countAfter(VersionVector known) => _count('*', known);
+
+  /// How many actions of a user the operations of [countAfter] make up.
+  Future<int> batchesAfter(VersionVector known) =>
+      _count('DISTINCT batch', known);
+
+  Future<int> _count(String what, VersionVector known) async {
     final (where, variables) = await _beyond(known);
     final found = await _db
         .customSelect(
-          'SELECT count(*) AS n FROM ops WHERE $where',
+          'SELECT count($what) AS n FROM ops WHERE $where',
           variables: variables,
         )
         .getSingle();

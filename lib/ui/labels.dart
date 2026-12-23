@@ -1882,8 +1882,8 @@ abstract final class Prefs {
   static const sourceDesc = 'Signalements et contributions bienvenus.';
   static const releases = 'Nouvelles versions';
   static const releasesDesc = 'Chaque version publiée, avec ce qui change.';
-  static const copyLink = 'Copier le lien';
-  static const copied = 'Lien copié';
+  static const openLink = 'Ouvrir';
+  static const linkCopied = 'Rien n’a pu ouvrir ce lien\u00A0: il est copié';
   static String editValue(String label, String value) =>
       '$label\u00A0: $value. Modifier';
 }

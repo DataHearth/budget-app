@@ -28,6 +28,7 @@ dependencies:
   qr: ^4.0.1
   camera: ^0.12.2
   zxing2: ^0.2.4
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

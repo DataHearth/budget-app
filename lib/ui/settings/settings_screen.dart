@@ -352,9 +352,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(needsSetupProvider);
   }
 
-  void _copy(String text) {
-    Clipboard.setData(ClipboardData(text: text));
-    _show(Prefs.copied);
+  Future<void> _open(String url) async {
+    if (await ref.read(linkOpenerProvider)(Uri.parse(url))) return;
+    await Clipboard.setData(ClipboardData(text: url));
+    if (mounted) _show(Prefs.linkCopied, ok: false);
   }
 
   @override
@@ -1340,18 +1341,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 label: Prefs.source,
                 description: '${Prefs.sourceDesc}\n$sourceUrl',
                 trailing: RowButton(
-                  label: Prefs.copyLink,
-                  semanticLabel: '${Prefs.copyLink} : ${Prefs.source}',
-                  onTap: () => _copy(sourceUrl),
+                  label: Prefs.openLink,
+                  semanticLabel: '${Prefs.openLink} : ${Prefs.source}',
+                  onTap: () => _open(sourceUrl),
                 ),
               ),
               SettingRow(
                 label: Prefs.releases,
                 description: '${Prefs.releasesDesc}\n$releasesUrl',
                 trailing: RowButton(
-                  label: Prefs.copyLink,
-                  semanticLabel: '${Prefs.copyLink} : ${Prefs.releases}',
-                  onTap: () => _copy(releasesUrl),
+                  label: Prefs.openLink,
+                  semanticLabel: '${Prefs.openLink} : ${Prefs.releases}',
+                  onTap: () => _open(releasesUrl),
                 ),
               ),
             ],

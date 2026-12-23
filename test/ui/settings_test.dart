@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/backup.dart';
+import 'package:pecule/app/bank_sync.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
@@ -808,30 +809,49 @@ void main() {
     },
   );
 
-  testApp('about gives the version and copies the links', _phone, (
-    tester,
-  ) async {
-    final copied = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map)['text'] as String);
-        }
-        return null;
-      },
-    );
-    final pubspec = await tester.runAsync(
-      () => File('pubspec.yaml').readAsString(),
-    );
-    expect(pubspec, contains('version: $appVersion+'));
+  final opened = <Uri>[];
+  var opens = true;
 
-    await _open(tester, Prefs.about);
-    expect(find.text(appVersion), findsOneWidget);
-    await tapOn(tester, _label('${Prefs.copyLink} : ${Prefs.source}'));
-    expect(copied, [sourceUrl]);
-    expect(find.text(Prefs.copied), findsOneWidget);
-  });
+  testApp(
+    'about gives the version and opens the links',
+    _phone,
+    (tester) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      final pubspec = await tester.runAsync(
+        () => File('pubspec.yaml').readAsString(),
+      );
+      expect(pubspec, contains('version: $appVersion+'));
+
+      await _open(tester, Prefs.about);
+      expect(find.text(appVersion), findsOneWidget);
+      await tapOn(tester, _label('${Prefs.openLink} : ${Prefs.source}'));
+      expect(opened, [Uri.parse(sourceUrl)]);
+      expect(copied, isEmpty);
+      expect(find.text(Prefs.linkCopied), findsNothing);
+
+      // Nothing on the device opens it: the address is copied instead.
+      opens = false;
+      await tapOn(tester, _label('${Prefs.openLink} : ${Prefs.releases}'));
+      expect(opened.last, Uri.parse(releasesUrl));
+      expect(copied, [releasesUrl]);
+      expect(find.text(Prefs.linkCopied), findsOneWidget);
+    },
+    overrides: [
+      linkOpenerProvider.overrideWithValue((uri) async {
+        opened.add(uri);
+        return opens;
+      }),
+    ],
+  );
 
   testApp('the language section offers French and the amount formats', _phone, (
     tester,

@@ -1,8 +1,6 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/month.dart';
 import '../data/budget_repository.dart';
@@ -30,27 +28,17 @@ final bankApiProvider = Provider<BankApi Function(BankAppSettings app)>(
 );
 
 Future<bool> _openLink(Uri uri) async {
-  final (command, arguments) = switch (defaultTargetPlatform) {
-    TargetPlatform.linux => ('xdg-open', ['$uri']),
-    TargetPlatform.macOS => ('open', ['$uri']),
-    TargetPlatform.windows => (
-      'rundll32',
-      ['url.dll,FileProtocolHandler', '$uri'],
-    ),
-    _ => (null, const <String>[]),
-  };
-  // Phones would need a plugin to hand an address to the browser: there the
-  // user copies it.
-  if (command == null) return false;
   try {
-    return (await Process.run(command, arguments)).exitCode == 0;
-  } on ProcessException {
+    // Out of the app: a bank's page needs the browser the user is signed in
+    // with, or the bank's own application.
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on PlatformException {
     return false;
   }
 }
 
-/// Opens an address in the browser; false where the app cannot, and the
-/// user has to. Overridden in tests.
+/// Opens an address in the browser; false when nothing on the device can, and
+/// the user has to. Overridden in tests.
 final linkOpenerProvider = Provider<Future<bool> Function(Uri uri)>(
   (ref) => _openLink,
 );

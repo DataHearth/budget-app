@@ -18,6 +18,7 @@ String syncLine(DeviceSyncState sync, {DateTime? now}) {
     SyncStanding.running => SyncLabels.running,
     SyncStanding.failing => SyncLabels.failing,
     SyncStanding.away => SyncLabels.away,
+    SyncStanding.elsewhere => SyncLabels.elsewhere,
     SyncStanding.behind => SyncLabels.behind,
     SyncStanding.upToDate => SyncLabels.upToDate(
       now == null || last == null ? null : BankLabels.ago(last, now),
@@ -28,7 +29,8 @@ String syncLine(DeviceSyncState sync, {DateTime? now}) {
 /// Foreground and background of a state of the devices.
 (Color, Color) standingColors(PeculeColors c, SyncStanding standing) =>
     switch (standing) {
-      SyncStanding.alone => (c.textTertiary, c.surfaceMuted),
+      SyncStanding.alone ||
+      SyncStanding.elsewhere => (c.textTertiary, c.surfaceMuted),
       SyncStanding.running => (c.info, c.infoBackground),
       SyncStanding.upToDate => (c.ok, c.okBackground),
       SyncStanding.failing ||

@@ -17,6 +17,7 @@ import '../sync/pairing.dart';
 import '../sync/platform_discovery.dart';
 import '../sync/problem.dart';
 import '../sync/sync_store.dart';
+import 'budgets.dart';
 import 'device_name.dart';
 import 'preferences.dart';
 import 'providers.dart';
@@ -95,6 +96,7 @@ final syncStoreProvider = FutureProvider<BudgetSyncStore>((ref) async {
     await Journal.open(db),
     repo,
     ref.watch(deviceDatabaseProvider),
+    budget: ref.watch(openBudgetProvider).id,
     name: name,
     kind: kind,
   );
@@ -127,8 +129,13 @@ class DeviceStatus {
   /// is just not there is no problem.
   final SyncProblem? problem;
 
+  /// It is there, with another budget open. Not a failure: the two sync again
+  /// once it opens this one.
+  bool get elsewhere => problem == SyncProblem.otherBudget;
+
   /// One that just left stays in sight for a while without answering.
-  bool get inReach => inSight && problem != SyncProblem.unreachable;
+  bool get inReach =>
+      inSight && !elsewhere && problem != SyncProblem.unreachable;
 
   DeviceInfo get info => device.info;
   DateTime? get lastSync => device.lastSync;
@@ -167,6 +174,9 @@ enum SyncStanding {
 
   /// None is within reach.
   away,
+
+  /// None is within reach, and one has another budget open.
+  elsewhere,
 
   /// One within reach lacks changes of this one.
   behind,
@@ -210,12 +220,19 @@ class DeviceSyncState {
     if (devices.isEmpty) return SyncStanding.alone;
     if (running) return SyncStanding.running;
     if (devices.any(
-      (d) => d.problem != null && d.problem != SyncProblem.unreachable,
+      (d) =>
+          d.problem != null &&
+          d.problem != SyncProblem.unreachable &&
+          !d.elsewhere,
     )) {
       return SyncStanding.failing;
     }
     final near = devices.where((d) => d.inReach);
-    if (near.isEmpty) return SyncStanding.away;
+    if (near.isEmpty) {
+      return devices.any((d) => d.elsewhere)
+          ? SyncStanding.elsewhere
+          : SyncStanding.away;
+    }
     return near.any((d) => d.waiting > 0)
         ? SyncStanding.behind
         : SyncStanding.upToDate;
@@ -594,6 +611,8 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
       final id = device.info.id;
       if (now[id] == null || now[id] == before[id]) continue;
       _absent.remove(id);
+      // It only shows itself under this id with their budget open.
+      if (_problems[id] == SyncProblem.otherBudget) _problems.remove(id);
       _signal(id);
       _calls[id]?.redial();
       if (!_online || !_auto) continue;
@@ -801,6 +820,9 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
         if (_problem != SyncProblem.cannotListen) _problem = null;
       case SyncProblem.cancelled || SyncProblem.peerCancelled:
         break;
+      case SyncProblem.otherBudget:
+        // Anyone on the path can say so: it only shows.
+        _problems[id] = SyncProblem.otherBudget;
       case SyncProblem.unreachable when _sighting(id) == null:
         _reached.remove(id);
         _absent.add(id);

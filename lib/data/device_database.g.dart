@@ -48,7 +48,17 @@ class $DeviceBudgetsTable extends DeviceBudgets
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, state, name, lastOpen];
+  late final GeneratedColumnWithTypeConverter<List<String>, String> peers =
+      GeneratedColumn<String>(
+        'peers',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<String>>($DeviceBudgetsTable.$converterpeers);
+  @override
+  List<GeneratedColumn> get $columns => [id, state, name, lastOpen, peers];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -105,6 +115,12 @@ class $DeviceBudgetsTable extends DeviceBudgets
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_open'],
       ),
+      peers: $DeviceBudgetsTable.$converterpeers.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}peers'],
+        )!,
+      ),
     );
   }
 
@@ -115,6 +131,8 @@ class $DeviceBudgetsTable extends DeviceBudgets
 
   static JsonTypeConverter2<BudgetState, String, String> $converterstate =
       const EnumNameConverter<BudgetState>(BudgetState.values);
+  static JsonTypeConverter2<List<String>, String, Object?> $converterpeers =
+      TypeConverter.json2(fromJson: (ids) => (ids! as List).cast<String>());
 }
 
 class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
@@ -124,11 +142,15 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
   /// As of the last time it closed, like the columns below.
   final String? name;
   final DateTime? lastOpen;
+
+  /// The ids of the devices paired with it.
+  final List<String> peers;
   const DeviceBudget({
     required this.id,
     required this.state,
     this.name,
     this.lastOpen,
+    required this.peers,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -145,6 +167,11 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
     if (!nullToAbsent || lastOpen != null) {
       map['last_open'] = Variable<DateTime>(lastOpen);
     }
+    {
+      map['peers'] = Variable<String>(
+        $DeviceBudgetsTable.$converterpeers.toSql(peers),
+      );
+    }
     return map;
   }
 
@@ -156,6 +183,7 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
       lastOpen: lastOpen == null && nullToAbsent
           ? const Value.absent()
           : Value(lastOpen),
+      peers: Value(peers),
     );
   }
 
@@ -171,6 +199,9 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
       ),
       name: serializer.fromJson<String?>(json['name']),
       lastOpen: serializer.fromJson<DateTime?>(json['lastOpen']),
+      peers: $DeviceBudgetsTable.$converterpeers.fromJson(
+        serializer.fromJson<Object?>(json['peers']),
+      ),
     );
   }
   @override
@@ -183,6 +214,9 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
       ),
       'name': serializer.toJson<String?>(name),
       'lastOpen': serializer.toJson<DateTime?>(lastOpen),
+      'peers': serializer.toJson<Object?>(
+        $DeviceBudgetsTable.$converterpeers.toJson(peers),
+      ),
     };
   }
 
@@ -191,11 +225,13 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
     BudgetState? state,
     Value<String?> name = const Value.absent(),
     Value<DateTime?> lastOpen = const Value.absent(),
+    List<String>? peers,
   }) => DeviceBudget(
     id: id ?? this.id,
     state: state ?? this.state,
     name: name.present ? name.value : this.name,
     lastOpen: lastOpen.present ? lastOpen.value : this.lastOpen,
+    peers: peers ?? this.peers,
   );
   DeviceBudget copyWithCompanion(DeviceBudgetsCompanion data) {
     return DeviceBudget(
@@ -203,6 +239,7 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
       state: data.state.present ? data.state.value : this.state,
       name: data.name.present ? data.name.value : this.name,
       lastOpen: data.lastOpen.present ? data.lastOpen.value : this.lastOpen,
+      peers: data.peers.present ? data.peers.value : this.peers,
     );
   }
 
@@ -212,13 +249,14 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
           ..write('id: $id, ')
           ..write('state: $state, ')
           ..write('name: $name, ')
-          ..write('lastOpen: $lastOpen')
+          ..write('lastOpen: $lastOpen, ')
+          ..write('peers: $peers')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, state, name, lastOpen);
+  int get hashCode => Object.hash(id, state, name, lastOpen, peers);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -226,7 +264,8 @@ class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
           other.id == this.id &&
           other.state == this.state &&
           other.name == this.name &&
-          other.lastOpen == this.lastOpen);
+          other.lastOpen == this.lastOpen &&
+          other.peers == this.peers);
 }
 
 class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
@@ -234,12 +273,14 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
   final Value<BudgetState> state;
   final Value<String?> name;
   final Value<DateTime?> lastOpen;
+  final Value<List<String>> peers;
   final Value<int> rowid;
   const DeviceBudgetsCompanion({
     this.id = const Value.absent(),
     this.state = const Value.absent(),
     this.name = const Value.absent(),
     this.lastOpen = const Value.absent(),
+    this.peers = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DeviceBudgetsCompanion.insert({
@@ -247,6 +288,7 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
     required BudgetState state,
     this.name = const Value.absent(),
     this.lastOpen = const Value.absent(),
+    this.peers = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        state = Value(state);
@@ -255,6 +297,7 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
     Expression<String>? state,
     Expression<String>? name,
     Expression<DateTime>? lastOpen,
+    Expression<String>? peers,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -262,6 +305,7 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
       if (state != null) 'state': state,
       if (name != null) 'name': name,
       if (lastOpen != null) 'last_open': lastOpen,
+      if (peers != null) 'peers': peers,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -271,6 +315,7 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
     Value<BudgetState>? state,
     Value<String?>? name,
     Value<DateTime?>? lastOpen,
+    Value<List<String>>? peers,
     Value<int>? rowid,
   }) {
     return DeviceBudgetsCompanion(
@@ -278,6 +323,7 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
       state: state ?? this.state,
       name: name ?? this.name,
       lastOpen: lastOpen ?? this.lastOpen,
+      peers: peers ?? this.peers,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -299,6 +345,11 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
     if (lastOpen.present) {
       map['last_open'] = Variable<DateTime>(lastOpen.value);
     }
+    if (peers.present) {
+      map['peers'] = Variable<String>(
+        $DeviceBudgetsTable.$converterpeers.toSql(peers.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -312,6 +363,7 @@ class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
           ..write('state: $state, ')
           ..write('name: $name, ')
           ..write('lastOpen: $lastOpen, ')
+          ..write('peers: $peers, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -547,6 +599,7 @@ typedef $$DeviceBudgetsTableCreateCompanionBuilder =
       required BudgetState state,
       Value<String?> name,
       Value<DateTime?> lastOpen,
+      Value<List<String>> peers,
       Value<int> rowid,
     });
 typedef $$DeviceBudgetsTableUpdateCompanionBuilder =
@@ -555,6 +608,7 @@ typedef $$DeviceBudgetsTableUpdateCompanionBuilder =
       Value<BudgetState> state,
       Value<String?> name,
       Value<DateTime?> lastOpen,
+      Value<List<String>> peers,
       Value<int> rowid,
     });
 
@@ -587,6 +641,12 @@ class $$DeviceBudgetsTableFilterComposer
     column: $table.lastOpen,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get peers => $composableBuilder(
+    column: $table.peers,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$DeviceBudgetsTableOrderingComposer
@@ -617,6 +677,11 @@ class $$DeviceBudgetsTableOrderingComposer
     column: $table.lastOpen,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get peers => $composableBuilder(
+    column: $table.peers,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DeviceBudgetsTableAnnotationComposer
@@ -639,6 +704,9 @@ class $$DeviceBudgetsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastOpen =>
       $composableBuilder(column: $table.lastOpen, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get peers =>
+      $composableBuilder(column: $table.peers, builder: (column) => column);
 }
 
 class $$DeviceBudgetsTableTableManager
@@ -678,12 +746,14 @@ class $$DeviceBudgetsTableTableManager
                 Value<BudgetState> state = const Value.absent(),
                 Value<String?> name = const Value.absent(),
                 Value<DateTime?> lastOpen = const Value.absent(),
+                Value<List<String>> peers = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DeviceBudgetsCompanion(
                 id: id,
                 state: state,
                 name: name,
                 lastOpen: lastOpen,
+                peers: peers,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -692,12 +762,14 @@ class $$DeviceBudgetsTableTableManager
                 required BudgetState state,
                 Value<String?> name = const Value.absent(),
                 Value<DateTime?> lastOpen = const Value.absent(),
+                Value<List<String>> peers = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DeviceBudgetsCompanion.insert(
                 id: id,
                 state: state,
                 name: name,
                 lastOpen: lastOpen,
+                peers: peers,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

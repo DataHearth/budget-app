@@ -26,6 +26,13 @@ class DeviceBudgets extends Table {
   TextColumn get name => text().nullable()();
   DateTimeColumn get lastOpen => dateTime().nullable()();
 
+  /// The ids of the devices paired with it.
+  TextColumn get peers => text()
+      .map(
+        TypeConverter.json2(fromJson: (ids) => (ids! as List).cast<String>()),
+      )
+      .withDefault(const Constant('[]'))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

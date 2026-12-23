@@ -434,4 +434,76 @@ void main() {
     await a.spend('Marché');
     await c.receives('Marché');
   });
+
+  group('with another budget open on one of them', () {
+    late TestApp c;
+    late String shared, other;
+
+    setUp(() async {
+      await pairDevices(a, b);
+      await b.budgets.keep();
+      shared = b.budgets.open!.id;
+      await b.openBudget();
+      other = b.budgets.open!.id;
+      c = await TestApp.open(network, 'Tablette');
+      await pairDevices(b, c);
+    });
+
+    test('the other says so, and changes nothing', () async {
+      final paired = a.state.devices.single;
+      await a.spend('Marché');
+      await a.sync.syncNow();
+      final device = a.state.devices.single;
+      expect(device.problem, SyncProblem.otherBudget);
+      expect(device.waiting, 1);
+      expect(device.device.key, paired.device.key);
+      expect(a.state.standing, SyncStanding.elsewhere);
+      expect(a.state.problem, isNull);
+      expect(await b.transactions(), isEmpty);
+      expect(b.state.devices.single.info.id, c.state.self!.id);
+      expect(b.state.devices.single.problem, isNull);
+    });
+
+    test('they sync again once it opens theirs', () async {
+      await a.spend('Marché');
+      await a.until((s) => s.standing == SyncStanding.elsewhere);
+      await b.openBudget(shared);
+      await b.receives('Marché');
+      await settled([a, b]);
+      expect(a.state.standing, SyncStanding.upToDate);
+      await expectSameBudget([a, b]);
+
+      await b.openBudget(other);
+      expect(await b.transactions(), isEmpty);
+      expect(await c.transactions(), isEmpty);
+    });
+
+    test('it shows as back even with nothing to send', () async {
+      await a.sync.syncNow();
+      expect(a.state.standing, SyncStanding.elsewhere);
+      await b.openBudget(shared);
+      await a.until((s) => s.standing == SyncStanding.upToDate);
+    });
+
+    test('one removed from theirs is not told', () async {
+      await b.openBudget(shared);
+      await b.sync.remove(a.state.self!.id);
+      // With no other device left there, only an offer has it listen.
+      await b.sync.host();
+      await a.sync.syncNow();
+      expect(a.state.devices.single.problem, SyncProblem.unknownDevice);
+      await b.openBudget(other);
+      await a.sync.syncNow();
+      expect(a.state.devices.single.problem, SyncProblem.unknownDevice);
+    });
+
+    test('nor once theirs is deleted', () async {
+      await b.openBudget(shared);
+      await b.budgets.delete();
+      expect(b.budgets.open!.id, other);
+      await b.until((s) => s.self != null);
+      await a.sync.syncNow();
+      expect(a.state.devices.single.problem, SyncProblem.unknownDevice);
+    });
+  });
 }

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/app/budgets.dart';
 import 'package:pecule/app/device_name.dart';
 import 'package:pecule/app/device_sync.dart';
 import 'package:pecule/app/providers.dart';
@@ -17,6 +18,7 @@ import 'package:pecule/sync/pairing.dart';
 import 'package:pecule/sync/sync_store.dart';
 
 import '../sync/support.dart' show quick;
+import 'budget_files.dart';
 
 /// The network the devices of a test share: those that show themselves are
 /// seen by all those that look.
@@ -90,15 +92,19 @@ const testPace = SyncPace(
 
 /// The whole app of one device, its screens left out.
 class TestApp {
-  TestApp._(
-    this.db,
-    this.device,
-    this.network,
-    this.discovery,
-    this.container,
-  ) {
+  TestApp._(this.device, this.files, this.network, this.budgets)
+    : container = budgets.open!.container {
     container.listen(deviceSyncProvider.select((s) => s.running), (_, now) {
       if (now) exchanges++;
+    });
+    // As on screen, where the next budget is up before the last one is gone.
+    var shown = budgets.open!..appear();
+    budgets.addListener(() async {
+      final last = shown;
+      shown = budgets.open!..appear();
+      container = shown.container;
+      await until((s) => s.self != null);
+      last.disappear();
     });
   }
 
@@ -113,53 +119,67 @@ class TestApp {
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    final db = again?.db ?? AppDatabase(NativeDatabase.memory());
     final device = again?.device ?? DeviceDatabase(NativeDatabase.memory());
-    final discovery = FakeDiscovery(network);
-    final app = TestApp._(
-      db,
+    final files = again?.files ?? MemoryBudgetFiles();
+    // As in the app, where the budgets of a device all listen on the same one.
+    final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = probe.port;
+    await probe.close();
+    final budgets = TestBudgets(
       device,
-      network,
-      discovery,
-      ProviderContainer(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          deviceDatabaseProvider.overrideWithValue(device),
-          discoveryProvider.overrideWithValue(discovery),
-          syncPaceProvider.overrideWithValue(pace),
-          systemDeviceProvider.overrideWithValue(
-            () async => (name: name, kind: DeviceKind.phone),
+      files,
+      () => [
+        discoveryProvider.overrideWithValue(FakeDiscovery(network)),
+        syncPaceProvider.overrideWithValue(pace),
+        systemDeviceProvider.overrideWithValue(
+          () async => (name: name, kind: DeviceKind.phone),
+        ),
+        syncSocketsProvider.overrideWithValue(
+          SyncSockets(
+            preferredPort: port,
+            bindTo: InternetAddress(firewall ? '127.0.0.2' : '127.0.0.1'),
+            addresses: (port) async => [SyncAddress('127.0.0.1', port)],
+            timeouts: quick,
           ),
-          syncSocketsProvider.overrideWithValue(
-            SyncSockets(
-              preferredPort: 0,
-              bindTo: InternetAddress(firewall ? '127.0.0.2' : '127.0.0.1'),
-              addresses: (port) async => [SyncAddress('127.0.0.1', port)],
-              timeouts: quick,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
+    await budgets.load();
+    final app = TestApp._(device, files, network, budgets);
     addTearDown(app.close);
     await app.until((s) => s.self != null);
     return app;
   }
 
-  final AppDatabase db;
   final DeviceDatabase device;
+  final MemoryBudgetFiles files;
   final LocalNetwork network;
-  final FakeDiscovery discovery;
-  final ProviderContainer container;
+  final Budgets budgets;
+  ProviderContainer container;
   var _closed = false;
 
   /// How many times this device went from idle to syncing.
   var exchanges = 0;
 
+  AppDatabase get db => budgets.open!.db;
+  FakeDiscovery get discovery =>
+      container.read(discoveryProvider) as FakeDiscovery;
   DeviceSync get sync => container.read(deviceSyncProvider.notifier);
   DeviceSyncState get state => container.read(deviceSyncProvider);
   Future<BudgetRepository> get repo =>
       container.read(repositoryProvider.future);
+
+  /// Opens the budget [id], or a new one that holds nothing yet.
+  Future<void> openBudget([String? id]) async {
+    if (id == null) {
+      await budgets.create();
+      await (await repo).finishSetup(const []);
+      await budgets.keep();
+    } else {
+      await budgets.switchTo(id);
+    }
+    await until((s) => s.self != null);
+  }
 
   /// Closes the app; its databases with it unless [keep], to open it again.
   Future<void> close({bool keep = false}) async {

@@ -157,6 +157,41 @@ void main() {
   );
 
   testApp(
+    'another budget open on the other device is nothing to act on',
+    _phone,
+    overrides: [
+      fakeSync(
+        () => start(
+          syncState(
+            devices: [
+              deviceStatus(
+                phone,
+                lastSync: _justNow,
+                waiting: 2,
+                problem: SyncProblem.otherBudget,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+    (tester) async {
+      await tapOn(tester, find.text('Plus'));
+      expect(find.text(SyncLabels.elsewhere), findsOneWidget);
+      await tapOn(tester, find.text(Prefs.devices));
+      expect(
+        find.text(
+          'Un autre budget y est ouvert · synchronisé il y a 2\u00A0min · '
+          '2 modifications à lui envoyer',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining(SyncLabels.stateElsewhere), findsOneWidget);
+      expect(find.text('En attente'), findsOneWidget);
+    },
+  );
+
+  testApp(
     'what stopped an exchange is said where it can be acted on',
     _phone,
     overrides: [fakeSync(() => start(syncState(devices: _devices)))],
@@ -174,15 +209,21 @@ void main() {
         );
         await settle(tester);
         expect(
-          find.text(SyncLabels.exchangeProblem(problem)),
+          find.text(
+            problem == SyncProblem.otherBudget
+                ? SyncLabels.otherBudget(null)
+                : SyncLabels.exchangeProblem(problem),
+          ),
           findsWidgets,
           reason: problem.name,
         );
-        // One that no longer answers is most often just gone.
+        // One that no longer answers is most often just gone, and one with
+        // another budget open is fine.
         expect(
-          find.text(
-            problem == SyncProblem.unreachable ? 'En attente' : 'À vérifier',
-          ),
+          find.text(switch (problem) {
+            SyncProblem.unreachable || SyncProblem.otherBudget => 'En attente',
+            _ => 'À vérifier',
+          }),
           findsOneWidget,
           reason: problem.name,
         );
@@ -464,7 +505,12 @@ void main() {
           syncState(
             devices: [
               deviceStatus(phone, problem: SyncProblem.sameDevice),
-              _devices[1],
+              deviceStatus(
+                tablet,
+                lastSync: _daysAgo,
+                waiting: 2,
+                problem: SyncProblem.otherBudget,
+              ),
             ],
             problem: SyncProblem.cannotListen,
           ),

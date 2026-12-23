@@ -185,11 +185,13 @@ class Budgets extends ChangeNotifier {
         // The next one listens on the same port.
         await container.read(deviceSyncProvider.notifier).halt();
         final repo = await container.read(repositoryProvider.future);
+        final store = await container.read(syncStoreProvider.future);
         await _device.updateBudget(
           last.id,
           DeviceBudgetsCompanion(
             name: Value(await repo.name()),
             lastOpen: Value(container.read(clockProvider)()),
+            peers: Value([for (final d in await store.devices()) d.info.id]),
           ),
         );
       } catch (error) {

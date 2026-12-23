@@ -17,6 +17,7 @@ class BudgetSyncStore implements SyncStore {
     this._journal,
     this._repo,
     this._device, {
+    required this._budget,
     required this._name,
     required this._kind,
   });
@@ -28,6 +29,9 @@ class BudgetSyncStore implements SyncStore {
   final Journal _journal;
   final BudgetRepository _repo;
   final DeviceDatabase _device;
+
+  /// The id of the budget.
+  final String _budget;
   final String _name;
   final DeviceKind _kind;
 
@@ -114,6 +118,10 @@ class BudgetSyncStore implements SyncStore {
 
   @override
   Future<List<PairedDevice>> devices() async => _read(await _peers.get());
+
+  @override
+  Future<bool> pairedElsewhere(String id) async => (await _device.budgets())
+      .any((b) => b.id != _budget && b.peers.contains(id));
 
   /// The paired devices, now and after every change.
   Stream<List<PairedDevice>> watchDevices() => _peers.watch().map(_read);

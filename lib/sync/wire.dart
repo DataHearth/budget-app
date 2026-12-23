@@ -218,6 +218,7 @@ const _refusals = [
   SyncProblem.busy,
   SyncProblem.tooManyAttempts,
   SyncProblem.unsupportedVersion,
+  SyncProblem.otherBudget,
 ];
 
 Future<void> refuseConnection(WireConnection wire, SyncProblem problem) async {

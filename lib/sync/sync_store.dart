@@ -80,6 +80,10 @@ abstract interface class SyncStore {
   Future<void> afterMerge();
 
   Future<List<PairedDevice>> devices();
+
+  /// Whether the device [id] is paired with another budget of this device,
+  /// which is closed.
+  Future<bool> pairedElsewhere(String id);
   Future<void> saveDevice(PairedDevice device);
   Future<void> removeDevice(String id);
 }

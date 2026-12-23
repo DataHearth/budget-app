@@ -97,6 +97,12 @@ class FakeStore implements SyncStore {
   @override
   Future<List<PairedDevice>> devices() async => paired.values.toList();
 
+  /// The devices paired with a budget that is closed.
+  final elsewhere = <String>{};
+
+  @override
+  Future<bool> pairedElsewhere(String id) async => elsewhere.contains(id);
+
   @override
   Future<void> saveDevice(PairedDevice device) async {
     await onSave?.call(device);

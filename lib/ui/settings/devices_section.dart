@@ -94,7 +94,8 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
               SettingRow(
                 label: SyncLabels.name(device.info),
                 description: _deviceText(device, now),
-                warning: device.problem == null || device.syncing
+                warning:
+                    device.problem == null || device.elsewhere || device.syncing
                     ? null
                     : SyncLabels.exchangeProblem(device.problem!),
                 trailing: RowButton(
@@ -171,7 +172,9 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
     if (device.syncing) return SyncLabels.exchanging;
     final ago = _ago(device.lastSync, now);
     return [
-      if (!device.inSight)
+      if (device.elsewhere)
+        SyncLabels.otherBudget(ago)
+      else if (!device.inSight)
         SyncLabels.far(ago)
       else if (device.inReach)
         SyncLabels.near(ago)
@@ -194,6 +197,7 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
       SyncStanding.away when sync.devices.any((d) => d.inSight) =>
         SyncLabels.stateSilent,
       SyncStanding.away => SyncLabels.stateAway,
+      SyncStanding.elsewhere => SyncLabels.stateElsewhere,
       SyncStanding.behind => SyncLabels.stateBehind,
       SyncStanding.upToDate => SyncLabels.stateUpToDate(
         _ago(sync.lastSync, now),

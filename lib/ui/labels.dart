@@ -3362,6 +3362,7 @@ abstract final class SyncLabels {
   static const failing = 'Synchro à vérifier';
   static const behind = 'Modifications à envoyer';
   static const away = 'Aucun appareil à portée';
+  static const elsewhere = 'Autre budget ouvert ailleurs';
   static String upToDate(String? ago) =>
       'Appareils à jour${ago == null ? '' : ' · $ago'}';
 
@@ -3390,6 +3391,9 @@ abstract final class SyncLabels {
   static String far(String? ago) => ago == null
       ? 'Hors de portée · jamais synchronisé'
       : 'Hors de portée · synchronisé $ago';
+  static String otherBudget(String? ago) => ago == null
+      ? 'Un autre budget y est ouvert · jamais synchronisé'
+      : 'Un autre budget y est ouvert · synchronisé $ago';
   static String toSend(int changes) =>
       '${_plural(changes, 'modification', 'modifications')} à lui envoyer';
   static const remove = 'Retirer';
@@ -3413,7 +3417,9 @@ abstract final class SyncLabels {
     SyncStanding.alone => 'Aucun appareil',
     SyncStanding.running => 'En cours',
     SyncStanding.failing => 'À vérifier',
-    SyncStanding.away || SyncStanding.behind => 'En attente',
+    SyncStanding.away ||
+    SyncStanding.elsewhere ||
+    SyncStanding.behind => 'En attente',
     SyncStanding.upToDate => 'À jour',
   };
   static const stateAlone = 'Ce budget ne vit que sur cet appareil.';
@@ -3424,6 +3430,9 @@ abstract final class SyncLabels {
   static const stateAway =
       'Aucun appareil appairé sur ce Wi-Fi pour l’instant.';
   static const stateSilent = 'Aucun appareil appairé ne répond pour l’instant.';
+  static const stateElsewhere =
+      'Un autre budget est ouvert sur l’appareil appairé. Ce budget se '
+      'synchronisera dès qu’il sera ouvert des deux côtés.';
   static const stateBehind = 'Des modifications restent à envoyer.';
   static String stateUpToDate(String? ago) =>
       ago == null ? 'Tout est échangé.' : 'Dernier échange $ago.';
@@ -3640,6 +3649,7 @@ abstract final class SyncLabels {
       'Il ne reconnaît peut-être plus cet appareil, ou un autre a répondu à '
           'sa place. '
           '$_unsure',
+    SyncProblem.otherBudget => stateElsewhere,
     SyncProblem.wrongKey ||
     SyncProblem.wrongCode ||
     SyncProblem.badInvite ||
@@ -3687,6 +3697,7 @@ abstract final class SyncLabels {
       'Aucun port réseau n’a pu être ouvert. Vérifiez que le système laisse '
           'Pécule accéder au réseau, puis relancez-le.',
     SyncProblem.unknownDevice ||
+    SyncProblem.otherBudget ||
     SyncProblem.wrongKey ||
     SyncProblem.wrongCode =>
       'Ce code n’est pas, ou plus, celui de l’autre appareil. Il change à '
@@ -3750,6 +3761,7 @@ abstract final class SyncLabels {
     SyncProblem.unsupportedVersion => '$_versions, puis recommencez là-bas.',
     SyncProblem.cannotListen => cannotListen,
     SyncProblem.unknownDevice ||
+    SyncProblem.otherBudget ||
     SyncProblem.wrongKey ||
     SyncProblem.wrongCode ||
     SyncProblem.badInvite =>

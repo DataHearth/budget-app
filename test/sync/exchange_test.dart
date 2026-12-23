@@ -128,6 +128,18 @@ void main() {
     expect(b.store.ops, isEmpty);
   });
 
+  test(
+    'one paired with a closed budget is told that another is open',
+    () async {
+      final (a, b) = await pairedDevices();
+      a.store.write(1);
+      b.store.paired.clear();
+      b.store.elsewhere.add('a');
+      await expectLater(_sync(a, b), failsWith(SyncProblem.otherBudget));
+      expect(b.store.ops, isEmpty);
+    },
+  );
+
   test('a wrong key opens nothing', () async {
     final (a, b) = await pairedDevices();
     a.store.write(1);

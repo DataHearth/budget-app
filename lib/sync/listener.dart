@@ -171,7 +171,11 @@ class SyncListener {
         if (device.info.id == prelude.deviceId) device,
     ].firstOrNull;
     if (device == null) {
-      return refuseConnection(wire, SyncProblem.unknownDevice);
+      final elsewhere = await endpoint.store.pairedElsewhere(prelude.deviceId!);
+      return refuseConnection(
+        wire,
+        elsewhere ? SyncProblem.otherBudget : SyncProblem.unknownDevice,
+      );
     }
     final channel = await acceptChannel(wire, prelude, device.key);
     try {

@@ -77,6 +77,7 @@ Future<_Device> _device(String name, {AppDatabase? on}) async {
       journal,
       repo,
       preferences,
+      budget: 'pecule',
       name: name,
       kind: DeviceKind.phone,
     ),

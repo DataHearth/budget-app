@@ -21,6 +21,9 @@ enum SyncProblem {
   /// The two devices are not paired: at least one does not know the other.
   unknownDevice,
 
+  /// The budget they share is not the one open on the other device.
+  otherBudget,
+
   /// They know each other, but do not hold the same pair key.
   wrongKey,
 

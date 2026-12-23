@@ -24,7 +24,7 @@ Android SDK, treefmt.
 
 CI (`.github/workflows/ci.yml`) requires `dart format`, `flutter analyze` and
 `flutter test` to pass, then on `main` publishes a signed APK as the `edge`
-release.
+release, joined by the unsigned Linux, Windows and macOS builds.
 
 ## Architecture
 

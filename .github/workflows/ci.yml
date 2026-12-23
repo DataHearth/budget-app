@@ -65,6 +65,13 @@ jobs:
           git tag -f edge "$GITHUB_SHA"
           git push -f origin edge
           if gh release view edge >/dev/null 2>&1; then
+            # The other builds come later, and may fail: without this, the
+            # release would offer those of an earlier commit under these notes.
+            gh release view edge --json assets \
+              --jq '.assets[].name | select(. != "pecule-edge.apk")' |
+              while read -r asset; do
+                gh release delete-asset edge "$asset" --yes
+              done
             gh release upload edge pecule-edge.apk --clobber
             gh release edit edge --title Edge --prerelease --notes "$notes"
           else
@@ -74,3 +81,52 @@ jobs:
               --title Edge \
               --notes "$notes"
           fi
+
+  release-edge-desktop:
+    needs: release-edge
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+          - os: windows-latest
+            target: windows
+          - os: macos-latest
+            target: macos
+          - os: macos-latest
+            target: ios
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+      - if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - if: matrix.target != 'ios'
+        run: flutter build ${{ matrix.target }} --release --build-number="$GITHUB_RUN_NUMBER"
+      # Only checks that it compiles: installing it needs an Apple account.
+      - if: matrix.target == 'ios'
+        run: flutter build ios --release --no-codesign
+      - name: Package
+        if: matrix.target != 'ios'
+        run: |
+          case ${{ matrix.target }} in
+            linux) tar -C build/linux/x64/release/bundle -czf pecule-edge-linux-x64.tar.gz . ;;
+            windows) (cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/pecule-edge-windows-x64.zip" .) ;;
+            macos) ditto -c -k --keepParent build/macos/Build/Products/Release/*.app pecule-edge-macos.zip ;;
+          esac
+      - name: Publish
+        if: matrix.target != 'ios'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload edge pecule-edge-${{ matrix.target }}* --clobber

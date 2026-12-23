@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/import/classify.dart';
+import 'package:pecule/import/statement.dart';
 import 'package:pecule/ui/budget/keypad.dart';
 import 'package:pecule/ui/budget/move_sheet.dart';
 
@@ -17,6 +20,32 @@ Future<void> _type(WidgetTester tester, String keys) async {
     );
   }
 }
+
+/// A budget without categories, where the bank took [lines].
+Future<void> Function(BudgetRepository) _bankOnly(List<int> lines) =>
+    (repo) async {
+      await repo.createGroup('Quotidien', position: 0);
+      final id = await repo.createAccount(
+        'Courant',
+        kind: 'cash',
+        balance: 0,
+        today: DateTime(2026, 12, 1),
+      );
+      final account = (await repo.load()).accounts.singleWhere(
+        (a) => a.id == id,
+      );
+      await repo.importStatement(account, [
+        for (final (i, amount) in lines.indexed)
+          ImportRow(
+            StatementLine(
+              date: '2026-12-${10 + i}',
+              amount: amount,
+              label: 'CARTE $i',
+            ),
+            LineStatus.fresh,
+          ),
+      ], pending: true);
+    };
 
 void main() {
   test('the keypad types two decimals and seven figures at most', () {
@@ -146,6 +175,52 @@ void main() {
     await tapOn(tester, find.bySemanticsLabel(RegExp('^Choisir un mois')));
     expect(find.text('Prime de fin d’année'), findsNothing);
   });
+
+  for (final (size, platform) in [
+    (_phone, TargetPlatform.android),
+    (_desktop, TargetPlatform.linux),
+  ]) {
+    testApp(
+      'bank lines to review explain the money missing, ${size.width.toInt()} px',
+      size,
+      platform: platform,
+      seed: false,
+      prepare: _bankOnly([-1200, -1130]),
+      (tester) async {
+        expect(find.text('IL MANQUE'), findsOneWidget);
+        expect(find.text('TROP ATTRIBUÉ'), findsNothing);
+        expect(find.textContaining('Reprenez'), findsNothing);
+        if (size == _phone) {
+          expect(
+            find.text('2 opérations à valider n’ont pas encore de catégorie'),
+            findsOneWidget,
+          );
+        }
+        await tapOn(tester, find.text('Vérifier'));
+        expect(find.text('CARTE 0'), findsWidgets);
+        expect(find.text('CARTE 1'), findsWidgets);
+      },
+    );
+  }
+
+  testApp(
+    'the money missing is told in English on a small screen in large letters',
+    const Size(320, 640),
+    seed: false,
+    locale: const Locale('en', 'US'),
+    prepare: _bankOnly([-2330]),
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await settle(tester);
+      expect(find.text('SHORT BY'), findsOneWidget);
+      expect(
+        find.text('1 transaction to review has no category yet'),
+        findsOneWidget,
+      );
+      expect(find.text('Review'), findsOneWidget);
+    },
+  );
 
   testApp('the cover panel says when nothing is overspent', _phone, (
     tester,

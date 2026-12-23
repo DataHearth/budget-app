@@ -1379,6 +1379,20 @@
       }
     }
   },
+  "budgetShort": "Il manque",
+  "@budgetShort": {
+    "description": "Above an amount, when more money went out than there was"
+  },
+  "budgetShortToReview": "{count, plural, one{1 opération à valider n’a} other{{count} opérations à valider n’ont}} pas encore de catégorie",
+  "@budgetShortToReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetShortOverspent": "Plus d’argent est sorti qu’il n’en est entré",
+  "budgetShortCheck": "Vérifier",
   "budgetNothingToShare": "Plus rien à répartir ce mois-ci",
   "budgetGoalsFunded": "Tous les objectifs du mois sont financés",
   "budgetUnderfunded": "{count, plural, one{{count} catégorie} other{{count} catégories}} à compléter : {amount}",

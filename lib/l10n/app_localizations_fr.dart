@@ -1991,6 +1991,27 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get budgetShort => 'Il manque';
+
+  @override
+  String budgetShortToReview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count opérations à valider n’ont',
+      one: '1 opération à valider n’a',
+    );
+    return '$_temp0 pas encore de catégorie';
+  }
+
+  @override
+  String get budgetShortOverspent =>
+      'Plus d’argent est sorti qu’il n’en est entré';
+
+  @override
+  String get budgetShortCheck => 'Vérifier';
+
+  @override
   String get budgetNothingToShare => 'Plus rien à répartir ce mois-ci';
 
   @override

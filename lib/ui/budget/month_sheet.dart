@@ -53,9 +53,7 @@ class _MonthPanel extends ConsumerWidget {
                     month: month,
                     isToday: month == today,
                     selected: month == shown,
-                    toAssign: data == null
-                        ? null
-                        : computeBudget(data, month).toAssign,
+                    budget: data == null ? null : computeBudget(data, month),
                     onTap: () {
                       ref.read(monthProvider.notifier).show(month);
                       Navigator.of(context).pop();
@@ -157,7 +155,7 @@ class _MonthRow extends StatelessWidget {
     required this.month,
     required this.isToday,
     required this.selected,
-    required this.toAssign,
+    required this.budget,
     required this.onTap,
     required this.colors,
     required this.metrics,
@@ -166,7 +164,7 @@ class _MonthRow extends StatelessWidget {
   final Month month;
   final bool isToday;
   final bool selected;
-  final int? toAssign;
+  final BudgetMonth? budget;
   final VoidCallback onTap;
   final PeculeColors colors;
   final PeculeMetrics metrics;
@@ -174,7 +172,8 @@ class _MonthRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = colors;
-    final left = toAssign;
+    final budget = this.budget;
+    final left = budget?.toAssign ?? 0;
     return Tappable(
       onTap: onTap,
       selected: selected,
@@ -200,9 +199,9 @@ class _MonthRow extends StatelessWidget {
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
-                  if (left != null)
+                  if (budget != null)
                     Amount.text(
-                      toAssignLine(left),
+                      toAssignLine(budget),
                       style: TextStyle(
                         fontSize: 12.5,
                         color: left < 0

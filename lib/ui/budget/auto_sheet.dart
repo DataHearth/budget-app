@@ -92,7 +92,7 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
       children: [
         PanelHeader(
           title: l10n.budgetAutoAssign,
-          subtitle: toAssignLine(budget.toAssign),
+          subtitle: toAssignLine(budget),
         ),
         Flexible(
           child: SingleChildScrollView(

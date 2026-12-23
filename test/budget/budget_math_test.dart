@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/budget/settings.dart';
@@ -396,6 +397,51 @@ void main() {
     ]);
     expect(order(['d', 'c', 'b', 'a']), first);
     expect(order(['b', 'd', 'a', 'c']), first);
+  });
+
+  test('what is missing is told by what makes up for it', () {
+    Shortfall? shortfall(
+      List<TransactionRow> transactions, {
+      List<AssignmentRow> assignments = const [],
+      bool hidden = false,
+    }) => _budget(
+      categories: [
+        _category('food', hidden: hidden),
+        _category('card', accountId: 'cash'),
+      ],
+      assignments: assignments,
+      transactions: transactions,
+    ).shortfall;
+
+    final loose = _txn('2026-12-05', -1200);
+    final waiting = loose.copyWith(id: 'bank', pending: true);
+    expect(shortfall([_txn('2026-12-01', 1200, inflow: true), loose]), isNull);
+    expect(shortfall([waiting]), Shortfall.toReview);
+    expect(shortfall([loose]), Shortfall.uncategorized);
+    expect(shortfall([loose, waiting]), Shortfall.toReview);
+
+    // A category that still holds money can give it back, hidden or not.
+    final assigned = [_assign('food', '2026-12', 5000)];
+    for (final hidden in [false, true]) {
+      expect(
+        shortfall([waiting], assignments: assigned, hidden: hidden),
+        Shortfall.overassigned,
+      );
+    }
+    // Once it is spent there, there is nothing to take back.
+    final spent = _txn('2026-12-06', -5000, category: 'food');
+    expect(shortfall([spent], assignments: assigned), Shortfall.overspent);
+    // What a card spent is owed to the bank, what was assigned to it is not.
+    expect(
+      shortfall([
+        spent.copyWith(accountId: const Value('cash')),
+      ], assignments: assigned),
+      Shortfall.overspent,
+    );
+    expect(
+      shortfall([], assignments: [_assign('card', '2026-12', 5000)]),
+      Shortfall.overassigned,
+    );
   });
 
   test('a bank line without a category waits in the review only', () {

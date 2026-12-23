@@ -108,6 +108,7 @@ class BudgetScreen extends ConsumerWidget {
                   budget: budget,
                   groups: groups,
                   onOpenCategory: onOpenCategory,
+                  onOpenReview: onOpenReview,
                   onOpenUncategorized: onOpenUncategorized,
                   onOpenScheduled: onOpenScheduled,
                   onManageCategories: onManageCategories,
@@ -235,7 +236,11 @@ class _PhoneBudget extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               children: [
-                _Banner(budget: budget),
+                _Banner(
+                  budget: budget,
+                  onOpenReview: onOpenReview,
+                  onOpenUncategorized: onOpenUncategorized,
+                ),
                 UncategorizedNotice(budget: budget, onTap: onOpenUncategorized),
                 const SizedBox(height: 16),
                 _Filters(budget: budget, height: 40, fontSize: 13.5),
@@ -330,14 +335,18 @@ class _PhoneBudget extends ConsumerWidget {
 
 class _BannerButton extends StatelessWidget {
   const _BannerButton({
-    required this.toAssign,
+    required this.budget,
+    required this.onOpenReview,
+    required this.onOpenUncategorized,
     required this.height,
     required this.fontSize,
     required this.radius,
     required this.padding,
   });
 
-  final int toAssign;
+  final BudgetMonth budget;
+  final VoidCallback onOpenReview;
+  final VoidCallback onOpenUncategorized;
   final double height;
   final double fontSize;
   final double radius;
@@ -345,12 +354,21 @@ class _BannerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = _tone(context.colors, toAssign);
+    final tone = _tone(context.colors, budget.toAssign);
+    final (label, onTap) = switch (budget.shortfall) {
+      null => (l10n.budgetAssign, () => showAutoAssign(context)),
+      Shortfall.overassigned => (l10n.budgetFix, () => showAutoAssign(context)),
+      Shortfall.toReview => (l10n.budgetShortCheck, onOpenReview),
+      Shortfall.uncategorized => (l10n.budgetShortCheck, onOpenUncategorized),
+      // No amount the user could change makes up for it.
+      Shortfall.overspent => (null, null),
+    };
+    if (label == null) return const SizedBox.shrink();
     return Material(
       color: tone.buttonBg,
       borderRadius: BorderRadius.circular(radius),
       child: InkWell(
-        onTap: () => showAutoAssign(context),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(radius),
         child: Container(
           height: height,
@@ -358,7 +376,7 @@ class _BannerButton extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: Text(
-              toAssign < 0 ? l10n.budgetFix : l10n.budgetAssign,
+              label,
               style: TextStyle(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w600,
@@ -373,9 +391,15 @@ class _BannerButton extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.budget});
+  const _Banner({
+    required this.budget,
+    required this.onOpenReview,
+    required this.onOpenUncategorized,
+  });
 
   final BudgetMonth budget;
+  final VoidCallback onOpenReview;
+  final VoidCallback onOpenUncategorized;
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +427,7 @@ class _Banner extends StatelessWidget {
                   spacing: 3,
                   children: [
                     Text(
-                      toAssignLabel(budget.toAssign).toUpperCase(),
+                      toAssignLabel(budget).toUpperCase(),
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
@@ -432,7 +456,9 @@ class _Banner extends StatelessWidget {
                 ),
               ),
               _BannerButton(
-                toAssign: budget.toAssign,
+                budget: budget,
+                onOpenReview: onOpenReview,
+                onOpenUncategorized: onOpenUncategorized,
                 height: 44,
                 fontSize: 14.5,
                 radius: m.radius,
@@ -755,6 +781,7 @@ class _WideBudget extends ConsumerWidget {
     required this.budget,
     required this.groups,
     required this.onOpenCategory,
+    required this.onOpenReview,
     required this.onOpenUncategorized,
     required this.onOpenScheduled,
     required this.onManageCategories,
@@ -763,6 +790,7 @@ class _WideBudget extends ConsumerWidget {
   final BudgetMonth budget;
   final List<GroupBudget> groups;
   final ValueChanged<String> onOpenCategory;
+  final VoidCallback onOpenReview;
   final VoidCallback onOpenUncategorized;
   final VoidCallback onOpenScheduled;
   final VoidCallback onManageCategories;
@@ -840,7 +868,7 @@ class _WideBudget extends ConsumerWidget {
                         spacing: 1,
                         children: [
                           Text(
-                            toAssignLabel(budget.toAssign).toUpperCase(),
+                            toAssignLabel(budget).toUpperCase(),
                             style: const TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
@@ -858,7 +886,9 @@ class _WideBudget extends ConsumerWidget {
                         ],
                       ),
                       _BannerButton(
-                        toAssign: budget.toAssign,
+                        budget: budget,
+                        onOpenReview: onOpenReview,
+                        onOpenUncategorized: onOpenUncategorized,
                         height: m.controlHeight - 4,
                         fontSize: 13,
                         radius: 6,

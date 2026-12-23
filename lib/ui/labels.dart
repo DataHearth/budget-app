@@ -178,22 +178,33 @@ String statusHint(CategoryBudget line, Month month) {
   }
 }
 
-String toAssignLabel(int toAssign) => toAssign > 0
-    ? l10n.commonLeftToAssign
-    : toAssign < 0
-    ? l10n.budgetOverassigned
-    : l10n.budgetAllAssigned;
+String toAssignLabel(BudgetMonth budget) => switch (budget.shortfall) {
+  Shortfall.overassigned => l10n.budgetOverassigned,
+  _? => l10n.budgetShort,
+  null when budget.toAssign > 0 => l10n.commonLeftToAssign,
+  null => l10n.budgetAllAssigned,
+};
 
-String toAssignLine(int toAssign) => toAssign == 0
-    ? toAssignLabel(0)
+String toAssignLine(BudgetMonth budget) => budget.toAssign == 0
+    ? toAssignLabel(budget)
     : l10n.commonLabelValue(
-        toAssignLabel(toAssign),
-        formatCents(toAssign.abs()),
+        toAssignLabel(budget),
+        formatCents(budget.toAssign.abs()),
       );
 
 String toAssignHint(BudgetMonth budget) {
   final toAssign = budget.toAssign;
-  if (toAssign < 0) return l10n.budgetTakeBackFrom(formatCents(-toAssign));
+  switch (budget.shortfall) {
+    case Shortfall.overassigned:
+      return l10n.budgetTakeBackFrom(formatCents(-toAssign));
+    case Shortfall.toReview:
+      return l10n.budgetShortToReview(budget.unreviewed.length);
+    case Shortfall.uncategorized:
+      return l10n.commonUncategorized(budget.uncategorized.length);
+    case Shortfall.overspent:
+      return l10n.budgetShortOverspent;
+    case null:
+  }
   if (toAssign == 0) return l10n.budgetNothingToShare;
   final count = budget.underfunded.length;
   if (count == 0) {

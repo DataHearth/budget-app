@@ -115,6 +115,21 @@ class GroupBudget {
   int get available => categories.fold(0, (sum, c) => sum + c.available);
 }
 
+/// What brings a negative [BudgetMonth.toAssign] back to zero.
+enum Shortfall {
+  /// Taking back what a category still holds.
+  overassigned,
+
+  /// Giving their category to the bank lines that wait for a review.
+  toReview,
+
+  /// Giving a category to the transactions that have none.
+  uncategorized,
+
+  /// Money coming in: more went out than there was.
+  overspent,
+}
+
 class BudgetMonth {
   const BudgetMonth({
     required this.month,
@@ -122,6 +137,8 @@ class BudgetMonth {
     required this.income,
     required this.groups,
     this.uncategorized = const [],
+    this.unreviewed = const [],
+    this.holdsMoney = false,
     this.startDay = 1,
   });
 
@@ -145,8 +162,27 @@ class BudgetMonth {
   /// their category there. Their amounts are already out of [toAssign].
   final List<TransactionRow> uncategorized;
 
+  /// The bank lines [uncategorized] leaves to the review. Their amounts are
+  /// out of [toAssign] as well.
+  final List<TransactionRow> unreviewed;
+
+  /// Whether a category, hidden ones included, has money to give back.
+  final bool holdsMoney;
+
   int get uncategorizedTotal =>
       uncategorized.fold(0, (sum, t) => sum + t.amount);
+
+  /// Null while [toAssign] is not negative.
+  Shortfall? get shortfall {
+    if (toAssign >= 0) return null;
+    if (holdsMoney) return Shortfall.overassigned;
+    if (unreviewed.fold(0, (sum, t) => sum + t.amount) < 0) {
+      return Shortfall.toReview;
+    }
+    return uncategorizedTotal < 0
+        ? Shortfall.uncategorized
+        : Shortfall.overspent;
+  }
 
   Iterable<CategoryBudget> get categories => groups.expand((g) => g.categories);
 
@@ -500,16 +536,19 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
 
   final groups = data.groups.where((g) => !g.deleted).toList()
     ..sort((a, b) => a.position.compareTo(b.position));
+  final past = loose.where((t) => monthOf(t.date!).compareTo(month) <= 0);
   return BudgetMonth(
     month: month,
     startDay: startDay,
     toAssign: toAssign,
     income: inflows[month] ?? 0,
-    uncategorized:
-        loose
-            .where((t) => !t.pending && monthOf(t.date!).compareTo(month) <= 0)
-            .toList()
-          ..sort((a, b) => b.date!.compareTo(a.date!)),
+    uncategorized: past.where((t) => !t.pending).toList()
+      ..sort((a, b) => b.date!.compareTo(a.date!)),
+    unreviewed: past.where((t) => t.pending).toList(),
+    // The money of a card is owed to the bank, unless it was assigned there.
+    holdsMoney: current.values.any(
+      (line) => line.available > 0 && (!line.isCard || line.assigned > 0),
+    ),
     groups: [
       for (final g in groups)
         GroupBudget(g, [

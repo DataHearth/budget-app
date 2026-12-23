@@ -1984,6 +1984,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get budgetShort => 'Short by';
+
+  @override
+  String budgetShortToReview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions to review have',
+      one: '1 transaction to review has',
+    );
+    return '$_temp0 no category yet';
+  }
+
+  @override
+  String get budgetShortOverspent => 'More money went out than came in';
+
+  @override
+  String get budgetShortCheck => 'Review';
+
+  @override
   String get budgetNothingToShare => 'Nothing left to share out this month';
 
   @override

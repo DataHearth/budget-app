@@ -3213,6 +3213,30 @@ abstract class AppLocalizations {
   /// **'Reprenez {amount} dans une catégorie'**
   String budgetTakeBackFrom(String amount);
 
+  /// Above an amount, when more money went out than there was
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque'**
+  String get budgetShort;
+
+  /// No description provided for @budgetShortToReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 opération à valider n’a} other{{count} opérations à valider n’ont}} pas encore de catégorie'**
+  String budgetShortToReview(int count);
+
+  /// No description provided for @budgetShortOverspent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d’argent est sorti qu’il n’en est entré'**
+  String get budgetShortOverspent;
+
+  /// No description provided for @budgetShortCheck.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier'**
+  String get budgetShortCheck;
+
   /// No description provided for @budgetNothingToShare.
   ///
   /// In fr, this message translates to:

@@ -591,12 +591,14 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
                     spacing: 8,
                     children: [
                       PcIcon(PcIcons.back, size: 16, color: c.textSecondary),
-                      Text(
-                        l10n.registerBackToList,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.textSecondary,
+                      Flexible(
+                        child: Text(
+                          l10n.registerBackToList,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.textSecondary,
+                          ),
                         ),
                       ),
                     ],

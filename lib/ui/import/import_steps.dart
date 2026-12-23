@@ -907,7 +907,10 @@ class ImportMapStep extends StatelessWidget {
                             style: const TextStyle(fontSize: 14),
                           ),
                         ),
-                        _LineAmount(row, fontSize: 13.5),
+                        if (row.line.amount == null)
+                          Flexible(child: _LineAmount(row, fontSize: 13.5))
+                        else
+                          _LineAmount(row, fontSize: 13.5),
                       ],
                     ),
                   ),

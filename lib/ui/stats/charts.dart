@@ -168,9 +168,11 @@ class TipBox extends StatelessWidget {
                     ),
                   ),
                   if (row.name.isNotEmpty)
-                    Text(
-                      row.name,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    Flexible(
+                      child: Text(
+                        row.name,
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      ),
                     ),
                 ],
               ),
@@ -768,7 +770,7 @@ class _ColumnChartState extends State<ColumnChart> {
     final gut = spec.ticks.isEmpty ? 0.0 : _gutter;
     final w = math.max(1.0, widget.width - gut);
     final h = widget.height;
-    final plotRoom = h - 22;
+    final plotRoom = h - MediaQuery.textScalerOf(context).scale(22);
     final slot = w / math.max(1, n);
     final selected = _picked ?? spec.initial ?? -1;
     final room = spec.tipRoom ? _tipRoom : 0.0;

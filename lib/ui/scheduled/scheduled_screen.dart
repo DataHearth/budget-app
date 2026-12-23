@@ -1263,7 +1263,7 @@ class _Detail extends StatelessWidget {
     );
 
     if (sheet) {
-      return Padding(
+      return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,

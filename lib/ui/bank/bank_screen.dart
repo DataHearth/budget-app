@@ -887,12 +887,14 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                         color: c.textSecondary,
                       ),
                     ),
-                    Text(
-                      l10n.bankWhatIfExpires,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: c.textSecondary,
+                    Expanded(
+                      child: Text(
+                        l10n.bankWhatIfExpires,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.textSecondary,
+                        ),
                       ),
                     ),
                   ],

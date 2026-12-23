@@ -1065,11 +1065,13 @@ class _ContentStep extends StatelessWidget {
                         ).amount,
                       ),
                       PcIcon(PcIcons.chevR, size: 14, color: c.textTertiary),
-                      Text(
-                        b,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                      Flexible(
+                        child: Text(
+                          b,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],

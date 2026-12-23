@@ -14,6 +14,7 @@ import '../import/bank_sync.dart';
 import '../import/classify.dart';
 import '../import/rules.dart';
 import '../import/statement.dart';
+import '../l10n/l10n.dart';
 import 'database.dart';
 import 'hlc.dart';
 import 'journal.dart';
@@ -211,7 +212,7 @@ class BudgetRepository {
 
   Future<void> assign(CategoryRow category, Month month, int amount) {
     return _journal.commit(
-      'Attribution à ${category.name}',
+      l10n.journalAssign(category.name),
       _assignment(category, month, amount),
     );
   }
@@ -345,7 +346,7 @@ class BudgetRepository {
       )..where((a) => a.month.equals(move.month.key))).get())
         a.categoryId: a.amount,
     };
-    await _journal.revert(move.batch, 'Annulation : ${move.label}', [
+    await _journal.revert(move.batch, l10n.journalUndone(move.label), [
       if (move.to case final to?)
         ..._assignmentOf(to, move.month, (held[to] ?? 0) - move.amount),
       if (move.from case final from?)
@@ -356,7 +357,7 @@ class BudgetRepository {
   Future<void> setCategoryNote(CategoryRow category, String note) async {
     final text = note.trim().isEmpty ? null : note;
     if (category.note == text) return;
-    await _journal.commit('Note de ${category.name}', [
+    await _journal.commit(l10n.journalNote(category.name), [
       Change('categories', category.id, 'note', text),
     ]);
   }
@@ -392,20 +393,17 @@ class BudgetRepository {
       )..where((a) => a.month.equals(month.key))).get())
         a.categoryId: a.amount,
     };
-    await _journal.commit(
-      'Déplacement vers ${to?.name ?? 'le reste à attribuer'}',
-      [
-        if (from != null)
-          ..._assignment(from, month, (assigned[from.id] ?? 0) - amount),
-        if (to != null)
-          ..._assignment(to, month, (assigned[to.id] ?? 0) + amount),
-      ],
-    );
+    await _journal.commit(l10n.journalMove(to?.name ?? l10n.journalToAssign), [
+      if (from != null)
+        ..._assignment(from, month, (assigned[from.id] ?? 0) - amount),
+      if (to != null)
+        ..._assignment(to, month, (assigned[to.id] ?? 0) + amount),
+    ]);
   }
 
   Future<String> createGroup(String name, {required int position}) async {
     final id = _uuid.v4();
-    await _journal.commit('Création de $name', [
+    await _journal.commit(l10n.journalCreate(name), [
       Change('category_groups', id, 'deleted', false),
       Change('category_groups', id, 'name', name),
       Change('category_groups', id, 'position', position),
@@ -423,7 +421,7 @@ class BudgetRepository {
     String? goalMonth,
   }) async {
     final id = _uuid.v4();
-    await _journal.commit('Création de $name', [
+    await _journal.commit(l10n.journalCreate(name), [
       Change('categories', id, 'deleted', false),
       Change('categories', id, 'name', name),
       Change('categories', id, 'group_id', groupId),
@@ -448,7 +446,7 @@ class BudgetRepository {
   }) async {
     final id = _uuid.v4();
     final opening = _uuid.v4();
-    await _journal.commit('Nouveau compte $name', [
+    await _journal.commit(l10n.journalNewAccount(name), [
       if (kind == 'credit') ...await _cardCategories([(id, name)]),
       Change('accounts', id, 'deleted', false),
       Change('accounts', id, 'name', name),
@@ -501,7 +499,7 @@ class BudgetRepository {
               (r) => r.accountId.equals(account.id) & r.deleted.equals(false),
             ))
             .get();
-    await _journal.commit('Suppression de ${account.name}', [
+    await _journal.commit(l10n.journalDelete(account.name), [
       for (final t in transactions)
         Change('transactions', t.id, 'deleted', true),
       for (final s in scheduled) Change(_scheduled, s.id, 'deleted', true),
@@ -586,18 +584,21 @@ class BudgetRepository {
           (a.id, a.name),
     ];
     if (missing.isEmpty) return 0;
-    await _journal.commit(cardGroupName, await _cardCategories(missing));
+    await _journal.commit(
+      l10n.storedCardPayments,
+      await _cardCategories(missing),
+    );
     return missing.length;
   }
 
   Future<void> renameGroup(GroupRow group, String name) {
-    return _journal.commit('Renommage de ${group.name}', [
+    return _journal.commit(l10n.journalRename(group.name), [
       Change('category_groups', group.id, 'name', name),
     ]);
   }
 
   Future<void> renameCategory(CategoryRow category, String name) {
-    return _journal.commit('Renommage de ${category.name}', [
+    return _journal.commit(l10n.journalRename(category.name), [
       Change('categories', category.id, 'name', name),
     ]);
   }
@@ -628,21 +629,21 @@ class BudgetRepository {
     if (changes.isEmpty) return;
     await _journal.commit(
       kind == null
-          ? 'Suppression de l’objectif de ${category.name}'
-          : 'Objectif de ${category.name}',
+          ? l10n.journalDeleteGoal(category.name)
+          : l10n.journalGoal(category.name),
       changes,
     );
   }
 
   Future<void> deleteCategory(CategoryRow category) {
-    return _journal.commit('Suppression de ${category.name}', [
+    return _journal.commit(l10n.journalDelete(category.name), [
       Change('categories', category.id, 'deleted', true),
     ]);
   }
 
   /// Deletes [group] and the [categories] it holds, as a single action.
   Future<void> deleteGroup(GroupRow group, List<CategoryRow> categories) {
-    return _journal.commit('Suppression de ${group.name}', [
+    return _journal.commit(l10n.journalDelete(group.name), [
       for (final category in categories)
         Change('categories', category.id, 'deleted', true),
       Change('category_groups', group.id, 'deleted', true),
@@ -812,7 +813,7 @@ class BudgetRepository {
       ]);
     }
     if (changes.isNotEmpty) {
-      await _journal.commit('Création du budget', changes);
+      await _journal.commit(l10n.journalCreateBudget, changes);
     }
     await _db
         .into(_db.meta)
@@ -830,9 +831,11 @@ class BudgetRepository {
     final id = existing?.id ?? _uuid.v4();
     final changes = await _transactionChanges(id, input, existing);
     if (changes.isEmpty) return id;
-    final what = input.payee.isEmpty ? 'l’opération' : input.payee;
+    final what = input.payee.isEmpty ? l10n.journalTheTransaction : input.payee;
     await _journal.commit(
-      existing == null ? 'Opération ${input.payee}' : 'Modification de $what',
+      existing == null
+          ? l10n.journalTransaction(input.payee)
+          : l10n.journalEdit(what),
       changes,
     );
     return id;
@@ -1077,18 +1080,18 @@ class BudgetRepository {
       ...(await _catchUp(row, today)).$2,
     ];
     if (changes.isEmpty) return id;
-    final what = input.payee.isEmpty ? 'l’opération' : input.payee;
+    final what = input.payee.isEmpty ? l10n.journalTheTransaction : input.payee;
     await _journal.commit(
       existing == null
-          ? 'Opération planifiée ${input.payee}'
-          : 'Modification de $what (planifiée)',
+          ? l10n.journalScheduled(input.payee)
+          : l10n.journalEditScheduled(what),
       changes,
     );
     return id;
   }
 
   Future<void> deleteScheduled(ScheduledRow scheduled) {
-    return _journal.commit('Suppression de ${_plannedName(scheduled)}', [
+    return _journal.commit(l10n.journalDelete(_plannedName(scheduled)), [
       Change(_scheduled, scheduled.id, 'deleted', true),
     ]);
   }
@@ -1109,8 +1112,8 @@ class BudgetRepository {
     }
     await _journal.commit(
       scheduled.length == 1
-          ? 'Saisie de ${_plannedName(scheduled.single)}'
-          : 'Saisie de ${scheduled.length} opérations planifiées',
+          ? l10n.journalEnter(_plannedName(scheduled.single))
+          : l10n.journalEnterMany(scheduled.length),
       changes,
     );
   }
@@ -1121,8 +1124,8 @@ class BudgetRepository {
     if (scheduled.isEmpty) return;
     await _journal.commit(
       scheduled.length == 1
-          ? 'Échéance passée de ${_plannedName(scheduled.single)}'
-          : '${scheduled.length} échéances passées',
+          ? l10n.journalSkip(_plannedName(scheduled.single))
+          : l10n.journalSkipMany(scheduled.length),
       [for (final s in scheduled) ..._moveOn(s, parseDay(s.date!))],
     );
   }
@@ -1145,7 +1148,7 @@ class BudgetRepository {
     };
     var count = 0;
     final changes = <Change>[];
-    String? only;
+    late String only;
     for (final s in rows) {
       if (!live.contains(s.accountId)) continue;
       final (entered, due) = await _catchUp(s, today);
@@ -1157,7 +1160,7 @@ class BudgetRepository {
     }
     if (count == 0) return 0;
     await _journal.commit(
-      count == 1 ? 'Saisie de $only' : 'Saisie de $count opérations planifiées',
+      count == 1 ? l10n.journalEnter(only) : l10n.journalEnterMany(count),
       changes,
     );
     return count;
@@ -1235,7 +1238,7 @@ class BudgetRepository {
   }
 
   String _plannedName(ScheduledRow s) =>
-      s.payee.isEmpty ? 'l’opération planifiée' : s.payee;
+      s.payee.isEmpty ? l10n.journalTheScheduled : s.payee;
 
   Future<TransactionRow?> _transaction(String? id) async {
     if (id == null) return null;
@@ -1282,7 +1285,7 @@ class BudgetRepository {
   /// A reconciled transaction stays cleared: it is left out.
   Future<void> setCleared(TransactionRow transaction, bool cleared) async {
     if (transaction.reconciled || transaction.cleared == cleared) return;
-    await _journal.commit('Pointage de ${transaction.payee}', [
+    await _journal.commit(l10n.journalClear(transaction.payee), [
       Change('transactions', transaction.id, 'cleared', cleared),
     ]);
   }
@@ -1300,8 +1303,8 @@ class BudgetRepository {
     if (moved.isEmpty) return;
     await _journal.commit(
       moved.length == 1
-          ? 'Pointage de ${_named(moved.single)}'
-          : 'Pointage de ${moved.length} opérations',
+          ? l10n.journalClear(_named(moved.single))
+          : l10n.journalClearMany(moved.length),
       [for (final t in moved) Change('transactions', t.id, 'cleared', cleared)],
     );
   }
@@ -1319,11 +1322,13 @@ class BudgetRepository {
         if (t.flag != color && !(keep && t.flag != null)) t,
     ];
     if (changed.isEmpty) return;
-    final what = changed.length == 1
-        ? _named(changed.single)
-        : '${changed.length} opérations';
     await _journal.commit(
-      color == null ? 'Marqueur retiré de $what' : 'Marqueur sur $what',
+      switch ((color, changed)) {
+        (null, [final only]) => l10n.journalUnflag(_named(only)),
+        (null, _) => l10n.journalUnflagMany(changed.length),
+        (_, [final only]) => l10n.journalFlag(_named(only)),
+        _ => l10n.journalFlagMany(changed.length),
+      },
       [for (final t in changed) Change('transactions', t.id, 'flag', color)],
     );
   }
@@ -1349,8 +1354,10 @@ class BudgetRepository {
     final count = {for (final c in changes) c.row}.length;
     await _journal.commit(
       count == 1
-          ? 'Catégorie de ${_named(transactions.firstWhere((t) => t.transferId == null))}'
-          : 'Catégorie de $count opérations',
+          ? l10n.journalCategory(
+              _named(transactions.firstWhere((t) => t.transferId == null)),
+            )
+          : l10n.journalCategoryMany(count),
       changes,
     );
   }
@@ -1364,8 +1371,8 @@ class BudgetRepository {
     };
     await _journal.commit(
       transactions.length == 1
-          ? 'Suppression de ${_named(transactions.single)}'
-          : 'Suppression de ${transactions.length} opérations',
+          ? l10n.journalDelete(_named(transactions.single))
+          : l10n.journalDeleteMany(transactions.length),
       [for (final id in gone) Change('transactions', id, 'deleted', true)],
     );
   }
@@ -1390,7 +1397,7 @@ class BudgetRepository {
       ),
       null,
     );
-    await _journal.commit('Duplication de ${_named(transaction)}', changes);
+    await _journal.commit(l10n.journalDuplicate(_named(transaction)), changes);
     return id;
   }
 
@@ -1416,7 +1423,7 @@ class BudgetRepository {
     final (counted, _) = splitDuplicates(cleared);
     final adjustmentId = adjustment == 0 ? null : _uuid.v4();
     final locked = [for (final t in counted) t.id, ?adjustmentId];
-    final batch = await _journal.commit('Rapprochement de ${account.name}', [
+    final batch = await _journal.commit(l10n.journalReconcile(account.name), [
       if (adjustmentId != null) ...[
         Change('transactions', adjustmentId, 'deleted', false),
         Change('transactions', adjustmentId, 'account_id', account.id),
@@ -1452,7 +1459,7 @@ class BudgetRepository {
     final account = await (_db.select(
       _db.accounts,
     )..where((a) => a.id.equals(done.account))).getSingle();
-    await _journal.revert(done.batch, 'Annulation : rapprochement', [
+    await _journal.revert(done.batch, l10n.journalUndoneReconcile, [
       for (final id in done.locked)
         if (id != done.adjustment)
           Change('transactions', id, 'reconciled', false),
@@ -1465,9 +1472,7 @@ class BudgetRepository {
   Future<void> setPinned(AccountRow account, bool pinned) async {
     if (account.pinned == pinned) return;
     await _journal.commit(
-      pinned
-          ? 'Épinglage de ${account.name}'
-          : 'Fin de l’épinglage de ${account.name}',
+      pinned ? l10n.journalPin(account.name) : l10n.journalUnpin(account.name),
       [Change('accounts', account.id, 'pinned', pinned)],
     );
   }
@@ -1475,13 +1480,13 @@ class BudgetRepository {
   /// Folds [account] away from the lists on [today]. Its transactions stay
   /// where they are.
   Future<void> closeAccount(AccountRow account, {required DateTime today}) {
-    return _journal.commit('Clôture de ${account.name}', [
+    return _journal.commit(l10n.journalClose(account.name), [
       Change('accounts', account.id, 'closed_on', dayKey(today)),
     ]);
   }
 
   Future<void> reopenAccount(AccountRow account) {
-    return _journal.commit('Réouverture de ${account.name}', [
+    return _journal.commit(l10n.journalReopen(account.name), [
       Change('accounts', account.id, 'closed_on', null),
     ]);
   }
@@ -1499,7 +1504,7 @@ class BudgetRepository {
       'split': null,
     });
     if (changes.isEmpty) return;
-    await _journal.commit('Catégorie de ${_named(transaction)}', changes);
+    await _journal.commit(l10n.journalCategory(_named(transaction)), changes);
   }
 
   /// Accepts bank [transactions] that were waiting for a review.
@@ -1508,8 +1513,8 @@ class BudgetRepository {
     if (waiting.isEmpty) return;
     await _journal.commit(
       waiting.length == 1
-          ? 'Validation de ${_named(waiting.first)}'
-          : 'Validation de ${waiting.length} opérations',
+          ? l10n.journalApprove(_named(waiting.first))
+          : l10n.journalApproveMany(waiting.length),
       [for (final t in waiting) Change('transactions', t.id, 'pending', false)],
     );
   }
@@ -1561,7 +1566,7 @@ class BudgetRepository {
     final (added, adding) = catches(own) != null || text == null
         ? (null, const <Change>[])
         : _newRule(id, _contains(text), rules);
-    await _journal.commit('Validation de ${_named(transaction)}', [
+    await _journal.commit(l10n.journalApprove(_named(transaction)), [
       Change('transactions', transaction.id, 'pending', false),
       ...born,
       if (row?.categoryId != category)
@@ -1607,7 +1612,7 @@ class BudgetRepository {
       ]),
     });
     if (changes.isEmpty) return;
-    await _journal.commit('Ventilation de ${_named(transaction)}', changes);
+    await _journal.commit(l10n.journalSplit(_named(transaction)), changes);
   }
 
   /// Throws away bank [transactions] the user does not want in the budget.
@@ -1618,8 +1623,8 @@ class BudgetRepository {
     };
     await _journal.commit(
       transactions.length == 1
-          ? 'Rejet de ${_named(transactions.first)}'
-          : 'Rejet de ${transactions.length} opérations',
+          ? l10n.journalReject(_named(transactions.first))
+          : l10n.journalRejectMany(transactions.length),
       [for (final id in gone) Change('transactions', id, 'deleted', true)],
     );
   }
@@ -1627,7 +1632,7 @@ class BudgetRepository {
   /// Keeps [entered], which the user typed, as the record of the bank line
   /// [bank]: it is now seen on the statement, and the bank line goes away.
   Future<void> mergeDuplicate(TransactionRow bank, TransactionRow entered) {
-    return _journal.commit('Fusion de ${_named(bank)}', [
+    return _journal.commit(l10n.journalMerge(_named(bank)), [
       if (!entered.cleared) Change('transactions', entered.id, 'cleared', true),
       if (entered.bankLabel != bank.bankLabel)
         Change('transactions', entered.id, 'bank_label', bank.bankLabel),
@@ -1726,19 +1731,17 @@ class BudgetRepository {
     if (changes.isNotEmpty) {
       // Says what the end of the import said: lines added, lines merged
       // into what the user had entered.
-      String lines(int n, String done) =>
-          n == 1 ? '1 opération $done' : '$n opérations ${done}s';
       final added = fresh.length;
       final merged = matches.length;
       final what = [
-        if (added > 0) lines(added, 'ajoutée'),
+        if (added > 0) l10n.journalImportAdded(added),
         if (merged > 0)
           added > 0
-              ? '$merged ${merged == 1 ? 'fusionnée' : 'fusionnées'}'
-              : lines(merged, 'fusionnée'),
+              ? l10n.journalImportAlsoMerged(merged)
+              : l10n.journalImportMerged(merged),
       ].join(', ');
       // The undo button says « Annuler : » before it: no second colon.
-      await _journal.commit('Import dans ${account.name} ($what)', changes);
+      await _journal.commit(l10n.journalImport(account.name, what), changes);
     }
     return (fresh.length, matches.length);
   }
@@ -1781,13 +1784,14 @@ class BudgetRepository {
         );
   }
 
-  String _named(TransactionRow transaction) =>
-      transaction.payee.isEmpty ? 'l’opération' : transaction.payee;
+  String _named(TransactionRow transaction) => transaction.payee.isEmpty
+      ? l10n.journalTheTransaction
+      : transaction.payee;
 
   /// Deletes [transaction] and, for a transfer, its other half.
   Future<void> deleteTransaction(TransactionRow transaction) {
     final mirror = transaction.transferId;
-    return _journal.commit('Suppression de ${transaction.payee}', [
+    return _journal.commit(l10n.journalDelete(transaction.payee), [
       Change('transactions', transaction.id, 'deleted', true),
       if (mirror != null) Change('transactions', mirror, 'deleted', true),
     ]);
@@ -1813,13 +1817,15 @@ class BudgetRepository {
     return setSetting(
       SettingKey.flagName(color),
       text.isEmpty ? null : text,
-      label: 'Nom du marqueur',
+      label: l10n.journalFlagName,
     );
   }
 
   Future<void> setCategoryHidden(CategoryRow category, bool hidden) {
     return _journal.commit(
-      hidden ? 'Masquage de ${category.name}' : 'Affichage de ${category.name}',
+      hidden
+          ? l10n.journalHide(category.name)
+          : l10n.journalShow(category.name),
       [Change('categories', category.id, 'hidden', hidden)],
     );
   }
@@ -1830,13 +1836,10 @@ class BudgetRepository {
     final last = (await _db.select(_db.categories).get())
         .where((c) => c.groupId == group.id && !c.deleted)
         .fold(-1, (max, c) => c.position > max ? c.position : max);
-    await _journal.commit(
-      'Déplacement de ${category.name} vers ${group.name}',
-      [
-        Change('categories', category.id, 'group_id', group.id),
-        Change('categories', category.id, 'position', last + 1),
-      ],
-    );
+    await _journal.commit(l10n.journalMoveCategory(category.name, group.name), [
+      Change('categories', category.id, 'group_id', group.id),
+      Change('categories', category.id, 'position', last + 1),
+    ]);
   }
 
   /// Gives the categories of one group the order of [ordered].
@@ -1846,7 +1849,7 @@ class BudgetRepository {
         if (c.position != i) Change('categories', c.id, 'position', i),
     ];
     if (changes.isEmpty) return;
-    await _journal.commit('Ordre des catégories', changes);
+    await _journal.commit(l10n.journalCategoryOrder, changes);
   }
 
   /// Gives the groups the order of [ordered].
@@ -1856,7 +1859,7 @@ class BudgetRepository {
         if (g.position != i) Change('category_groups', g.id, 'position', i),
     ];
     if (changes.isEmpty) return;
-    await _journal.commit('Ordre des groupes', changes);
+    await _journal.commit(l10n.journalGroupOrder, changes);
   }
 
   /// The row of [payee], and the changes that create it when it has none.
@@ -2150,7 +2153,7 @@ class BudgetRepository {
         }
       }
     }
-    await _journal.commit('Renommage de ${payee.name}', changes);
+    await _journal.commit(l10n.journalRename(payee.name), changes);
   }
 
   /// Sets the category the lines [payee]'s rules catch get. The bank lines
@@ -2160,7 +2163,7 @@ class BudgetRepository {
     if (payee.row != null && payee.row!.categoryId == categoryId) return;
     if (payee.row == null && categoryId == null) return;
     final (id, born) = await _payeeRow(payee);
-    await _journal.commit('Catégorie de ${payee.name}', [
+    await _journal.commit(l10n.journalCategory(payee.name), [
       ...born,
       Change('payees', id, 'category_id', categoryId),
       ...await _fileWaiting(
@@ -2195,7 +2198,7 @@ class BudgetRepository {
       changes = _ruleChanges(rule, held: held);
     }
     if (changes.isEmpty) return;
-    await _journal.commit('Règle de ${payee.name}', [
+    await _journal.commit(l10n.journalRule(payee.name), [
       ...born,
       ...changes,
       ...await _fileWaiting(
@@ -2213,7 +2216,7 @@ class BudgetRepository {
   }
 
   Future<void> deletePayeeRule(PayeeEntry payee, PayeeRuleRow rule) =>
-      _journal.commit('Suppression d’une règle de ${payee.name}', [
+      _journal.commit(l10n.journalDeleteRule(payee.name), [
         Change(_rules, rule.id, 'deleted', true),
       ]);
 
@@ -2222,8 +2225,8 @@ class BudgetRepository {
     final (id, born) = await _payeeRow(payee);
     await _journal.commit(
       suggest
-          ? 'Suggestion de ${payee.name}'
-          : 'Fin de la suggestion de ${payee.name}',
+          ? l10n.journalSuggest(payee.name)
+          : l10n.journalUnsuggest(payee.name),
       [...born, Change('payees', id, 'suggest', suggest)],
     );
   }
@@ -2272,8 +2275,8 @@ class BudgetRepository {
     }
     await _journal.commit(
       merged.length == 1
-          ? 'Fusion de ${merged.single.name} avec ${into.name}'
-          : 'Fusion de ${merged.length + 1} tiers',
+          ? l10n.journalMergePayee(merged.single.name, into.name)
+          : l10n.journalMergePayees(merged.length + 1),
       changes,
     );
   }
@@ -2282,7 +2285,7 @@ class BudgetRepository {
   /// category, and drops its rules.
   Future<void> deletePayee(PayeeEntry payee) async {
     final row = payee.row;
-    await _journal.commit('Suppression de ${payee.name}', [
+    await _journal.commit(l10n.journalDelete(payee.name), [
       ...await _renameEverywhere(payee.name, ''),
       if (row != null) ...[
         Change('payees', row.id, 'deleted', true),
@@ -2395,7 +2398,7 @@ class BudgetRepository {
               ? tables
               : _withOpeningsCleared(tables),
         ),
-        'Restauration d’une sauvegarde',
+        l10n.journalRestore,
       );
       await openingsCleared();
     });
@@ -2456,7 +2459,7 @@ class BudgetRepository {
       'transactions': [for (final r in budget.transactions) row(r.toJson())],
       _scheduled: [for (final r in budget.scheduled) row(r.toJson())],
       _settings: settings.values.toList(),
-    }, 'Reprise depuis YNAB');
+    }, l10n.journalYnab);
   }
 
   /// Brings every synced table to the rows of [tables], by table name, as a
@@ -2743,8 +2746,8 @@ class BudgetRepository {
     changes.addAll(await _cardCategories(cards));
     await _journal.commit(
       connectionId == null
-          ? 'Connexion de ${bank.name}'
-          : 'Renouvellement de ${bank.name}',
+          ? l10n.journalConnect(bank.name)
+          : l10n.journalRenew(bank.name),
       changes,
     );
     return id;
@@ -2755,7 +2758,7 @@ class BudgetRepository {
     BankFrequency frequency,
   ) async {
     if (connection.frequency == frequency.name) return;
-    await _journal.commit('Fréquence de synchro de ${connection.bank}', [
+    await _journal.commit(l10n.journalSyncFrequency(connection.bank), [
       Change(_connections, connection.id, 'frequency', frequency.name),
     ]);
   }
@@ -2764,8 +2767,8 @@ class BudgetRepository {
     if (link.enabled == enabled) return;
     await _journal.commit(
       enabled
-          ? 'Synchro de ${link.name} reprise'
-          : 'Synchro de ${link.name} suspendue',
+          ? l10n.journalResumeSync(link.name)
+          : l10n.journalPauseSync(link.name),
       [Change(_links, link.id, 'enabled', enabled)],
     );
   }
@@ -2773,7 +2776,7 @@ class BudgetRepository {
   /// Sets the oldest day whose transactions [link] brings in.
   Future<void> setBankLinkSince(BankLinkRow link, String since) async {
     if (link.since == since) return;
-    await _journal.commit('Début de la synchro de ${link.name}', [
+    await _journal.commit(l10n.journalSyncStart(link.name), [
       Change(_links, link.id, 'since', since),
     ]);
   }
@@ -2783,7 +2786,7 @@ class BudgetRepository {
     final links = await (_db.select(
       _db.bankLinks,
     )..where((l) => l.connectionId.equals(connection.id))).get();
-    await _journal.commit('Déconnexion de ${connection.bank}', [
+    await _journal.commit(l10n.journalDisconnect(connection.bank), [
       for (final l in links)
         if (!l.deleted) Change(_links, l.id, 'deleted', true),
       Change(_connections, connection.id, 'deleted', true),

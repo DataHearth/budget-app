@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../l10n/l10n.dart';
 import '../sync/sync_store.dart';
 import 'database.dart';
 import 'hlc.dart';
@@ -427,7 +428,7 @@ class Journal {
         )
         .get();
     await _db.transaction(() async {
-      await _commit('Annulation : ${batch.label}', [
+      await _commit(l10n.journalUndone(batch.label), [
         for (final r in ops)
           if (!r.read<bool>('overtaken'))
             Change(

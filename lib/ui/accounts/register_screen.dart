@@ -201,7 +201,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       byRule:
           t.pending &&
           t.categoryId != null &&
-          ruleFor(t.bankLabel, data.payees)?.categoryId == t.categoryId,
+          payeeFor(
+                t.bankLabel,
+                data.payees,
+                data.payeeRules,
+                amount: t.amount,
+                accountId: t.accountId,
+              )?.categoryId ==
+              t.categoryId,
       running: running[t.id],
     );
     final ready = [

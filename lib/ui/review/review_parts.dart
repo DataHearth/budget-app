@@ -394,26 +394,6 @@ class ReviewCard extends StatelessWidget {
   }
 }
 
-/// The label of a line as the bank wrote it, in the mono face.
-class BankLabelText extends StatelessWidget {
-  const BankLabelText(this.text, {super.key, required this.size});
-
-  final String text;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
-    style: TextStyle(
-      fontFamily: peculeMonoFontFamily,
-      fontSize: size,
-      color: context.colors.textTertiary,
-    ),
-  );
-}
-
 /// A bank line in the touch list of a tablet: selecting it opens it beside.
 class ReviewListRow extends StatelessWidget {
   const ReviewListRow({

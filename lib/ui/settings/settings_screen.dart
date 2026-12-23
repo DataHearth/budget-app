@@ -514,7 +514,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         final all = payeeList(data);
         return Prefs.payeesSummary(
           all.length,
-          all.where((p) => p.rule != null).length,
+          all.fold(0, (n, p) => n + p.rules.length),
         );
       case SettingsSection.display:
         return Prefs.displaySummary;

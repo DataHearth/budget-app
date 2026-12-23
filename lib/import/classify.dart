@@ -60,6 +60,7 @@ List<ImportRow> classifyLines(
   String accountId,
   List<TransactionRow> transactions, {
   List<PayeeRow> payees = const [],
+  List<PayeeRuleRow> rules = const [],
   bool rejectedStay = false,
 }) {
   final held = [
@@ -157,7 +158,15 @@ List<ImportRow> classifyLines(
         line,
         status[i]!,
         entered: entered[i],
-        rule: line.readable ? ruleFor(line.label, payees) : null,
+        rule: line.readable
+            ? payeeFor(
+                line.label,
+                payees,
+                rules,
+                amount: line.amount,
+                accountId: accountId,
+              )
+            : null,
       ),
   ];
 }

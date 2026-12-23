@@ -41,6 +41,7 @@ const _accountsBeforePins =
 
 /// Takes out of today's schema what versions 10 and later brought.
 void _dropVersion10(Database raw) => raw
+  ..execute('DROP TABLE payee_rules')
   ..execute('ALTER TABLE payees DROP COLUMN from_label')
   ..execute('ALTER TABLE transactions DROP COLUMN split')
   ..execute('ALTER TABLE transactions DROP COLUMN bank_reference')
@@ -720,7 +721,7 @@ void main() {
       today: DateTime(2026, 12, 20),
     );
     expect((await oldRepo.watch().first).scheduled.single.day, 5);
-    expect(raw.select('PRAGMA user_version').single.values.single, 12);
+    expect(raw.select('PRAGMA user_version').single.values.single, 13);
   });
 
   test('a database from before bank sync is upgraded', () async {
@@ -767,7 +768,7 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.bankConnections.single.bank, 'Banque test');
     expect(data.bankLinks.single.accountId, account);
-    expect(raw.select('PRAGMA user_version').single.values.single, 12);
+    expect(raw.select('PRAGMA user_version').single.values.single, 13);
   });
 
   test('a database from before settings and payees is upgraded', () async {
@@ -801,7 +802,7 @@ void main() {
       (data.payees.single.name, data.payees.single.suggest),
       ('EDF', false),
     );
-    expect(raw.select('PRAGMA user_version').single.values.single, 12);
+    expect(raw.select('PRAGMA user_version').single.values.single, 13);
   });
 
   group('scheduled transactions', () {

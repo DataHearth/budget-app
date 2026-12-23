@@ -148,6 +148,7 @@ class BudgetRepository {
       _db.scheduledTransactions,
       _db.budgetSettings,
       _db.payees,
+      _db.payeeRules,
       _db.bankConnections,
       _db.bankLinks,
       _db.monthNotes,
@@ -171,6 +172,7 @@ class BudgetRepository {
       duplicates: duplicates,
       scheduled: await _db.select(_db.scheduledTransactions).get(),
       payees: await _db.select(_db.payees).get(),
+      payeeRules: await _db.select(_db.payeeRules).get(),
       settings: await _db.select(_db.budgetSettings).get(),
       bankConnections: await _db.select(_db.bankConnections).get(),
       bankLinks: await _db.select(_db.bankLinks).get(),
@@ -468,11 +470,17 @@ class BudgetRepository {
               (c) => c.accountId.equals(account.id) & c.deleted.equals(false),
             ))
             .get();
+    final rules =
+        await (_db.select(_db.payeeRules)..where(
+              (r) => r.accountId.equals(account.id) & r.deleted.equals(false),
+            ))
+            .get();
     await _journal.commit('Suppression de ${account.name}', [
       for (final t in transactions)
         Change('transactions', t.id, 'deleted', true),
       for (final s in scheduled) Change(_scheduled, s.id, 'deleted', true),
       for (final c in card) Change('categories', c.id, 'deleted', true),
+      for (final r in rules) Change(_rules, r.id, 'deleted', true),
       Change('accounts', account.id, 'deleted', true),
     ]);
   }
@@ -837,6 +845,7 @@ class BudgetRepository {
   }
 
   static const _scheduled = 'scheduled_transactions';
+  static const _rules = 'payee_rules';
 
   /// Records [input] as a transaction to come on its date, repeated
   /// [every] so often, or as the new content of [existing]. Occurrences
@@ -1327,10 +1336,10 @@ class BudgetRepository {
     );
   }
 
-  /// Accepts the bank line [transaction] and makes its category the rule of
-  /// its payee: the next lines that look like it arrive filed. A single
-  /// action. The payee keeps the text its rule already looked for; without
-  /// one, it looks for the label of this line.
+  /// Accepts the bank line [transaction] and makes its category the one of
+  /// its payee, the payee whose rule caught it when it still carries its
+  /// label: the next lines that look like it arrive filed. A single action.
+  /// When no rule of the payee catches the line, it gets one on its label.
   Future<void> approveWithRule(TransactionRow transaction) async {
     final category = transaction.categoryId;
     if (!transaction.pending) return;
@@ -1338,28 +1347,55 @@ class BudgetRepository {
       return approve([transaction]);
     }
     final payees = await _db.select(_db.payees).get();
-    // A line still named after its label belongs to the payee whose rule
-    // caught it: a second rule with the same text would never win.
+    final rules = await _db.select(_db.payeeRules).get();
+    final label = transaction.bankLabel;
+    PayeeRuleRow? catches(Iterable<PayeeRuleRow> rules) => ruleFor(
+      label,
+      rules,
+      amount: transaction.amount,
+      accountId: transaction.accountId,
+    );
+    // A second payee whose rule has the same text would never win.
     final row =
         payees
             .where((p) => !p.deleted && p.name == transaction.payee)
             .firstOrNull ??
-        (transaction.payee == transaction.bankLabel.trim()
-            ? ruleFor(transaction.bankLabel, payees)
+        (transaction.payee == label.trim()
+            ? payeeFor(
+                label,
+                payees,
+                rules,
+                amount: transaction.amount,
+                accountId: transaction.accountId,
+              )
             : null);
     final payee = PayeeEntry(
       row?.name ?? transaction.payee,
       row: row,
       categoryId: row?.categoryId,
     );
-    final rule = await _ruleChanges(
-      payee,
-      categoryId: category,
-      labelContains: payee.rule ?? ruleTextOf(transaction.bankLabel),
-    );
+    final (id, born) = await _payeeRow(payee);
+    final own = [
+      for (final r in rules)
+        if (!r.deleted && r.payeeId == id) r,
+    ];
+    final text = _labelText(label);
+    final added = catches(own) != null || text == null
+        ? null
+        : _ruleOf(_uuid.v4(), id, _contains(text));
     await _journal.commit('Validation de ${_named(transaction)}', [
       Change('transactions', transaction.id, 'pending', false),
-      ...rule,
+      ...born,
+      if (row?.categoryId != category)
+        Change('payees', id, 'category_id', category),
+      if (added != null) ..._ruleChanges(added),
+      ...await _fileWaiting(
+        id,
+        payee.name,
+        named: !_fromLabel(payee, born),
+        categoryId: category,
+        rules: [...rules, ?added],
+      ),
     ]);
   }
 
@@ -1613,6 +1649,11 @@ class BudgetRepository {
     );
   }
 
+  /// Whether [payee], whose row [born] creates when it has none, keeps the
+  /// name the bank gave it.
+  static bool _fromLabel(PayeeEntry payee, List<Change> born) =>
+      payee.row?.fromLabel ?? born.any((c) => c.field == 'from_label');
+
   /// The bank label [name] was taken from, when a transaction that carries
   /// it came from the bank under that label.
   Future<String?> _labelOf(String name) async {
@@ -1631,13 +1672,110 @@ class BudgetRepository {
         .firstOrNull;
   }
 
+  /// The text a rule looks for in [label]: its core, without the card
+  /// prefix or the date.
+  static String? _labelText(String label) {
+    final core = ruleTextOf(label).trim();
+    if (core.isNotEmpty) return core;
+    final whole = label.trim().toUpperCase();
+    return whole.isEmpty ? null : whole;
+  }
+
   /// The rule a payee the bank named [name] gets when the user names it: the
   /// next lines with that label arrive under the new name.
   Future<String?> _labelRule(String name) async {
     final label = await _labelOf(name);
-    if (label == null) return null;
-    final text = ruleTextOf(label).trim();
-    return text.isEmpty ? label.trim().toUpperCase() : text;
+    return label == null ? null : _labelText(label);
+  }
+
+  static RuleDraft _contains(String text) => (
+    kind: RuleKind.contains,
+    pattern: text,
+    accountId: null,
+    amountMin: null,
+    amountMax: null,
+  );
+
+  static PayeeRuleRow _ruleOf(String id, String payeeId, RuleDraft draft) =>
+      PayeeRuleRow(
+        id: id,
+        payeeId: payeeId,
+        kind: draft.kind.name,
+        pattern: draft.pattern.trim(),
+        accountId: draft.accountId,
+        amountMin: draft.amountMin,
+        amountMax: draft.amountMax,
+        deleted: false,
+      );
+
+  /// The changes that turn [held], or nothing, into [rule].
+  static List<Change> _ruleChanges(PayeeRuleRow rule, {PayeeRuleRow? held}) {
+    final id = rule.id;
+    return [
+      if (held == null) Change(_rules, id, 'deleted', false),
+      if (held?.payeeId != rule.payeeId)
+        Change(_rules, id, 'payee_id', rule.payeeId),
+      if (held?.kind != rule.kind) Change(_rules, id, 'kind', rule.kind),
+      if (held?.pattern != rule.pattern)
+        Change(_rules, id, 'pattern', rule.pattern),
+      if (held?.accountId != rule.accountId)
+        Change(_rules, id, 'account_id', rule.accountId),
+      if (held?.amountMin != rule.amountMin)
+        Change(_rules, id, 'amount_min', rule.amountMin),
+      if (held?.amountMax != rule.amountMax)
+        Change(_rules, id, 'amount_max', rule.amountMax),
+    ];
+  }
+
+  /// The changes that file the bank lines waiting for a review that the
+  /// payee [payeeId] catches by [rules], the rules of every payee once the
+  /// action is done: those without a category get [categoryId], and a payee
+  /// the user [named] gives them its [name].
+  Future<List<Change>> _fileWaiting(
+    String payeeId,
+    String name, {
+    required bool named,
+    required String? categoryId,
+    required List<PayeeRuleRow> rules,
+  }) async {
+    final payees = [
+      for (final p in await _db.select(_db.payees).get())
+        if (p.id != payeeId) p,
+      PayeeRow(
+        id: payeeId,
+        name: name,
+        categoryId: categoryId,
+        suggest: true,
+        fromLabel: !named,
+        deleted: false,
+      ),
+    ];
+    final waiting =
+        await (_db.select(_db.transactions)..where(
+              (t) =>
+                  t.pending.equals(true) &
+                  t.deleted.equals(false) &
+                  t.transferId.isNull(),
+            ))
+            .get();
+    return [
+      for (final t in waiting)
+        if (payeeFor(
+              t.bankLabel,
+              payees,
+              rules,
+              amount: t.amount,
+              accountId: t.accountId,
+            )?.id ==
+            payeeId) ...[
+          if (categoryId != null && t.categoryId == null && !t.inflow)
+            Change('transactions', t.id, 'category_id', categoryId),
+          if (named &&
+              t.payee != name &&
+              (t.payee.isEmpty || t.payee == t.bankLabel.trim()))
+            Change('transactions', t.id, 'payee', name),
+        ],
+    ];
   }
 
   /// The changes that give every transaction, scheduled or not, named [from]
@@ -1667,10 +1805,13 @@ class BudgetRepository {
 
   /// Renames [payee] on all its transactions, scheduled ones included. A
   /// name another payee already has merges the two, so that one name never
-  /// carries two rules.
+  /// carries two sets of rules. A payee the bank named, without a rule, gets
+  /// one on its label: the next lines arrive under the new name, as do the
+  /// lines its rules catch that still carry their own label.
   Future<void> renamePayee(PayeeEntry payee, String name) async {
     if (name.isEmpty || name == payee.name) return;
-    final taken = (await _db.select(_db.payees).get())
+    final payees = await _db.select(_db.payees).get();
+    final taken = payees
         .where((p) => !p.deleted && p.name == name && p.id != payee.row?.id)
         .firstOrNull;
     if (taken != null) {
@@ -1679,30 +1820,35 @@ class BudgetRepository {
       ], PayeeEntry(name, row: taken, categoryId: taken.categoryId));
     }
     final row = payee.row;
-    final rule = payee.rule ?? await _labelRule(payee.name);
     final id = row?.id ?? _uuid.v4();
+    final rules = await _db.select(_db.payeeRules).get();
+    final own = [
+      for (final r in rules)
+        if (!r.deleted && r.payeeId == row?.id) r,
+    ];
+    final text = own.isEmpty ? await _labelRule(payee.name) : null;
+    final added = text == null
+        ? null
+        : _ruleOf(_uuid.v4(), id, _contains(text));
     final changes = [
       ...await _renameEverywhere(payee.name, name),
-      if (row == null && rule != null) Change('payees', id, 'deleted', false),
-      if (row != null || rule != null) Change('payees', id, 'name', name),
+      if (row == null && added != null) Change('payees', id, 'deleted', false),
+      if (row != null || added != null) Change('payees', id, 'name', name),
       if (row?.fromLabel ?? false) Change('payees', id, 'from_label', false),
-      if (rule != payee.rule) Change('payees', id, 'label_contains', rule),
+      if (added != null) ..._ruleChanges(added),
     ];
-    if (rule != null) {
-      // The other lines its rule caught still carry their own label: they
-      // take the name too.
-      final self = PayeeRow(
-        id: id,
-        name: name,
-        categoryId: row?.categoryId,
-        labelContains: rule,
-        suggest: row?.suggest ?? true,
-        fromLabel: false,
-        deleted: false,
-      );
-      final others = [
-        for (final p in await _db.select(_db.payees).get())
+    if (own.isNotEmpty || added != null) {
+      final after = [
+        for (final p in payees)
           if (p.id != id) p,
+        PayeeRow(
+          id: id,
+          name: name,
+          categoryId: row?.categoryId,
+          suggest: row?.suggest ?? true,
+          fromLabel: false,
+          deleted: false,
+        ),
       ];
       final unnamed =
           await (_db.select(_db.transactions)..where(
@@ -1715,87 +1861,77 @@ class BudgetRepository {
               .get();
       for (final t in unnamed) {
         if (t.payee != t.bankLabel.trim()) continue;
-        if (ruleFor(t.bankLabel, [...others, self])?.id != id) continue;
-        changes.add(Change('transactions', t.id, 'payee', name));
+        final caught = payeeFor(
+          t.bankLabel,
+          after,
+          [...rules, ?added],
+          amount: t.amount,
+          accountId: t.accountId,
+        );
+        if (caught?.id == id) {
+          changes.add(Change('transactions', t.id, 'payee', name));
+        }
       }
     }
     await _journal.commit('Renommage de ${payee.name}', changes);
   }
 
-  /// Sets the rule of [payee]: bank lines whose label contains
-  /// [labelContains] get its [categoryId], and its name unless the bank
-  /// named it. The bank lines still
-  /// waiting for a review that it catches and that have no category yet are
-  /// filed at once, in the same action.
-  Future<void> setPayeeRule(
-    PayeeEntry payee, {
-    required String? categoryId,
-    required String? labelContains,
-  }) async {
-    final changes = await _ruleChanges(
-      payee,
-      categoryId: categoryId,
-      labelContains: labelContains,
-    );
-    if (changes.isEmpty) return;
-    await _journal.commit('Règle de ${payee.name}', changes);
+  /// Sets the category the lines [payee]'s rules catch get. The bank lines
+  /// still waiting for a review that they catch and that have no category
+  /// yet are filed at once, in the same action.
+  Future<void> setPayeeCategory(PayeeEntry payee, String? categoryId) async {
+    if (payee.row != null && payee.row!.categoryId == categoryId) return;
+    if (payee.row == null && categoryId == null) return;
+    final (id, born) = await _payeeRow(payee);
+    await _journal.commit('Catégorie de ${payee.name}', [
+      ...born,
+      Change('payees', id, 'category_id', categoryId),
+      ...await _fileWaiting(
+        id,
+        payee.name,
+        named: !_fromLabel(payee, born),
+        categoryId: categoryId,
+        rules: await _db.select(_db.payeeRules).get(),
+      ),
+    ]);
   }
 
-  /// The changes that give [payee] its rule, and file the bank lines still
-  /// waiting for a review that it catches.
-  Future<List<Change>> _ruleChanges(
-    PayeeEntry payee, {
-    required String? categoryId,
-    required String? labelContains,
+  /// Saves [draft] as a rule of [payee]: a new one, or [held] changed. The
+  /// bank lines still waiting for a review that it catches are filed and
+  /// named as the payee's rules would, in the same action.
+  Future<void> savePayeeRule(
+    PayeeEntry payee,
+    RuleDraft draft, {
+    PayeeRuleRow? held,
   }) async {
-    final text = labelContains?.trim() ?? '';
-    final rule = text.isEmpty ? null : text;
-    final (id, born) = await _payeeRow(payee);
-    final row = payee.row;
-    final fromLabel =
-        row?.fromLabel ?? born.any((c) => c.field == 'from_label');
-    final changes = [
-      ...born,
-      if (row?.categoryId != categoryId)
-        Change('payees', id, 'category_id', categoryId),
-      if (row?.labelContains != rule)
-        Change('payees', id, 'label_contains', rule),
-    ];
-    if (changes.isEmpty) return changes;
-    if (rule != null && categoryId != null) {
-      final others = [
-        for (final p in await _db.select(_db.payees).get())
-          if (p.id != id) p,
-      ];
-      final self = PayeeRow(
-        id: id,
-        name: payee.name,
-        categoryId: categoryId,
-        labelContains: rule,
-        suggest: payee.suggest,
-        fromLabel: fromLabel,
-        deleted: false,
-      );
-      final waiting =
-          await (_db.select(_db.transactions)..where(
-                (t) =>
-                    t.pending.equals(true) &
-                    t.deleted.equals(false) &
-                    t.categoryId.isNull() &
-                    t.inflow.equals(false) &
-                    t.transferId.isNull(),
-              ))
-              .get();
-      for (final t in waiting) {
-        if (ruleFor(t.bankLabel, [...others, self])?.id != id) continue;
-        changes.add(Change('transactions', t.id, 'category_id', categoryId));
-        if (!fromLabel && t.payee != payee.name) {
-          changes.add(Change('transactions', t.id, 'payee', payee.name));
-        }
-      }
+    if (!validPattern(draft.kind, draft.pattern)) {
+      throw ArgumentError.value(draft.pattern, 'pattern', 'not a rule');
     }
-    return changes;
+    final (id, born) = await _payeeRow(payee);
+    final rule = _ruleOf(held?.id ?? _uuid.v4(), id, draft);
+    final changes = _ruleChanges(rule, held: held);
+    if (changes.isEmpty) return;
+    await _journal.commit('Règle de ${payee.name}', [
+      ...born,
+      ...changes,
+      ...await _fileWaiting(
+        id,
+        payee.name,
+        named: !_fromLabel(payee, born),
+        categoryId: payee.categoryId,
+        rules: [
+          for (final r in await _db.select(_db.payeeRules).get())
+            if (r.id != rule.id) r,
+          rule,
+        ],
+      ),
+    ]);
   }
+
+  Future<void> deletePayeeRule(PayeeEntry payee, PayeeRuleRow rule) =>
+      _journal.commit('Suppression d’une règle de ${payee.name}', [
+        Change(_rules, rule.id, 'deleted', true),
+      ]);
 
   Future<void> setPayeeSuggested(PayeeEntry payee, bool suggest) async {
     if (payee.suggest == suggest) return;
@@ -1808,37 +1944,46 @@ class BudgetRepository {
     );
   }
 
-  /// Gives the transactions of every payee of [from] to [into], and their
-  /// rule when [into] has none. They go away. A single action.
+  /// Gives the transactions and the rules of every payee of [from] to
+  /// [into], which takes the first category of theirs when it has none.
+  /// They go away. A payee the bank named, without a rule, gives one on its
+  /// label, so that the next lines arrive under [into]. A single action.
   Future<void> mergePayees(List<PayeeEntry> from, PayeeEntry into) async {
     final merged = from.where((p) => p.name != into.name).toList();
     if (merged.isEmpty) return;
+    final (id, born) = await _payeeRow(into, named: true);
+    final rules = await _db.select(_db.payeeRules).get();
     final changes = <Change>[];
-    String? rule = into.rule;
-    String? category = into.categoryId;
+    final moved = <Change>[];
+    var category = into.categoryId;
     for (final p in merged) {
       changes.addAll(await _renameEverywhere(p.name, into.name));
-      // A rule taken over files its lines where it used to; a payee the bank
-      // named gives its label, so that the next lines arrive under [into].
-      if (rule == null) {
-        rule = p.rule ?? await _labelRule(p.name);
-        if (rule != null) category ??= p.categoryId;
+      final own = [
+        for (final r in rules)
+          if (!r.deleted && r.payeeId == p.row?.id) r,
+      ];
+      for (final r in own) {
+        moved.add(Change(_rules, r.id, 'payee_id', id));
       }
+      if (own.isEmpty) {
+        if (await _labelRule(p.name) case final text?) {
+          moved.addAll(_ruleChanges(_ruleOf(_uuid.v4(), id, _contains(text))));
+        }
+      }
+      category ??= p.categoryId;
       if (p.row != null) {
         changes.add(Change('payees', p.row!.id, 'deleted', true));
       }
     }
-    category ??= merged.map((p) => p.categoryId).nonNulls.firstOrNull;
     final fromLabel = into.row?.fromLabel ?? false;
-    if (rule != into.rule || category != into.categoryId || fromLabel) {
-      final (id, born) = await _payeeRow(into, named: true);
+    if (moved.isNotEmpty || category != into.categoryId || fromLabel) {
       changes.addAll([
         ...born,
         // Chosen to gather the others, its name is the user's now.
         if (fromLabel) Change('payees', id, 'from_label', false),
-        if (rule != into.rule) Change('payees', id, 'label_contains', rule),
         if (category != into.categoryId)
           Change('payees', id, 'category_id', category),
+        ...moved,
       ]);
     }
     await _journal.commit(
@@ -1850,12 +1995,70 @@ class BudgetRepository {
   }
 
   /// Takes the payee off its transactions, which keep their amount and
-  /// category, and drops its rule.
+  /// category, and drops its rules.
   Future<void> deletePayee(PayeeEntry payee) async {
+    final row = payee.row;
     await _journal.commit('Suppression de ${payee.name}', [
       ...await _renameEverywhere(payee.name, ''),
-      if (payee.row != null) Change('payees', payee.row!.id, 'deleted', true),
+      if (row != null) ...[
+        Change('payees', row.id, 'deleted', true),
+        for (final r in await _db.select(_db.payeeRules).get())
+          if (!r.deleted && r.payeeId == row.id)
+            Change(_rules, r.id, 'deleted', true),
+      ],
     ]);
+  }
+
+  /// Moves the single rule payees had until schema 12 to a rule row. The
+  /// row's id comes from the payee's, so that two devices moving the same
+  /// rule write the same row.
+  Future<void> moveRules() async {
+    final changes = [
+      for (final p in await _db.select(_db.payees).get())
+        if (!p.deleted && (p.labelContains?.trim() ?? '').isNotEmpty) ...[
+          ..._ruleChanges(
+            _ruleOf(_movedRuleId(p.id), p.id, _contains(p.labelContains!)),
+          ),
+          Change('payees', p.id, 'label_contains', null),
+        ],
+    ];
+    if (changes.isEmpty) return;
+    await _journal.commitSilently(_rules, changes);
+  }
+
+  static String _movedRuleId(String payeeId) => '$payeeId-rule';
+
+  /// [tables] of a backup with the rules of its payees moved as [moveRules]
+  /// moves them.
+  static Map _withRulesMoved(Map tables) {
+    final payees = (tables['payees'] as List? ?? const []).cast<Map>();
+    bool live(Map r) => r['deleted'] != true && r['deleted'] != 1;
+    String? text(Map r) {
+      final t = (r['label_contains'] as String?)?.trim() ?? '';
+      return t.isEmpty ? null : t;
+    }
+
+    if (!payees.any((r) => live(r) && text(r) != null)) return tables;
+    return {
+      ...tables,
+      'payees': [
+        for (final r in payees)
+          if (live(r) && text(r) != null) {...r, 'label_contains': null} else r,
+      ],
+      _rules: [
+        ...(tables[_rules] as List? ?? const []),
+        for (final r in payees)
+          if (live(r))
+            if (text(r) case final t?)
+              {
+                'id': _movedRuleId(r['id'] as String),
+                'payee_id': r['id'],
+                'kind': RuleKind.contains.name,
+                'pattern': t,
+                'deleted': false,
+              },
+      ],
+    };
   }
 
   /// Every table the journal writes: what a backup holds.
@@ -1902,9 +2105,11 @@ class BudgetRepository {
     // uncleared, as it would on a device that had no budget until now.
     await _db.transaction(() async {
       await _replace(
-        version is int && version >= backupVersion
-            ? tables
-            : _withOpeningsCleared(tables),
+        _withRulesMoved(
+          version is int && version >= backupVersion
+              ? tables
+              : _withOpeningsCleared(tables),
+        ),
         'Restauration d’une sauvegarde',
       );
       await _db
@@ -2337,5 +2542,24 @@ class BudgetRepository {
 
   Future<String?> undoable() => _journal.undoable();
 
-  Future<bool> undo() => _journal.undo();
+  /// Undoes the latest action. One recorded before schema 13 may have set
+  /// or cleared a payee's single rule, which [moveRules] has since turned
+  /// into a rule row: the row follows what the undo puts back.
+  Future<bool> undo() async {
+    final payees = await _journal.nextUndoRows('payees', 'label_contains');
+    if (!await _journal.undo()) return false;
+    final cleared = [
+      for (final p in await _db.select(_db.payees).get())
+        if (payees.contains(p.id) && (p.labelContains?.trim() ?? '').isEmpty)
+          _movedRuleId(p.id),
+    ];
+    final orphans = [
+      for (final r in await _db.select(_db.payeeRules).get())
+        if (!r.deleted && cleared.contains(r.id))
+          Change(_rules, r.id, 'deleted', true),
+    ];
+    if (orphans.isNotEmpty) await _journal.commitSilently(_rules, orphans);
+    await moveRules();
+    return true;
+  }
 }

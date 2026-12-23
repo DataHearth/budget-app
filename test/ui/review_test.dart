@@ -109,7 +109,10 @@ void main() {
     );
     final data = await _load(tester);
     final sncf = data.payees.singleWhere((p) => p.name == 'SNCF Connect');
-    expect(sncf.labelContains, 'SNCF INTERNET PARIS');
+    expect(
+      data.payeeRules.singleWhere((r) => r.payeeId == sncf.id).pattern,
+      'SNCF INTERNET PARIS',
+    );
     expect(
       data.categories.singleWhere((c) => c.id == sncf.categoryId).name,
       'Transport et carburant',
@@ -295,11 +298,12 @@ void main() {
       expect(find.text('Visa Premier · 14 déc. · Santé'), findsOneWidget);
     },
     prepare: (repo) async {
-      // The user named the payee of EDF's bank lines: they join its history.
-      await repo.setPayeeRule(
-        const PayeeEntry('EDF'),
-        categoryId: null,
-        labelContains: 'EDF',
+      // The demo's rule names EDF's bank lines, which join its history;
+      // without its category, the line waits for one.
+      final before = await repo.watch().first;
+      await repo.setPayeeCategory(
+        payeeList(before).singleWhere((p) => p.name == 'EDF'),
+        null,
       );
       final data = await repo.watch().first;
       final bank = data.accounts.singleWhere((a) => a.name == 'Compte courant');
@@ -317,6 +321,7 @@ void main() {
           bank.id,
           data.transactions,
           payees: data.payees,
+          rules: data.payeeRules,
         ),
         pending: true,
       );

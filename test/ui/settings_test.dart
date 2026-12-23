@@ -8,7 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/import/rules.dart';
 import 'package:pecule/theme/pecule_theme.dart';
+import 'package:pecule/ui/panel.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/review/review_parts.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
@@ -305,12 +308,103 @@ void main() {
     },
   );
 
+  testApp(
+    'a rule reads the label its way, on an account, within amounts',
+    _phone,
+    (tester) async {
+      await _open(tester, Prefs.payees);
+      await tapOn(tester, find.text('SNCF Connect'));
+      await tapOn(tester, find.text(Prefs.addRule));
+      await tapOn(
+        tester,
+        _label(
+          '${Prefs.ruleWhen}\u00A0: ${Prefs.ruleKind(RuleKind.contains)}. Modifier',
+        ),
+      );
+      await tapOn(tester, find.text(Prefs.ruleKind(RuleKind.regex)));
+      PrimaryButton save() => tester.widget(find.byType(PrimaryButton));
+
+      await tester.enterText(_field(Prefs.expressionHint), '(');
+      await settle(tester);
+      expect(find.text(Prefs.badExpression), findsOneWidget);
+      expect(save().onTap, isNull);
+      const expression = r'^CB SNCF .* PARIS$';
+      await tester.enterText(_field('('), expression);
+      await settle(tester);
+      expect(find.text(Prefs.badExpression), findsNothing);
+      expect(find.text(Prefs.ruleCatches(2)), findsOneWidget);
+
+      // The line came on the card: another account catches nothing.
+      await tapOn(
+        tester,
+        _label('${Prefs.ruleAccount}\u00A0: ${Prefs.anyAccount}. Modifier'),
+      );
+      await tapOn(tester, find.text('Compte courant').last);
+      expect(find.text(Prefs.ruleCatches(0)), findsOneWidget);
+      await tapOn(
+        tester,
+        _label('${Prefs.ruleAccount}\u00A0: Compte courant. Modifier'),
+      );
+      await tapOn(tester, find.text('Visa Premier').last);
+      expect(find.text(Prefs.ruleCatches(2)), findsOneWidget);
+
+      // 64 € is under the minimum, then between the bounds.
+      // Both bounds are hinted as optional, the minimum first.
+      await tester.enterText(_field(Prefs.optional).first, '100');
+      await settle(tester);
+      expect(find.text(Prefs.ruleCatches(0)), findsOneWidget);
+      await tester.enterText(_field(Prefs.optional).last, '50');
+      await settle(tester);
+      expect(find.text(Prefs.badBounds), findsOneWidget);
+      expect(save().onTap, isNull);
+      await tester.enterText(_field(Prefs.optional).last, 'abc');
+      await settle(tester);
+      expect(find.text(Prefs.badAmount), findsOneWidget);
+      expect(save().onTap, isNull);
+      await tester.enterText(_field(Prefs.optional).last, '100');
+      await tester.enterText(_field(Prefs.optional).first, '50');
+      await settle(tester);
+      expect(find.text(Prefs.ruleCatches(2)), findsOneWidget);
+
+      await tapOn(tester, find.text(Prefs.save));
+      final summary = [
+        Prefs.ruleText(RuleKind.regex, expression),
+        Prefs.ruleOn('Visa Premier'),
+        Prefs.ruleAmount(formatCents(5000), formatCents(10000)),
+      ].join(' · ');
+      expect(find.text(summary), findsOneWidget);
+
+      // Deleted from its own panel.
+      await tapOn(tester, _label(Prefs.editRule(summary)));
+      await tapOn(tester, find.text(Prefs.deleteRule));
+      expect(find.text(summary), findsNothing);
+      expect(find.text(Prefs.noRules), findsOneWidget);
+    },
+    // A second line under the same label: the preview counts lines, not
+    // labels.
+    prepare: (repo) async {
+      final card = (await repo.watch().first).accounts.singleWhere(
+        (a) => a.name == 'Visa Premier',
+      );
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: card.id,
+          date: '2026-12-02',
+          amount: -7200,
+          payee: 'CB SNCF INTERNET PARIS',
+          pending: true,
+          bankLabel: 'CB SNCF INTERNET PARIS',
+        ),
+      );
+    },
+  );
+
   testApp('a rule names and files the bank lines waiting', _phone, (
     tester,
   ) async {
     await _open(tester, Prefs.payees);
     expect(
-      find.text('Courses · libellé contenant «\u00A0CARREFOUR CITY\u00A0»'),
+      find.text('Courses · libellé contient «\u00A0CARREFOUR CITY\u00A0»'),
       findsOneWidget,
     );
     await tester.enterText(_field(Prefs.searchPayee).first, 'zzz');
@@ -321,7 +415,13 @@ void main() {
 
     await tapOn(tester, find.text('SNCF Connect'));
     expect(find.text(Prefs.autoCategory.toUpperCase()), findsOneWidget);
-    await _submit(tester, _field(Prefs.containsHint), 'SNCF');
+    expect(find.text(Prefs.noRules), findsOneWidget);
+    await tapOn(tester, find.text(Prefs.addRule));
+    await tester.enterText(_field(Prefs.patternHint), 'SNCF');
+    await settle(tester);
+    expect(find.text(Prefs.ruleCatches(1)), findsOneWidget);
+    expect(find.text('CB SNCF INTERNET PARIS'), findsOneWidget);
+    await tapOn(tester, find.text(Prefs.save));
     await tapOn(
       tester,
       _label('${Prefs.fileUnder}\u00A0: ${Prefs.noDefault}. Modifier'),
@@ -329,9 +429,7 @@ void main() {
     await tapOn(tester, find.text('Transport et carburant'));
     await tapOn(tester, _label(Prefs.close).last);
     expect(
-      find.text(
-        'Transport et carburant · libellé contenant «\u00A0SNCF\u00A0»',
-      ),
+      find.text('Transport et carburant · libellé contient «\u00A0SNCF\u00A0»'),
       findsOneWidget,
     );
 

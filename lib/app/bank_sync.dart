@@ -109,6 +109,7 @@ class BankSync {
       account.id,
       [...data.transactions, for (final d in data.duplicates) d.bank],
       payees: data.payees,
+      rules: data.payeeRules,
       rejectedStay: true,
     );
     final (added, _) = await repo.importStatement(account, rows, pending: true);

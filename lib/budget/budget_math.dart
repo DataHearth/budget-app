@@ -175,6 +175,7 @@ class BudgetData {
     this.duplicates = const [],
     this.scheduled = const [],
     this.payees = const [],
+    this.payeeRules = const [],
     this.settings = const [],
     this.bankConnections = const [],
     this.bankLinks = const [],
@@ -197,6 +198,7 @@ class BudgetData {
   final List<ScheduledRow> scheduled;
 
   final List<PayeeRow> payees;
+  final List<PayeeRuleRow> payeeRules;
   final List<SettingRow> settings;
   final List<BankConnectionRow> bankConnections;
   final List<BankLinkRow> bankLinks;

@@ -8,6 +8,7 @@ import '../data/database.dart';
 import '../import/bank_api.dart';
 import '../import/bank_sync.dart';
 import '../import/classify.dart';
+import '../import/rules.dart';
 import '../import/statement.dart';
 
 // Every user-facing sentence lives here, in French, the source language.
@@ -1680,17 +1681,59 @@ abstract final class Prefs {
       'Aucun tiers pour l’instant : ils viennent des opérations que vous '
       'saisissez ou importez.';
   static const rulesNote =
-      'Une règle nomme et catégorise une ligne bancaire dès son arrivée. La '
-      'ligne reste à valider de votre côté.';
+      'Une règle reconnaît une ligne bancaire dès son arrivée : elle la '
+      'classe, et lui donne le nom du tiers si vous l’avez renommé. La ligne '
+      'reste à valider de votre côté.';
   static const noDefault = 'Sans catégorie par défaut';
   static const noRule = 'sans règle';
-  static String ruleText(String text) =>
-      'libellé contenant «\u00A0$text\u00A0»';
+  static String rulesCount(int count) => _plural(count, 'règle', 'règles');
+  static String ruleKind(RuleKind kind) => switch (kind) {
+    RuleKind.contains => 'contient',
+    RuleKind.startsWith => 'commence par',
+    RuleKind.endsWith => 'finit par',
+    RuleKind.equals => 'est exactement',
+    RuleKind.regex => 'correspond à l’expression',
+  };
+  static String ruleText(RuleKind kind, String pattern) =>
+      'libellé ${ruleKind(kind)} «\u00A0$pattern\u00A0»';
+  static String ruleOn(String account) => 'sur $account';
+  static String ruleAmount(String? min, String? max) => switch ((min, max)) {
+    (final min?, final max?) => 'montant de $min à $max',
+    (final min?, null) => 'montant d’au moins $min',
+    (null, final max?) => 'montant d’au plus $max',
+    _ => '',
+  };
+  static const noRules =
+      'Aucune règle : rien ne reconnaît encore les lignes de ce tiers.';
+  static const addRule = 'Ajouter une règle';
+  static String editRule(String rule) => 'Modifier la règle $rule';
+  static const newRule = 'Nouvelle règle';
+  static const changeRule = 'Modifier la règle';
+  static const ruleWhen = 'Quand le libellé bancaire';
+  static const rulePattern = 'Texte';
+  static const ruleExpression = 'Expression régulière';
+  static const patternHint = 'Par exemple CARREFOUR';
+  static const expressionHint = 'Par exemple ^CB CARREFOUR';
+  static const badExpression = 'Cette expression n’est pas valide.';
+  static const ruleAccount = 'Sur le compte';
+  static const anyAccount = 'Tous les comptes';
+  static const ruleMin = 'Montant d’au moins';
+  static const ruleMax = 'Et d’au plus';
+  static const optional = 'Facultatif';
+  static const amountNote =
+      'Le montant se compare sans son signe : 100 vaut pour une dépense '
+      'comme pour une rentrée.';
+  static const badBounds = 'Le minimum dépasse le maximum.';
+  static const badAmount = 'Montant illisible.';
+  static String ruleCatches(int count) => count == 0
+      ? 'N’attrape encore aucune ligne bancaire du budget.'
+      : 'Attrape ${_plural(count, 'ligne bancaire', 'lignes bancaires')} du '
+            'budget, par exemple :';
+  static const save = 'Enregistrer';
+  static const deleteRule = 'Supprimer la règle';
   static String opsShort(int count) => '$count op.';
   static String ops(int count) => _plural(count, 'opération', 'opérations');
   static const autoCategory = 'Catégorisation automatique';
-  static const contains = 'Quand le libellé bancaire contient';
-  static const containsHint = 'Par exemple CARREFOUR';
   static const fileUnder = 'Alors classer dans';
   static const suggest = 'Proposer ce tiers à la saisie';
   static const suggestDesc =

@@ -154,6 +154,21 @@ class Journal {
   /// The label of the action [undo] would revert, or null.
   Future<String?> undoable() async => (await _lastBatch())?.label;
 
+  /// The rows of [entity] whose [field] the next [undo] would set back.
+  Future<Set<String>> nextUndoRows(String entity, String field) async {
+    final batch = await _lastBatch();
+    if (batch == null) return const {};
+    final ops =
+        await (_db.select(_db.ops)..where(
+              (o) =>
+                  o.batch.equals(batch.id) &
+                  o.entity.equals(entity) &
+                  o.field.equals(field),
+            ))
+            .get();
+    return {for (final o in ops) o.row};
+  }
+
   /// Reverts the latest action of this device that is still standing, by
   /// journaling the opposite changes. Returns false when there is none.
   Future<bool> undo() async {

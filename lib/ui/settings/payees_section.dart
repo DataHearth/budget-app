@@ -1,10 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/payees.dart';
+import '../../core/money.dart';
 import '../../data/budget_repository.dart';
+import '../../data/database.dart';
+import '../../import/rules.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -97,10 +101,12 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
 
     Widget row(PayeeEntry p, bool last) {
       final category = names[p.categoryId];
-      final rule = p.rule;
-      final sub =
-          '${category ?? Prefs.noDefault} · '
-          '${rule == null ? Prefs.noRule : Prefs.ruleText(rule)}';
+      final rules = switch (p.rules) {
+        [] => Prefs.noRule,
+        [final only] => ruleSummary(only, data.accounts),
+        final all => Prefs.rulesCount(all.length),
+      };
+      final sub = '${category ?? Prefs.noDefault} · $rules';
       return Container(
         decoration: BoxDecoration(
           color: _open == p.name ? c.accentSoft : null,
@@ -539,18 +545,26 @@ class PayeeDetail extends ConsumerWidget {
             spacing: 10,
             children: [
               const CapsLabel(Prefs.autoCategory),
-              SavedField(
-                label: Prefs.contains,
-                value: payee.rule ?? '',
-                hint: Prefs.containsHint,
-                mono: true,
-                allowEmpty: true,
-                onSave: (text) => act(
-                  (r) => r.setPayeeRule(
-                    payee,
-                    categoryId: payee.categoryId,
-                    labelContains: text,
+              if (payee.rules.isEmpty)
+                Text(
+                  Prefs.noRules,
+                  style: TextStyle(fontSize: 13.5, color: c.textSecondary),
+                ),
+              for (final rule in payee.rules)
+                _RuleTile(
+                  summary: ruleSummary(rule, data.accounts),
+                  onTap: () => showPanel(
+                    context,
+                    (_) => RuleEditor(payee: payee, held: rule),
                   ),
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: RowButton(
+                  label: Prefs.addRule,
+                  icon: PcIcons.plus,
+                  onTap: () =>
+                      showPanel(context, (_) => RuleEditor(payee: payee)),
                 ),
               ),
               PickField<String?>(
@@ -566,13 +580,7 @@ class PayeeDetail extends ConsumerWidget {
                       ),
                 ],
                 selected: payee.categoryId,
-                onPick: (id) => act(
-                  (r) => r.setPayeeRule(
-                    payee,
-                    categoryId: id,
-                    labelContains: payee.rule,
-                  ),
-                ),
+                onPick: (id) => act((r) => r.setPayeeCategory(payee, id)),
               ),
             ],
           ),
@@ -626,6 +634,320 @@ class PayeeDetail extends ConsumerWidget {
               },
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// What [rule] asks of a bank line, in a few words.
+String ruleSummary(PayeeRuleRow rule, List<AccountRow> accounts) {
+  final account = accounts.where((a) => a.id == rule.accountId).firstOrNull;
+  String? money(int? cents) => cents == null ? null : formatCents(cents);
+  return [
+    Prefs.ruleText(RuleKind.of(rule.kind), rule.pattern),
+    if (account != null) Prefs.ruleOn(account.name),
+    if (rule.amountMin != null || rule.amountMax != null)
+      Prefs.ruleAmount(money(rule.amountMin), money(rule.amountMax)),
+  ].join(' · ');
+}
+
+class _RuleTile extends StatelessWidget {
+  const _RuleTile({required this.summary, required this.onTap});
+
+  final String summary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final m = context.metrics;
+    return Tappable(
+      semanticLabel: Prefs.editRule(summary),
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: BoxConstraints(minHeight: m.controlHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(m.radius),
+          ),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Text(
+                  summary,
+                  style: const TextStyle(fontSize: 13.5, height: 1.35),
+                ),
+              ),
+              PcIcon(PcIcons.edit, size: 16, color: c.textTertiary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Creates a rule of [payee], or changes [held], and shows the bank lines of
+/// the budget it would catch as it is written.
+class RuleEditor extends ConsumerStatefulWidget {
+  const RuleEditor({super.key, required this.payee, this.held});
+
+  final PayeeEntry payee;
+  final PayeeRuleRow? held;
+
+  @override
+  ConsumerState<RuleEditor> createState() => _RuleEditorState();
+}
+
+class _RuleEditorState extends ConsumerState<RuleEditor> {
+  late var _kind = RuleKind.of(widget.held?.kind ?? RuleKind.contains.name);
+  late final _pattern = TextEditingController(text: widget.held?.pattern);
+  late var _account = widget.held?.accountId;
+  late final _min = TextEditingController(
+    text: widget.held?.amountMin == null
+        ? ''
+        : entryCents(widget.held!.amountMin!),
+  );
+  late final _max = TextEditingController(
+    text: widget.held?.amountMax == null
+        ? ''
+        : entryCents(widget.held!.amountMax!),
+  );
+
+  @override
+  void dispose() {
+    _pattern.dispose();
+    _min.dispose();
+    _max.dispose();
+    super.dispose();
+  }
+
+  /// The bound typed in [field]: null when empty, and also when unread,
+  /// which [_unread] tells apart.
+  static int? _bound(TextEditingController field) =>
+      field.text.trim().isEmpty ? null : parseCents(field.text);
+
+  static bool _unread(TextEditingController field) =>
+      field.text.trim().isNotEmpty && parseCents(field.text) == null;
+
+  RuleDraft get _draft => (
+    kind: _kind,
+    pattern: _pattern.text.trim(),
+    accountId: _account,
+    amountMin: _bound(_min),
+    amountMax: _bound(_max),
+  );
+
+  bool get _badBounds {
+    final (min, max) = (_bound(_min), _bound(_max));
+    return min != null && max != null && min > max;
+  }
+
+  bool get _valid =>
+      validPattern(_kind, _pattern.text) &&
+      !_unread(_min) &&
+      !_unread(_max) &&
+      !_badBounds;
+
+  Future<void> _save() async {
+    final repo = await ref.read(repositoryProvider.future);
+    await repo.savePayeeRule(widget.payee, _draft, held: widget.held);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    final repo = await ref.read(repositoryProvider.future);
+    await repo.deletePayeeRule(widget.payee, widget.held!);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    String? hint,
+    String? error,
+    bool amount = false,
+  }) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: c.textSecondary,
+            ),
+          ),
+        ),
+        Semantics(
+          label: label,
+          child: TextField(
+            controller: controller,
+            onChanged: (_) => setState(() {}),
+            autocorrect: false,
+            enableSuggestions: false,
+            keyboardType: amount
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : TextInputType.text,
+            inputFormatters: [LengthLimitingTextInputFormatter(120)],
+            style: const TextStyle(fontSize: 14).amount,
+            decoration: fieldDecoration(
+              context,
+              hint: hint,
+            ).copyWith(errorText: error),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final data = ref.watch(budgetDataProvider).value;
+    if (data == null) return const SizedBox();
+    final accounts = [
+      for (final a in data.accounts)
+        if (!a.deleted) a,
+    ];
+    final draft = _draft;
+    final regex = _kind == RuleKind.regex;
+    final badPattern =
+        regex &&
+        draft.pattern.isNotEmpty &&
+        !validPattern(_kind, draft.pattern);
+    final probe = PayeeRuleRow(
+      id: '',
+      payeeId: '',
+      kind: _kind.name,
+      pattern: draft.pattern,
+      accountId: draft.accountId,
+      amountMin: draft.amountMin,
+      amountMax: draft.amountMax,
+      deleted: false,
+    );
+    final caught = _valid
+        ? [
+            for (final t in [
+              ...data.transactions,
+              for (final d in data.duplicates) d.bank,
+            ])
+              if (!t.deleted &&
+                  t.bankLabel.isNotEmpty &&
+                  ruleMatches(
+                    probe,
+                    t.bankLabel,
+                    amount: t.amount,
+                    accountId: t.accountId,
+                  ))
+                t.bankLabel.trim(),
+          ]
+        : const <String>[];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(
+          title: widget.held == null ? Prefs.newRule : Prefs.changeRule,
+          subtitle: widget.payee.name,
+        ),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 14,
+              children: [
+                PickField<RuleKind>(
+                  label: Prefs.ruleWhen,
+                  options: [
+                    for (final k in RuleKind.values)
+                      PickOption(k, Prefs.ruleKind(k)),
+                  ],
+                  selected: _kind,
+                  onPick: (k) => setState(() => _kind = k),
+                ),
+                _field(
+                  regex ? Prefs.ruleExpression : Prefs.rulePattern,
+                  _pattern,
+                  hint: regex ? Prefs.expressionHint : Prefs.patternHint,
+                  error: badPattern ? Prefs.badExpression : null,
+                ),
+                PickField<String?>(
+                  label: Prefs.ruleAccount,
+                  options: [
+                    const PickOption(null, Prefs.anyAccount),
+                    for (final a in accounts) PickOption(a.id, a.name),
+                  ],
+                  selected: _account,
+                  onPick: (id) => setState(() => _account = id),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 10,
+                  children: [
+                    Expanded(
+                      child: _field(
+                        Prefs.ruleMin,
+                        _min,
+                        hint: Prefs.optional,
+                        amount: true,
+                        error: _unread(_min)
+                            ? Prefs.badAmount
+                            : _badBounds
+                            ? Prefs.badBounds
+                            : null,
+                      ),
+                    ),
+                    Expanded(
+                      child: _field(
+                        Prefs.ruleMax,
+                        _max,
+                        hint: Prefs.optional,
+                        amount: true,
+                        error: _unread(_max) ? Prefs.badAmount : null,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  Prefs.amountNote,
+                  style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+                ),
+                if (_valid)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        Prefs.ruleCatches(caught.length),
+                        style: TextStyle(fontSize: 13, color: c.textSecondary),
+                      ),
+                      for (final label in caught.toSet().take(3))
+                        BankLabelText(label, size: 12),
+                    ],
+                  ),
+                PrimaryButton(label: Prefs.save, onTap: _valid ? _save : null),
+                if (widget.held != null)
+                  RowButton(
+                    label: Prefs.deleteRule,
+                    icon: PcIcons.trash,
+                    tone: ButtonTone.danger,
+                    onTap: _delete,
+                  ),
+              ],
+            ),
+          ),
         ),
       ],
     );

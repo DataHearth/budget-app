@@ -5121,8 +5121,8 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
   /// to the bank lines its rule catches.
   final String? categoryId;
 
-  /// The rule: a bank line whose label contains this text, whatever the
-  /// case, gets this payee and its category when it arrives.
+  /// The single rule of schema 12 and earlier, which became a
+  /// [PayeeRules] row: read only to move it there.
   final String? labelContains;
 
   /// Offered among the suggestions of the transaction form.
@@ -5387,6 +5387,519 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
           ..write('labelContains: $labelContains, ')
           ..write('suggest: $suggest, ')
           ..write('fromLabel: $fromLabel, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PayeeRulesTable extends PayeeRules
+    with TableInfo<$PayeeRulesTable, PayeeRuleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PayeeRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payeeIdMeta = const VerificationMeta(
+    'payeeId',
+  );
+  @override
+  late final GeneratedColumn<String> payeeId = GeneratedColumn<String>(
+    'payee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('contains'),
+  );
+  static const VerificationMeta _patternMeta = const VerificationMeta(
+    'pattern',
+  );
+  @override
+  late final GeneratedColumn<String> pattern = GeneratedColumn<String>(
+    'pattern',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMinMeta = const VerificationMeta(
+    'amountMin',
+  );
+  @override
+  late final GeneratedColumn<int> amountMin = GeneratedColumn<int>(
+    'amount_min',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMaxMeta = const VerificationMeta(
+    'amountMax',
+  );
+  @override
+  late final GeneratedColumn<int> amountMax = GeneratedColumn<int>(
+    'amount_max',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    payeeId,
+    kind,
+    pattern,
+    accountId,
+    amountMin,
+    amountMax,
+    deleted,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payee_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PayeeRuleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('payee_id')) {
+      context.handle(
+        _payeeIdMeta,
+        payeeId.isAcceptableOrUnknown(data['payee_id']!, _payeeIdMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('pattern')) {
+      context.handle(
+        _patternMeta,
+        pattern.isAcceptableOrUnknown(data['pattern']!, _patternMeta),
+      );
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('amount_min')) {
+      context.handle(
+        _amountMinMeta,
+        amountMin.isAcceptableOrUnknown(data['amount_min']!, _amountMinMeta),
+      );
+    }
+    if (data.containsKey('amount_max')) {
+      context.handle(
+        _amountMaxMeta,
+        amountMax.isAcceptableOrUnknown(data['amount_max']!, _amountMaxMeta),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PayeeRuleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PayeeRuleRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      payeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payee_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      pattern: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pattern'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      ),
+      amountMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_min'],
+      ),
+      amountMax: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_max'],
+      ),
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $PayeeRulesTable createAlias(String alias) {
+    return $PayeeRulesTable(attachedDatabase, alias);
+  }
+}
+
+class PayeeRuleRow extends DataClass implements Insertable<PayeeRuleRow> {
+  final String id;
+  final String payeeId;
+
+  /// How [pattern] reads the label: contains, startsWith, endsWith, equals
+  /// or regex.
+  final String kind;
+  final String pattern;
+  final String? accountId;
+
+  /// Bounds, in cents, of the amount's size whatever its sign.
+  final int? amountMin;
+  final int? amountMax;
+  final bool deleted;
+  const PayeeRuleRow({
+    required this.id,
+    required this.payeeId,
+    required this.kind,
+    required this.pattern,
+    this.accountId,
+    this.amountMin,
+    this.amountMax,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['payee_id'] = Variable<String>(payeeId);
+    map['kind'] = Variable<String>(kind);
+    map['pattern'] = Variable<String>(pattern);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<String>(accountId);
+    }
+    if (!nullToAbsent || amountMin != null) {
+      map['amount_min'] = Variable<int>(amountMin);
+    }
+    if (!nullToAbsent || amountMax != null) {
+      map['amount_max'] = Variable<int>(amountMax);
+    }
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  PayeeRulesCompanion toCompanion(bool nullToAbsent) {
+    return PayeeRulesCompanion(
+      id: Value(id),
+      payeeId: Value(payeeId),
+      kind: Value(kind),
+      pattern: Value(pattern),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      amountMin: amountMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountMin),
+      amountMax: amountMax == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountMax),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory PayeeRuleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PayeeRuleRow(
+      id: serializer.fromJson<String>(json['id']),
+      payeeId: serializer.fromJson<String>(json['payeeId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      pattern: serializer.fromJson<String>(json['pattern']),
+      accountId: serializer.fromJson<String?>(json['accountId']),
+      amountMin: serializer.fromJson<int?>(json['amountMin']),
+      amountMax: serializer.fromJson<int?>(json['amountMax']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'payeeId': serializer.toJson<String>(payeeId),
+      'kind': serializer.toJson<String>(kind),
+      'pattern': serializer.toJson<String>(pattern),
+      'accountId': serializer.toJson<String?>(accountId),
+      'amountMin': serializer.toJson<int?>(amountMin),
+      'amountMax': serializer.toJson<int?>(amountMax),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  PayeeRuleRow copyWith({
+    String? id,
+    String? payeeId,
+    String? kind,
+    String? pattern,
+    Value<String?> accountId = const Value.absent(),
+    Value<int?> amountMin = const Value.absent(),
+    Value<int?> amountMax = const Value.absent(),
+    bool? deleted,
+  }) => PayeeRuleRow(
+    id: id ?? this.id,
+    payeeId: payeeId ?? this.payeeId,
+    kind: kind ?? this.kind,
+    pattern: pattern ?? this.pattern,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    amountMin: amountMin.present ? amountMin.value : this.amountMin,
+    amountMax: amountMax.present ? amountMax.value : this.amountMax,
+    deleted: deleted ?? this.deleted,
+  );
+  PayeeRuleRow copyWithCompanion(PayeeRulesCompanion data) {
+    return PayeeRuleRow(
+      id: data.id.present ? data.id.value : this.id,
+      payeeId: data.payeeId.present ? data.payeeId.value : this.payeeId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      pattern: data.pattern.present ? data.pattern.value : this.pattern,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      amountMin: data.amountMin.present ? data.amountMin.value : this.amountMin,
+      amountMax: data.amountMax.present ? data.amountMax.value : this.amountMax,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeeRuleRow(')
+          ..write('id: $id, ')
+          ..write('payeeId: $payeeId, ')
+          ..write('kind: $kind, ')
+          ..write('pattern: $pattern, ')
+          ..write('accountId: $accountId, ')
+          ..write('amountMin: $amountMin, ')
+          ..write('amountMax: $amountMax, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    payeeId,
+    kind,
+    pattern,
+    accountId,
+    amountMin,
+    amountMax,
+    deleted,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PayeeRuleRow &&
+          other.id == this.id &&
+          other.payeeId == this.payeeId &&
+          other.kind == this.kind &&
+          other.pattern == this.pattern &&
+          other.accountId == this.accountId &&
+          other.amountMin == this.amountMin &&
+          other.amountMax == this.amountMax &&
+          other.deleted == this.deleted);
+}
+
+class PayeeRulesCompanion extends UpdateCompanion<PayeeRuleRow> {
+  final Value<String> id;
+  final Value<String> payeeId;
+  final Value<String> kind;
+  final Value<String> pattern;
+  final Value<String?> accountId;
+  final Value<int?> amountMin;
+  final Value<int?> amountMax;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const PayeeRulesCompanion({
+    this.id = const Value.absent(),
+    this.payeeId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.pattern = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.amountMin = const Value.absent(),
+    this.amountMax = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PayeeRulesCompanion.insert({
+    required String id,
+    this.payeeId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.pattern = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.amountMin = const Value.absent(),
+    this.amountMax = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<PayeeRuleRow> custom({
+    Expression<String>? id,
+    Expression<String>? payeeId,
+    Expression<String>? kind,
+    Expression<String>? pattern,
+    Expression<String>? accountId,
+    Expression<int>? amountMin,
+    Expression<int>? amountMax,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (payeeId != null) 'payee_id': payeeId,
+      if (kind != null) 'kind': kind,
+      if (pattern != null) 'pattern': pattern,
+      if (accountId != null) 'account_id': accountId,
+      if (amountMin != null) 'amount_min': amountMin,
+      if (amountMax != null) 'amount_max': amountMax,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PayeeRulesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? payeeId,
+    Value<String>? kind,
+    Value<String>? pattern,
+    Value<String?>? accountId,
+    Value<int?>? amountMin,
+    Value<int?>? amountMax,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return PayeeRulesCompanion(
+      id: id ?? this.id,
+      payeeId: payeeId ?? this.payeeId,
+      kind: kind ?? this.kind,
+      pattern: pattern ?? this.pattern,
+      accountId: accountId ?? this.accountId,
+      amountMin: amountMin ?? this.amountMin,
+      amountMax: amountMax ?? this.amountMax,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (payeeId.present) {
+      map['payee_id'] = Variable<String>(payeeId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (pattern.present) {
+      map['pattern'] = Variable<String>(pattern.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (amountMin.present) {
+      map['amount_min'] = Variable<int>(amountMin.value);
+    }
+    if (amountMax.present) {
+      map['amount_max'] = Variable<int>(amountMax.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PayeeRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('payeeId: $payeeId, ')
+          ..write('kind: $kind, ')
+          ..write('pattern: $pattern, ')
+          ..write('accountId: $accountId, ')
+          ..write('amountMin: $amountMin, ')
+          ..write('amountMax: $amountMax, ')
           ..write('deleted: $deleted, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6763,6 +7276,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ScheduledTransactionsTable(this);
   late final $BudgetSettingsTable budgetSettings = $BudgetSettingsTable(this);
   late final $PayeesTable payees = $PayeesTable(this);
+  late final $PayeeRulesTable payeeRules = $PayeeRulesTable(this);
   late final $BankConnectionsTable bankConnections = $BankConnectionsTable(
     this,
   );
@@ -6788,6 +7302,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scheduledTransactions,
     budgetSettings,
     payees,
+    payeeRules,
     bankConnections,
     bankLinks,
     monthNotes,
@@ -9609,6 +10124,270 @@ typedef $$PayeesTableProcessedTableManager =
       PayeeRow,
       PrefetchHooks Function()
     >;
+typedef $$PayeeRulesTableCreateCompanionBuilder = PayeeRulesCompanion Function({
+  required String id,
+  Value<String> payeeId,
+  Value<String> kind,
+  Value<String> pattern,
+  Value<String?> accountId,
+  Value<int?> amountMin,
+  Value<int?> amountMax,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+typedef $$PayeeRulesTableUpdateCompanionBuilder = PayeeRulesCompanion Function({
+  Value<String> id,
+  Value<String> payeeId,
+  Value<String> kind,
+  Value<String> pattern,
+  Value<String?> accountId,
+  Value<int?> amountMin,
+  Value<int?> amountMax,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+
+class $$PayeeRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $PayeeRulesTable> {
+  $$PayeeRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payeeId => $composableBuilder(
+    column: $table.payeeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pattern => $composableBuilder(
+    column: $table.pattern,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMin => $composableBuilder(
+    column: $table.amountMin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMax => $composableBuilder(
+    column: $table.amountMax,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PayeeRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PayeeRulesTable> {
+  $$PayeeRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payeeId => $composableBuilder(
+    column: $table.payeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pattern => $composableBuilder(
+    column: $table.pattern,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMin => $composableBuilder(
+    column: $table.amountMin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMax => $composableBuilder(
+    column: $table.amountMax,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PayeeRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PayeeRulesTable> {
+  $$PayeeRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get payeeId =>
+      $composableBuilder(column: $table.payeeId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get pattern =>
+      $composableBuilder(column: $table.pattern, builder: (column) => column);
+
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMin =>
+      $composableBuilder(column: $table.amountMin, builder: (column) => column);
+
+  GeneratedColumn<int> get amountMax =>
+      $composableBuilder(column: $table.amountMax, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$PayeeRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PayeeRulesTable,
+          PayeeRuleRow,
+          $$PayeeRulesTableFilterComposer,
+          $$PayeeRulesTableOrderingComposer,
+          $$PayeeRulesTableAnnotationComposer,
+          $$PayeeRulesTableCreateCompanionBuilder,
+          $$PayeeRulesTableUpdateCompanionBuilder,
+          (
+            PayeeRuleRow,
+            BaseReferences<_$AppDatabase, $PayeeRulesTable, PayeeRuleRow>,
+          ),
+          PayeeRuleRow,
+          PrefetchHooks Function()
+        > {
+  $$PayeeRulesTableTableManager(_$AppDatabase db, $PayeeRulesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PayeeRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PayeeRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PayeeRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> payeeId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> pattern = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<int?> amountMin = const Value.absent(),
+                Value<int?> amountMax = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PayeeRulesCompanion(
+                id: id,
+                payeeId: payeeId,
+                kind: kind,
+                pattern: pattern,
+                accountId: accountId,
+                amountMin: amountMin,
+                amountMax: amountMax,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> payeeId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> pattern = const Value.absent(),
+                Value<String?> accountId = const Value.absent(),
+                Value<int?> amountMin = const Value.absent(),
+                Value<int?> amountMax = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PayeeRulesCompanion.insert(
+                id: id,
+                payeeId: payeeId,
+                kind: kind,
+                pattern: pattern,
+                accountId: accountId,
+                amountMin: amountMin,
+                amountMax: amountMax,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PayeeRulesTable, PayeeRuleRow>(table),
+                  BaseReferences<_$AppDatabase, $PayeeRulesTable, PayeeRuleRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PayeeRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PayeeRulesTable,
+      PayeeRuleRow,
+      $$PayeeRulesTableFilterComposer,
+      $$PayeeRulesTableOrderingComposer,
+      $$PayeeRulesTableAnnotationComposer,
+      $$PayeeRulesTableCreateCompanionBuilder,
+      $$PayeeRulesTableUpdateCompanionBuilder,
+      (
+        PayeeRuleRow,
+        BaseReferences<_$AppDatabase, $PayeeRulesTable, PayeeRuleRow>,
+      ),
+      PayeeRuleRow,
+      PrefetchHooks Function()
+    >;
 typedef $$BankConnectionsTableCreateCompanionBuilder =
     BankConnectionsCompanion Function({
       required String id,
@@ -10353,6 +11132,8 @@ class $AppDatabaseManager {
       $$BudgetSettingsTableTableManager(_db, _db.budgetSettings);
   $$PayeesTableTableManager get payees =>
       $$PayeesTableTableManager(_db, _db.payees);
+  $$PayeeRulesTableTableManager get payeeRules =>
+      $$PayeeRulesTableTableManager(_db, _db.payeeRules);
   $$BankConnectionsTableTableManager get bankConnections =>
       $$BankConnectionsTableTableManager(_db, _db.bankConnections);
   $$BankLinksTableTableManager get bankLinks =>

@@ -4,23 +4,25 @@ import 'budget_math.dart';
 /// A payee as the settings list it: a name found on transactions, or set up
 /// by the user, with what was set for it.
 class PayeeEntry {
-  const PayeeEntry(this.name, {this.row, this.count = 0, this.categoryId});
+  const PayeeEntry(
+    this.name, {
+    this.row,
+    this.count = 0,
+    this.categoryId,
+    this.rules = const [],
+  });
 
   final String name;
   final PayeeRow? row;
+
+  /// The live rules of [row].
+  final List<PayeeRuleRow> rules;
 
   /// How many transactions carry it.
   final int count;
 
   /// The category set for it, unless that category was deleted since.
   final String? categoryId;
-
-  /// The text a bank label must contain for the rule to apply; null without
-  /// a rule.
-  String? get rule {
-    final text = row?.labelContains?.trim() ?? '';
-    return text.isEmpty ? null : text;
-  }
 
   bool get suggest => row?.suggest ?? true;
 }
@@ -63,6 +65,10 @@ List<PayeeEntry> payeeList(BudgetData data) {
         categoryId: live.contains(rows[name]?.categoryId)
             ? rows[name]!.categoryId
             : null,
+        rules: [
+          for (final r in data.payeeRules)
+            if (!r.deleted && r.payeeId == rows[name]?.id) r,
+        ],
       ),
   ];
 }

@@ -268,8 +268,8 @@ class Payees extends Table {
   /// to the bank lines its rule catches.
   TextColumn get categoryId => text().nullable()();
 
-  /// The rule: a bank line whose label contains this text, whatever the
-  /// case, gets this payee and its category when it arrives.
+  /// The single rule of schema 12 and earlier, which became a
+  /// [PayeeRules] row: read only to move it there.
   TextColumn get labelContains => text().nullable()();
 
   /// Offered among the suggestions of the transaction form.
@@ -278,6 +278,29 @@ class Payees extends Table {
   /// Named after a bank label and never renamed: its rule files the lines it
   /// catches, and each keeps its own label as its payee.
   BoolColumn get fromLabel => boolean().withDefault(const Constant(false))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// One way a payee recognises a bank line: its label, and when they are set,
+/// its account and the size of its amount. A line one of them catches gets
+/// the payee's category, and its name when the user named it.
+@DataClassName('PayeeRuleRow')
+class PayeeRules extends Table {
+  TextColumn get id => text()();
+  TextColumn get payeeId => text().withDefault(const Constant(''))();
+
+  /// How [pattern] reads the label: contains, startsWith, endsWith, equals
+  /// or regex.
+  TextColumn get kind => text().withDefault(const Constant('contains'))();
+  TextColumn get pattern => text().withDefault(const Constant(''))();
+  TextColumn get accountId => text().nullable()();
+
+  /// Bounds, in cents, of the amount's size whatever its sign.
+  IntColumn get amountMin => integer().nullable()();
+  IntColumn get amountMax => integer().nullable()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
   @override
@@ -353,6 +376,7 @@ class BankLinks extends Table {
     ScheduledTransactions,
     BudgetSettings,
     Payees,
+    PayeeRules,
     BankConnections,
     BankLinks,
     MonthNotes,
@@ -375,7 +399,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -427,6 +451,7 @@ class AppDatabase extends _$AppDatabase {
       // Before version 6 the table did not exist: its step above created it
       // whole, this column included.
       if (from >= 6 && from < 12) await m.addColumn(payees, payees.fromLabel);
+      if (from < 13) await m.createTable(payeeRules);
     },
   );
 }

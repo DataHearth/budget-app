@@ -17,6 +17,7 @@ final repositoryProvider = FutureProvider<BudgetRepository>((ref) async {
   final db = ref.watch(databaseProvider);
   final repo = BudgetRepository(db, await Journal.open(db));
   await repo.clearOpenings();
+  await repo.moveRules();
   return repo;
 });
 

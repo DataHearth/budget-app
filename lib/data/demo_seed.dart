@@ -3,6 +3,7 @@ import '../budget/payees.dart';
 import '../budget/schedule.dart';
 import '../budget/settings.dart';
 import '../core/month.dart';
+import '../import/rules.dart';
 import 'budget_repository.dart';
 
 typedef _Cat = (
@@ -329,10 +330,17 @@ Future<void> seedDemoBudget(BudgetRepository repo) async {
     ('Lidl', 'Courses', 'LIDL'),
     ('Deliveroo', 'Restaurants', 'DELIVEROO'),
   ]) {
-    await repo.setPayeeRule(
-      PayeeEntry(payee),
-      categoryId: ids[category],
-      labelContains: label,
+    await repo.savePayeeRule(PayeeEntry(payee), (
+      kind: RuleKind.contains,
+      pattern: label,
+      accountId: null,
+      amountMin: null,
+      amountMax: null,
+    ));
+    final data = await repo.watch().first;
+    await repo.setPayeeCategory(
+      PayeeEntry(payee, row: data.payees.singleWhere((p) => p.name == payee)),
+      ids[category],
     );
   }
   await repo.setSetting(

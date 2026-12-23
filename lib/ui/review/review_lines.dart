@@ -100,7 +100,14 @@ List<ReviewLine> reviewLines(BudgetData data) {
     );
     final byRule =
         t.categoryId != null &&
-        ruleFor(t.bankLabel, data.payees)?.categoryId == t.categoryId;
+        payeeFor(
+              t.bankLabel,
+              data.payees,
+              data.payeeRules,
+              amount: t.amount,
+              accountId: t.accountId,
+            )?.categoryId ==
+            t.categoryId;
     return ReviewLine(
       t: t,
       reason: planned

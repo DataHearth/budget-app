@@ -344,10 +344,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     // classifying again would show them all as duplicates for a moment.
     final rows = _step == _Step.done
         ? const <ImportRow>[]
-        : classifyLines(lines, account.id, [
-            ...data.transactions,
-            for (final d in data.duplicates) d.bank,
-          ], payees: data.payees);
+        : classifyLines(
+            lines,
+            account.id,
+            [...data.transactions, for (final d in data.duplicates) d.bank],
+            payees: data.payees,
+            rules: data.payeeRules,
+          );
     int count(LineStatus s) => rows.where((r) => r.status == s).length;
     final toImport = count(LineStatus.fresh) + count(LineStatus.match);
     final flow = _flow;

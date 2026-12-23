@@ -58,6 +58,26 @@ class Amount extends ConsumerWidget {
   }
 }
 
+/// The label of a line as the bank wrote it, in the mono face.
+class BankLabelText extends StatelessWidget {
+  const BankLabelText(this.text, {super.key, required this.size});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(
+      fontFamily: peculeMonoFontFamily,
+      fontSize: size,
+      color: context.colors.textTertiary,
+    ),
+  );
+}
+
 /// Whether the bank's [label] says more than [payee]: a line keeps its label
 /// as its payee until the user renames it, and the label would then repeat it.
 bool labelBeside(String label, String payee) =>

@@ -7,6 +7,7 @@ import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/classify.dart';
+import 'package:pecule/import/rules.dart';
 import 'package:pecule/import/statement.dart';
 
 void main() {
@@ -29,6 +30,10 @@ void main() {
 
   Future<List<TransactionRow>> held() => db.select(db.transactions).get();
   Future<List<PayeeRow>> payees() => db.select(db.payees).get();
+  Future<List<PayeeRuleRow>> rules() async => [
+    for (final r in await db.select(db.payeeRules).get())
+      if (!r.deleted) r,
+  ];
 
   Future<TransactionRow> row(String id) async =>
       (await held()).singleWhere((t) => t.id == id);
@@ -39,7 +44,13 @@ void main() {
   Future<void> import(List<StatementLine> lines) async {
     await repo.importStatement(
       await account(),
-      classifyLines(lines, bank, await held(), payees: await payees()),
+      classifyLines(
+        lines,
+        bank,
+        await held(),
+        payees: await payees(),
+        rules: await rules(),
+      ),
       pending: true,
     );
   }
@@ -116,7 +127,7 @@ void main() {
     expect((approved.pending, approved.categoryId), (false, food));
     final payee = (await payees()).single;
     expect(
-      (payee.name, payee.categoryId, payee.labelContains),
+      (payee.name, payee.categoryId, (await rules()).single.pattern),
       ('CB CARREFOUR CITY TOULOUSE 14/12', food, 'CARREFOUR CITY TOULOUSE'),
     );
 
@@ -144,20 +155,28 @@ void main() {
     await repo.undo();
     expect((await row(waiting.id)).pending, isTrue);
     expect((await payees()).where((p) => !p.deleted), isEmpty);
+    expect(await rules(), isEmpty);
   });
 
   test('a payee\'s rule keeps its text when approved again', () async {
     await import([line('PRLV SEPA FREE MOBILE')]);
-    final payee = PayeeEntry('Free Mobile');
-    await repo.setPayeeRule(payee, categoryId: home, labelContains: 'FREE');
+    await repo.setPayeeCategory(const PayeeEntry('Free Mobile'), home);
+    final row = (await payees()).single;
+    await repo.savePayeeRule(PayeeEntry('Free Mobile', row: row), (
+      kind: RuleKind.contains,
+      pattern: 'FREE',
+      accountId: null,
+      amountMin: null,
+      amountMax: null,
+    ));
     final waiting = (await held()).single;
     final renamed = waiting.copyWith(
       payee: 'Free Mobile',
       categoryId: Value(food),
     );
     await repo.approveWithRule(renamed);
-    final rule = (await payees()).single;
-    expect((rule.labelContains, rule.categoryId), ('FREE', food));
+    expect((await payees()).single.categoryId, food);
+    expect([for (final r in await rules()) r.pattern], ['FREE']);
   });
 
   Future<CategoryRow> category(String id) async =>
@@ -257,7 +276,12 @@ void main() {
     expect(
       {
         for (final p in await live())
-          (p.name, p.labelContains, p.fromLabel, p.categoryId),
+          (
+            p.name,
+            (await rules()).singleWhere((r) => r.payeeId == p.id).pattern,
+            p.fromLabel,
+            p.categoryId,
+          ),
       },
       {
         ('Cécile Langlois', ruleTextOf('VIR SEPA CEC'), false, null),

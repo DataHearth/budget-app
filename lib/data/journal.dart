@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../sync/sync_store.dart';
 import 'database.dart';
 import 'hlc.dart';
 
@@ -19,37 +20,56 @@ class Change {
 /// The only way to write synced data: every change is appended to the journal
 /// and applied to its projection table in the same transaction.
 class Journal {
-  Journal._(this._db, this._clock, this._now);
+  Journal._(this._db, this._now);
 
   static const _uuid = Uuid();
   static const _local = {'ops', 'batches', 'meta'};
 
   final AppDatabase _db;
   final int Function() _now;
-  Hlc _clock;
+
+  late final _tables = {for (final t in _db.allTables) t.actualTableName: t};
 
   static Future<Journal> open(AppDatabase db, {int Function()? now}) async {
-    final clock = now ?? () => DateTime.now().millisecondsSinceEpoch;
-    final node = await _nodeId(db);
-    final last =
-        await (db.select(db.ops)
-              ..orderBy([(o) => OrderingTerm.desc(o.id)])
-              ..limit(1))
-            .getSingleOrNull();
-    final seen = last == null ? Hlc(0, 0, node) : Hlc.parse(last.id);
-    return Journal._(db, Hlc(seen.millis, seen.counter, node), clock);
+    final journal = Journal._(
+      db,
+      now ?? () => DateTime.now().millisecondsSinceEpoch,
+    );
+    if (await journal._storedNode() == null) await journal.renewNode();
+    return journal;
   }
 
-  static Future<String> _nodeId(AppDatabase db) async {
-    final stored = await (db.select(
-      db.meta,
-    )..where((m) => m.key.equals('node'))).getSingleOrNull();
-    if (stored != null) return stored.value;
-    final node = _uuid.v4();
-    await db
-        .into(db.meta)
-        .insert(MetaCompanion.insert(key: 'node', value: node));
-    return node;
+  Future<String?> _storedNode() async => (await (_db.select(
+    _db.meta,
+  )..where((m) => m.key.equals('node'))).getSingleOrNull())?.value;
+
+  /// The id this device writes its operations under.
+  Future<String> node() async => (await _storedNode())!;
+
+  /// Writes under a new id from now on. For a journal just emptied: under
+  /// the old one, a device that still holds what was erased would take the
+  /// next operations for ones it already has.
+  Future<void> renewNode() => _db
+      .into(_db.meta)
+      .insertOnConflictUpdate(
+        MetaCompanion.insert(key: 'node', value: _uuid.v4()),
+      );
+
+  /// The clock of the latest operation held, under this device's id. Read
+  /// again by every write and never kept: another [Journal] may have written
+  /// since, or the id changed.
+  Future<Hlc> _clock() async {
+    final found = await _db
+        .customSelect(
+          "SELECT (SELECT value FROM meta WHERE key = 'node') AS node, "
+          '(SELECT max(id) FROM ops) AS last',
+        )
+        .getSingle();
+    final node = found.read<String>('node');
+    final last = found.readNullable<String>('last');
+    if (last == null) return Hlc(0, 0, node);
+    final seen = Hlc.parse(last);
+    return Hlc(seen.millis, seen.counter, node);
   }
 
   /// Records one user action and returns its batch id.
@@ -85,6 +105,7 @@ class Journal {
               ),
             );
       }
+      var clock = await _clock();
       final born = <(String, String)>{};
       for (final change in changes) {
         final table = _table(change.entity);
@@ -99,12 +120,12 @@ class Journal {
                 born.contains((change.entity, change.row))
             ? true
             : await _read(table, column, change.row);
-        _clock = _clock.send(_now());
+        clock = clock.send(_now());
         await _db
             .into(_db.ops)
             .insert(
               OpsCompanion.insert(
-                id: _clock.pack(),
+                id: clock.pack(),
                 batch: batchId,
                 entity: change.entity,
                 row: change.row,
@@ -121,34 +142,165 @@ class Journal {
 
   /// Applies operations received from a paired device. For each field the
   /// operation with the highest clock wins, whatever order they arrive in.
-  Future<void> merge(List<Op> remote) {
-    return _db.transaction(() async {
+  Future<void> merge(List<Op> remote) async {
+    if (remote.isEmpty) return;
+    await _db.transaction(() async {
+      final held = await _heldAmong([for (final op in remote) op.id]);
+      final fresh = <String, Op>{};
+      // By row, in the order the rows are first written, then by field.
+      final latest = <(String, String), Map<String, Op>>{};
       for (final op in remote) {
-        _clock = _clock.receive(Hlc.parse(op.id), _now());
-        final known = await (_db.select(
-          _db.ops,
-        )..where((o) => o.id.equals(op.id))).getSingleOrNull();
-        if (known != null) continue;
-        await _db.into(_db.ops).insert(op.copyWith(prev: const Value(null)));
-        final table = _table(op.entity);
-        final column = _column(table, op.field);
-        await _ensureRow(table, op.row);
-        final newer =
-            await (_db.select(_db.ops)
-                  ..where(
-                    (o) =>
-                        o.entity.equals(op.entity) &
-                        o.row.equals(op.row) &
-                        o.field.equals(op.field) &
-                        o.id.isBiggerThanValue(op.id),
-                  )
-                  ..limit(1))
-                .getSingleOrNull();
-        if (newer == null) {
-          await _set(table, column, op.row, jsonDecode(op.value));
+        Hlc.parse(op.id);
+        if (held.contains(op.id) || fresh.containsKey(op.id)) continue;
+        fresh[op.id] = op.copyWith(prev: const Value(null));
+        final fields = latest.putIfAbsent((op.entity, op.row), () => {});
+        final other = fields[op.field];
+        if (other == null || op.id.compareTo(other.id) > 0) {
+          fields[op.field] = op;
         }
       }
+      if (fresh.isEmpty) return;
+      await _db.batch((b) => b.insertAll(_db.ops, fresh.values));
+      final beaten = await _beatenAmong([
+        for (final fields in latest.values)
+          for (final op in fields.values) op.id,
+      ]);
+      await _db.batch((b) {
+        for (final MapEntry(key: (entity, row), value: fields)
+            in latest.entries) {
+          final table = _table(entity);
+          final cells = <String, Object?>{};
+          for (final op in fields.values) {
+            final column = _column(table, op.field);
+            if (!beaten.contains(op.id)) cells[column.name] = _cell(column, op);
+          }
+          _upsert(b, table, row, cells);
+        }
+      });
     });
+  }
+
+  /// Which of [ids] the journal holds.
+  Future<Set<String>> _heldAmong(List<String> ids) async {
+    final found = await _db
+        .customSelect(
+          'SELECT id FROM ops WHERE id IN (SELECT value FROM json_each(?))',
+          variables: [Variable.withString(jsonEncode(ids))],
+        )
+        .get();
+    return {for (final r in found) r.read<String>('id')};
+  }
+
+  /// Which of the operations [ids] a later one on the same field beats.
+  Future<Set<String>> _beatenAmong(List<String> ids) async {
+    final found = await _db
+        .customSelect(
+          'SELECT o.id AS id FROM ops o '
+          'WHERE o.id IN (SELECT value FROM json_each(?)) AND EXISTS ('
+          'SELECT 1 FROM ops n WHERE n.entity = o.entity '
+          'AND n."row" = o."row" AND n.field = o.field AND n.id > o.id)',
+          variables: [Variable.withString(jsonEncode(ids))],
+        )
+        .get();
+    return {for (final r in found) r.read<String>('id')};
+  }
+
+  /// Gives [row] of [table] the values of [cells], by column, creating it
+  /// first when it is new.
+  static void _upsert(
+    Batch batch,
+    TableInfo table,
+    String row,
+    Map<String, Object?> cells,
+  ) {
+    final columns = ['id', for (final name in cells.keys) '"$name"'].join(', ');
+    final marks = List.filled(cells.length + 1, '?').join(', ');
+    final update = [for (final name in cells.keys) '"$name" = excluded."$name"']
+        .join(', ');
+    batch.customStatement(
+      'INSERT INTO "${table.actualTableName}" ($columns) VALUES ($marks) '
+      'ON CONFLICT (id) DO ${cells.isEmpty ? 'NOTHING' : 'UPDATE SET $update'}',
+      [row, ...cells.values],
+      [TableUpdate.onTable(table)],
+    );
+  }
+
+  /// What [op] writes in [column]. SQLite would store a value of another type
+  /// as it is, and every later read of the row would fail.
+  static Object? _cell(GeneratedColumn column, Op op) {
+    final value = jsonDecode(op.value);
+    return switch ((column.type, value)) {
+      (_, null) => null,
+      (DriftSqlType.bool, final bool b) => b ? 1 : 0,
+      (DriftSqlType.bool, 0 || 1) => value,
+      (DriftSqlType.int, final int i) => i,
+      (DriftSqlType.string, final String s) => s,
+      _ => throw FormatException('not a value of ${column.name}', op.value),
+    };
+  }
+
+  static const _nodeFrom = Hlc.nodeOffset + 1;
+  static const _nodeOf = 'substr(id, $_nodeFrom)';
+
+  Future<VersionVector> vector() async {
+    final found = await _db
+        .customSelect(
+          'SELECT $_nodeOf AS node, max(id) AS last FROM ops GROUP BY 1',
+        )
+        .get();
+    return {
+      for (final r in found) r.read<String>('node'): r.read<String>('last'),
+    };
+  }
+
+  /// The first [limit] operations [known] does not cover, in the order of
+  /// their clocks.
+  Future<List<Op>> opsAfter(VersionVector known, {required int limit}) async {
+    final (where, variables) = await _beyond(known);
+    final found = await _db
+        .customSelect(
+          'SELECT * FROM ops WHERE $where ORDER BY id LIMIT ?',
+          variables: [...variables, Variable.withInt(limit)],
+        )
+        .get();
+    return [
+      for (final r in found)
+        _db.ops.map(r.data).copyWith(prev: const Value(null)),
+    ];
+  }
+
+  Future<int> countAfter(VersionVector known) async {
+    final (where, variables) = await _beyond(known);
+    final found = await _db
+        .customSelect(
+          'SELECT count(*) AS n FROM ops WHERE $where',
+          variables: variables,
+        )
+        .getSingle();
+    return found.read<int>('n');
+  }
+
+  /// The condition on the operations [known] does not cover.
+  Future<(String, List<Variable>)> _beyond(VersionVector known) async {
+    final missing = {
+      for (final MapEntry(key: node, value: last) in (await vector()).entries)
+        if (last.compareTo(known[node] ?? '') > 0) node: known[node] ?? '',
+    };
+    if (missing.isEmpty) return ('0', const <Variable>[]);
+    // Implied by the rest, but this one lets the index skip what every
+    // device already has.
+    final from = missing.values.reduce((a, b) => a.compareTo(b) < 0 ? a : b);
+    final cases = 'WHEN ? THEN id > ? ' * missing.length;
+    return (
+      'id > ? AND CASE $_nodeOf ${cases}ELSE 0 END',
+      [
+        Variable.withString(from),
+        for (final MapEntry(:key, :value) in missing.entries) ...[
+          Variable.withString(key),
+          Variable.withString(value),
+        ],
+      ],
+    );
   }
 
   /// The label of the action [undo] would revert, or null.
@@ -170,19 +322,43 @@ class Journal {
   }
 
   /// Reverts the latest action of this device that is still standing, by
-  /// journaling the opposite changes. Returns false when there is none.
+  /// journaling the opposite changes. A field another device changed since
+  /// keeps what that device wrote, and one it had changed before, unknown to
+  /// this device then, goes back to that. Returns false when there is none.
   Future<bool> undo() async {
     final batch = await _lastBatch();
     if (batch == null) return false;
-    final ops =
-        await (_db.select(_db.ops)
-              ..where((o) => o.batch.equals(batch.id))
-              ..orderBy([(o) => OrderingTerm.desc(o.id)]))
-            .get();
+    // Two devices often write the same value on their own, such as the
+    // occurrence of a scheduled transaction: undoing it here must still do
+    // something, so only a different value counts as another's change.
+    final ops = await _db
+        .customSelect(
+          'SELECT o.*, EXISTS ('
+          'SELECT 1 FROM ops n WHERE n.entity = o.entity '
+          'AND n."row" = o."row" AND n.field = o.field AND n.id > o.id '
+          'AND substr(n.id, $_nodeFrom) <> substr(o.id, $_nodeFrom) '
+          'AND n.value <> o.value) AS overtaken, ('
+          'SELECT CASE WHEN substr(p.id, $_nodeFrom) <> '
+          'substr(o.id, $_nodeFrom) AND p.value <> o.value THEN p.value END '
+          'FROM ops p WHERE p.entity = o.entity '
+          'AND p."row" = o."row" AND p.field = o.field AND p.id < o.id '
+          'ORDER BY p.id DESC LIMIT 1) AS elsewhere '
+          'FROM ops o WHERE o.batch = ? ORDER BY o.id DESC',
+          variables: [Variable.withString(batch.id)],
+        )
+        .get();
     await _db.transaction(() async {
       await _commit('Annulation : ${batch.label}', [
-        for (final op in ops)
-          Change(op.entity, op.row, op.field, jsonDecode(op.prev ?? 'null')),
+        for (final r in ops)
+          if (!r.read<bool>('overtaken'))
+            Change(
+              r.read('entity'),
+              r.read('row'),
+              r.read('field'),
+              jsonDecode(
+                r.readNullable('elsewhere') ?? r.readNullable('prev') ?? 'null',
+              ),
+            ),
       ], undoes: batch.id);
       await (_db.update(_db.batches)..where((b) => b.id.equals(batch.id)))
           .write(const BatchesCompanion(undone: Value(true)));
@@ -215,11 +391,8 @@ class Journal {
     if (_local.contains(entity)) {
       throw ArgumentError.value(entity, 'entity', 'not a synced table');
     }
-    return _db.allTables.firstWhere(
-      (t) => t.actualTableName == entity,
-      orElse: () =>
-          throw ArgumentError.value(entity, 'entity', 'unknown table'),
-    );
+    return _tables[entity] ??
+        (throw ArgumentError.value(entity, 'entity', 'unknown table'));
   }
 
   GeneratedColumn _column(TableInfo table, String field) {

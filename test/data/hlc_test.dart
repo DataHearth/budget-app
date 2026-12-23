@@ -17,9 +17,17 @@ void main() {
     expect(clock.send(6000).millis, 6000);
   });
 
-  test('receive moves past a remote clock ahead of ours', () {
-    const clock = Hlc(1000, 0, 'a');
-    final merged = clock.receive(const Hlc(9000, 4, 'b'), 2000);
-    expect((merged.millis, merged.counter, merged.node), (9000, 5, 'a'));
+  test('a full counter rolls into the milliseconds', () {
+    const full = Hlc(5000, 0xffff, 'a');
+    final next = full.send(4000);
+    expect((next.millis, next.counter), (5001, 0));
+    expect(next.pack().compareTo(full.pack()), greaterThan(0));
+    expect(Hlc.parse(next.pack()).pack(), next.pack());
+  });
+
+  test('what is not a packed clock is refused', () {
+    for (final text in ['', 'abc', '0000000003e8-0002-', '${'z' * 17}-a']) {
+      expect(() => Hlc.parse(text), throwsFormatException, reason: text);
+    }
   });
 }

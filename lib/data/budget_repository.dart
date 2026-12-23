@@ -135,6 +135,23 @@ class BudgetRepository {
   static const _setupKey = 'setup';
   static const _openingsKey = 'openings_cleared';
 
+  /// In meta while an exchange with a paired device brought only part of its
+  /// operations.
+  static const _halfMergedKey = 'sync.half_merged';
+
+  /// The id every device gives the row described by [parts], so that two of
+  /// them creating it before they sync write one row. The first of its
+  /// variants that is not [taken]: alike things can exist several times.
+  static String _sharedId(
+    List<Object?> parts, {
+    required bool Function(String id) taken,
+  }) {
+    for (var n = 0; ; n++) {
+      final id = _uuid.v5(Namespace.oid.value, jsonEncode([...parts, n]));
+      if (!taken(id)) return id;
+    }
+  }
+
   final AppDatabase _db;
   final Journal _journal;
 
@@ -171,7 +188,7 @@ class BudgetRepository {
       transactions: transactions,
       duplicates: duplicates,
       scheduled: await _db.select(_db.scheduledTransactions).get(),
-      payees: await _db.select(_db.payees).get(),
+      payees: await _payees(),
       payeeRules: await _db.select(_db.payeeRules).get(),
       settings: await _db.select(_db.budgetSettings).get(),
       bankConnections: await _db.select(_db.bankConnections).get(),
@@ -179,6 +196,12 @@ class BudgetRepository {
       monthNotes: await _db.select(_db.monthNotes).get(),
     );
   }
+
+  /// Two devices can each give the same name to a payee before they sync.
+  /// The first one counts for it, which has to be the same everywhere, where
+  /// rows come in the order they arrived in without this.
+  Future<List<PayeeRow>> _payees() =>
+      (_db.select(_db.payees)..orderBy([(p) => OrderingTerm.asc(p.id)])).get();
 
   /// The budget as it stands now.
   Future<BudgetData> load() => _load();
@@ -546,8 +569,10 @@ class BudgetRepository {
 
   /// Gives the credit accounts that have none, such as those of a budget
   /// from before card payment categories, the category their bill is paid
-  /// from, as a single action. Returns how many were created.
+  /// from, as a single action. Returns how many were created: none while
+  /// [halfMerged].
   Future<int> ensureCardCategories() async {
+    if (await halfMerged()) return 0;
     final paid = {
       for (final c in await _db.select(_db.categories).get())
         if (!c.deleted && c.accountId != null) c.accountId,
@@ -632,39 +657,41 @@ class BudgetRepository {
     return op == null;
   }
 
-  /// Clears, once per database, the opening balances earlier versions left
-  /// uncleared: an opening balance is what the bank showed, and the cleared
-  /// balance falls short of the bank's without it. On an account reconciled
-  /// on or after its date it is locked too, as that reconciliation would
-  /// have locked it: the bank's balance checked then already held it. A
-  /// reconciliation adjustment made up for the missing opening stays: it is
-  /// the user's, and the next reconciliation shows the gap it leaves.
+  /// Whether an exchange with a paired device stopped before it brought
+  /// everything. What the app does on its own waits for the rest: it would
+  /// take for undone what the missing operations say was done, and its own,
+  /// more recent, would win over the edits among them.
+  Future<bool> halfMerged() async => await _meta(_halfMergedKey) != null;
+
+  Future<void> setHalfMerged(bool half) async {
+    if (half == await halfMerged()) return;
+    if (half) return _setMeta(_halfMergedKey, 'true');
+    await (_db.delete(
+      _db.meta,
+    )..where((m) => m.key.equals(_halfMergedKey))).go();
+  }
+
+  /// Clears the opening balances earlier versions left uncleared: an opening
+  /// balance is what the bank showed, and the cleared balance falls short of
+  /// the bank's without it. On an account reconciled on or after its date it
+  /// is locked too, as that reconciliation would have locked it: the bank's
+  /// balance checked then already held it. A reconciliation adjustment made
+  /// up for the missing opening stays: it is the user's, and the next
+  /// reconciliation shows the gap it leaves.
   ///
-  /// The app's own repair, not an action that undo offers. Once only, so
-  /// that an opening the user unclears afterwards stays so, and never on an
-  /// opening a paired device already repaired: its user may have uncleared
-  /// it since. Every device writes the same values. A device without a
-  /// budget yet waits for one, which may come from a device that never ran
-  /// it.
+  /// The app's own repair, not an action that undo offers. The first time on
+  /// a database it takes every uncleared opening that no device repaired
+  /// yet. After that, only those nobody ever cleared or uncleared, which
+  /// arrive from a paired device: an opening the user unclears stays so.
+  /// Every device writes the same values. A device without a budget yet
+  /// waits for one, which may come from a device that never ran it.
   Future<void> clearOpenings() {
     return _db.transaction(() async {
-      final done = await (_db.select(
-        _db.meta,
-      )..where((m) => m.key.equals(_openingsKey))).getSingleOrNull();
-      if (done != null) return;
+      if (await halfMerged()) return;
       if (await (_db.select(_db.ops)..limit(1)).getSingleOrNull() == null) {
         return;
       }
-      final repaired = {
-        for (final op in await (_db.select(
-          _db.ops,
-        )..where((o) => o.batch.equals(_openingsKey))).get())
-          op.row,
-      };
-      final reconciledOn = {
-        for (final a in await _db.select(_db.accounts).get())
-          a.id: a.reconciledOn,
-      };
+      final again = await _meta(_openingsKey) != null;
       final openings =
           await (_db.select(_db.transactions)..where(
                 (t) =>
@@ -673,19 +700,37 @@ class BudgetRepository {
                     t.cleared.equals(false),
               ))
               .get();
+      final settled = {
+        for (final op
+            in await (_db.select(_db.ops)..where(
+                  (o) => again
+                      ? o.entity.equals('transactions') &
+                            o.row.isIn([for (final t in openings) t.id]) &
+                            o.field.equals('cleared')
+                      : o.batch.equals(_openingsKey),
+                ))
+                .get())
+          op.row,
+      };
+      final reconciledOn = {
+        for (final a in await _db.select(_db.accounts).get())
+          a.id: a.reconciledOn,
+      };
       await _journal.commitSilently(_openingsKey, [
         for (final t in openings)
-          if (!repaired.contains(t.id)) ...[
+          if (!settled.contains(t.id)) ...[
             Change('transactions', t.id, 'cleared', true),
             if (_lockedOpening(reconciledOn[t.accountId], t.date))
               Change('transactions', t.id, 'reconciled', true),
           ],
       ]);
-      await _db
-          .into(_db.meta)
-          .insert(MetaCompanion.insert(key: _openingsKey, value: 'done'));
+      await openingsCleared();
     });
   }
+
+  /// Records that the openings of this database went through the first
+  /// [clearOpenings], here or on the device they come from.
+  Future<void> openingsCleared() => _setMeta(_openingsKey, 'done');
 
   /// Whether an opening balance dated [date] on an account last reconciled
   /// on [reconciledOn] was in the bank's balance that reconciliation checked.
@@ -784,7 +829,7 @@ class BudgetRepository {
     final oldMirror = await _transaction(existing?.transferId);
     final otherId = other == null
         ? null
-        : oldMirror?.id ?? mirrorId ?? _uuid.v4();
+        : oldMirror?.id ?? mirrorId ?? await _mirrorId(id);
     final tracked = account(input.accountId)?.kind == 'tracking';
     final split = input.categoryId != null || input.inflow || other != null
         ? const <SplitShare>[]
@@ -828,6 +873,13 @@ class BudgetRepository {
       changes.add(Change('transactions', oldMirror.id, 'deleted', true));
     }
     return changes;
+  }
+
+  /// The id of a new other half for transaction [id]: the same on two
+  /// devices that each make a transfer of it, unless it had one before.
+  Future<String> _mirrorId(String id) async {
+    final shared = '$id|virement';
+    return await _transaction(shared) == null ? shared : _uuid.v4();
   }
 
   /// The shares of [existing], the last one taking what [amount] changes.
@@ -958,8 +1010,10 @@ class BudgetRepository {
   }
 
   /// Enters every occurrence that fell due by [today], each dated the day
-  /// it fell due and not pointed, as a single action. Returns how many.
+  /// it fell due and not pointed, as a single action. Returns how many: none
+  /// while [halfMerged].
   Future<int> enterDue(DateTime today) async {
+    if (await halfMerged()) return 0;
     final rows =
         await (_db.select(_db.scheduledTransactions)..where(
               (s) =>
@@ -1346,7 +1400,7 @@ class BudgetRepository {
     if (category == null || transaction.payee.isEmpty) {
       return approve([transaction]);
     }
-    final payees = await _db.select(_db.payees).get();
+    final payees = await _payees();
     final rules = await _db.select(_db.payeeRules).get();
     final label = transaction.bankLabel;
     PayeeRuleRow? catches(Iterable<PayeeRuleRow> rules) => ruleFor(
@@ -1380,15 +1434,15 @@ class BudgetRepository {
         if (!r.deleted && r.payeeId == id) r,
     ];
     final text = _labelText(label);
-    final added = catches(own) != null || text == null
-        ? null
-        : _ruleOf(_uuid.v4(), id, _contains(text));
+    final (added, adding) = catches(own) != null || text == null
+        ? (null, const <Change>[])
+        : _newRule(id, _contains(text), rules);
     await _journal.commit('Validation de ${_named(transaction)}', [
       Change('transactions', transaction.id, 'pending', false),
       ...born,
       if (row?.categoryId != category)
         Change('payees', id, 'category_id', category),
-      if (added != null) ..._ruleChanges(added),
+      ...adding,
       ...await _fileWaiting(
         id,
         payee.name,
@@ -1469,6 +1523,11 @@ class BudgetRepository {
   /// new lines become transactions, [pending] a review or not, and the lines
   /// the user had already entered by hand confirm those transactions. Returns
   /// how many were added and how many confirmed.
+  ///
+  /// A new line gets its id from what the bank says of it, so that two
+  /// devices reading it before they sync add it once. Its reference alone
+  /// would not do: some banks give the same one to several lines, and two
+  /// devices would write different lines over each other.
   Future<(int, int)> importStatement(
     AccountRow account,
     List<ImportRow> rows, {
@@ -1478,23 +1537,44 @@ class BudgetRepository {
     final matches = rows.where((r) => r.status == LineStatus.match).toList();
     final live = await _liveCategories();
     final changes = <Change>[];
+    final deleted = {
+      if (fresh.isNotEmpty)
+        for (final t in await _db.select(_db.transactions).get())
+          t.id: t.deleted,
+    };
     for (final row in fresh) {
-      final id = _uuid.v4();
-      final category = row.rule?.categoryId;
+      final ImportRow(:line, :rule) = row;
+      final id = _sharedId([
+        'bank line',
+        account.id,
+        line.reference,
+        line.date,
+        line.amount,
+        line.label,
+      ], taken: (id) => deleted[id] == false);
+      final again = deleted.containsKey(id);
+      deleted[id] = false;
+      final category = rule?.categoryId;
+      final fields = {
+        'deleted': false,
+        'account_id': account.id,
+        'date': line.date,
+        'amount': line.amount,
+        'payee': row.payee,
+        if (line.memo.isNotEmpty) 'memo': line.memo,
+        if (pending) 'pending': true,
+        'bank_label': line.label,
+        'bank_reference': ?line.reference,
+        if (live.contains(category)) 'category_id': category,
+      };
       changes.addAll([
-        Change('transactions', id, 'deleted', false),
-        Change('transactions', id, 'account_id', account.id),
-        Change('transactions', id, 'date', row.line.date),
-        Change('transactions', id, 'amount', row.line.amount),
-        Change('transactions', id, 'payee', row.payee),
-        if (row.line.memo.isNotEmpty)
-          Change('transactions', id, 'memo', row.line.memo),
-        if (pending) Change('transactions', id, 'pending', true),
-        Change('transactions', id, 'bank_label', row.line.label),
-        if (row.line.reference case final reference?)
-          Change('transactions', id, 'bank_reference', reference),
-        if (live.contains(category))
-          Change('transactions', id, 'category_id', category),
+        for (final MapEntry(key: field, :value) in {
+          // A line deleted and brought in again keeps nothing of what the
+          // user had made of it.
+          if (again) ..._untouched,
+          ...fields,
+        }.entries)
+          Change('transactions', id, field, value),
       ]);
     }
     for (final row in matches) {
@@ -1526,6 +1606,20 @@ class BudgetRepository {
     }
     return (fresh.length, matches.length);
   }
+
+  /// What a transaction holds before anyone writes it.
+  static const _untouched = <String, Object?>{
+    'memo': '',
+    'category_id': null,
+    'inflow': false,
+    'cleared': false,
+    'transfer_id': null,
+    'pending': false,
+    'reconciled': false,
+    'flag': null,
+    'split': null,
+    'bank_reference': null,
+  };
 
   static String _presetKey(String accountId) => 'csv_preset|$accountId';
 
@@ -1637,14 +1731,35 @@ class BudgetRepository {
   }) async {
     final row = payee.row;
     if (row != null) return (row.id, const <Change>[]);
-    final id = _uuid.v4();
+    return _newPayee(
+      payee.name,
+      fromLabel: !named && await _labelOf(payee.name) != null,
+    );
+  }
+
+  /// A row for the payee [name], and the changes that create it: the same
+  /// one on two devices that each set something for that payee.
+  Future<(String, List<Change>)> _newPayee(
+    String name, {
+    required bool fromLabel,
+  }) async {
+    final held = {for (final p in await _payees()) p.id: p};
+    final id = _sharedId([
+      'payee',
+      name,
+    ], taken: (id) => held[id]?.deleted == false);
+    final again = held.containsKey(id);
     return (
       id,
       [
         Change('payees', id, 'deleted', false),
-        Change('payees', id, 'name', payee.name),
-        if (!named && await _labelOf(payee.name) != null)
-          Change('payees', id, 'from_label', true),
+        Change('payees', id, 'name', name),
+        if (fromLabel || again) Change('payees', id, 'from_label', fromLabel),
+        if (again) ...[
+          Change('payees', id, 'category_id', null),
+          Change('payees', id, 'label_contains', null),
+          Change('payees', id, 'suggest', true),
+        ],
       ],
     );
   }
@@ -1652,7 +1767,8 @@ class BudgetRepository {
   /// Whether [payee], whose row [born] creates when it has none, keeps the
   /// name the bank gave it.
   static bool _fromLabel(PayeeEntry payee, List<Change> born) =>
-      payee.row?.fromLabel ?? born.any((c) => c.field == 'from_label');
+      payee.row?.fromLabel ??
+      born.any((c) => c.field == 'from_label' && c.value == true);
 
   /// The bank label [name] was taken from, when a transaction that carries
   /// it came from the bank under that label.
@@ -1708,11 +1824,33 @@ class BudgetRepository {
         deleted: false,
       );
 
+  /// The rule [draft] makes for [payeeId], and the changes that create it:
+  /// the same one on two devices that each make it. [rules] holds every
+  /// rule, deleted ones included.
+  static (PayeeRuleRow, List<Change>) _newRule(
+    String payeeId,
+    RuleDraft draft,
+    List<PayeeRuleRow> rules,
+  ) {
+    final held = {for (final r in rules) r.id: r};
+    final id = _sharedId([
+      'rule',
+      payeeId,
+      draft.kind.name,
+      draft.pattern.trim(),
+      draft.accountId,
+      draft.amountMin,
+      draft.amountMax,
+    ], taken: (id) => held[id]?.deleted == false);
+    final rule = _ruleOf(id, payeeId, draft);
+    return (rule, _ruleChanges(rule, held: held[id]));
+  }
+
   /// The changes that turn [held], or nothing, into [rule].
   static List<Change> _ruleChanges(PayeeRuleRow rule, {PayeeRuleRow? held}) {
     final id = rule.id;
     return [
-      if (held == null) Change(_rules, id, 'deleted', false),
+      if (held?.deleted ?? true) Change(_rules, id, 'deleted', false),
       if (held?.payeeId != rule.payeeId)
         Change(_rules, id, 'payee_id', rule.payeeId),
       if (held?.kind != rule.kind) Change(_rules, id, 'kind', rule.kind),
@@ -1739,7 +1877,7 @@ class BudgetRepository {
     required List<PayeeRuleRow> rules,
   }) async {
     final payees = [
-      for (final p in await _db.select(_db.payees).get())
+      for (final p in await _payees())
         if (p.id != payeeId) p,
       PayeeRow(
         id: payeeId,
@@ -1810,7 +1948,7 @@ class BudgetRepository {
   /// lines its rules catch that still carry their own label.
   Future<void> renamePayee(PayeeEntry payee, String name) async {
     if (name.isEmpty || name == payee.name) return;
-    final payees = await _db.select(_db.payees).get();
+    final payees = await _payees();
     final taken = payees
         .where((p) => !p.deleted && p.name == name && p.id != payee.row?.id)
         .firstOrNull;
@@ -1820,24 +1958,27 @@ class BudgetRepository {
       ], PayeeEntry(name, row: taken, categoryId: taken.categoryId));
     }
     final row = payee.row;
-    final id = row?.id ?? _uuid.v4();
     final rules = await _db.select(_db.payeeRules).get();
     final own = [
       for (final r in rules)
         if (!r.deleted && r.payeeId == row?.id) r,
     ];
     final text = own.isEmpty ? await _labelRule(payee.name) : null;
-    final added = text == null
-        ? null
-        : _ruleOf(_uuid.v4(), id, _contains(text));
+    final (id, born) = row == null && text != null
+        ? await _newPayee(name, fromLabel: false)
+        : (row?.id, const <Change>[]);
+    final (added, adding) = id == null || text == null
+        ? (null, const <Change>[])
+        : _newRule(id, _contains(text), rules);
     final changes = [
       ...await _renameEverywhere(payee.name, name),
-      if (row == null && added != null) Change('payees', id, 'deleted', false),
-      if (row != null || added != null) Change('payees', id, 'name', name),
-      if (row?.fromLabel ?? false) Change('payees', id, 'from_label', false),
-      if (added != null) ..._ruleChanges(added),
+      ...born,
+      if (row != null) Change('payees', row.id, 'name', name),
+      if (row != null && row.fromLabel)
+        Change('payees', row.id, 'from_label', false),
+      ...adding,
     ];
-    if (own.isNotEmpty || added != null) {
+    if (id != null && (own.isNotEmpty || added != null)) {
       final after = [
         for (final p in payees)
           if (p.id != id) p,
@@ -1908,8 +2049,15 @@ class BudgetRepository {
       throw ArgumentError.value(draft.pattern, 'pattern', 'not a rule');
     }
     final (id, born) = await _payeeRow(payee);
-    final rule = _ruleOf(held?.id ?? _uuid.v4(), id, draft);
-    final changes = _ruleChanges(rule, held: held);
+    final all = await _db.select(_db.payeeRules).get();
+    final PayeeRuleRow rule;
+    final List<Change> changes;
+    if (held == null) {
+      (rule, changes) = _newRule(id, draft, all);
+    } else {
+      rule = _ruleOf(held.id, id, draft);
+      changes = _ruleChanges(rule, held: held);
+    }
     if (changes.isEmpty) return;
     await _journal.commit('Règle de ${payee.name}', [
       ...born,
@@ -1920,7 +2068,7 @@ class BudgetRepository {
         named: !_fromLabel(payee, born),
         categoryId: payee.categoryId,
         rules: [
-          for (final r in await _db.select(_db.payeeRules).get())
+          for (final r in all)
             if (r.id != rule.id) r,
           rule,
         ],
@@ -1967,7 +2115,7 @@ class BudgetRepository {
       }
       if (own.isEmpty) {
         if (await _labelRule(p.name) case final text?) {
-          moved.addAll(_ruleChanges(_ruleOf(_uuid.v4(), id, _contains(text))));
+          moved.addAll(_newRule(id, _contains(text), rules).$2);
         }
       }
       category ??= p.categoryId;
@@ -2011,10 +2159,11 @@ class BudgetRepository {
 
   /// Moves the single rule payees had until schema 12 to a rule row. The
   /// row's id comes from the payee's, so that two devices moving the same
-  /// rule write the same row.
+  /// rule write the same row. Waits while [halfMerged].
   Future<void> moveRules() async {
+    if (await halfMerged()) return;
     final changes = [
-      for (final p in await _db.select(_db.payees).get())
+      for (final p in await _payees())
         if (!p.deleted && (p.labelContains?.trim() ?? '').isNotEmpty) ...[
           ..._ruleChanges(
             _ruleOf(_movedRuleId(p.id), p.id, _contains(p.labelContains!)),
@@ -2112,11 +2261,7 @@ class BudgetRepository {
         ),
         'Restauration d’une sauvegarde',
       );
-      await _db
-          .into(_db.meta)
-          .insertOnConflictUpdate(
-            MetaCompanion.insert(key: _openingsKey, value: 'done'),
-          );
+      await openingsCleared();
     });
   }
 
@@ -2236,17 +2381,18 @@ class BudgetRepository {
   }
 
   /// Erases the budget from this device: its data, its journal and its undo
-  /// history. Only the device's identity and its display preferences stay.
+  /// history, and the devices paired with it. Only its preferences stay: it
+  /// takes a new identity.
   Future<void> eraseBudget() {
     return _db.transaction(() async {
       for (final table in _db.allTables) {
         if (table.actualTableName == 'meta') continue;
         await _db.customStatement('DELETE FROM "${table.actualTableName}"');
       }
-      await (_db.delete(_db.meta)..where(
-            (m) => m.key.equals('node').not() & m.key.like('pref.%').not(),
-          ))
-          .go();
+      await (_db.delete(
+        _db.meta,
+      )..where((m) => m.key.like('pref.%').not())).go();
+      await _journal.renewNode();
       _db.notifyUpdates({
         for (final t in _db.allTables) TableUpdate.onTable(t),
       });
@@ -2549,7 +2695,7 @@ class BudgetRepository {
     final payees = await _journal.nextUndoRows('payees', 'label_contains');
     if (!await _journal.undo()) return false;
     final cleared = [
-      for (final p in await _db.select(_db.payees).get())
+      for (final p in await _payees())
         if (payees.contains(p.id) && (p.labelContains?.trim() ?? '').isEmpty)
           _movedRuleId(p.id),
     ];

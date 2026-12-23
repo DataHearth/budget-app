@@ -5,12 +5,24 @@ class Hlc implements Comparable<Hlc> {
   const Hlc(this.millis, this.counter, this.node);
 
   factory Hlc.parse(String packed) {
+    if (!_packed.hasMatch(packed)) {
+      throw FormatException('not a packed clock', packed);
+    }
     return Hlc(
       int.parse(packed.substring(0, 12), radix: 16),
       int.parse(packed.substring(13, 17), radix: 16),
-      packed.substring(18),
+      packed.substring(nodeOffset),
     );
   }
+
+  static final _packed = RegExp(r'^[0-9a-f]{12}-[0-9a-f]{4}-.');
+
+  /// Where [node] starts in the packed form.
+  static const nodeOffset = 18;
+
+  /// The most the four digits of the packed form hold: one more, and it would
+  /// neither sort nor parse.
+  static const _lastCounter = 0xffff;
 
   final int millis;
   final int counter;
@@ -18,20 +30,12 @@ class Hlc implements Comparable<Hlc> {
   /// Identifies the device, and breaks ties between simultaneous operations.
   final String node;
 
-  /// The timestamp for a new local operation.
+  /// The timestamp of a new operation, after this one whatever [now] says.
   Hlc send(int now) {
-    return now > millis ? Hlc(now, 0, node) : Hlc(millis, counter + 1, node);
-  }
-
-  /// Moves this clock past [remote] so later local operations sort after it.
-  Hlc receive(Hlc remote, int now) {
-    if (now > millis && now > remote.millis) return Hlc(now, 0, node);
-    if (millis == remote.millis) {
-      final top = counter > remote.counter ? counter : remote.counter;
-      return Hlc(millis, top + 1, node);
-    }
-    if (millis > remote.millis) return Hlc(millis, counter + 1, node);
-    return Hlc(remote.millis, remote.counter + 1, node);
+    if (now > millis) return Hlc(now, 0, node);
+    return counter < _lastCounter
+        ? Hlc(millis, counter + 1, node)
+        : Hlc(millis + 1, 0, node);
   }
 
   String pack() {

@@ -1814,6 +1814,12 @@ abstract final class Prefs {
     LockAfter.five => '5 min',
     LockAfter.fifteen => '15 min',
   };
+  static const hideInSwitcher =
+      'Masquer le contenu dans le sélecteur d’applications';
+  static String hideInSwitcherDesc({required bool blocksScreenshots}) =>
+      'L’aperçu de Pécule y reste vide.'
+      '${blocksScreenshots ? ' Sur cet appareil, cela empêche aussi de '
+                'faire des captures d’écran dans Pécule.' : ''}';
   static const setCode = 'Choisir un code';
   static const setCodeText =
       'De 4 à 8 chiffres. Sans lui, plus moyen d’ouvrir l’application : '

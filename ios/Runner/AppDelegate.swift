@@ -25,5 +25,15 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    FlutterMethodChannel(
+      name: "io.github.datahearth.pecule/app_switcher",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard call.method == "setHidden", let hidden = call.arguments as? Bool else {
+        return result(FlutterMethodNotImplemented)
+      }
+      SceneDelegate.hiddenInSwitcher = hidden
+      result(nil)
+    }
   }
 }

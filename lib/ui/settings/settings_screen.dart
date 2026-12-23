@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_switcher.dart';
 import '../../app/backup.dart';
 import '../../app/bank_sync.dart';
 import '../../app/device_sync.dart';
@@ -1256,6 +1257,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     selected: prefs.lockAfter,
                     onPick: (a) => _pref('lock_after', a.name),
                   ),
+                ),
+              if (_touch)
+                ToggleRow(
+                  label: Prefs.hideInSwitcher,
+                  description: Prefs.hideInSwitcherDesc(
+                    blocksScreenshots:
+                        ref.watch(switcherBlocksScreenshotsProvider).value ??
+                        false,
+                  ),
+                  value: prefs.hideInSwitcher,
+                  onChanged: (on) => _pref('hide_in_switcher', '$on'),
                 ),
             ],
           ),

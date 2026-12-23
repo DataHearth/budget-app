@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app/app_switcher.dart';
 import 'app/preferences.dart';
 import 'app/providers.dart';
 import 'budget/settings.dart';
@@ -31,6 +32,9 @@ class PeculeApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(prefsProvider);
+    ref.listen(prefsProvider.select((p) => p.hideInSwitcher), (_, hidden) {
+      ref.read(appSwitcherHiderProvider)(hidden);
+    });
     return MaterialApp(
       title: 'Pécule',
       debugShowCheckedModeBanner: false,

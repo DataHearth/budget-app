@@ -71,6 +71,9 @@ class Preferences {
 
   /// A fingerprint or a face unlocks the app too.
   bool get biometrics => _flag('biometrics', false);
+
+  /// Nothing of the budget shows in the list of open applications.
+  bool get hideInSwitcher => _flag('hide_in_switcher', false);
 }
 
 class PreferencesNotifier extends AsyncNotifier<Preferences> {

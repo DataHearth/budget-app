@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/app_switcher.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/bank_sync.dart';
 import 'package:pecule/core/money.dart';
@@ -878,6 +879,67 @@ void main() {
       return locked(repo);
     },
     overrides: biometricOverrides,
+    biometrics: true,
+  );
+
+  final hidden = <bool>[];
+  var blocks = false;
+  setUp(hidden.clear);
+  final switcherOverrides = [
+    appSwitcherHiderProvider.overrideWithValue((on) async => hidden.add(on)),
+    switcherBlocksScreenshotsProvider.overrideWith((ref) => blocks),
+  ];
+
+  testApp('the content is hidden from the app switcher at will', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.security);
+    expect(hidden, isEmpty);
+    expect(
+      find.text(Prefs.hideInSwitcherDesc(blocksScreenshots: false)),
+      findsOneWidget,
+    );
+    await tapOn(tester, _toggle(Prefs.hideInSwitcher));
+    expect(hidden, [true]);
+    await tapOn(tester, _toggle(Prefs.hideInSwitcher));
+    expect(hidden, [true, false]);
+  }, overrides: switcherOverrides);
+
+  testApp(
+    'the content stays hidden after a restart, screenshots with it if need be',
+    _phone,
+    (tester) async {
+      expect(hidden, [true]);
+      await _open(tester, Prefs.security);
+      expect(
+        find.text(Prefs.hideInSwitcherDesc(blocksScreenshots: true)),
+        findsOneWidget,
+      );
+    },
+    prepare: (repo) {
+      blocks = true;
+      return repo.setPreference('hide_in_switcher', 'true');
+    },
+    overrides: switcherOverrides,
+  );
+
+  testApp(
+    'a computer offers neither biometrics nor hiding from the switcher',
+    _desktop,
+    (tester) async {
+      await tester.enterText(_code(Prefs.code), '2468');
+      await tapOn(tester, find.text(Prefs.unlock));
+      await tapOn(tester, find.text('Réglages'));
+      await tapOn(tester, find.text(Prefs.security).first);
+      expect(find.text(Prefs.lockAfter), findsOneWidget);
+      expect(find.text(Prefs.biometrics), findsNothing);
+      expect(find.text(Prefs.hideInSwitcher), findsNothing);
+    },
+    platform: TargetPlatform.linux,
+    prepare: (repo) async {
+      await locked(repo);
+      await repo.setPreference('biometrics', null);
+    },
     biometrics: true,
   );
 

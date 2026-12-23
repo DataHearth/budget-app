@@ -1,0 +1,5605 @@
+{
+  "@@locale": "fr",
+  "commonSelected": "{count, plural, one{{count} sélectionnée} other{{count} sélectionnées}}",
+  "@commonSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonSelect": "Sélectionner {name}",
+  "@commonSelect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonKeep": "Garder",
+  "commonNotYet": "Cet écran n’est pas encore disponible.",
+  "commonUndo": "Annuler : {label}",
+  "@commonUndo": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "commonLabelValue": "{label} : {value}",
+  "@commonLabelValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "commonOverspentBy": "Dépassement de {amount}",
+  "@commonOverspentBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "commonAndOthers": "{names} et {count, plural, one{{count} autre} other{{count} autres}}",
+  "@commonAndOthers": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonEveryDay": "Chaque jour",
+  "commonEveryWeek": "Chaque semaine",
+  "commonEveryMonth": "Chaque mois",
+  "commonEveryYear": "Chaque année",
+  "commonFileBytes": "{count} octets",
+  "@commonFileBytes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonFileKilobytes": "{count} Ko",
+  "@commonFileKilobytes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonFileMegabytes": "{count} Mo",
+  "@commonFileMegabytes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "commonWaiting": "{count, plural, =0{Aucune opération en attente} =1{1 opération en attente} other{{count} opérations en attente}}",
+  "@commonWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonUncategorized": "{count, plural, one{1 opération} other{{count} opérations}} sans catégorie",
+  "@commonUncategorized": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commonDone": "Terminé",
+  "commonCancel": "Annuler",
+  "commonSave": "Enregistrer",
+  "commonDelete": "Supprimer",
+  "commonName": "Nom",
+  "commonCategoryName": "Nom de la catégorie",
+  "commonAvailable": "Disponible",
+  "commonSpent": "Dépensé",
+  "commonAdd": "Ajouter",
+  "commonNote": "Note",
+  "commonBudget": "Budget",
+  "commonThisMonth": "Ce mois-ci",
+  "commonPeriod": "Période",
+  "commonDate": "Date",
+  "commonPayee": "Tiers",
+  "commonAccount": "Compte",
+  "commonAmount": "Montant",
+  "commonToReview": "À valider",
+  "commonEraseDigit": "Effacer le dernier chiffre",
+  "commonComma": "Virgule",
+  "commonLeftToAssign": "Reste à attribuer",
+  "commonChooseCategory": "Choisir une catégorie",
+  "commonPreviousMonth": "Mois précédent",
+  "commonNextMonth": "Mois suivant",
+  "commonCategory": "Catégorie",
+  "commonGoal": "Objectif",
+  "commonSeeAll": "Tout voir",
+  "commonNoSpending": "Aucune dépense ce mois-ci.",
+  "commonBackToBudget": "Retour au budget",
+  "commonEdit": "Modifier",
+  "commonDue": "Échéance",
+  "commonImportFile": "Importer un fichier",
+  "commonBackToAccounts": "Retour aux comptes",
+  "commonClose": "Fermer",
+  "commonBack": "Retour",
+  "commonContinue": "Continuer",
+  "commonImport": "Importer",
+  "commonAddAccount": "Ajouter un compte",
+  "commonBankLabel": "Libellé bancaire",
+  "commonStatus": "État",
+  "commonOutflows": "Sorties",
+  "commonInflows": "Entrées",
+  "commonFile": "Fichier",
+  "commonType": "Type",
+  "commonOpenReview": "Ouvrir « À valider »",
+  "commonScheduled": "Planifiées",
+  "commonScheduledTransactions": "Opérations planifiées",
+  "commonSelectAll": "Tout sélectionner",
+  "commonLater": "Plus tard",
+  "commonDeleteTransaction": "Supprimer cette opération ?",
+  "commonNoPayee": "Sans tiers",
+  "commonTransfer": "Virement",
+  "commonToAssign": "À attribuer",
+  "commonNoCategory": "Sans catégorie",
+  "commonAccounts": "Comptes",
+  "commonAllAccounts": "Tous les comptes",
+  "commonStatistics": "Statistiques",
+  "commonBank": "Banque",
+  "commonBankSync": "Synchro bancaire",
+  "commonSettings": "Réglages",
+  "commonMore": "Plus",
+  "commonNewBudget": "Nouveau budget",
+  "commonExportFailed": "L’export n’a pas pu être enregistré",
+  "commonCategories": "Catégories",
+  "commonToday": "Aujourd’hui",
+  "commonGoals": "Objectifs",
+  "commonGroup": "Groupe",
+  "commonAssets": "Actifs",
+  "commonDebts": "Dettes",
+  "commonNetWorth": "Patrimoine net",
+  "commonBalance": "Solde",
+  "commonTransactions": "Opérations",
+  "commonBudgetName": "Nom du budget",
+  "commonCurrency": "Devise",
+  "commonNumberFormat": "Format des nombres",
+  "commonWeekStart": "Premier jour de la semaine",
+  "commonMonthStart": "Début du mois budgétaire",
+  "commonExport": "Exporter",
+  "commonNever": "Jamais",
+  "commonFrequency": "Fréquence",
+  "commonRestore": "Restaurer",
+  "commonShow": "Afficher",
+  "commonSearchPayee": "Rechercher un tiers",
+  "commonRemove": "Retirer",
+  "commonBankFileText": "CSV, OFX, QFX ou QIF téléchargé depuis votre banque.",
+  "commonYnabBudget": "Reprendre un budget YNAB",
+  "commonTracking": "Suivi",
+  "commonSync": "Synchroniser",
+  "commonConnectBank": "Connecter une banque",
+  "commonRetry": "Réessayer",
+  "commonManualAccount": "Compte manuel",
+  "commonCurrentBalance": "Solde courant",
+  "commonUncleared": "Non pointé",
+  "commonReconcile": "Rapprocher",
+  "commonNoTransactions": "Aucune opération pour l’instant.",
+  "commonNotAnAmount": "Ce n’est pas un montant.",
+  "commonNewTransaction": "Nouvelle opération",
+  "commonFlag": "Marqueur",
+  "commonOutflow": "Sortie",
+  "commonInflow": "Entrée",
+  "commonCleared": "Pointée",
+  "commonMerge": "Fusionner",
+  "commonKeepBoth": "Garder les deux",
+  "commonCategorize": "Catégoriser",
+  "commonApprove": "Valider",
+  "commonAddLine": "Ajouter une ligne",
+  "commonPairedDevices": "Appareils appairés",
+  "dateMonth": "{month, select, 1{janvier} 2{février} 3{mars} 4{avril} 5{mai} 6{juin} 7{juillet} 8{août} 9{septembre} 10{octobre} 11{novembre} other{décembre}}",
+  "@dateMonth": {
+    "description": "1 to 12",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateShortMonth": "{month, select, 1{janv.} 2{févr.} 3{mars} 4{avr.} 5{mai} 6{juin} 7{juil.} 8{août} 9{sept.} 10{oct.} 11{nov.} other{déc.}}",
+  "@dateShortMonth": {
+    "description": "1 to 12",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateWeekday": "{weekday, select, 1{lundi} 2{mardi} 3{mercredi} 4{jeudi} 5{vendredi} 6{samedi} other{dimanche}}",
+  "@dateWeekday": {
+    "description": "1, Monday, to 7",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "dateShortWeekday": "{weekday, select, 1{lun.} 2{mar.} 3{mer.} 4{jeu.} 5{ven.} 6{sam.} other{dim.}}",
+  "@dateShortWeekday": {
+    "description": "1, Monday, to 7",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "dateMonthYear": "{month} {year}",
+  "@dateMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "dateShort": "{day} {month}",
+  "@dateShort": {
+    "description": "In a list: 15 déc.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateDayMonth": "{day, plural, =1{1er} other{{day}}} {month}",
+  "@dateDayMonth": {
+    "description": "In a sentence: 1er janv., 15 décembre",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "dateWithYear": "{date} {year}",
+  "@dateWithYear": {
+    "description": "The date is a day and its month",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "dateDayOfMonth": "{day, select, 1{1er} other{{day}}}",
+  "@dateDayOfMonth": {
+    "description": "1 to 31",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "datePeriod": "{first} – {last}",
+  "@datePeriod": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "dateTheDay": "le {day}",
+  "@dateTheDay": {
+    "description": "The day of the month from dateDayOfMonth; follows “by”, or stands on a button",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dateOnTheDay": "le {day}",
+  "@dateOnTheDay": {
+    "description": "The day of the month from dateDayOfMonth",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "dateOnWeekday": "le {weekday}",
+  "@dateOnWeekday": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "dateOnDate": "le {date}",
+  "@dateOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dateTime": "{hour} h {minute}",
+  "@dateTime": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "minute": {
+        "type": "String"
+      }
+    }
+  },
+  "dateTodayAt": "Aujourd’hui, {time}",
+  "@dateTodayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dateYesterdayAt": "Hier, {time}",
+  "@dateYesterdayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dateJustNow": "à l’instant",
+  "dateMinutesAgo": "il y a {count} min",
+  "@dateMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateHoursAgo": "il y a {count} h",
+  "@dateHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateYesterday": "hier",
+  "dateDaysAgo": "il y a {count} jours",
+  "@dateDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "numberPercent": "{value} %",
+  "@numberPercent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "numberDecimalSeparator": ",",
+  "@numberDecimalSeparator": {
+    "description": "Of percentages and file sizes; amounts follow the budget"
+  },
+  "numberThousands": "{count}",
+  "@numberThousands": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "currencyEur": "EUR — euro (€)",
+  "currencyChf": "CHF — franc suisse",
+  "currencyGbp": "GBP — livre sterling (£)",
+  "currencyUsd": "USD — dollar américain ($)",
+  "accountsImportSub": "CSV, OFX, QFX ou QIF de votre banque",
+  "accountsManual": "Manuel",
+  "accountsNoBank": "Sans banque liée",
+  "accountsClosedFold": "Comptes clôturés",
+  "accountsReopen": "Rouvrir",
+  "accountsHide": "Masquer",
+  "accountsSelected": "Compte sélectionné",
+  "accountsSynced": "Synchronisé",
+  "accountsCleared": "Solde pointé",
+  "accountsLastSync": "Dernière synchro",
+  "accountsLastReconcile": "Dernier rapprochement",
+  "accountsInBudget": "Compté dans le budget",
+  "accountsCounted": "Oui",
+  "accountsTrackedOnly": "Non, suivi seulement",
+  "accountsOpen": "Ouvrir les opérations",
+  "accountsRecent": "Dernières opérations",
+  "accountsAddOne": "En ajouter une",
+  "accountsManage": "Gérer le compte",
+  "accountsClose": "Clôturer le compte",
+  "accountsCloseText": "Il quitte les listes et garde son historique. Vous pourrez le rouvrir.",
+  "accountsCloseBlocked": "Ramenez son solde à zéro pour le clôturer.",
+  "accountsReopenAccount": "Rouvrir le compte",
+  "accountsDelete": "Supprimer le compte",
+  "accountsCashHint": "Compté dans le budget : son solde s’ajoute au « Reste à attribuer ».",
+  "accountsCreditHint": "Les dépenses par carte sont mises de côté automatiquement dans une catégorie de paiement dédiée.",
+  "accountsTrackingHint": "Suivi seulement : visible dans votre patrimoine net, jamais dans le budget.",
+  "accountsReviewSub": "{count, plural, =0{Rien à valider} one{{count} ligne bancaire en attente} other{{count} lignes bancaires en attente}}",
+  "@accountsReviewSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountsSyncedAgo": "Synchronisé {when}",
+  "@accountsSyncedAgo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsManualLine": "{type} · Manuel",
+  "@accountsManualLine": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsPin": "Épingler {name}",
+  "@accountsPin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsUnpin": "Désépingler {name}",
+  "@accountsUnpin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsClosedLine": "{type} · Clôturé en {month}",
+  "@accountsClosedLine": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsHiddenClosed": "{count, plural, one{{count} compte clôturé masqué} other{{count} comptes clôturés masqués}}",
+  "@accountsHiddenClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountsCashFamily": "Liquidités",
+  "accountsCreditFamily": "Crédit",
+  "accountsDeleteTitle": "Supprimer {name} ?",
+  "@accountsDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsDeleteText": "Ses opérations sont supprimées avec lui : son solde sort du budget et les dépenses qu’il portait ne comptent plus dans leurs catégories.",
+  "accountsEmptyTitle": "Aucun compte pour l’instant",
+  "accountsEmptyText": "Ajoutez ceux que vous utilisez, avec leur solde d’aujourd’hui. L’argent des comptes courants, d’épargne et d’espèces devient votre « Reste à attribuer ».",
+  "accountsNameHint": "Compte joint",
+  "accountsNameMissing": "Donnez un nom au compte.",
+  "accountsBalanceToday": "Solde aujourd’hui",
+  "accountsCreate": "Créer le compte",
+  "accountsColumnSync": "Synchro",
+  "@accountsColumnSync": {
+    "description": "Heads a column"
+  },
+  "accountsColumnReconciled": "Rappr.",
+  "@accountsColumnReconciled": {
+    "description": "Heads a narrow column"
+  },
+  "bankSubtitle": "Accès en lecture seule, via Enable Banking",
+  "bankAddBank": "Ajouter une banque",
+  "bankRatherImport": "Plutôt importer un fichier",
+  "bankConnections": "Connexions",
+  "bankConfiguration": "Configuration",
+  "bankLog": "Journal de synchro",
+  "bankLogEmpty": "Aucune synchro pour l’instant.",
+  "bankAdded": "{count, plural, =0{Rien de nouveau} one{{count} nouvelle opération} other{{count} nouvelles opérations}}",
+  "@bankAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "bankExpiredEntry": "Consentement expiré : synchro en pause",
+  "bankClosedEntry": "Déconnectée : accès retiré à la banque",
+  "bankAppTitle": "Application Enable Banking",
+  "bankQuerying": "Interrogation de la banque…",
+  "bankSyncing": "Synchronisation…",
+  "bankNotConfiguredSync": "Renseignez l’application Enable Banking pour synchroniser.",
+  "bankConsent": "Consentement",
+  "bankValidUntil": "Valable jusqu’au {day}",
+  "@bankValidUntil": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "bankEndedOn": "Terminé le {day}",
+  "@bankEndedOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "bankRenew": "Renouveler",
+  "bankDaysLeft": " {left, plural, =0{jours restants} =1{jour restant} other{jours restants}} sur {total}. Un rappel arrive {notice} jours avant la fin.",
+  "@bankDaysLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "notice": {
+        "type": "int"
+      }
+    }
+  },
+  "bankExpiredText": "La synchro est en pause. Renouvelez le consentement pour la reprendre.",
+  "bankWhatIfExpires": "Que se passe-t-il à l’expiration ?",
+  "bankExpiryText": "La synchro se met en pause. Rien n’est supprimé : comptes, opérations et catégories restent tels quels. Pour reprendre, reconnectez-vous chez votre banque ; les jours manqués sont récupérés à la synchro suivante. En attendant, vous pouvez saisir vos opérations à la main ou importer un fichier.",
+  "bankLinked": "Comptes liés",
+  "bankNoLinks": "Aucun compte lié.",
+  "bankSince": "Depuis le {day}",
+  "@bankSince": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "bankImportOf": "Importer les opérations de {name}",
+  "@bankImportOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bankSinceOf": "Début de la synchro de {name} : {day}. Changer",
+  "@bankSinceOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "bankFrequencyText": "Les nouvelles lignes arrivent dans « À valider », jamais directement dans le budget.",
+  "bankFrequencyGroup": "Fréquence de synchro",
+  "bankDisconnect": "Déconnecter cette banque",
+  "bankDisconnectTitle": "Déconnecter {bank} ?",
+  "@bankDisconnectTitle": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankDisconnectText": "Pécule cesse de lire vos comptes chez {bank} et y retire son accès. Vos comptes, opérations et catégories restent tels quels.",
+  "@bankDisconnectText": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankDisconnectConfirm": "Déconnecter",
+  "bankNoConnection": "Aucune banque connectée",
+  "bankNoConnectionText": "Connectez une banque : ses opérations arrivent d’elles-mêmes dans « À valider », jamais directement dans le budget.",
+  "bankNotConfigured": "Aucun fournisseur configuré",
+  "bankNotConfiguredText": "Pour joindre une banque, Pécule passe par votre propre application Enable Banking. Renseignez d’abord son identifiant, sa clé privée et son URL de redirection.",
+  "bankConfigure": "Configurer Enable Banking",
+  "bankAppIntro": "Pécule joint votre banque par l’intermédiaire de votre propre application Enable Banking. Créez-la dans votre compte Enable Banking, puis indiquez ici son identifiant et sa clé privée. La clé reste sur cet appareil : elle n’est ni synchronisée, ni sauvegardée, et n’est envoyée à personne. Seules les signatures faites avec elle partent vers Enable Banking.",
+  "bankAppId": "Identifiant de l’application",
+  "bankNotSet": "Non renseigné",
+  "bankFill": "Renseigner",
+  "bankKey": "Clé privée (.pem)",
+  "bankKeyLoaded": "Chargée",
+  "bankNoKey": "Aucune clé chargée",
+  "bankReplace": "Remplacer",
+  "bankLoad": "Charger",
+  "bankKeyTypes": "Clé privée PEM",
+  "bankBadKey": "Ce fichier n’est pas une clé privée RSA au format PEM, non chiffrée.",
+  "bankRedirect": "URL de redirection",
+  "bankRedirectHint": "https://exemple.fr/retour",
+  "bankRedirectText": "Une adresse déclarée parmi les URL de redirection de votre application. Après l’autorisation, la banque vous y renvoie : vous collez alors cette adresse dans Pécule.",
+  "bankBadRedirect": "Saisissez une adresse complète, en https://.",
+  "bankCopy": "Copier",
+  "bankCopied": "Copié",
+  "bankEnvironment": "Environnement",
+  "bankEnvironmentText": "Le bac à sable utilise des banques de test et des comptes fictifs. La production joint les vraies banques. Il est fixé à la création de l’application chez Enable Banking : le test de connexion le lit.",
+  "bankSandbox": "Bac à sable",
+  "bankProduction": "Production",
+  "bankEnvironmentUnknown": "Pas encore lu",
+  "bankTest": "Tester la connexion",
+  "bankTesting": "Test en cours…",
+  "bankAccepted": "Application acceptée par Enable Banking",
+  "bankTestRefused": "Enable Banking refuse l’identifiant ou la clé.",
+  "bankTestInactive": "L’application n’est pas active chez Enable Banking.",
+  "bankTestRedirect": "Cette URL de redirection n’est pas déclarée dans l’application.",
+  "bankTestUnreachable": "Enable Banking n’a pas répondu. Vérifiez la connexion à Internet.",
+  "bankTestTooMany": "Trop de demandes envoyées à Enable Banking : réessayez plus tard.",
+  "bankIncomplete": "Renseignez l’identifiant, la clé et l’URL de redirection d’abord.",
+  "bankStepLine": "Étape {step} sur {steps}",
+  "@bankStepLine": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "bankPickTitle": "Choisir votre banque",
+  "bankConsentTitle": "Autoriser la lecture",
+  "bankWaitingTitle": "En attente de votre banque",
+  "bankMapTitle": "Associer les comptes",
+  "bankDoneTitle": "C’est prêt",
+  "bankCountry": "Pays",
+  "bankCountryLabel": "Pays de la banque",
+  "bankSearch": "Rechercher une banque",
+  "bankNoBanks": "Aucune banque ne correspond. Vérifiez l’orthographe, ou importez un fichier.",
+  "bankLoadingBanks": "Chargement des banques…",
+  "bankBanksFailed": "La liste des banques n’a pas pu être lue.",
+  "bankContinueTo": "Continuer vers {bank}",
+  "@bankContinueTo": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankConsentIntro": "Vous allez autoriser Pécule à lire vos comptes chez ",
+  "@bankConsentIntro": {
+    "description": "The name of the bank follows"
+  },
+  "bankWaitingHead": "Terminez dans votre navigateur…",
+  "bankReturnText": "Votre banque vous renvoie ensuite vers votre URL de redirection. Copiez l’adresse complète de cette page et collez-la ici.",
+  "bankReturnField": "Adresse de retour",
+  "bankCopyLink": "Copier le lien",
+  "bankReturnInvalid": "Cette adresse ne contient pas de code d’autorisation.",
+  "bankReturnForeign": "Cette adresse ne vient pas de cette demande : recommencez depuis Pécule.",
+  "bankDenied": "La banque n’a pas donné l’accès : {reason}",
+  "@bankDenied": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "bankFinished": "J’ai terminé chez ma banque",
+  "bankShared": "{bank} a partagé {count, plural, =1{1 compte} other{{count} comptes}}. Choisissez où va chacun.",
+  "@bankShared": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankSharedNone": "La banque n’a partagé aucun compte.",
+  "bankDestination": "Destination de {name}",
+  "@bankDestination": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bankExisting": "Compte existant : {name}",
+  "@bankExisting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bankNewAccount": "Créer un nouveau compte",
+  "bankSkip": "Ne pas importer ce compte",
+  "bankDuplicatesNote": "Les doublons sont détectés. Une ligne bancaire de même montant qu’une opération déjà saisie, à quelques jours près, lui est rapprochée : elle n’est pas ajoutée une seconde fois.",
+  "bankConnectAccounts": "{count, plural, =0{Aucun compte à connecter} one{Connecter {count} compte} other{Connecter {count} comptes}}",
+  "@bankConnectAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankConnecting": "Connexion en cours…",
+  "bankConnected": "{bank} est connectée",
+  "@bankConnected": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankRenewed": "{bank} est reconnectée",
+  "@bankRenewed": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankWaitingLines": "Lignes en attente dans « À valider »",
+  "bankNextAuto": "Prochaine synchro automatique",
+  "bankConnectChoiceText": "Soldes et opérations arrivent tout seuls, via Enable Banking.",
+  "bankManualChoiceText": "Saisissez les opérations vous-même ou importez des fichiers CSV, OFX, QFX et QIF.",
+  "bankRefused": "La banque refuse l’accès : renouvelez le consentement",
+  "bankTooMany": "Trop de demandes : la banque limite les synchros, nouvel essai plus tard",
+  "bankRejected": "La demande a été refusée",
+  "bankUnreachable": "La banque n’a pas répondu, nouvel essai plus tard",
+  "bankAppNotSet": "Non configurée",
+  "bankAppNoKey": "Clé privée à charger",
+  "bankAppNoId": "Identifiant à renseigner",
+  "bankAppNoRedirect": "URL de redirection manquante",
+  "bankAppNotTested": "Non testée",
+  "bankAppReady": "{environment} · clé chargée",
+  "@bankAppReady": {
+    "placeholders": {
+      "environment": {
+        "type": "String"
+      }
+    }
+  },
+  "bankAccounts": "{count, plural, =0{{count} comptes} one{{count} compte} other{{count} comptes}}",
+  "@bankAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankSyncedShort": "synchro {when}",
+  "@bankSyncedShort": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bankNeverSyncedShort": "jamais synchronisée",
+  "bankSynced": "Synchronisée {when}",
+  "@bankSynced": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bankNeverSynced": "Jamais synchronisée",
+  "bankAccountNeverSynced": "Jamais synchronisé",
+  "bankStatusConnected": "Connectée",
+  "bankStatusRenew": "À renouveler",
+  "bankStatusFailing": "En erreur",
+  "bankStatusExpired": "Expirée",
+  "bankManual": "Manuelle",
+  "bankEvery6h": "Toutes les 6 h",
+  "bankFrance": "France",
+  "bankBelgium": "Belgique",
+  "bankGermany": "Allemagne",
+  "bankSpain": "Espagne",
+  "bankItaly": "Italie",
+  "bankLuxembourg": "Luxembourg",
+  "bankNetherlands": "Pays-Bas",
+  "bankPortugal": "Portugal",
+  "bankFactSite": "Vous vous connectez sur le site de votre banque",
+  "bankFactSiteText": "Pécule vous envoie chez {bank} et attend. Vous validez là-bas, avec vos codes habituels.",
+  "@bankFactSiteText": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankFactPassword": "Votre mot de passe reste chez votre banque",
+  "bankFactPasswordText": "Pécule ne le voit jamais et ne le conserve pas.",
+  "bankFactReadOnly": "Lecture seule",
+  "bankFactReadOnlyText": "Soldes et opérations uniquement. Aucun paiement ni virement ne peut partir d’ici.",
+  "bankFactDays": "Jusqu’à {days} jours, puis à renouveler",
+  "@bankFactDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "bankFactDaysText": "Votre banque fixe la durée exacte. Vous pouvez retirer votre consentement à tout moment.",
+  "bankWaitingOpened": "{bank} s’est ouverte dans votre navigateur. Connectez-vous et autorisez l’accès en lecture.",
+  "@bankWaitingOpened": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankWaitingLink": "Ouvrez ce lien dans votre navigateur, connectez-vous chez {bank} et autorisez l’accès en lecture.",
+  "@bankWaitingLink": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankFlowRefused": "Enable Banking refuse la demande. Vérifiez l’application dans Configuration.",
+  "bankFlowTooMany": "Trop de demandes : réessayez dans un moment.",
+  "bankFlowRejected": "La demande a été refusée. Le code a peut-être déjà servi : recommencez l’autorisation.",
+  "bankCard": "Carte",
+  "bankOther": "Autre",
+  "@bankOther": {
+    "description": "A type of bank account"
+  },
+  "bankIn6Hours": "dans 6 heures",
+  "bankIn24Hours": "dans 24 heures",
+  "bankRenewConsent": "Consentement à renouveler",
+  "budgetAutoAssign": "Attribution automatique",
+  "budgetAutoTool": "Attribution auto",
+  "budgetAutoOptions": "Options d’attribution automatique",
+  "budgetMovesTool": "Derniers déplacements",
+  "budgetNoChange": "Aucun changement",
+  "budgetPreview": "Aperçu",
+  "budgetNothingWouldChange": "Rien ne changerait",
+  "budgetToAssignAfter": "Reste à attribuer ensuite",
+  "budgetPickOption": "Choisir une option",
+  "budgetNothingToApply": "Rien à appliquer",
+  "budgetChanged": "{count, plural, one{{count} catégorie modifiée} other{{count} catégories modifiées}}",
+  "@budgetChanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetOthers": "{count, plural, one{et {count} autre} other{et {count} autres}}",
+  "@budgetOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetApplyTo": "{count, plural, one{Appliquer à {count} catégorie} other{Appliquer à {count} catégories}}",
+  "@budgetApplyTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetFrom": "De :",
+  "budgetTo": "Vers :",
+  "budgetNoMoves": "Aucun déplacement ce mois-ci.",
+  "budgetUndoTool": "Annuler",
+  "budgetUndoMove": "Annuler le déplacement de {amount} vers {to}",
+  "@budgetUndoMove": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCopyTo": "Copier ce budget vers {month}",
+  "@budgetCopyTo": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCopyBatch": "Copie du budget vers {month}",
+  "@budgetCopyBatch": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetMonthNote": "Note de {month}",
+  "@budgetMonthNote": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetMonthNoteHint": "Prime ce mois-ci, révision de la voiture, départ dans deux semaines…",
+  "budgetOptions": "Options de la catégorie",
+  "budgetRename": "Renommer",
+  "budgetRenameSub": "Changer le nom de cette catégorie",
+  "budgetMoveGroup": "Déplacer vers un autre groupe",
+  "budgetInGroup": "Actuellement dans {group}",
+  "@budgetInGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPickGroup": "Déplacer vers un groupe",
+  "budgetHide": "Masquer la catégorie",
+  "budgetHideSub": "Conserve l’historique, la retire du budget",
+  "budgetRemove": "Supprimer la catégorie",
+  "budgetRemoveSub": "Son argent retourne dans « Reste à attribuer »",
+  "budgetRenameTitle": "Renommer la catégorie",
+  "budgetRemoveTitle": "Supprimer « {name} » ?",
+  "@budgetRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetDetail": "Détail du disponible",
+  "budgetNoGoalHint": "Un objectif indique combien attribuer chaque mois.",
+  "budgetHistory": "6 derniers mois",
+  "budgetAssigned": "Attribué",
+  "budgetHistoryLabel": "Attribué et dépensé par mois, de {first} à {last}. {note}",
+  "@budgetHistoryLabel": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      },
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetMonthActivity": "Activité du mois",
+  "budgetNoActivity": "Aucune dépense dans cette catégorie ce mois-ci.",
+  "budgetPending": "En attente de validation · {account}",
+  "@budgetPending": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNoteHint": "À quoi sert cet argent, rappels…",
+  "budgetThreeMonths": "3 mois",
+  "budgetTwelveMonths": "12 mois",
+  "budgetAddTransaction": "Ajouter une opération",
+  "budgetNoTransactions": "Aucune opération dans cette catégorie sur cette période.",
+  "budgetPrevious": "Catégorie précédente : {name}",
+  "@budgetPrevious": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNext": "Catégorie suivante : {name}",
+  "@budgetNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRepeat": "Recommencer une fois atteint",
+  "budgetRepeatSub": "Pour une dépense qui revient chaque année",
+  "budgetSnooze": "Mettre en pause ce mois-ci",
+  "budgetSnoozeSub": "Ne plus rien demander avant {month}",
+  "@budgetSnoozeSub": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetSnoozed": "En pause : rien n’est demandé ce mois-ci.",
+  "budgetNothingOver": "Aucune catégorie n’est dépassée ce mois-ci.",
+  "budgetFillGoal": "Compléter l’objectif",
+  "budgetLikeLastMonth": "Comme le mois dernier",
+  "budgetAverageSpent": "Dépense moyenne",
+  "budgetTypeOperator": " · tapez + − * / dans le champ pour changer d’opération",
+  "budgetOpAddHint": "Montant à ajouter",
+  "budgetOpTake": "Reprendre",
+  "budgetOpTakeHint": "Montant à reprendre",
+  "budgetOpTimes": "Multiplier",
+  "budgetOpTimesHint": "Multiplier l’attribué par",
+  "budgetOpDivide": "Diviser",
+  "budgetOpDivideHint": "Diviser l’attribué par",
+  "budgetAssignedCalc": "Attribué :",
+  "budgetAssignTo": "Attribuer à {name}",
+  "@budgetAssignTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAvailableIn": "Disponible · {name}",
+  "@budgetAvailableIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetEnterAmount": "Saisir un montant",
+  "budgetAssign": "Attribuer",
+  "budgetCurrentMonthSuffix": " · mois en cours",
+  "budgetReadError": "Le budget n’a pas pu être lu : {error}",
+  "@budgetReadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetPickMonth": "Choisir un mois",
+  "budgetReviewOps": "Opérations à valider",
+  "budgetNoCategories": "Aucune catégorie pour l’instant. Créez-les dans les réglages.",
+  "budgetNoMatch": "Aucune catégorie ne correspond à ce filtre.",
+  "budgetAddCategory": "Ajouter une catégorie",
+  "budgetFix": "Corriger",
+  "budgetFilterAll": "Toutes",
+  "@budgetFilterAll": {
+    "description": "Categories or transactions, in a filter"
+  },
+  "budgetFilterUnder": "À compléter",
+  "budgetFilterOver": "Dépassées",
+  "budgetFilterBalance": "Avec solde",
+  "budgetFilter": "Filtrer les catégories",
+  "budgetAssignMoneyTo": "Attribuer de l’argent à {name}",
+  "@budgetAssignMoneyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNothingToUndo": "Rien à annuler",
+  "budgetUndo": "Annuler : {label}",
+  "@budgetUndo": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetActivity": "Activité",
+  "budgetSelectHint": "Sélectionnez une catégorie pour voir son détail.",
+  "budgetCarryFrom": "Report de {month}",
+  "@budgetCarryFrom": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetMonthIncome": "Revenus du mois",
+  "budgetAvailableInCategories": "Disponible dans les catégories",
+  "budgetCloseDetail": "Fermer le détail de la catégorie",
+  "budgetAssignedThisMonth": "Attribué ce mois-ci",
+  "budgetCover": "Couvrir",
+  "budgetMove": "Déplacer",
+  "budgetMissing": "Catégorie introuvable",
+  "budgetSummary": "Résumé de la catégorie",
+  "budgetCategoryOps": "Opérations de la catégorie",
+  "budgetGoalMonthlyHint": "Un montant fixe tous les mois",
+  "budgetGoalMonthlyAmount": "Montant par mois",
+  "budgetGoalYearlyHint": "Une facture qui tombe une fois par an",
+  "budgetGoalYearlyAmount": "Montant par an",
+  "budgetGoalTarget": "Montant à une date",
+  "budgetGoalTargetHint": "Épargner pour une échéance",
+  "budgetGoalTargetAmount": "Montant à atteindre",
+  "budgetGoalReserve": "Réserve à garder",
+  "budgetGoalReserveHint": "Remonter jusqu’à un niveau",
+  "budgetAddGoal": "Ajouter un objectif",
+  "budgetDeleteGoal": "Supprimer l’objectif",
+  "budgetDeleteGoalTitle": "Supprimer cet objectif ?",
+  "budgetDeleteGoalText": "L’argent déjà attribué à {name} y reste. La catégorie ne demandera plus rien chaque mois.",
+  "@budgetDeleteGoalText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalHint": "Le budget vous indiquera quoi attribuer chaque mois.",
+  "budgetGoalBehind": "Attribuez {amount} ce mois-ci pour tenir le rythme.",
+  "@budgetGoalBehind": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalMet": "Objectif tenu. Rien de plus à attribuer ce mois-ci.",
+  "budgetGoalOf": "Objectif · {name}",
+  "@budgetGoalOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalType": "Type d’objectif",
+  "budgetEndOfMonth": "la fin du mois",
+  "@budgetEndOfMonth": {
+    "description": "Follows “by”, or stands on a button"
+  },
+  "budgetOtherDay": "Autre jour",
+  "budgetDayOfMonthLabel": "Jour du mois",
+  "budgetNextDue": "Prochaine échéance",
+  "budgetReachBy": "À atteindre pour",
+  "budgetDueEarlier": "Échéance plus tôt",
+  "budgetDueLater": "Échéance plus tard",
+  "budgetGoalAmountNeeded": "Saisissez un montant pour définir l’objectif",
+  "budgetMoveFrom": "Déplacer depuis",
+  "budgetMoveTo": "Déplacer vers",
+  "budgetNotAssigned": "Argent pas encore attribué",
+  "budgetOnlyMovable": "Il n’y a que {amount} à déplacer.",
+  "@budgetOnlyMovable": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAll": "Tout",
+  "@budgetAll": {
+    "description": "The whole amount"
+  },
+  "budgetMoveTitle": "Déplacer de l’argent",
+  "budgetMoveFromField": "De",
+  "budgetMoveToField": "Vers",
+  "budgetSwap": "Inverser le sens",
+  "budgetMoveAmount": "Montant à déplacer",
+  "budgetPickDestination": "Choisir la destination",
+  "budgetMoveAction": "Déplacer {amount}",
+  "@budgetMoveAction": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetChoose": "Choisir…",
+  "budgetCoverTitle": "Couvrir un dépassement",
+  "budgetOverspentBy": "{name} : dépassement de {amount}",
+  "@budgetOverspentBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNothingLeft": "Il ne reste d’argent nulle part ce mois-ci.",
+  "budgetTakeFrom": "Prenez ce montant là où il reste de l’argent.",
+  "budgetCoversAll": "Couvre tout, il restera {rest}",
+  "@budgetCoversAll": {
+    "placeholders": {
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetCoversPart": "Couvre {amount} seulement",
+  "@budgetCoversPart": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAlreadyTaken": "{count, plural, one{Déjà retirée du reste à attribuer} other{Déjà retirées du reste à attribuer}}",
+  "@budgetAlreadyTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetStatusOver": "Dépassée",
+  "budgetStatusOnTrack": "En bonne voie",
+  "budgetStatusEmpty": "Vide",
+  "budgetStatusFunded": "Financée",
+  "budgetStatusCard": "Paiement",
+  "budgetNoGoal": "Sans objectif",
+  "budgetGoalTextMonthly": "{amount} chaque mois",
+  "@budgetGoalTextMonthly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalTextYearly": "{amount} par an",
+  "@budgetGoalTextYearly": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalTextYearlyDue": "{amount} par an · prochaine échéance {due}",
+  "@budgetGoalTextYearlyDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalTextTarget": "{amount} pour {due}",
+  "@budgetGoalTextTarget": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalTextReserve": "Garder {amount} de réserve",
+  "@budgetGoalTextReserve": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHintUnder": "Encore {amount}",
+  "@budgetHintUnder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHintUnderDue": "Encore {amount} d’ici {due}",
+  "@budgetHintUnderDue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHintOnTrack": "{percent} % de {goal}",
+  "@budgetHintOnTrack": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHintOnTrackDue": "{percent} % de {goal} · {due}",
+  "@budgetHintOnTrackDue": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHintCard": "Réservé au prochain prélèvement de la carte",
+  "budgetHintSpent": "Tout dépensé",
+  "budgetHintEmpty": "Rien d’attribué",
+  "budgetHintSpentOf": "Dépensé {spent} sur {total}",
+  "@budgetHintSpentOf": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetOverassigned": "Trop attribué",
+  "budgetAllAssigned": "Tout est attribué",
+  "budgetTakeBackFrom": "Reprenez {amount} dans une catégorie",
+  "@budgetTakeBackFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetNothingToShare": "Plus rien à répartir ce mois-ci",
+  "budgetGoalsFunded": "Tous les objectifs du mois sont financés",
+  "budgetUnderfunded": "{count, plural, one{{count} catégorie} other{{count} catégories}} à compléter : {amount}",
+  "@budgetUnderfunded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetUncategorizedShort": "{count} sans catégorie",
+  "@budgetUncategorizedShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetFillMonth": "Compléter ce mois",
+  "budgetReachGoal": "Atteindre l’objectif",
+  "budgetAutoGoals": "Compléter les objectifs",
+  "budgetAutoGoalsText": "Donner à chaque objectif ce qui lui manque",
+  "budgetAutoLastMonthText": "Reprendre les montants attribués en {month}",
+  "@budgetAutoLastMonthText": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAutoSpent": "Dépensé le mois dernier",
+  "budgetAutoSpentText": "Attribuer ce qui a été dépensé en {month}",
+  "@budgetAutoSpentText": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAutoAverage": "Moyenne attribuée",
+  "budgetAutoAverageText": "Votre moyenne sur les {count} derniers mois",
+  "@budgetAutoAverageText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetAutoAverageSpentText": "Ce que vous dépensez vraiment, sur {count} mois",
+  "@budgetAutoAverageSpentText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetAutoReset": "Remettre les montants à zéro",
+  "budgetAutoResetText": "Tous les montants attribués repassent à zéro",
+  "budgetAutoEmpty": "Vider le disponible",
+  "budgetAutoEmptyText": "Renvoyer l’argent non dépensé vers le reste à attribuer",
+  "budgetAutoBatch": "Attribution automatique : {option}",
+  "@budgetAutoBatch": {
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRemoveAvailable": "Les {amount} disponibles retournent dans « Reste à attribuer ».",
+  "@budgetRemoveAvailable": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRemoveOverspent": "Le dépassement de {amount} sera retiré de « Reste à attribuer ».",
+  "@budgetRemoveOverspent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetRemoveTransactions": "{count, plural, one{Son opération de ce mois devra changer de catégorie.} other{Ses {count} opérations de ce mois devront changer de catégorie.}}",
+  "@budgetRemoveTransactions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetRemoveGoal": "L’objectif et la note sont supprimés.",
+  "budgetHistoryAverage": "En moyenne, {spent} dépensés et {assigned} attribués par mois.",
+  "@budgetHistoryAverage": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "assigned": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetHistoryNoSpending": "Aucune dépense en six mois — {assigned} mis de côté par mois en moyenne.",
+  "@budgetHistoryNoSpending": {
+    "placeholders": {
+      "assigned": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetAssignAmount": "Attribuer {amount}",
+  "@budgetAssignAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetTakeAmount": "Reprendre {amount}",
+  "@budgetTakeAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetToChoose": "à choisir",
+  "budgetToShareOut": "À répartir entre vos catégories",
+  "@budgetToShareOut": {
+    "description": "Under commonLeftToAssign when no category of the month has a goal"
+  },
+  "budgetsTitle": "Budgets",
+  "budgetsOpen": "Ouvert sur cet appareil",
+  "budgetsCreateText": "Partir de zéro ou importer un fichier",
+  "budgetsChange": "Changer de budget",
+  "budgetsCard": "Changer de budget ou en créer un",
+  "budgetsBroken": "« {name} » ne s’ouvre pas",
+  "@budgetsBroken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsBrokenText": "Son fichier est absent ou illisible sur cet appareil. S’il a des copies automatiques, elles sont toujours là : créez un budget, puis restaurez-en une depuis les réglages.",
+  "budgetsDeviceBroken": "Les réglages de cet appareil sont illisibles",
+  "budgetsDeviceBrokenText": "Vos budgets ne sont pas touchés. Relancez d’abord l’application. Si rien ne change, repartez de réglages neufs : vos budgets seront retrouvés, mais le thème, le code de verrouillage et le chiffrement des sauvegardes seront à choisir de nouveau.",
+  "budgetsDeviceReset": "Repartir de réglages neufs",
+  "budgetsOpenedToday": "Ouvert aujourd’hui",
+  "budgetsOpenedYesterday": "Ouvert hier",
+  "budgetsOpenedOn": "Ouvert le {date}",
+  "@budgetsOpenedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "flowSummary": "Récapitulatif",
+  "flowNext": "Ensuite",
+  "@flowNext": {
+    "description": "Heads what the following step does"
+  },
+  "flowSelect": "{label} : {value}. Changer",
+  "@flowSelect": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "importSteps": "Étapes",
+  "importSeePreview": "Voir l’aperçu",
+  "importBusyShort": "Import…",
+  "importBusy": "Import en cours…",
+  "importStepLine": "Étape {step} sur {steps} · {name}",
+  "@importStepLine": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importDropTitle": "Déposez un fichier bancaire ici",
+  "importPickTitle": "Choisissez un fichier bancaire",
+  "importDropText": "CSV, OFX, QFX ou QIF, exporté depuis le site de votre banque.",
+  "importStatementFiles": "Relevés bancaires",
+  "importBrowse": "Parcourir",
+  "importBrowseDesktop": "Parcourir…",
+  "importRemoveFile": "Retirer le fichier",
+  "importUnreadableFile": "Ce fichier ne peut pas être lu.",
+  "importNotStatement": "Ce n’est pas un relevé bancaire : déposez un fichier CSV, OFX, QFX ou QIF.",
+  "importNoLines": "Aucune ligne trouvée dans ce fichier. Vérifiez le type de fichier choisi.",
+  "importFileType": "Type de fichier",
+  "importStructuredHelp": "Fichiers structurés : rien à associer.",
+  "importQifHelp": "Les dates peuvent demander un format.",
+  "importCsvHelp": "Vous associez les colonnes une fois, puis vous enregistrez le modèle.",
+  "importImportInto": "Importer dans",
+  "importSynced": "{bank} · déjà synchronisé",
+  "@importSynced": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "importManual": "Saisie manuelle",
+  "importNoAccount": "Aucun compte où importer",
+  "importNoAccountText": "Un fichier bancaire s’importe dans un compte du budget. Ajoutez-en un, puis revenez ici.",
+  "importDetected": "Détecté dans le fichier",
+  "importReadingTitle": "Lecture du fichier",
+  "importSeparatorTitle": "Séparateur des colonnes",
+  "importSeparator": "Séparateur : {name}",
+  "@importSeparator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importEncodingTitle": "Encodage du fichier",
+  "importEncoding": "Encodage : {name}",
+  "@importEncoding": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importHeaderRow": "La première ligne contient les titres",
+  "importAmounts": "Montants",
+  "importSplitPhone": "Deux colonnes",
+  "importSplitWide": "Débit et crédit séparés",
+  "importSingle": "Une colonne",
+  "importFileColumns": "Colonnes du fichier",
+  "importColumnContent": "Contenu de la colonne",
+  "importColumn": "Colonne {name}",
+  "@importColumn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importEmptyCell": "(vide)",
+  "importNeedDate": "la date",
+  "importNeedLabel": "le libellé",
+  "importNeedSplit": "le débit et le crédit",
+  "importNeedAmount": "le montant",
+  "importMissing": "Il manque {columns}. Associez ces colonnes pour continuer.",
+  "@importMissing": {
+    "placeholders": {
+      "columns": {
+        "type": "String"
+      }
+    }
+  },
+  "importDateFormat": "Format des dates",
+  "importDateFormatOf": "Format des dates du fichier",
+  "importDateExample": "Exemple lu : {written} → {read}",
+  "@importDateExample": {
+    "placeholders": {
+      "written": {
+        "type": "String"
+      },
+      "read": {
+        "type": "String"
+      }
+    }
+  },
+  "importDatesUnread": "Certaines dates ne se lisent pas avec ce format.",
+  "importDecimal": "Séparateur décimal",
+  "importDecimalComma": "Virgule (23,60)",
+  "importDecimalPoint": "Point (23.60)",
+  "importInvert": "Inverser le signe des montants",
+  "importInvertHint": "Si la banque note les dépenses en positif.",
+  "importSavePreset": "Enregistrer comme modèle pour {name}",
+  "@importSavePreset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importSample": "{count, plural, one{Aperçu de la première ligne} other{Aperçu des {count} premières lignes}}",
+  "@importSample": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLive": "Aperçu en direct",
+  "importLiveText": "{lines, plural, one{{lines} ligne} other{{lines} lignes}} · mis à jour à chaque réglage",
+  "@importLiveText": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "importNumber": "N°",
+  "importMisread": "Des lignes sont illisibles avec ces réglages. Revenez à l’étape précédente pour corriger le format des dates ou le séparateur décimal.",
+  "importImportFailed": "L’import n’a pas pu être enregistré. Rien n’a été modifié.",
+  "importDateUnread": "Date illisible",
+  "importAmountUnread": "Montant illisible",
+  "importAfterImport": "Après l’import",
+  "importToReview": "Envoyer dans « À valider »",
+  "importToReviewText": "Vous vérifiez chaque opération avant qu’elle compte dans le budget.",
+  "importDirect": "Valider directement",
+  "importDirectText": "Les opérations entrent tout de suite dans le budget, avec les catégories de vos règles.",
+  "importSummaryLines": "Lignes",
+  "importSummaryDirect": "Validation directe",
+  "importNextCsv": "Vous associez les colonnes du fichier aux champs d’une opération.",
+  "importNextQif": "Vous vérifiez le format des dates, puis l’aperçu.",
+  "importNextStructured": "Ce format est structuré : vous passez directement à l’aperçu.",
+  "importNextMap": "Vous vérifiez les lignes lues, les doublons et les lignes illisibles avant d’importer.",
+  "importNextPreview": "Les doublons sont ignorés. Les opérations déjà saisies à la main sont fusionnées plutôt que dupliquées.",
+  "importSeeBudget": "Voir le budget",
+  "importSeeAccount": "Voir le compte",
+  "importSeeAccountWide": "Voir les opérations du compte",
+  "importAnother": "Autre fichier",
+  "importAction": "{count, plural, =0{Rien à importer} one{Importer {count} opération} other{Importer {count} opérations}}",
+  "@importAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importDoneTitle": "{count, plural, =0{Aucune opération ajoutée} one{{count} opération ajoutée} other{{count} opérations ajoutées}}",
+  "@importDoneTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importStepFile": "Choisir le fichier",
+  "importStepColumns": "Colonnes",
+  "importStepColumnsLong": "Associer les colonnes",
+  "importStepDates": "Régler le format des dates",
+  "importStepPreview": "Vérifier avant d’importer",
+  "importSemicolon": "point-virgule",
+  "importComma": "virgule",
+  "importTab": "tabulation",
+  "importFieldLabel": "Libellé / tiers",
+  "importFieldDebit": "Débit (sortie)",
+  "importFieldCredit": "Crédit (entrée)",
+  "importFieldIgnore": "Ignorer",
+  "importDayFirst": "JJ/MM/AAAA",
+  "importMonthFirst": "MM/JJ/AAAA",
+  "importYearFirst": "AAAA-MM-JJ",
+  "importLineCount": "{count, plural, one{{count} ligne} other{{count} lignes}}",
+  "@importLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importStatusFresh": "Nouvelle",
+  "importStatusMatch": "Correspond à une saisie",
+  "importStatusUnreadable": "Illisible",
+  "importCountFresh": "{count, plural, one{nouvelle} other{nouvelles}}",
+  "@importCountFresh": {
+    "description": "Follows the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountMatch": "{count, plural, one{correspond à une saisie} other{correspondent à une saisie}}",
+  "@importCountMatch": {
+    "description": "Follows the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountDuplicate": "{count, plural, one{doublon ignoré} other{doublons ignorés}}",
+  "@importCountDuplicate": {
+    "description": "Follows the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importCountUnreadable": "{count, plural, one{ligne illisible} other{lignes illisibles}}",
+  "@importCountUnreadable": {
+    "description": "Follows the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importDateRange": "Du {from} au {to}",
+  "@importDateRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "importLinesRead": "{count, plural, one{{count} ligne lue} other{{count} lignes lues}} dans le fichier.",
+  "@importLinesRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importLinesReadSome": "{count, plural, one{{count} ligne lue} other{{count} lignes lues}} dans le fichier, les {shown} premières affichées.",
+  "@importLinesReadSome": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "shown": {
+        "type": "int"
+      }
+    }
+  },
+  "importDoneWaiting": "Dans {account}, en attente dans « À valider ».",
+  "@importDoneWaiting": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "importDoneApproved": "{count, plural, one{Dans {account}, déjà validée.} other{Dans {account}, déjà validées.}}",
+  "@importDoneApproved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "importDoneMerged": "{count, plural, one{{count} fusionnée} other{{count} fusionnées}} avec votre saisie.",
+  "@importDoneMerged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importDoneSkipped": "{duplicates, plural, one{{duplicates} doublon ignoré} other{{duplicates} doublons ignorés}}, {unreadable, plural, one{{unreadable} ligne illisible} other{{unreadable} lignes illisibles}}.",
+  "@importDoneSkipped": {
+    "placeholders": {
+      "duplicates": {
+        "type": "int"
+      },
+      "unreadable": {
+        "type": "int"
+      }
+    }
+  },
+  "importDonePreset": "Modèle de colonnes enregistré.",
+  "journalUndone": "Annulation : {label}",
+  "@journalUndone": {
+    "description": "Names, in the history, an action that undid another",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "journalTheTransaction": "l’opération",
+  "@journalTheTransaction": {
+    "description": "Stands for the payee when there is none"
+  },
+  "journalTheScheduled": "l’opération planifiée",
+  "@journalTheScheduled": {
+    "description": "Stands for the payee when there is none"
+  },
+  "journalAssign": "Attribution à {name}",
+  "@journalAssign": {
+    "description": "An action of the history, also shown after “Undo: ”, like all of these",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalNote": "Note de {name}",
+  "@journalNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalMove": "Déplacement vers {name}",
+  "@journalMove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalToAssign": "le reste à attribuer",
+  "@journalToAssign": {
+    "description": "Completes journalMove"
+  },
+  "journalCreate": "Création de {name}",
+  "@journalCreate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalNewAccount": "Nouveau compte {name}",
+  "@journalNewAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalDelete": "Suppression de {name}",
+  "@journalDelete": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalDeleteMany": "Suppression de {count} opérations",
+  "@journalDeleteMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalRename": "Renommage de {name}",
+  "@journalRename": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalDeleteGoal": "Suppression de l’objectif de {name}",
+  "@journalDeleteGoal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalGoal": "Objectif de {name}",
+  "@journalGoal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalCreateBudget": "Création du budget",
+  "journalTransaction": "Opération {payee}",
+  "@journalTransaction": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "journalEdit": "Modification de {name}",
+  "@journalEdit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalScheduled": "Opération planifiée {payee}",
+  "@journalScheduled": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "journalEditScheduled": "Modification de {name} (planifiée)",
+  "@journalEditScheduled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalEnter": "Saisie de {name}",
+  "@journalEnter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalEnterMany": "Saisie de {count} opérations planifiées",
+  "@journalEnterMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalSkip": "Échéance passée de {name}",
+  "@journalSkip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalSkipMany": "{count} échéances passées",
+  "@journalSkipMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalClear": "Pointage de {name}",
+  "@journalClear": {
+    "description": "Marked as cleared, or no longer",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalClearMany": "Pointage de {count} opérations",
+  "@journalClearMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalUnflag": "Marqueur retiré de {name}",
+  "@journalUnflag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalUnflagMany": "Marqueur retiré de {count} opérations",
+  "@journalUnflagMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalFlag": "Marqueur sur {name}",
+  "@journalFlag": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalFlagMany": "Marqueur sur {count} opérations",
+  "@journalFlagMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalCategory": "Catégorie de {name}",
+  "@journalCategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalCategoryMany": "Catégorie de {count} opérations",
+  "@journalCategoryMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalDuplicate": "Duplication de {name}",
+  "@journalDuplicate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalReconcile": "Rapprochement de {name}",
+  "@journalReconcile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalUndoneReconcile": "Annulation : rapprochement",
+  "journalPin": "Épinglage de {name}",
+  "@journalPin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalUnpin": "Fin de l’épinglage de {name}",
+  "@journalUnpin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalClose": "Clôture de {name}",
+  "@journalClose": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalReopen": "Réouverture de {name}",
+  "@journalReopen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalApprove": "Validation de {name}",
+  "@journalApprove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalApproveMany": "Validation de {count} opérations",
+  "@journalApproveMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalSplit": "Ventilation de {name}",
+  "@journalSplit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalReject": "Rejet de {name}",
+  "@journalReject": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalRejectMany": "Rejet de {count} opérations",
+  "@journalRejectMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalMerge": "Fusion de {name}",
+  "@journalMerge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalImport": "Import dans {account} ({what})",
+  "@journalImport": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "journalImportAdded": "{count, plural, =1{1 opération ajoutée} other{{count} opérations ajoutées}}",
+  "@journalImportAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalImportMerged": "{count, plural, =1{1 opération fusionnée} other{{count} opérations fusionnées}}",
+  "@journalImportMerged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalImportAlsoMerged": "{count, plural, =1{1 fusionnée} other{{count} fusionnées}}",
+  "@journalImportAlsoMerged": {
+    "description": "Follows journalImportAdded",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalFlagName": "Nom du marqueur",
+  "journalHide": "Masquage de {name}",
+  "@journalHide": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalShow": "Affichage de {name}",
+  "@journalShow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalMoveCategory": "Déplacement de {name} vers {group}",
+  "@journalMoveCategory": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "journalCategoryOrder": "Ordre des catégories",
+  "journalGroupOrder": "Ordre des groupes",
+  "journalRule": "Règle de {name}",
+  "@journalRule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalDeleteRule": "Suppression d’une règle de {name}",
+  "@journalDeleteRule": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalSuggest": "Suggestion de {name}",
+  "@journalSuggest": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalUnsuggest": "Fin de la suggestion de {name}",
+  "@journalUnsuggest": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalMergePayee": "Fusion de {name} avec {into}",
+  "@journalMergePayee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "journalMergePayees": "Fusion de {count} tiers",
+  "@journalMergePayees": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalRestore": "Restauration d’une sauvegarde",
+  "journalYnab": "Reprise depuis YNAB",
+  "journalConnect": "Connexion de {name}",
+  "@journalConnect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalRenew": "Renouvellement de {name}",
+  "@journalRenew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalSyncFrequency": "Fréquence de synchro de {name}",
+  "@journalSyncFrequency": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalResumeSync": "Synchro de {name} reprise",
+  "@journalResumeSync": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalPauseSync": "Synchro de {name} suspendue",
+  "@journalPauseSync": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalSyncStart": "Début de la synchro de {name}",
+  "@journalSyncStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalDisconnect": "Déconnexion de {name}",
+  "@journalDisconnect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navStatsShort": "Stats",
+  "navShowAmounts": "Afficher les montants",
+  "navHideAmounts": "Masquer les montants",
+  "onboardingStepOf": "{step} sur {count}",
+  "@onboardingStepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingIntro": "Votre budget vit sur vos appareils. Pas de compte à créer, pas de serveur : ils se synchronisent entre eux, en Wi-Fi.",
+  "onboardingWays": "Comment commencer",
+  "onboardingCreate": "Créer un budget sur cet appareil",
+  "onboardingCreateText": "Votre premier appareil. Vous partez de zéro ou d’un import.",
+  "onboardingCreateAnotherText": "Vous partez de zéro ou d’un import.",
+  "onboardingJoin": "Rejoindre un appareil qui a déjà le budget",
+  "onboardingPrivate": "Rien ne quitte vos appareils : la synchro passe par votre réseau local et reste chiffrée de bout en bout.",
+  "onboardingBudgetTitle": "Votre budget",
+  "onboardingBudgetText": "Tout se modifie plus tard dans les réglages.",
+  "onboardingNameHint": "Budget perso",
+  "onboardingCurrencyLabel": "Devise du budget",
+  "onboardingSample": "Les montants s’afficheront ainsi : ",
+  "onboardingMonthStartHint": "Choisissez votre jour de paie si vous raisonnez d’une paie à l’autre.",
+  "onboardingStartTitle": "Par où commencer ?",
+  "onboardingScratch": "Partir de zéro",
+  "onboardingScratchText": "Quelques groupes de départ, à renommer à votre goût.",
+  "onboardingRemoveGroup": "Retirer {group}",
+  "@onboardingRemoveGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingRestoreGroups": "Tout remettre",
+  "onboardingImport": "Importer depuis une autre application de budget",
+  "onboardingImportText": "Catégories, comptes, attributions et historique suivent.",
+  "onboardingImportOther": "Une autre application ? Créez le budget, puis importez ses opérations en CSV depuis l’écran Comptes.",
+  "onboardingRestore": "Restaurer une sauvegarde Pécule",
+  "onboardingRestoreText": "Reprendre exactement là où une copie de secours s’est arrêtée.",
+  "onboardingPickBackup": "Choisir un fichier de sauvegarde",
+  "onboardingPickOther": "Choisir un autre fichier",
+  "onboardingBackupHolds": "{accounts, plural, one{{accounts} compte} other{{accounts} comptes}}, {categories, plural, one{{categories} catégorie} other{{categories} catégories}}",
+  "@onboardingBackupHolds": {
+    "placeholders": {
+      "accounts": {
+        "type": "int"
+      },
+      "categories": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingBackupWins": "Le nom, la devise et les formats de la sauvegarde remplacent ceux de l’étape précédente.",
+  "onboardingBankTitle": "Récupérer vos opérations",
+  "onboardingBankText": "Vous validez chaque ligne bancaire avant qu’elle n’entre dans le budget.",
+  "onboardingConnectText": "Automatique et en lecture seule, via Enable Banking.",
+  "onboardingManual": "Plus tard, je saisis à la main",
+  "onboardingManualText": "Vous pourrez connecter une banque à tout moment depuis les réglages.",
+  "onboardingDoneTitle": "Votre budget est prêt",
+  "onboardingDoneText": "Trois choses à faire ensuite, dans cet ordre.",
+  "onboardingOpen": "Ouvrir mon budget",
+  "onboardingMethod": "Le fonctionnement de Pécule",
+  "onboardingMethodTitle": "Un plan pour l’argent que vous avez, pas pour celui que vous espérez.",
+  "onboardingFree": "Logiciel libre. Vos données restent sur vos appareils.",
+  "onboardingGroupFixed": "Charges fixes",
+  "@onboardingGroupFixed": {
+    "description": "Name a group is created with"
+  },
+  "onboardingGroupEveryday": "Quotidien",
+  "@onboardingGroupEveryday": {
+    "description": "Name a group is created with"
+  },
+  "onboardingGroupSavings": "Objectifs d’épargne",
+  "@onboardingGroupSavings": {
+    "description": "Name a group is created with"
+  },
+  "onboardingGroupLeisure": "Loisirs",
+  "@onboardingGroupLeisure": {
+    "description": "Name a group is created with"
+  },
+  "onboardingJoinCamera": "Scannez son code QR, ou retrouvez-le sur le Wi-Fi.",
+  "onboardingJoinAddress": "Retrouvez-le sur le Wi-Fi, ou donnez son adresse.",
+  "onboardingAddAccounts": "Ajouter vos comptes",
+  "onboardingAddAccountsText": "Dans Comptes, avec leur solde d’aujourd’hui : il devient votre « Reste à attribuer ».",
+  "onboardingCreateCategories": "Créer vos catégories",
+  "onboardingCreateCategoriesText": "Dans Réglages, sous chacun de vos groupes.",
+  "onboardingAssign": "Attribuer votre argent",
+  "onboardingAssignLaterText": "Dans Budget, répartissez ce qui reste à attribuer entre vos catégories.",
+  "onboardingAssignText": "Répartissez les {amount} qui restent à attribuer entre vos catégories.",
+  "@onboardingAssignText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingReview": "Valider les lignes bancaires",
+  "onboardingReviewText": "Validez ce que votre banque a envoyé et corrigez la catégorie quand la suggestion tombe à côté.",
+  "onboardingGoals": "Fixer des objectifs",
+  "onboardingGoalsText": "Indiquez à chaque catégorie combien il lui faut, et pour quand.",
+  "onboardingMethodAssign": "Attribuer chaque euro disponible",
+  "onboardingMethodAssignText": "Seul l’argent déjà présent sur vos comptes reçoit une catégorie. Rien ne repose sur un revenu qui n’est pas encore arrivé.",
+  "onboardingMethodAhead": "Financer les vraies dépenses à l’avance",
+  "onboardingMethodAheadText": "Factures annuelles et réparations reçoivent un peu chaque mois : elles cessent d’être des surprises.",
+  "onboardingMethodAdjust": "Ajuster quand la vie s’en mêle",
+  "onboardingMethodAdjustText": "Une catégorie dépassée ? Déplacez de l’argent depuis une autre. Le plan plie, il ne casse pas.",
+  "onboardingMethodBuffer": "Constituer un matelas",
+  "onboardingMethodBufferText": "Visez de dépenser ce mois-ci ce que vous avez gagné le mois dernier, et regardez vos jours d’avance augmenter.",
+  "registerAllSub": "Liquidités et crédit",
+  "registerAllMeta": "Tous les comptes du budget",
+  "registerCleared": "Pointé",
+  "@registerCleared": {
+    "description": "A balance; for a transaction, commonCleared"
+  },
+  "registerSearch": "Rechercher une opération",
+  "registerSearchHint": "Tiers, note ou catégorie",
+  "registerFilters": "Filtrer les opérations",
+  "registerRunning": "Solde cumulé",
+  "registerNoDate": "Sans date",
+  "registerInflow": "Revenu · à attribuer",
+  "registerNoMatch": "Aucune opération ne correspond.",
+  "registerAllReviewed": "Tout est validé.",
+  "registerClearFilters": "Effacer les filtres",
+  "registerClearedColumn": "Pointage",
+  "registerUnselectAll": "Tout désélectionner",
+  "registerCategorize": "Catégoriser…",
+  "registerCategorizeTitle": "Catégoriser la sélection",
+  "registerFlag": "Marquer",
+  "@registerFlag": {
+    "description": "Verb"
+  },
+  "registerUnflag": "Démarquer",
+  "registerClear": "Pointer",
+  "registerUnclear": "Dépointer",
+  "registerDuplicate": "Dupliquer",
+  "registerAddFlag": "Ajouter un marqueur",
+  "registerRemoveFlag": "Retirer le marqueur",
+  "registerDetail": "Détail de l’opération",
+  "registerCloseDetail": "Fermer le détail",
+  "registerOrigin": "Origine",
+  "registerNone": "Aucune",
+  "registerFromBank": "Importée de la banque",
+  "registerByHand": "Saisie à la main",
+  "registerIsUncleared": "Non pointée",
+  "registerIsReconciled": "Rapprochée",
+  "registerNeverReconciled": "Jamais rapproché",
+  "registerReconciledToday": "Rapproché aujourd’hui",
+  "registerReviewLines": "{count, plural, one{{count} ligne bancaire à valider} other{{count} lignes bancaires à valider}}",
+  "@registerReviewLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "registerReviewShort": "{count} à valider",
+  "@registerReviewShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "registerActions": "Actions pour {payee}",
+  "@registerActions": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "registerClearOne": "Pointer {payee}",
+  "@registerClearOne": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "registerUnclearOne": "Dépointer {payee}",
+  "@registerUnclearOne": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "registerLocked": "{payee} rapprochée, verrouillée",
+  "@registerLocked": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "registerDuplicateOf": "Doublon possible de votre saisie du {day}",
+  "@registerDuplicateOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "registerReconcileTitle": "Rapprocher {account}",
+  "@registerReconcileTitle": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "registerQuestion": "Le solde pointé affiché par votre banque est-il exactement celui-ci ?",
+  "registerQuestionHelp": "Seules les opérations pointées comptent. Une fois rapprochées, elles sont verrouillées.",
+  "registerDiffers": "Non, il diffère",
+  "registerSame": "Oui, c’est le même",
+  "registerBackToList": "Annuler et revenir aux opérations",
+  "registerBankBalance": "Solde affiché par votre banque",
+  "registerGapPending": "Écart : à calculer",
+  "registerNoGap": "Aucun écart",
+  "registerGapHelp": "Une opération d’ajustement de ce montant sera ajoutée pour que les deux soldes correspondent.",
+  "registerNoGapHelp": "Les deux soldes correspondent déjà, revenez en arrière pour confirmer.",
+  "registerEnterHelp": "Saisissez le solde tel que votre banque l’affiche aujourd’hui.",
+  "registerAdjust": "Créer l’ajustement",
+  "registerReconciled": "Compte rapproché",
+  "registerUndoReconcile": "Annuler le rapprochement",
+  "registerFinish": "Terminer",
+  "registerGap": "Écart : {amount}",
+  "@registerGap": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "registerReconciledText": "Le solde pointé de {balance} correspond à votre banque. {locked, plural, one{{locked} opération verrouillée} other{{locked} opérations verrouillées}}.",
+  "@registerReconciledText": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      },
+      "locked": {
+        "type": "int"
+      }
+    }
+  },
+  "registerToAssignSub": "Un revenu à répartir dans le budget",
+  "registerCategoryFor": "Catégorie pour {payee}",
+  "@registerCategoryFor": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "registerReject": "Rejeter",
+  "registerFilterUncleared": "Non pointées",
+  "@registerFilterUncleared": {
+    "description": "Transactions, in a filter"
+  },
+  "registerFilterFlagged": "Marquées",
+  "registerMissing": "Compte introuvable",
+  "registerReconciledOn": "Rapproché le {date}",
+  "@registerReconciledOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewImportBank": "Importer un fichier bancaire",
+  "reviewAllDone": "Tout est validé",
+  "reviewReady": "Prête",
+  "reviewToFile": "À classer",
+  "reviewDuplicate": "Doublon",
+  "reviewDuplicateTitle": "Doublon possible",
+  "reviewChooseCategory": "Catégorie à choisir",
+  "reviewKeepAll": "Tout garder",
+  "reviewApproveChecked": "Valider la sélection",
+  "reviewRejectChecked": "Rejeter la sélection",
+  "reviewCheckHint": "Cochez des lignes pour en valider ou en rejeter plusieurs à la fois.",
+  "reviewSelected": "Opération sélectionnée",
+  "reviewBankData": "Données de la banque",
+  "reviewLabel": "Libellé",
+  "reviewDate": "Date d’opération",
+  "reviewReference": "Référence",
+  "reviewYourEntry": "Votre saisie",
+  "reviewMergeKeeps": "La fusion conserve votre catégorie et votre note, et marque l’opération comme pointée.",
+  "reviewPrevious": "Opérations précédentes de ce tiers",
+  "reviewFirstOne": "Première opération avec ce tiers.",
+  "reviewSplitAmount": "Ventiler le montant…",
+  "reviewOneBankLine": "1 opération bancaire",
+  "reviewEditSplit": "Modifier la ventilation",
+  "reviewReasonScheduled": "Correspond à une opération planifiée",
+  "reviewReasonChosen": "Choisie par vous",
+  "reviewReasonMissing": "Choisissez-en une pour pouvoir valider",
+  "reviewReasonSplitWide": "Chaque catégorie ne compte que sa part",
+  "reviewMergedToast": "Fusionnée avec votre saisie",
+  "reviewKeptToast": "Les deux opérations sont conservées",
+  "reviewUnsplitToast": "Ventilation retirée",
+  "reviewRuleSaved": " · règle enregistrée",
+  "reviewReasonDuplicate": "Correspond à l’opération que vous avez saisie le {day}",
+  "@reviewReasonDuplicate": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewLastSync": "Dernière synchro {when}",
+  "@reviewLastSync": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewRule": "Toujours utiliser cette catégorie pour {payee}",
+  "@reviewRule": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewRuleChooser": "Toujours utiliser la catégorie choisie pour {payee}",
+  "@reviewRuleChooser": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewReject": "Rejeter {payee}",
+  "@reviewReject": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewCategoryOf": "Catégorie de {payee}",
+  "@reviewCategoryOf": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewEditSplitOf": "Modifier la ventilation de {payee}",
+  "@reviewEditSplitOf": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewParts": "{count} catégories",
+  "@reviewParts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewApprovedToast": "{payee} validée",
+  "@reviewApprovedToast": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewRejectedToast": "{payee} rejetée",
+  "@reviewRejectedToast": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewApprovedMany": "{count, plural, one{{count} opération validée} other{{count} opérations validées}}",
+  "@reviewApprovedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewRejectedMany": "{count, plural, one{{count} opération rejetée} other{{count} opérations rejetées}}",
+  "@reviewRejectedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewFiledToast": "Classée en {category}",
+  "@reviewFiledToast": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewSplitTitle": "Ventiler l’opération",
+  "reviewEqualParts": "Parts égales",
+  "reviewAllShared": "Tout est réparti",
+  "reviewRestToShare": "Reste à répartir",
+  "reviewOverBy": "Dépasse le montant de",
+  "reviewComplete": "Compléter",
+  "reviewAdjust": "Ajuster",
+  "reviewSharedAria": "Tout le montant est réparti",
+  "reviewApply": "Appliquer",
+  "reviewBankText": "Côté banque et dans le compte, cela reste une seule opération de {amount}. Seules vos catégories se partagent le montant.",
+  "@reviewBankText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewAfterwards": "Disponible ensuite : {amount}",
+  "@reviewAfterwards": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewLineCategory": "Catégorie de la ligne {line}",
+  "@reviewLineCategory": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewLineAmount": "Montant de la ligne {line}",
+  "@reviewLineAmount": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewRemoveLine": "Retirer la ligne {line}",
+  "@reviewRemoveLine": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewMoveRest": "Reporter l’écart sur la ligne {line}",
+  "@reviewMoveRest": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewEmpty": "Aucune opération en attente.",
+  "reviewEmptySynced": "Aucune opération en attente. Dernière synchro {when}.",
+  "@reviewEmptySynced": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewEmptySyncedWith": "Aucune opération en attente. Dernière synchro {when} avec {bank}.",
+  "@reviewEmptySyncedWith": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewApproveReady": "{count, plural, one{Valider 1 prête} other{Valider {count} prêtes}}",
+  "@reviewApproveReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduledAdd": "Nouvelle opération planifiée",
+  "scheduledPlan": "Planifier une opération",
+  "scheduledFormTitle": "Opération planifiée",
+  "scheduledEmpty": "Aucune opération planifiée.",
+  "scheduledNone": "Aucune opération planifiée",
+  "scheduledWindow": "Solde · 30 prochains jours",
+  "scheduledWindowShort": "30 jours",
+  "scheduledWindowName": "30 prochains jours",
+  "scheduledNet": "Solde",
+  "scheduledEnter": "Saisir maintenant",
+  "scheduledSkip": "Passer cette fois",
+  "scheduledSkipShort": "Passer",
+  "scheduledClear": "Vider la sélection",
+  "scheduledNext": "Prochaine date",
+  "scheduledRepeat": "Répétition",
+  "scheduledOnDue": "À l’échéance",
+  "scheduledOnDueValue": "Saisie automatique, non pointée",
+  "scheduledLater": "Prochaines échéances",
+  "scheduledDetail": "Détail de l’opération planifiée",
+  "scheduledEntered": "Saisie",
+  "scheduledSkipped": "Passée une fois",
+  "scheduledThisWeek": "Cette semaine",
+  "scheduledCalendar": "Calendrier",
+  "scheduledCurrentMonth": "Mois en cours",
+  "scheduledPreviousMonth": "Mois précédent avec des opérations",
+  "scheduledFold": "Réduire",
+  "scheduledUpcoming": "À venir",
+  "scheduledFuture": "Une date à venir enregistre une opération planifiée.",
+  "scheduledRepeatHint": "La suivante est créée automatiquement",
+  "scheduledWeekOf": "Semaine du {day}",
+  "@scheduledWeekOf": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledCount": "{count, plural, =0{Aucune opération prévue d’ici le {until}} one{{count} opération prévue d’ici le {until}} other{{count} opérations prévues d’ici le {until}}}",
+  "@scheduledCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledEnteredOn": "Saisie aujourd’hui sur {account}, prochaine échéance le {next}",
+  "@scheduledEnteredOn": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledSkippedTo": "Échéance passée, reportée au {next}",
+  "@scheduledSkippedTo": {
+    "placeholders": {
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledNextOne": "Prochaine : {payee}, {day}",
+  "@scheduledNextOne": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledGoTo": "Aller à {month}, prochain mois avec des opérations",
+  "@scheduledGoTo": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledMore": "{count, plural, one{+{count} autre} other{+{count} autres}}",
+  "@scheduledMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduledMoreLabel": "{count, plural, one{Voir {count} autre opération} other{Voir {count} autres opérations}} du {day}",
+  "@scheduledMoreLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledFoldLabel": "Réduire la journée du {day}",
+  "@scheduledFoldLabel": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledDeleteText": "{payee} · {amount}. Elle ne sera plus créée automatiquement.",
+  "@scheduledDeleteText": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledTwoWeeks": "Toutes les 2 semaines",
+  "scheduledQuarter": "Tous les 3 mois",
+  "scheduledOnce": "Une seule fois",
+  "scheduledInDays": "{date} · dans {count} jours",
+  "@scheduledInDays": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsManageCategories": "Ajouter ou réorganiser des catégories",
+  "settingsBackHome": "Retour à Plus",
+  "settingsBackFrom": "Retour à l’écran précédent",
+  "settingsSections": "Rubriques des réglages",
+  "settingsUntitled": "Budget sans nom",
+  "settingsSearchShort": "Rechercher…",
+  "settingsBudgetsHere": "Budgets sur cet appareil",
+  "settingsBudgetOpen": "Ouvert",
+  "settingsBudgetSettings": "Réglages du budget",
+  "settingsSwitchBudget": "Budget ouvert : {name}. Changer de budget",
+  "@settingsSwitchBudget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsOnlyHere": "Sur cet appareil uniquement",
+  "settingsNotYet": "Pas encore disponible",
+  "settingsReviewDesc": "{count, plural, =0{Rien à valider} one{Ligne bancaire en attente de validation} other{Lignes bancaires en attente de validation}}",
+  "@settingsReviewDesc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsImportFileDesc": "CSV, OFX, QFX ou QIF",
+  "settingsBudgetSummary": "Nom, devise et formats",
+  "settingsDevices": "Appareils et synchro",
+  "settingsLanguage": "Langue et formats",
+  "settingsCategoriesSummary": "{groups, plural, one{{groups} groupe} other{{groups} groupes}} · {categories, plural, one{{categories} catégorie} other{{categories} catégories}}",
+  "@settingsCategoriesSummary": {
+    "placeholders": {
+      "groups": {
+        "type": "int"
+      },
+      "categories": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsPayees": "Tiers et règles",
+  "settingsPayeesSummary": "{payees} tiers · {rules, plural, one{{rules} règle} other{{rules} règles}}",
+  "@settingsPayeesSummary": {
+    "placeholders": {
+      "payees": {
+        "type": "int"
+      },
+      "rules": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDisplay": "Affichage",
+  "settingsDisplaySummary": "Thème, taille du texte, montants",
+  "settingsSecurity": "Sécurité",
+  "settingsSecuritySummary": "Verrouillage et chiffrement",
+  "settingsData": "Import et export",
+  "settingsDataSummary": "Fichiers, sauvegardes, suppression",
+  "settingsAbout": "À propos",
+  "settingsAboutSummary": "Version {version}",
+  "@settingsAboutSummary": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNameHint": "Par exemple Budget perso",
+  "settingsUpkeep": "Entretien",
+  "settingsExportBudget": "Exporter le budget",
+  "settingsExportBudgetDesc": "Opérations en CSV ou sauvegarde complète en JSON.",
+  "settingsSync": "Synchronisation",
+  "settingsBackups": "Sauvegardes",
+  "settingsLastBackup": "Dernière sauvegarde",
+  "settingsBackupNow": "Sauvegarder maintenant",
+  "settingsBackupNowDesc": "Enregistre une copie complète dans un fichier, sur cet appareil.",
+  "settingsBackupCta": "Sauvegarder",
+  "settingsBackupRunning": "Sauvegarde…",
+  "settingsBackupDone": "Sauvegardé",
+  "settingsBackupFailed": "La sauvegarde n’a pas pu être écrite",
+  "settingsAutoBackup": "Sauvegardes automatiques",
+  "settingsAutoBackupDesc": "Une copie à l’ouverture de l’application, selon la fréquence choisie. Les 14 dernières sont conservées sur cet appareil.",
+  "settingsRestore": "Restaurer une sauvegarde",
+  "settingsRestoreDesc": "Remplace ce budget par une copie antérieure. Annulable ensuite.",
+  "settingsRestoreDevices": "Vos autres appareils suivent à la prochaine synchro.",
+  "settingsRestorePick": "Choisir une sauvegarde",
+  "settingsRestoreOther": "Autre fichier…",
+  "settingsRestoreOtherDesc": "Une sauvegarde enregistrée ailleurs",
+  "settingsRestoreNone": "Aucune copie sur cet appareil pour l’instant.",
+  "settingsRestoreTitle": "Restaurer {file} ?",
+  "@settingsRestoreTitle": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestoreText": "Le budget reprend exactement l’état de cette copie. Ce que vous avez fait depuis disparaît, mais « Annuler » le rétablit.",
+  "settingsRestoreBad": "Ce fichier n’est pas une sauvegarde de Pécule.",
+  "settingsRestoreDamaged": "Ce fichier de sauvegarde est abîmé ou incomplet.",
+  "settingsRestoreNewer": "Cette sauvegarde vient d’une version plus récente de Pécule.",
+  "settingsRestoreSealed": "Sauvegarde chiffrée",
+  "settingsRestoreSealedText": "Saisissez le mot de passe choisi pour chiffrer cette sauvegarde.",
+  "settingsRestoreOpen": "Déchiffrer",
+  "settingsWrongPassword": "Mot de passe incorrect.",
+  "settingsRestored": "Sauvegarde restaurée",
+  "settingsAppLanguage": "Langue de l’application",
+  "settingsFrench": "Français",
+  "@settingsFrench": {
+    "description": "Named in itself, whatever the language"
+  },
+  "settingsFrenchDesc": "Langue d’origine",
+  "settingsFrenchOnly": "Pécule n’existe qu’en français pour l’instant : les traductions viendront avec la contribution d’autres langues.",
+  "settingsRegional": "Formats régionaux",
+  "settingsRegionalNote": "Montants et calendriers, dans toute l’application.",
+  "settingsAddAria": "Ajouter : {name}",
+  "@settingsAddAria": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNewGroup": "Nouveau groupe",
+  "settingsNewCategory": "Nouvelle catégorie",
+  "settingsGroupName": "Nom du groupe",
+  "settingsFirstGroup": "Commencez par un groupe, par exemple « Charges fixes », puis ajoutez-y vos catégories.",
+  "settingsDragTouch": "Maintenez une poignée et faites glisser pour réordonner.",
+  "settingsDragPointer": "Faites glisser une poignée pour réordonner. Cliquez sur un nom pour le renommer.",
+  "settingsEmptyGroup": "Aucune catégorie dans ce groupe pour l’instant.",
+  "settingsAddIn": "Ajouter une catégorie dans {group}",
+  "@settingsAddIn": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMoveAria": "Déplacer {category} dans un autre groupe",
+  "@settingsMoveAria": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMoveTitle": "Déplacer {category}",
+  "@settingsMoveTitle": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsHideAria": "Masquer {category}",
+  "@settingsHideAria": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeleteAria": "Supprimer {name}",
+  "@settingsDeleteAria": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeleteGroupAria": "Supprimer le groupe {group}",
+  "@settingsDeleteGroupAria": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsReorderAria": "Réordonner {name}",
+  "@settingsReorderAria": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsHidden": "Masquées",
+  "settingsShowAria": "Afficher {category}",
+  "@settingsShowAria": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsHiddenNote": "Les catégories masquées gardent leur historique et n’apparaissent plus dans le budget ni dans les listes de choix.",
+  "settingsDeleteTitle": "Supprimer {name} ?",
+  "@settingsDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeleteCategoryText": "Ce qui lui est attribué revient dans « Reste à attribuer ». Ses opérations restent sur leurs comptes, sans catégorie.",
+  "settingsDeleteGroupText": "{count, plural, =0{Ce groupe ne contient aucune catégorie.} one{Sa catégorie est supprimée avec lui. Ce qui lui est attribué revient dans « Reste à attribuer ».} other{Ses {count} catégories sont supprimées avec lui. Ce qui leur est attribué revient dans « Reste à attribuer ».}}",
+  "@settingsDeleteGroupText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsMergeCount": "Fusionner {count} tiers",
+  "@settingsMergeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsNoMatch": "Aucun tiers ne correspond à cette recherche.",
+  "settingsClearSearch": "Effacer la recherche",
+  "settingsNoPayees": "Aucun tiers pour l’instant : ils viennent des opérations que vous saisissez ou importez.",
+  "settingsRulesNote": "Une règle reconnaît une ligne bancaire dès son arrivée : elle la classe, et lui donne le nom du tiers si vous l’avez renommé. La ligne reste à valider de votre côté.",
+  "settingsNoDefault": "Sans catégorie par défaut",
+  "settingsNoRule": "sans règle",
+  "settingsRulesCount": "{count, plural, one{{count} règle} other{{count} règles}}",
+  "@settingsRulesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRuleOn": "sur {account}",
+  "@settingsRuleOn": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNoRules": "Aucune règle : rien ne reconnaît encore les lignes de ce tiers.",
+  "settingsAddRule": "Ajouter une règle",
+  "settingsEditRule": "Modifier la règle {rule}",
+  "@settingsEditRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNewRule": "Nouvelle règle",
+  "settingsChangeRule": "Modifier la règle",
+  "settingsRuleWhen": "Quand le libellé bancaire",
+  "settingsRulePattern": "Texte",
+  "settingsRuleExpression": "Expression régulière",
+  "settingsPatternHint": "Par exemple CARREFOUR",
+  "settingsExpressionHint": "Par exemple ^CB CARREFOUR",
+  "settingsBadExpression": "Cette expression n’est pas valide.",
+  "settingsRuleAccount": "Sur le compte",
+  "settingsRuleMin": "Montant d’au moins",
+  "settingsRuleMax": "Et d’au plus",
+  "settingsOptional": "Facultatif",
+  "settingsAmountNote": "Le montant se compare sans son signe : 100 vaut pour une dépense comme pour une rentrée.",
+  "settingsBadBounds": "Le minimum dépasse le maximum.",
+  "settingsBadAmount": "Montant illisible.",
+  "settingsRuleCatches": "{count, plural, =0{N’attrape encore aucune ligne bancaire du budget.} one{Attrape {count} ligne bancaire du budget, par exemple :} other{Attrape {count} lignes bancaires du budget, par exemple :}}",
+  "@settingsRuleCatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDeleteRule": "Supprimer la règle",
+  "settingsOpsShort": "{count} op.",
+  "@settingsOpsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsOps": "{count, plural, one{{count} opération} other{{count} opérations}}",
+  "@settingsOps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAutoCategory": "Catégorisation automatique",
+  "settingsFileUnder": "Alors classer dans",
+  "settingsSuggest": "Proposer ce tiers à la saisie",
+  "settingsSuggestDesc": "Suggéré quand vous saisissez une nouvelle opération.",
+  "settingsMergeWith": "Fusionner avec un autre tiers",
+  "settingsMergeTitle": "Fusionner « {name} » avec…",
+  "@settingsMergeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMergeText": "Ses opérations et sa règle passent au tiers que vous choisissez.",
+  "settingsMergeManyText": "Choisissez le nom à garder. Les autres disparaissent et leurs opérations sont regroupées.",
+  "settingsDeletePayeeTitle": "Supprimer « {name} » ?",
+  "@settingsDeletePayeeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDeletePayeeText": "{count, plural, =0{Aucune opération ne porte ce tiers : il disparaît avec ses réglages.} one{Son opération garde son montant et sa catégorie, mais perd le tiers et sa règle.} other{Ses opérations ({count}) gardent leur montant et leur catégorie, mais perdent le tiers et sa règle.}}",
+  "@settingsDeletePayeeText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRuleReason": "Catégorie issue de votre règle",
+  "settingsAppearance": "Apparence",
+  "settingsTheme": "Thème",
+  "settingsThemeDesc": "Système suit le thème de l’appareil.",
+  "settingsAccent": "Couleur d’accent",
+  "settingsAccentDesc": "Boutons, liens et sélections. Les couleurs de statut ne changent pas.",
+  "settingsTextSize": "Taille du texte",
+  "settingsDensity": "Densité",
+  "settingsDensityDesc": "Le mode compact affiche plus de lignes sur un grand écran.",
+  "settingsHideDefault": "Masquer les montants par défaut",
+  "settingsHideDefaultDesc": "Les chiffres restent floutés tant que vous n’appuyez pas sur l’œil.",
+  "settingsBars": "Barres de progression dans le budget",
+  "settingsBarsDesc": "Montrent où en est chaque catégorie.",
+  "settingsStartup": "Démarrage",
+  "settingsStartScreen": "Écran d’accueil",
+  "settingsLocking": "Verrouillage",
+  "settingsLock": "Verrouiller l’application",
+  "settingsLockDesc": "Demande votre code avant d’afficher le moindre montant.",
+  "settingsBiometrics": "Déverrouiller par biométrie",
+  "settingsBiometricsDesc": "Empreinte ou visage, avec le code en secours.",
+  "settingsBiometricsReason": "Pour ouvrir votre budget.",
+  "settingsBiometricsHint": "Empreinte ou visage",
+  "settingsBiometricsFailed": "Biométrie non reconnue : rien n’a changé",
+  "settingsUseCode": "Utiliser le code",
+  "settingsLockAfter": "Verrouiller après",
+  "settingsLockAfterDesc": "Le temps passé hors de l’application.",
+  "settingsHideInSwitcher": "Masquer le contenu dans le sélecteur d’applications",
+  "settingsSetCode": "Choisir un code",
+  "settingsSetCodeText": "De 4 à 8 chiffres. Sans lui, plus moyen d’ouvrir l’application : gardez-le en tête.",
+  "settingsCode": "Code",
+  "settingsCodeAgain": "Le même code, encore",
+  "settingsCodeShort": "Au moins 4 chiffres.",
+  "settingsCodeDiffers": "Les deux codes diffèrent.",
+  "settingsCodeSave": "Verrouiller avec ce code",
+  "settingsRemoveCode": "Retirer le verrouillage",
+  "settingsRemoveCodeText": "Saisissez votre code pour le retirer.",
+  "settingsWrongCode": "Code incorrect.",
+  "settingsLocked": "Pécule est verrouillé",
+  "settingsLockedText": "Saisissez votre code pour continuer.",
+  "settingsUnlock": "Déverrouiller",
+  "settingsEncryption": "Chiffrement",
+  "settingsEncryptionNote": "Sans compte ni serveur, la sécurité tient à vos appareils.",
+  "settingsEncryptBackups": "Chiffrer les sauvegardes",
+  "settingsEncryptBackupsDesc": "Les fichiers de sauvegarde sont illisibles sans leur mot de passe. L’export des opérations en CSV, lui, n’est jamais chiffré.",
+  "settingsBackupPassword": "Mot de passe de sauvegarde",
+  "settingsBackupPasswordDesc": "Le changer ne vaut que pour les prochaines sauvegardes : les précédentes gardent le leur.",
+  "settingsBackupPasswordCta": "Changer",
+  "settingsSetPassword": "Choisir un mot de passe",
+  "settingsSetPasswordText": "Il sera demandé pour restaurer une sauvegarde. Personne ne peut le retrouver : si vous le perdez, les fichiers chiffrés avec lui sont illisibles pour toujours. Les sauvegardes déjà enregistrées restent comme elles sont.",
+  "settingsPassword": "Mot de passe",
+  "settingsPasswordAgain": "Le même mot de passe, encore",
+  "settingsPasswordShort": "Au moins 8 caractères.",
+  "settingsPasswordDiffers": "Les deux mots de passe diffèrent.",
+  "settingsPasswordSave": "Chiffrer avec ce mot de passe",
+  "settingsStopEncrypting": "Ne plus chiffrer les sauvegardes ?",
+  "settingsStopEncryptingText": "Les prochaines sauvegardes seront lisibles par qui ouvre le fichier. Celles déjà chiffrées demanderont toujours leur mot de passe.",
+  "settingsStopEncryptingConfirm": "Ne plus chiffrer",
+  "settingsYnab": "Budget YNAB",
+  "settingsYnabDesc": "Comptes, catégories, attributions et historique, avec contrôle des soldes.",
+  "settingsYnabCta": "Reprendre",
+  "settingsBankFile": "Fichier bancaire",
+  "settingsExportCsv": "Opérations en CSV",
+  "settingsExportCsvDesc": "Toutes les opérations, une par ligne.",
+  "settingsExportJson": "Sauvegarde complète en JSON",
+  "settingsExportJsonDesc": "Comptes, catégories, objectifs, règles et historique.",
+  "settingsExportJsonSealed": "Comptes, catégories, objectifs, règles et historique. Chiffrée avec votre mot de passe de sauvegarde.",
+  "settingsExported": "Enregistré : {file}",
+  "@settingsExported": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDanger": "Zone sensible",
+  "settingsDeleteBudget": "Supprimer ce budget",
+  "settingsDeleteBudgetDesc": "Efface ses comptes, catégories et opérations de cet appareil.",
+  "settingsDeleteBudgetCta": "Supprimer…",
+  "settingsDeleteBudgetText": "Ses comptes, catégories et opérations sont effacés de cet appareil, avec l’historique qui permet d’annuler. Vos fichiers de sauvegarde ne sont pas touchés. Cette action est définitive.",
+  "settingsDeleteBudgetDevices": "Vos autres appareils gardent le budget ; celui-ci ne se synchronise plus avec eux.",
+  "settingsDeleteBudgetField": "Saisissez le nom du budget pour confirmer",
+  "settingsDeleteBudgetConfirm": "Supprimer le budget",
+  "settingsYes": "oui",
+  "settingsNo": "non",
+  "settingsVersion": "Version",
+  "settingsSource": "Code source",
+  "settingsSourceDesc": "Signalements et contributions bienvenus.",
+  "settingsReleases": "Nouvelles versions",
+  "settingsReleasesDesc": "Chaque version publiée, avec ce qui change.",
+  "settingsOpenLink": "Ouvrir",
+  "@settingsOpenLink": {
+    "description": "Opens a link"
+  },
+  "settingsLinkCopied": "Rien n’a pu ouvrir ce lien : il est copié",
+  "settingsEditValue": "{label} : {value}. Modifier",
+  "@settingsEditValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsMonthStartPayday": "Jour de paie",
+  "settingsYourPayday": "Votre jour de paie",
+  "settingsStartDay": "Jour de début",
+  "settingsPeriodSentence": "Le mois de {month} ira du {first} au {last}.",
+  "@settingsPeriodSentence": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNothingScheduled": "Rien de planifié",
+  "settingsNextScheduled": "Prochaine : {payee} le {date}",
+  "@settingsNextScheduled": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsATransaction": "une opération",
+  "@settingsATransaction": {
+    "description": "Stands for the payee when there is none"
+  },
+  "settingsBackupToday": "Aujourd’hui à {time}",
+  "@settingsBackupToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBackupOn": "Le {date} à {time}",
+  "@settingsBackupOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsThemeSystem": "Système",
+  "settingsThemeLight": "Clair",
+  "settingsThemeDark": "Sombre",
+  "settingsTextSmall": "Petite",
+  "settingsTextNormal": "Normale",
+  "settingsTextLarge": "Grande",
+  "settingsDensityComfortable": "Confortable",
+  "settingsDensityCompact": "Compacte",
+  "settingsLockNow": "Aussitôt",
+  "settingsMinutes": "{count} min",
+  "@settingsMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSwitcherBlank": "L’aperçu de Pécule y reste vide.",
+  "settingsSwitcherScreenshots": "Sur cet appareil, cela empêche aussi de faire des captures d’écran dans Pécule.",
+  "settingsRuleContains": "contient",
+  "@settingsRuleContains": {
+    "description": "In settingsRuleText, or in a list"
+  },
+  "settingsRuleStartsWith": "commence par",
+  "settingsRuleEndsWith": "finit par",
+  "settingsRuleEquals": "est exactement",
+  "settingsRuleRegex": "correspond à l’expression",
+  "settingsRuleText": "libellé {kind} « {pattern} »",
+  "@settingsRuleText": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAmountBetween": "montant de {min} à {max}",
+  "@settingsAmountBetween": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAmountFrom": "montant d’au moins {min}",
+  "@settingsAmountFrom": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAmountUpTo": "montant d’au plus {max}",
+  "@settingsAmountUpTo": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSystemLanguage": "Langue du système",
+  "settingsEnglish": "English",
+  "@settingsEnglish": {
+    "description": "Named in itself, whatever the language"
+  },
+  "settingsLanguageSummary": "{language} · formats régionaux",
+  "@settingsLanguageSummary": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDayOption": "Le {day}",
+  "@settingsDayOption": {
+    "description": "The day of the month from dateDayOfMonth",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAccentTeal": "Sarcelle",
+  "settingsAccentBlue": "Bleu",
+  "settingsAccentPurple": "Violet",
+  "settingsAccentTerracotta": "Terracotta",
+  "settingsAccentGraphite": "Graphite",
+  "settingsRestoreFrom": "De « {name} »",
+  "@settingsRestoreFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestoreFromDeleted": "D’un budget supprimé",
+  "settingsCsvFile": "pecule-operations-{date}.csv",
+  "@settingsCsvFile": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsJsonFile": "pecule-sauvegarde-{date}.json",
+  "@settingsJsonFile": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSimple": "Vue simple",
+  "statsAdvanced": "Vue avancée",
+  "statsDetail": "Niveau de détail",
+  "statsExport": "Exporter en CSV",
+  "statsExportView": "Exporter cette vue en CSV",
+  "statsSections": "Rubriques",
+  "statsSection": "Rubrique",
+  "statsFilters": "Filtres",
+  "statsGroups": "Groupes",
+  "statsAllCategoriesShort": "Toutes catégories",
+  "statsAllAccountsShort": "Tous comptes",
+  "statsAllCategories": "Toutes les catégories",
+  "statsQuarter": "3 derniers mois",
+  "statsYear": "Cette année",
+  "statsGroupBy": "Regrouper par",
+  "statsShowTable": "Voir en tableau",
+  "statsShowChart": "Voir le graphique",
+  "statsMore": "Voir le détail",
+  "statsHypotheses": "Hypothèses",
+  "statsEstimate": "Estimation",
+  "statsOthers": "Autres",
+  "statsTotal": "Total",
+  "statsFileSaved": "{file} enregistré",
+  "@statsFileSaved": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "statsFile": "statistiques-{section}-{month}.csv",
+  "@statsFile": {
+    "description": "A file name: no space nor accent",
+    "placeholders": {
+      "section": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsIncome": "Revenus",
+  "statsKept": "Mis de côté",
+  "statsWhere": "Où part l’argent ?",
+  "statsPace": "Rythme du mois",
+  "statsHeld": "Budget tenu ?",
+  "statsHabits": "Vos habitudes",
+  "statsFixedCharges": "Charges fixes et abonnements",
+  "statsBuffer": "Matelas",
+  "statsWorth": "Patrimoine",
+  "statsTopPayeesNow": "Vos cinq premiers tiers ce mois-ci",
+  "statsNowSay": "Vous avez dépensé {spent} sur {income} de revenus.",
+  "@statsNowSay": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "income": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNoComparison": "Rien à comparer en {month}",
+  "@statsNoComparison": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsKeptShare": "{share} de vos revenus, à ce jour",
+  "@statsKeptShare": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTopShare": "{name} est votre premier poste : {share} de vos dépenses.",
+  "@statsTopShare": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "statsPaceAria": "Dépenses cumulées jour par jour : {now} au {day}, contre {before} en {month} à la même date",
+  "@statsPaceAria": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsPaceAlone": "Au {day}, vous avez dépensé {amount}. Le mois dernier servira de repère dès qu’il aura des dépenses.",
+  "@statsPaceAlone": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTodayMark": "Aujourd’hui : {amount}",
+  "@statsTodayMark": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAtDay": "Au {day}",
+  "@statsAtDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "statsThisMonthLower": "ce mois-ci",
+  "statsSpentOf": "{spent} sur {assigned}",
+  "@statsSpentOf": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "assigned": {
+        "type": "String"
+      }
+    }
+  },
+  "statsOverBy": "Dépassement de {amount} ({names})",
+  "@statsOverBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWeekSay": "Le {weekday} est votre jour le plus dépensier : {amount} en moyenne, hors charges fixes.",
+  "@statsWeekSay": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNoWeek": "Pas encore de dépenses au quotidien à comparer.",
+  "statsWeekdayAria": "{weekday} : {amount} en moyenne",
+  "@statsWeekdayAria": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsOnAverage": "en moyenne",
+  "statsFixedSay": "{month} par mois, soit {year} par an.",
+  "@statsFixedSay": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNoFixed": "Aucune opération récurrente planifiée.",
+  "statsDays": "{days, plural, one{{days} jour} other{{days} jours}}",
+  "@statsDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "statsNoBuffer": "Pas encore assez de dépenses pour mesurer votre avance.",
+  "statsSparkAria": "Évolution sur {months, plural, =1{un mois} other{{months} mois}}, de {from} à {to}",
+  "@statsSparkAria": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNoGoals": "Aucun objectif d’épargne en cours.",
+  "statsReachedIn": "Au rythme actuel : atteint en {month}",
+  "@statsReachedIn": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsReached": "Objectif atteint",
+  "statsNoRate": "Rien de versé ces trois derniers mois",
+  "statsLateBy": "{months, plural, one{{months} mois} other{{months} mois}} après l’échéance ({due})",
+  "@statsLateBy": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBreakdown": "Répartition",
+  "statsChanged": "Ce qui a changé",
+  "statsShare": "Part",
+  "statsMonth": "Mois",
+  "statsVersusAverage": "/ moyenne",
+  "statsSpentLower": "dépensés",
+  "statsBreakdownSay": "{total} dépensés · {period}. {top} en tête avec {share}.",
+  "@statsBreakdownSay": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "top": {
+        "type": "String"
+      },
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "statsCloseFilter": "Fermer le filtre",
+  "statsNoMatch": "Aucune dépense ne correspond à ces filtres.",
+  "statsMonthsTitle": "{count, select, 1{Ce mois-ci} 2{Deux derniers mois} 3{Trois derniers mois} 6{Six derniers mois} other{{count} derniers mois}}",
+  "@statsMonthsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAverage": "Moyenne {amount}",
+  "@statsAverage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsChangedSay": "{name} est le poste qui s’écarte le plus de vos habitudes.",
+  "@statsChangedSay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNothingChanged": "Rien ne s’écarte nettement de vos habitudes ce mois-ci.",
+  "statsNoHistory": "Pas encore de mois précédent pour comparer.",
+  "statsUp": "En hausse",
+  "statsDown": "En baisse",
+  "statsUsual": "D’habitude",
+  "statsGap": "Écart",
+  "statsIncomeTitle": "Revenus et dépenses",
+  "statsNoIncome": "Aucun revenu ni aucune dépense sur la période.",
+  "statsNoWorth": "Aucun compte n’a encore de solde.",
+  "statsIncomeSay": "Sur la période, vous avez gardé {share} de vos revenus.",
+  "@statsIncomeSay": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSaved": "Épargné",
+  "statsSavingRate": "Taux d’épargne",
+  "statsOfIncome": "des revenus",
+  "statsPerMonth": "Par mois",
+  "statsExpenses": "Dépenses",
+  "statsIncomeLower": "revenus",
+  "statsExpensesLower": "dépenses",
+  "statsSavedLower": "épargné ({share})",
+  "@statsSavedLower": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "statsIncomeAria": "{month} : revenus {income}, dépenses {spent}, épargné {saved}",
+  "@statsIncomeAria": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "income": {
+        "type": "String"
+      },
+      "spent": {
+        "type": "String"
+      },
+      "saved": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWorthTitle": "Actifs, dettes et patrimoine net",
+  "statsNet": "Net",
+  "statsWorthAdvancedSay": "Patrimoine net : {net}, soit {change} depuis {month}.",
+  "@statsWorthAdvancedSay": {
+    "placeholders": {
+      "net": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWorthAria": "{month} : actifs {assets}, dettes {debts}, patrimoine net {net}",
+  "@statsWorthAria": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "assets": {
+        "type": "String"
+      },
+      "debts": {
+        "type": "String"
+      },
+      "net": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAccountShares": "Part de chaque compte",
+  "statsAccountsSay": "Actifs : {assets}. Dettes : {debts}.",
+  "@statsAccountsSay": {
+    "placeholders": {
+      "assets": {
+        "type": "String"
+      },
+      "debts": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEndOfMonth": "Fin de mois",
+  "statsRange": "Fourchette",
+  "statsRangeLower": "fourchette",
+  "statsExpectedLower": "attendu",
+  "statsSpentSingular": "dépensé",
+  "statsAssigned": "Attribué {amount}",
+  "@statsAssigned": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEndAria": "Dépenses cumulées et estimation jusqu’au {day} : {expected} attendus, pour {assigned} attribués",
+  "@statsEndAria": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "String"
+      },
+      "assigned": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEstimateAt": "Au {day} · estimation",
+  "@statsEstimateAt": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "statsBetween": "{low} à {high}",
+  "@statsBetween": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAtRisk": "Catégories qui risquent de dépasser",
+  "statsAlreadyOver": "Déjà dépassée",
+  "statsWatch": "À surveiller",
+  "statsRunsOutOn": "Le {day}",
+  "@statsRunsOutOn": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "statsLeftAt": "Reste {left}, à {perDay} par jour",
+  "@statsLeftAt": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "perDay": {
+        "type": "String"
+      }
+    }
+  },
+  "statsDailySpending": "Dépenses variables par jour",
+  "statsDailySpendingLower": "dépenses variables par jour",
+  "statsEndNote": "Charges fixes déjà payées : {fixed}. Fourchette : ± 20 % sur les jours restants.",
+  "@statsEndNote": {
+    "placeholders": {
+      "fixed": {
+        "type": "String"
+      }
+    }
+  },
+  "statsDay": "Jour",
+  "statsDecrease": "Diminuer : {name}",
+  "@statsDecrease": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statsIncrease": "Augmenter : {name}",
+  "@statsIncrease": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "statsCash": "Trésorerie sur 90 jours",
+  "statsCashSay": "Solde de {account}, jour par jour. Point bas : {low} le {day}.",
+  "@statsCashSay": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "statsUnderAlert": "Le solde passerait sous votre seuil d’alerte",
+  "statsAboveAlert": "Le solde reste au-dessus de votre seuil d’alerte",
+  "statsAlert": "Seuil d’alerte",
+  "statsAlertLower": "seuil d’alerte",
+  "statsLowPoint": "Point bas",
+  "statsLowPointLower": " · point bas",
+  "statsBalanceLower": "solde",
+  "statsExpectedBalance": "solde estimé",
+  "statsExpectedBalanceTitle": "Solde estimé",
+  "statsAlertAt": "Seuil d’alerte {amount}",
+  "@statsAlertAt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsOn": "Le {day}",
+  "@statsOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "statsCashAria": "Solde estimé de {account} sur 90 jours, point bas {low} le {day}",
+  "@statsCashAria": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNoCash": "Aucun compte de liquidités à projeter.",
+  "statsMovement": "Mouvement",
+  "statsGoalsDateSay": "Date d’arrivée de chaque objectif au versement mensuel actuel.",
+  "statsGoalsStatus": "{late, plural, =0{Tous vos objectifs sont dans les temps} one{{late} objectif arriverait après son échéance} other{{late} objectifs arriveraient après leur échéance}}",
+  "@statsGoalsStatus": {
+    "placeholders": {
+      "late": {
+        "type": "int"
+      }
+    }
+  },
+  "statsGoalReached": "Atteint",
+  "statsNever": "Pas à ce rythme",
+  "statsMonthsLate": "{months, plural, one{{months} mois} other{{months} mois}} après l’échéance",
+  "@statsMonthsLate": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "statsOnTime": "Dans les temps",
+  "statsWhatIf": "Et si j’ajoutais, par mois et par objectif ?",
+  "statsWhatIfLower": "versement supplémentaire",
+  "statsRateNote": "Versement actuel : moyenne des trois derniers mois.",
+  "statsReachedOn": "Atteint en",
+  "statsLeft": "Reste",
+  "statsBufferAhead": "Matelas dans six mois",
+  "statsBufferAheadSay": "Contre {days} aujourd’hui, si vous continuez à épargner au même rythme.",
+  "@statsBufferAheadSay": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBufferAria": "Matelas : {now} aujourd’hui, {later} estimés dans six mois",
+  "@statsBufferAria": {
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "later": {
+        "type": "String"
+      }
+    }
+  },
+  "statsNetSaving": "Épargne nette par mois",
+  "statsNetSavingLower": "épargne nette par mois",
+  "statsExpectedPlural": "attendus",
+  "statsWorthAhead": "Patrimoine à douze mois",
+  "statsSeen": "Constaté",
+  "statsSeenLower": "constaté",
+  "statsWorthAheadAria": "Patrimoine net constaté puis estimé sur douze mois : {expected} attendus",
+  "@statsWorthAheadAria": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "statsRepay": "Remboursement des prêts par mois",
+  "statsRepayLower": "remboursement des prêts",
+  "statsWorthNote": "Épargne nette : moyenne des derniers mois. Fourchette : ± 30 %.",
+  "statsHeat": "Le mois, jour par jour",
+  "statsHeatSay": "Jour le plus chargé : le {day} ({amount}). {empty, plural, one{{empty} jour} other{{empty} jours}} sans dépense.",
+  "@statsHeatSay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "empty": {
+        "type": "int"
+      }
+    }
+  },
+  "statsHeatEmpty": "Aucune dépense ce mois-ci pour l’instant.",
+  "statsByWeekday": "Selon le jour de la semaine",
+  "statsAverageColumn": "Moyenne",
+  "statsPayeesTitle": "Vos premiers tiers",
+  "statsPayeesSay": "Sur six mois : nombre d’opérations, total et panier moyen.",
+  "statsCount": "Nombre",
+  "statsBasket": "Panier moyen",
+  "statsNoPayees": "Aucune dépense sur six mois.",
+  "statsFromTo": "{fromNumber, select, 4{D’} 8{D’} 10{D’} other{De }}{from} à {to}",
+  "@statsFromTo": {
+    "description": "Two months; fromNumber is the first one’s, 1 to 12, for the languages that elide before it",
+    "placeholders": {
+      "fromNumber": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSinceJanuary": "Depuis janvier",
+  "statsDataSince": "Données depuis {month}",
+  "@statsDataSince": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSpentLess": "{share} de moins qu’au {day}",
+  "@statsSpentLess": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "statsSpentMore": "{share} de plus qu’au {day}",
+  "@statsSpentMore": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "statsIncomeSame": "Comme en {month}",
+  "@statsIncomeSame": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsIncomeMore": "{amount} de plus qu’en {month}",
+  "@statsIncomeMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsIncomeLess": "{amount} de moins qu’en {month}",
+  "@statsIncomeLess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsPaceLess": "Au {day}, vous avez dépensé {amount} de moins qu’en {month} à la même date.",
+  "@statsPaceLess": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsPaceMore": "Au {day}, vous avez dépensé {amount} de plus qu’en {month} à la même date.",
+  "@statsPaceMore": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsHeldAll": "Toutes vos catégories sont dans les clous.",
+  "statsHeldSome": "{held, plural, one{{held} catégorie} other{{held} catégories}} sur {count} dans les clous.",
+  "@statsHeldSome": {
+    "placeholders": {
+      "held": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsChargeLine": "{cadence} · prochaine échéance le {date}",
+  "@statsChargeLine": {
+    "placeholders": {
+      "cadence": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statsChargeLinePerMonth": "{cadence} · prochaine échéance le {date} · soit {amount} par mois",
+  "@statsChargeLinePerMonth": {
+    "placeholders": {
+      "cadence": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBufferNow": "Vous avez {days} de dépenses d’avance.",
+  "@statsBufferNow": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBufferMore": "Vous avez {days} de dépenses d’avance, {gap} de plus qu’en {month}.",
+  "@statsBufferMore": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsBufferLess": "Vous avez {days} de dépenses d’avance, {gap} de moins qu’en {month}.",
+  "@statsBufferLess": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWorthSay": "Ce que vous possédez, moins ce que vous devez.",
+  "statsWorthSayChange": "Ce que vous possédez, moins ce que vous devez : {change} en {months, plural, =1{un mois} other{{months} mois}}.",
+  "@statsWorthSayChange": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "statsGoalsOnTime": "Tous vos objectifs sont dans les temps.",
+  "statsGoalsLate": "{late, plural, one{{late} objectif sur {count} arriverait} other{{late} objectifs sur {count} arriveraient}} après leur échéance au rythme actuel.",
+  "@statsGoalsLate": {
+    "placeholders": {
+      "late": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsTabSpendingText": "Répartition, évolution, écarts",
+  "statsTabIncomeTitle": "Revenus et épargne",
+  "statsTabIncomeText": "Ce qu’il vous reste",
+  "statsTabWorthText": "Actifs, dettes, comptes",
+  "statsTabForecasts": "Projections",
+  "statsTabForecastsText": "Fin de mois, trésorerie, objectifs",
+  "statsTabHabits": "Habitudes",
+  "statsTabHabitsText": "Jours, semaine, tiers",
+  "statsFileSpending": "depenses",
+  "@statsFileSpending": {
+    "description": "In a file name: no space nor accent"
+  },
+  "statsFileIncome": "revenus",
+  "@statsFileIncome": {
+    "description": "In a file name: no space nor accent"
+  },
+  "statsFileWorth": "patrimoine",
+  "@statsFileWorth": {
+    "description": "In a file name: no space nor accent"
+  },
+  "statsFileForecasts": "projections",
+  "@statsFileForecasts": {
+    "description": "In a file name: no space nor accent"
+  },
+  "statsFileHabits": "habitudes",
+  "@statsFileHabits": {
+    "description": "In a file name: no space nor accent"
+  },
+  "statsInProgress": "{month} · en cours",
+  "@statsInProgress": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEstimated": "{label} · estimation",
+  "@statsEstimated": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "statsAverageSay": "En moyenne {amount} par mois. {month} est en cours.",
+  "@statsAverageSay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "statsChangedMore": "{amount} de plus que d’habitude à cette date ({usual})",
+  "@statsChangedMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
+  "statsChangedLess": "{amount} de moins que d’habitude à cette date ({usual})",
+  "@statsChangedLess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
+  "statsShareOfAssets": "{type} · part des actifs",
+  "@statsShareOfAssets": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "statsShareOfDebts": "{type} · part des dettes",
+  "@statsShareOfDebts": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEndMore": "Au rythme actuel, vous finirez le mois à {expected} (entre {low} et {high}), soit {amount} de plus que ce qui est attribué.",
+  "@statsEndMore": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEndLess": "Au rythme actuel, vous finirez le mois à {expected} (entre {low} et {high}), soit {amount} de moins que ce qui est attribué.",
+  "@statsEndLess": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "statsCashNote": "Opérations planifiées comptées : {payees}. Les dépenses variables sont toutes débitées de {account}.",
+  "@statsCashNote": {
+    "placeholders": {
+      "payees": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "statsCashNone": "aucune",
+  "statsGoalLine": "Reste {left}, à {rate} par mois",
+  "@statsGoalLine": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "statsGoalLineDue": "Reste {left}, à {rate} par mois · échéance : {due}",
+  "@statsGoalLineDue": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWithExtra": "Avec {extra} de plus : {when}",
+  "@statsWithExtra": {
+    "placeholders": {
+      "extra": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWithExtraSooner": "Avec {extra} de plus : {when}, {months, plural, one{{months} mois} other{{months} mois}} plus tôt",
+  "@statsWithExtraSooner": {
+    "placeholders": {
+      "extra": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "statsNotSoon": "pas avant longtemps",
+  "statsBufferNote": "Rythme récent : {pace} {days, plural, one{jour} other{jours}} par mois, ajusté selon l’épargne nette.",
+  "@statsBufferNote": {
+    "description": "The pace is the signed figure, the days its size",
+    "placeholders": {
+      "pace": {
+        "type": "String"
+      },
+      "days": {
+        "type": "num"
+      }
+    }
+  },
+  "statsWorthAheadSay": "Dans douze mois : {expected} (entre {low} et {high}).",
+  "@statsWorthAheadSay": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "statsWorthAheadLoans": "Dans douze mois : {expected} (entre {low} et {high}). Prêts : encore {loans} à rembourser.",
+  "@statsWorthAheadLoans": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      },
+      "loans": {
+        "type": "String"
+      }
+    }
+  },
+  "statsHeatDay": "{weekday} {day}",
+  "@statsHeatDay": {
+    "description": "The day of the month from dateDayOfMonth",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "statsHeatRow": "{weekday} {day, plural, =1{1er} other{{day}}}",
+  "@statsHeatRow": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "statsUpcoming": "à venir",
+  "storedChecking": "Compte courant",
+  "storedSavings": "Épargne",
+  "storedCash": "Espèces",
+  "storedCreditCard": "Carte de crédit",
+  "storedInvestment": "Placement",
+  "storedLoan": "Prêt",
+  "storedOpeningBalance": "Solde de départ",
+  "storedAdjustment": "Ajustement de rapprochement",
+  "storedCardPayments": "Paiements carte",
+  "storedTransfer": "Virement : {accounts}",
+  "@storedTransfer": {
+    "placeholders": {
+      "accounts": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRunning": "Synchro des appareils…",
+  "syncFailing": "Synchro à vérifier",
+  "syncBehind": "Modifications à envoyer",
+  "syncAway": "Aucun appareil à portée",
+  "syncElsewhere": "Autre budget ouvert ailleurs",
+  "syncThisDevice": "Cet appareil",
+  "syncDeviceName": "Nom de cet appareil",
+  "syncVisible": "Visible par mes autres appareils",
+  "syncVisibleDesc": "Seulement sur le réseau où vous êtes. Masqué, il se synchronise encore avec ceux qui connaissent son adresse.",
+  "syncPairedNote": "Pas de serveur : vos appareils échangent leurs modifications entre eux, dès que Pécule est ouvert sur le même Wi-Fi.",
+  "syncExchanging": "Échange en cours…",
+  "syncToSend": "{count, plural, one{{count} modification} other{{count} modifications}} à lui envoyer",
+  "@syncToSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncAdd": "Ajouter un appareil",
+  "syncAddDesc": "Affiche un code QR à scanner depuis le nouvel appareil.",
+  "syncRemoveTitle": "Retirer « {name} » ?",
+  "@syncRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncRemoveConfirm": "Retirer l’appareil",
+  "syncStateAlone": "Ce budget ne vit que sur cet appareil.",
+  "syncStateRunning": "Échange avec les appareils à portée.",
+  "syncStateFailing": "Un échange n’a pas abouti : voyez pourquoi sous le nom de l’appareil.",
+  "syncStateAway": "Aucun appareil appairé sur ce Wi-Fi pour l’instant.",
+  "syncStateSilent": "Aucun appareil appairé ne répond pour l’instant.",
+  "syncStateElsewhere": "Un autre budget est ouvert sur l’appareil appairé. Ce budget se synchronisera dès qu’il sera ouvert des deux côtés.",
+  "syncStateBehind": "Des modifications restent à envoyer.",
+  "syncWaitingAway": "{count, plural, =1{1 modification attend un appareil injoignable.} other{{count} modifications attendent un appareil injoignable.}}",
+  "@syncWaitingAway": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSyncNow": "Synchroniser maintenant",
+  "syncSyncNowDesc": "Cherche vos appareils sur le Wi-Fi et échange les modifications.",
+  "syncSyncing": "Synchro…",
+  "syncAuto": "Synchro automatique",
+  "syncAutoDesc": "Dès que deux appareils appairés se retrouvent sur le même Wi-Fi. Désactivée ici, vos autres appareils peuvent encore la lancer.",
+  "syncNobody": "Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même réseau, puis synchronisez à nouveau.",
+  "syncCannotListen": "Vos autres appareils ne peuvent pas joindre celui-ci : aucun port réseau n’a pu être ouvert. Vérifiez que le système laisse Pécule accéder au réseau, puis relancez-le.",
+  "syncEncrypted": "Synchro entre appareils",
+  "syncEncryptedDesc": "Chaque paire d’appareils chiffre ses échanges avec sa propre clé. Elle est créée à l’appairage et transmise par une liaison déjà chiffrée, que vous vérifiez en comparant les six chiffres.",
+  "syncEncryptedTag": "Chiffrée",
+  "syncPairText": "Sur le nouvel appareil, ouvrez Pécule, choisissez « Rejoindre un appareil » et scannez ce code. Les deux appareils doivent être sur le même Wi-Fi.",
+  "syncHidden": "Cet appareil est masqué : il n’apparaîtra pas dans la recherche Wi-Fi. Le code QR et l’adresse, eux, fonctionnent.",
+  "syncQr": "Code QR d’appairage",
+  "syncPreparing": "Préparation du code…",
+  "syncNoCamera": "Sans appareil photo",
+  "syncCode": "Code d’appairage",
+  "syncWaiting": "En attente du nouvel appareil…",
+  "syncAttempts": "{left, plural, =1{Encore 1 essai avant que ce code ne serve plus.} other{Encore {left} essais avant que ce code ne serve plus.}}",
+  "@syncAttempts": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "syncAsks": "{name} demande à rejoindre ce budget",
+  "@syncAsks": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncCompare": "Acceptez seulement si ce code s’affiche aussi sur le nouvel appareil",
+  "syncConfirmThere": "Confirmez aussi le code sur {name}…",
+  "@syncConfirmThere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncHeld": "Par sécurité, aucune autre demande n’est prise pour l’instant. À la prochaine, le code aura changé : comparez-le de nouveau.",
+  "syncReopen": "Attendre une nouvelle demande",
+  "syncRefuse": "Refuser",
+  "syncAccept": "Accepter",
+  "syncNewCode": "Afficher un nouveau code",
+  "syncNoNetwork": "Cet appareil n’est relié à aucun réseau local. Connectez-le au même Wi-Fi que le nouvel appareil, puis réessayez.",
+  "syncJoined": "{name} a rejoint ce budget",
+  "@syncJoined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncJoin": "Rejoindre un appareil",
+  "syncJoinText": "Sur l’appareil qui a déjà votre budget, ouvrez Réglages, Appareils et synchro, puis Ajouter un appareil.",
+  "syncWays": "Moyen d’appairage",
+  "syncWayQr": "Code QR",
+  "syncWayAddress": "Adresse",
+  "syncCamera": "Aperçu de l’appareil photo",
+  "syncAim": "Visez le code QR affiché sur l’autre appareil",
+  "syncAimHint": "Pécule demande l’appareil photo uniquement pour lire ce code.",
+  "syncScanned": "Code QR reconnu",
+  "syncScanAgain": "Scanner à nouveau",
+  "syncCameraDenied": "Pas d’accès à l’appareil photo",
+  "syncCameraDeniedHint": "Autorisez-le pour Pécule dans les réglages du système, ou passez par le Wi-Fi ou l’adresse.",
+  "syncCameraMissing": "Appareil photo indisponible",
+  "syncCameraMissingHint": "Fermez les applications qui s’en servent, ou passez par le Wi-Fi ou l’adresse.",
+  "syncFound": "Appareils trouvés sur ce Wi-Fi",
+  "syncSearching": "Recherche de vos appareils…",
+  "syncNothingFound": "Rien ne s’affiche ? Les Wi-Fi invités ou d’hôtel bloquent souvent la recherche, un pare-feu aussi. Certains systèmes demandent l’accès au réseau local : acceptez-le, ou passez par un autre moyen.",
+  "syncAddress": "Adresse de l’appareil",
+  "syncAddressBad": "Une adresse s’écrit comme {example}.",
+  "@syncAddressBad": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "syncCodeBad": "Le code a huit chiffres, comme {example}.",
+  "@syncCodeBad": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAddressText": "Les deux sont écrits sous le code QR, sur l’autre appareil. Les deux appareils doivent être sur le même réseau.",
+  "syncJoinCta": "Rejoindre ce budget",
+  "syncConnecting": "Connexion à l’autre appareil…",
+  "syncVerification": "Code de vérification",
+  "syncVerifyHere": "Regardez si {name} affiche aussi ce code. S’il est différent, ou s’il n’y en a pas, annulez : un autre appareil a répondu à sa place.",
+  "@syncVerifyHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncSameCode": "C’est le même code",
+  "syncVerify": "Vérifiez que ce code s’affiche aussi sur {name}, puis acceptez la demande là-bas.",
+  "@syncVerify": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncReceiving": "Réception du budget",
+  "syncReceivingText": "Gardez Pécule ouvert ici et sur {name} jusqu’à la fin.",
+  "@syncReceivingText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncReceivingStart": "L’autre appareil prépare l’envoi…",
+  "syncReceivedShare": "{share} reçus",
+  "@syncReceivedShare": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "syncStopTitle": "Arrêter la réception ?",
+  "syncStopText": "Ce qui est déjà arrivé est effacé de cet appareil. L’autre garde son budget ; retirez-y cet appareil de la liste si vous ne le rejoignez plus.",
+  "syncStopConfirm": "Arrêter et effacer",
+  "syncErasing": "Effacement de ce qui était arrivé…",
+  "syncDoneTitle": "Budget reçu",
+  "syncDoneText": "Cet appareil et {name} restent maintenant à jour l’un de l’autre.",
+  "@syncDoneText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncCutText": "Le budget de {name} n’est pas encore arrivé en entier. La réception reprend dès que les deux appareils ouvrent Pécule sur le même réseau.",
+  "@syncCutText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPhone": "Téléphone",
+  "syncTablet": "Tablette",
+  "syncComputer": "Ordinateur",
+  "syncUpToDate": "Appareils à jour",
+  "syncSummaryAlone": "Aucun autre appareil · sauvegardes",
+  "syncSummary": "{count, plural, one{{count} appareil appairé} other{{count} appareils appairés}} · sauvegardes",
+  "@syncSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncNear": "Sur ce Wi-Fi",
+  "syncSilent": "Sur ce Wi-Fi, sans réponse",
+  "syncFar": "Hors de portée",
+  "syncOtherBudget": "Un autre budget y est ouvert",
+  "syncDeviceSynced": "synchronisé {when}",
+  "@syncDeviceSynced": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDeviceNeverSynced": "jamais synchronisé",
+  "syncRemoveText": "Il ne recevra plus vos modifications et n’enverra plus les siennes. Le budget qu’il contient déjà y reste, tant que vous ne l’effacez pas là-bas.",
+  "syncRemoveTextOthers": "S’il est aussi appairé à un autre de vos appareils, retirez-le là-bas également.",
+  "syncNoDevice": "Aucun appareil",
+  "syncInProgress": "En cours",
+  "syncToCheck": "À vérifier",
+  "syncWaitingState": "En attente",
+  "syncUpToDateState": "À jour",
+  "syncAllExchanged": "Tout est échangé.",
+  "syncLastExchange": "Dernier échange {when}.",
+  "@syncLastExchange": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNotOfferingOne": "{name} est sur ce réseau, mais n’attend personne : ouvrez-y Ajouter un appareil.",
+  "@syncNotOfferingOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNotOfferingMany": "Vos appareils sont sur ce réseau, mais aucun n’attend personne : ouvrez Ajouter un appareil sur l’un d’eux.",
+  "syncArrived": "Tout est arrivé",
+  "syncArrivedText": "{accounts, plural, one{{accounts} compte} other{{accounts} comptes}}, {categories, plural, one{{categories} catégorie} other{{categories} catégories}} et tout l’historique, reçus de {name}.",
+  "@syncArrivedText": {
+    "placeholders": {
+      "accounts": {
+        "type": "int"
+      },
+      "categories": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncByItself": "La synchro se fait toute seule",
+  "syncByItselfText": "Dès que deux de vos appareils ouvrent Pécule sur le même Wi-Fi, ils échangent leurs modifications.",
+  "syncAnywhere": "Saisissez où que vous soyez",
+  "syncAnywhereText": "Sans réseau, tout fonctionne. Vos saisies partent à la prochaine rencontre des appareils.",
+  "syncTampered": "Des données altérées en route ont été rejetées. Recommencez, de préférence sur un réseau de confiance.",
+  "syncExchangeUnreachable": "Il est sur ce réseau, mais ne répond pas. Ouvrez-y Pécule ; s’il a un pare-feu, autorisez-y le port TCP 47800.",
+  "syncExchangeInterrupted": "L’échange a été coupé avant la fin. Gardez Pécule ouvert sur les deux appareils, puis synchronisez à nouveau.",
+  "syncExchangeProtocol": "Il a répondu de façon inattendue. Mettez Pécule à jour sur les deux appareils, puis synchronisez à nouveau.",
+  "syncExchangeUnsupportedVersion": "Les deux appareils ont des versions de Pécule trop différentes. Mettez-les à jour tous les deux, puis synchronisez à nouveau.",
+  "syncExchangeUnknownDevice": "Il ne reconnaît peut-être plus cet appareil, ou un autre a répondu à sa place. Ouvrez Pécule sur l’autre appareil, vérifiez qu’il a toujours celui-ci dans ses Appareils appairés, puis synchronisez à nouveau. S’il ne l’a plus, ou si rien ne change, retirez-le ici, supprimez le budget sur l’appareil le moins à jour, puis, depuis celui-là, rejoignez l’autre.",
+  "syncExchangeWrongKey": "Les deux appareils n’ont peut-être plus la même clé, ou un autre a répondu à sa place. Ouvrez Pécule sur l’autre appareil, vérifiez qu’il a toujours celui-ci dans ses Appareils appairés, puis synchronisez à nouveau. S’il ne l’a plus, ou si rien ne change, retirez-le ici, supprimez le budget sur l’appareil le moins à jour, puis, depuis celui-là, rejoignez l’autre.",
+  "syncExchangeLocalOutdated": "Cet appareil a une version de Pécule plus ancienne que lui. Mettez celle-ci à jour pour reprendre la synchro.",
+  "syncExchangePeerOutdated": "Il a une version de Pécule plus ancienne. Mettez-la à jour là-bas pour reprendre la synchro.",
+  "syncExchangeClockSkew": "Les horloges des deux appareils ont plus d’un jour d’écart. Réglez la date et l’heure de celui qui se trompe, puis synchronisez à nouveau.",
+  "syncExchangeSameDevice": "Les deux appareils portent la même identité, sans doute parce que les données de l’un ont été copiées sur l’autre. Retirez-le ici, supprimez le budget sur l’appareil le moins à jour, puis, depuis celui-là, rejoignez l’autre.",
+  "syncExchangeStoreFailed": "Le budget de cet appareil n’a pas pu être lu ou écrit. Libérez de l’espace si besoin, relancez Pécule, puis synchronisez à nouveau.",
+  "syncExchangePeerFailed": "Il n’a pas pu lire ou écrire son budget. Libérez-y de l’espace si besoin, relancez-y Pécule, puis synchronisez à nouveau.",
+  "syncJoinUnreachable": "L’autre appareil ne répond pas. Gardez-y ouvert Ajouter un appareil et vérifiez qu’ils sont sur le même réseau. S’il a un pare-feu, autorisez-y le port TCP 47800.",
+  "syncJoinInterrupted": "La connexion a été coupée avant la fin. Gardez Pécule ouvert sur les deux appareils, puis recommencez.",
+  "syncJoinProtocol": "L’autre appareil a répondu de façon inattendue. Vérifiez l’adresse, et mettez Pécule à jour sur les deux appareils.",
+  "syncJoinUnsupportedVersion": "Les deux appareils ont des versions de Pécule trop différentes. Mettez-les à jour tous les deux, puis recommencez.",
+  "syncJoinCannotListen": "Aucun port réseau n’a pu être ouvert. Vérifiez que le système laisse Pécule accéder au réseau, puis relancez-le.",
+  "syncJoinWrongCode": "Ce code n’est pas, ou plus, celui de l’autre appareil. Il change à chaque fois : prenez celui qui s’y affiche en ce moment.",
+  "syncJoinLocalOutdated": "Cet appareil a une version de Pécule plus ancienne que l’autre. Mettez-la à jour ici, puis recommencez.",
+  "syncJoinPeerOutdated": "L’autre appareil a une version de Pécule plus ancienne. Mettez-la à jour là-bas, puis recommencez.",
+  "syncJoinClockSkew": "Les horloges des deux appareils ont plus d’un jour d’écart. Réglez la date et l’heure de celui qui se trompe, puis recommencez.",
+  "syncJoinSameDevice": "Les deux appareils portent la même identité. Vérifiez l’adresse ; si elle est bonne, effacez les données de Pécule sur celui-ci dans les réglages du système, puis recommencez.",
+  "syncJoinNotEmpty": "Cet appareil contient déjà un budget, et deux budgets ne se mélangent pas. Supprimez-le d’abord dans Réglages, Import et export.",
+  "syncJoinBadInvite": "Ce n’est pas un code d’appairage de Pécule. Scannez celui qu’affiche Ajouter un appareil sur l’autre appareil.",
+  "syncJoinNoOffer": "L’autre appareil n’attend personne. Ouvrez-y Réglages, Appareils et synchro, puis Ajouter un appareil, et recommencez.",
+  "syncJoinBusy": "L’autre appareil répond déjà à un autre. Attendez un instant, puis recommencez.",
+  "syncJoinTooManyAttempts": "Trop d’essais manqués : ce code ne sert plus. Affichez-en un nouveau sur l’autre appareil, puis recommencez.",
+  "syncJoinOfferExpired": "Ce code a expiré. Affichez-en un nouveau sur l’autre appareil, puis recommencez.",
+  "syncJoinRefused": "La demande a été refusée sur l’autre appareil. Si les deux codes étaient bien les mêmes, recommencez et acceptez-la là-bas.",
+  "syncJoinCancelled": "La demande a été annulée. Recommencez quand vous voulez.",
+  "syncJoinPeerCancelled": "La fenêtre s’est fermée sur l’autre appareil. Rouvrez-y Ajouter un appareil, puis recommencez.",
+  "syncJoinStoreFailed": "Le budget de cet appareil n’a pas pu être lu ou écrit. Libérez de l’espace si besoin, relancez Pécule, puis recommencez.",
+  "syncJoinPeerFailed": "L’autre appareil n’a pas pu lire ou écrire son budget. Relancez-y Pécule, puis recommencez.",
+  "syncHostInterrupted": "La connexion avec le nouvel appareil a été coupée. Gardez Pécule ouvert des deux côtés, puis recommencez là-bas.",
+  "syncHostProtocol": "Un appareil a répondu de façon inattendue. Mettez Pécule à jour des deux côtés, puis recommencez là-bas.",
+  "syncHostUnsupportedVersion": "Les deux appareils ont des versions de Pécule trop différentes. Mettez-les à jour tous les deux, puis recommencez là-bas.",
+  "syncHostWrongCode": "Un appareil a donné un mauvais code. Vérifiez là-bas les chiffres saisis, puis recommencez.",
+  "syncHostLocalOutdated": "Cet appareil a une version de Pécule plus ancienne que le nouveau. Mettez-la à jour ici, puis recommencez.",
+  "syncHostPeerOutdated": "Le nouvel appareil a une version de Pécule plus ancienne. Mettez-la à jour là-bas, puis recommencez.",
+  "syncHostClockSkew": "Les horloges des deux appareils ont plus d’un jour d’écart. Réglez la date et l’heure de celui qui se trompe, puis recommencez là-bas.",
+  "syncHostSameDevice": "Les deux appareils portent la même identité. Effacez les données de Pécule sur le nouveau dans les réglages de son système, puis recommencez.",
+  "syncHostNotEmpty": "Le nouvel appareil contient déjà un budget, et deux budgets ne se mélangent pas. Supprimez-le d’abord là-bas, dans Réglages, Import et export.",
+  "syncHostTooManyAttempts": "Trop d’essais manqués : ce code ne sert plus. Affichez-en un nouveau.",
+  "syncHostOfferExpired": "Ce code a expiré. Affichez-en un nouveau.",
+  "syncHostRefused": "Demande refusée. Le code reste valable : recommencez là-bas si c’était une erreur.",
+  "syncHostCancelled": "Ce code ne sert plus. Affichez-en un nouveau.",
+  "syncHostPeerCancelled": "Le nouvel appareil a abandonné. Recommencez là-bas quand vous voulez.",
+  "syncHostStoreFailed": "Le budget de cet appareil n’a pas pu être lu ou écrit. Libérez de l’espace si besoin, relancez Pécule, puis affichez un nouveau code.",
+  "syncHostPeerFailed": "Le nouvel appareil n’a pas pu écrire le budget. Libérez-y de l’espace si besoin, relancez-y Pécule, puis recommencez.",
+  "transactionEditTitle": "Modifier l’opération",
+  "transactionKindGroup": "Type d’opération",
+  "transactionOut": "Sortie",
+  "transactionIncome": "Entrée",
+  "transactionTransferAmount": "Montant du virement",
+  "transactionSaveAndNew": "Enregistrer et nouvelle",
+  "transactionDeleteTransaction": "Supprimer l’opération",
+  "transactionNeedAmount": "Saisissez un montant.",
+  "transactionTwoAccounts": "Choisissez deux comptes différents.",
+  "transactionChoosePayee": "Choisir un tiers",
+  "transactionPayeeHint": "Nom du tiers",
+  "transactionSearchPayee": "Rechercher ou saisir un nouveau tiers",
+  "transactionNoPayeeMatch": "Aucun tiers ne correspond. Créez-le ci-dessus.",
+  "transactionCreatePayee": "Créer « {name} »",
+  "@transactionCreatePayee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionPayeeRule": "Règle : {category}",
+  "@transactionPayeeRule": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionLineCategory": "Catégorie de cette ligne",
+  "transactionFromRule": "Selon votre règle",
+  "transactionToAssignHint": "Revenu à répartir entre vos catégories",
+  "transactionSplitOption": "Ventiler…",
+  "transactionSplitHint": "Répartir ce montant entre plusieurs catégories",
+  "transactionSplitValue": "Ventilée sur {count} catégories",
+  "@transactionSplitValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionSplitMark": "Opération ventilée",
+  "transactionSplitShort": "Ventilée · {count} catégories",
+  "@transactionSplitShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transactionOverspend": "Dépassement de {amount} — à couvrir depuis une autre catégorie après l’enregistrement",
+  "@transactionOverspend": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionSplit": "Ventilation",
+  "transactionRemoveLine": "Retirer cette ligne",
+  "transactionRest": "Reste",
+  "transactionFillRest": "Reporter le reste sur la dernière ligne",
+  "transactionLineAmount": "Montant de cette ligne",
+  "transactionFromAccount": "Compte d’origine",
+  "transactionToAccount": "Compte de destination",
+  "transactionChooseAccount": "Choisir un compte",
+  "transactionYesterday": "Hier",
+  "transactionPreviousDay": "Jour précédent",
+  "transactionNextDay": "Jour suivant",
+  "transactionNoFlag": "Aucun marqueur",
+  "transactionFlagHint": "Renommez un marqueur en modifiant son nom.",
+  "transactionChoose": "Choisir",
+  "transactionChosen": "Choisi",
+  "transactionNoteHint": "Ajouter une note",
+  "transactionClearedOn": "Figure sur le relevé de la banque",
+  "transactionClearedOff": "Pas encore sur le relevé de la banque",
+  "transactionKeep": "Conserver",
+  "transactionKeypadMinus": "Soustraire",
+  "transactionNoAccountTitle": "Ajoutez d’abord un compte",
+  "transactionNoAccountText": "Une opération se range dans un compte. Créez celui où elle a eu lieu, avec son solde d’aujourd’hui.",
+  "transactionPlanned": "Opération planifiée",
+  "@transactionPlanned": {
+    "description": "Confirms what was just saved"
+  },
+  "transactionSaved": "Opération enregistrée",
+  "transactionPartOf": "Part d’une opération de {amount}",
+  "@transactionPartOf": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionLineAmountOf": "Montant pour {category}",
+  "@transactionLineAmountOf": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionThisLine": "cette ligne",
+  "@transactionThisLine": {
+    "description": "In transactionLineAmountOf, a line without a category"
+  },
+  "transactionFlagName": "Nom du marqueur {color}",
+  "@transactionFlagName": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionRed": "Rouge",
+  "transactionOrange": "Orange",
+  "transactionGreen": "Vert",
+  "transactionBlue": "Bleu",
+  "transactionTeal": "Turquoise",
+  "transactionGray": "Gris",
+  "transactionDeleteText": "{payee} · {amount}. Son montant revient à la catégorie et au solde du compte. Vous pouvez annuler depuis l’historique.",
+  "@transactionDeleteText": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionDeleteTransferText": "{payee} · {amount}. Le virement disparaît des deux comptes. Vous pouvez annuler depuis l’historique.",
+  "@transactionDeleteTransferText": {
+    "placeholders": {
+      "payee": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabTitle": "Reprendre depuis YNAB",
+  "ynabExit": "Quitter la reprise",
+  "ynabSourceTitle": "D’où reprendre votre budget ?",
+  "ynabSourceText": "Pécule ne fait que lire : rien n’est modifié ni supprimé dans YNAB.",
+  "ynabSourceGroup": "Source de la reprise",
+  "ynabFileSource": "Fichier d’export",
+  "ynabFileSourceText": "Le plus simple. Tout se passe hors ligne, sans rien connecter.",
+  "ynabApiSource": "Accès direct, avec un jeton",
+  "ynabApiSourceText": "Le plus complet : objectifs et opérations planifiées suivent aussi.",
+  "ynabPickFile": "Choisir l’archive exportée de YNAB",
+  "ynabPickFileText": "L’archive .zip telle quelle, ou ses deux fichiers : le plan et le registre.",
+  "ynabRemoveFile": "Retirer l’archive",
+  "ynabFileTypes": "Export YNAB",
+  "ynabPlan": "Plan",
+  "ynabRegister": "Registre",
+  "ynabPlanFound": "{months, plural, one{{months} mois} other{{months} mois}} · {categories, plural, one{{categories} catégorie} other{{categories} catégories}}",
+  "@ynabPlanFound": {
+    "placeholders": {
+      "months": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "categories": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabRegisterFound": "{operations, plural, one{{operations} opération} other{{operations} opérations}} · {accounts, plural, one{{accounts} compte} other{{accounts} comptes}}",
+  "@ynabRegisterFound": {
+    "placeholders": {
+      "operations": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "accounts": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabHowFile": "Obtenir l’export",
+  "ynabNotYnab": "Ce fichier n’est pas un export de YNAB : il n’a ni plan ni registre.",
+  "ynabNoRegister": "Il manque le registre, le fichier des opérations. Donnez l’archive entière, ou ses deux fichiers ensemble.",
+  "ynabNoPlan": "Il manque le plan, le fichier des catégories. Donnez l’archive entière, ou ses deux fichiers ensemble.",
+  "ynabBadArchive": "Cette archive ne s’ouvre pas. Téléchargez-la de nouveau depuis YNAB.",
+  "ynabToken": "Jeton d’accès personnel",
+  "ynabTokenField": "Jeton d’accès personnel YNAB",
+  "ynabTokenHint": "Collez le jeton ici",
+  "ynabReadPlans": "Lire mes plans",
+  "ynabReread": "Relire",
+  "ynabReading": "Lecture…",
+  "ynabPlansFound": "Jeton valide · {count, plural, one{{count} plan trouvé} other{{count} plans trouvés}}",
+  "@ynabPlansFound": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabPlanToTake": "Plan à reprendre",
+  "ynabModified": "Modifié le {day}",
+  "@ynabModified": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabHowToken": "Créer le jeton",
+  "ynabTokenNote": "Le jeton sert à une seule lecture, depuis cet appareil. Il n’est ni enregistré ni envoyé à vos autres appareils. Vous pouvez le révoquer dans YNAB dès la reprise terminée.",
+  "ynabBadToken": "YNAB refuse ce jeton. Vérifiez qu’il est copié en entier, ou créez-en un autre.",
+  "ynabTooMany": "YNAB limite un jeton à 200 demandes par heure. Réessayez un peu plus tard.",
+  "ynabNotFound": "Ce plan n’existe plus dans YNAB. Relisez vos plans.",
+  "ynabUnreachable": "YNAB ne répond pas. Vérifiez la connexion de cet appareil, puis réessayez.",
+  "ynabNoPlans": "Ce compte YNAB n’a aucun plan à reprendre.",
+  "ynabCompareTitle": "Ce que chaque source reprend",
+  "ynabCompareTable": "Contenu repris selon la source",
+  "ynabContent": "Contenu",
+  "ynabTokenShort": "Jeton",
+  "ynabCarried": "Repris",
+  "ynabPartly": "Repris en partie",
+  "ynabNotCarried": "Non repris",
+  "ynabCompareAccounts": "Comptes, soldes et opérations",
+  "ynabComparePayees": "Tiers, notes, pointage",
+  "ynabCompareCategories": "Catégories, groupes, attributions de chaque mois",
+  "ynabCompareSplits": "Ventilations",
+  "ynabCompareSplitsNote": "Chaque part devient une opération",
+  "ynabCompareTypes": "Type de chaque compte",
+  "ynabCompareTypesNote": "Absent du fichier : à confirmer à l’étape suivante",
+  "ynabCompareHidden": "Catégories masquées",
+  "ynabCompareHiddenNote": "Le fichier ne dit pas lesquelles le sont",
+  "ynabContentTitle": "Voici ce qui a été lu",
+  "ynabContentFromPlan": "Tout vient du plan « {plan} ». Décochez ce que vous ne voulez pas reprendre.",
+  "@ynabContentFromPlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabContentFromFile": "Tout vient des deux fichiers de l’archive. Décochez ce que vous ne voulez pas reprendre.",
+  "ynabAccountsKept": "{kept} sur {all} repris",
+  "@ynabAccountsKept": {
+    "placeholders": {
+      "kept": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabTake": "Reprendre {name}",
+  "@ynabTake": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabClosed": "Clôturé",
+  "ynabTypeOf": "Type du compte {name}",
+  "@ynabTypeOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabTypeNote": "Le fichier ne dit pas de quel type est chaque compte : il est déduit du nom et des opérations. Corrigez-le si besoin, surtout pour les cartes et les comptes de suivi.",
+  "ynabCategoriesHint": "{groups, plural, one{{groups} groupe} other{{groups} groupes}} · {categories, plural, one{{categories} catégorie} other{{categories} catégories}}",
+  "@ynabCategoriesHint": {
+    "placeholders": {
+      "groups": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "categories": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabCardPaymentsTo": "Pas repris : la dépense à la carte est prise sur ses catégories",
+  "ynabTakeHidden": "{count, plural, one{Reprendre la catégorie masquée} other{Reprendre les {count} catégories masquées}}",
+  "@ynabTakeHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabHiddenText": "{count, plural, one{Elle arrive masquée, avec son historique.} other{Elles arrivent masquées, avec leur historique.}}",
+  "@ynabHiddenText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabWords": "Les mots changent, pas les données",
+  "ynabCheckTitle": "Vérifier avant de reprendre",
+  "ynabCheckText": "Les soldes calculés par Pécule sont comparés à ceux de YNAB, compte par compte.",
+  "ynabHistory": "Historique à reprendre",
+  "ynabAllHistory": "Tout l’historique",
+  "ynabAllHistoryText": "{months, plural, one{{months} mois} other{{months} mois}}, depuis {since}. Statistiques complètes dès le premier jour.",
+  "@ynabAllHistoryText": {
+    "placeholders": {
+      "months": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabSinceYear": "Depuis le 1er janvier {year}",
+  "@ynabSinceYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabSinceYearText": "Un solde de départ par compte remplace ce qui précède.",
+  "ynabBalancesOnly": "Les soldes seulement",
+  "ynabBalancesOnlyText": "Un nouveau départ : comptes, catégories et attributions du mois en cours.",
+  "ynabOperationsShort": "{count, plural, =0{Aucune op.} other{{count} op.}}",
+  "@ynabOperationsShort": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabNameNote": "Le nom que porte le budget dans Pécule, sur tous vos appareils.",
+  "ynabNameMissing": "Donnez un nom au budget.",
+  "ynabReplaceNote": "La reprise remplace le budget de cet appareil, en une seule action : « Annuler » le remet tel qu’il était.",
+  "ynabBalanceCheck": "Contrôle des soldes",
+  "ynabBalanceTable": "Soldes dans YNAB et dans Pécule",
+  "ynabSame": "Identiques",
+  "ynabDiffer": "Différents",
+  "ynabNotGiven": "Non fourni",
+  "ynabMismatch": "{count, plural, one{Un montant diffère de YNAB.} other{{count} montants diffèrent de YNAB.}}",
+  "@ynabMismatch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabToAssignNotGiven": "L’export fichier ne donne pas le reste à attribuer de YNAB : celui de Pécule est calculé à partir des attributions et des opérations.",
+  "ynabToAssignCards": "Ce qui était attribué aux paiements des cartes revient au reste à attribuer : Pécule n’a pas ces catégories.",
+  "ynabToAssignChoices": "Les comptes ou catégories laissés de côté changent le reste à attribuer.",
+  "ynabTodo": "À refaire à la main",
+  "ynabTodoGoalsText": "L’export fichier ne les contient pas. Les catégories arrivent sans objectif.",
+  "ynabTodoScheduledText": "Absentes du registre exporté : à recréer dans Planifiées.",
+  "ynabSkippedGoals": "{count, plural, one{{count} objectif non repris} other{{count} objectifs non repris}}",
+  "@ynabSkippedGoals": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabSkippedScheduled": "{count, plural, one{{count} opération planifiée non reprise} other{{count} opérations planifiées non reprises}}",
+  "@ynabSkippedScheduled": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabUseToken": "Les reprendre aussi, avec un jeton d’accès",
+  "ynabAllIn": "Repris aussi grâce au jeton : {goals, plural, one{{goals} objectif} other{{goals} objectifs}} et {scheduled, plural, one{{scheduled} opération planifiée} other{{scheduled} opérations planifiées}}. Rien à refaire à la main.",
+  "@ynabAllIn": {
+    "placeholders": {
+      "goals": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "scheduled": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabDoneTitle": "Budget repris",
+  "ynabDoneMatch": "Les soldes concordent avec YNAB. Votre abonnement et vos données là-bas ne sont pas touchés.",
+  "ynabDoneText": "Votre abonnement et vos données dans YNAB ne sont pas touchés.",
+  "ynabOpeningsOnly": "Soldes de départ",
+  "ynabDoneExtras": "Objectifs · planifiées",
+  "ynabOpenBudget": "Ouvrir le budget",
+  "ynabOpenBank": "Connecter ma banque",
+  "ynabOpenDevices": "Ajouter mes autres appareils",
+  "ynabSource": "Source",
+  "ynabTokenSource": "Jeton d’accès",
+  "ynabToChoose": "À choisir",
+  "ynabDestination": "Destination",
+  "ynabReplacesBudget": "Remplace ce budget",
+  "ynabBalancesOn": "Soldes au {day}",
+  "@ynabBalancesOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabOperations": "{count, plural, =0{Soldes de départ seulement} one{{count} opération} other{{count} opérations}}",
+  "@ynabOperations": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabAccountsOf": "{kept} sur {all}",
+  "@ynabAccountsOf": {
+    "placeholders": {
+      "kept": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabBarText": "{source} · {accounts, plural, one{{accounts} compte} other{{accounts} comptes}} · {operations}",
+  "@ynabBarText": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "accounts": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "operations": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabNextSource": "Pécule lit le contenu et vous montre les comptes et les catégories trouvés. Rien n’est encore créé.",
+  "ynabNextContent": "Vous choisissez la profondeur d’historique, puis les soldes sont comparés à ceux de YNAB.",
+  "ynabNextCheck": "Le budget est créé sur cet appareil. Vos autres appareils le recevront à leur prochaine synchro.",
+  "ynabReadContent": "Lire le contenu",
+  "ynabTakeOver": "Reprendre le budget",
+  "ynabTakingOver": "Reprise en cours…",
+  "ynabTakingOverShort": "Reprise…",
+  "ynabWriting": "Écriture du budget sur cet appareil…",
+  "ynabReadingContent": "Lecture du contenu…",
+  "ynabFailed": "La reprise n’a pas pu être enregistrée. Rien n’a été modifié.",
+  "ynabFromImport": "Vous venez de YNAB ?",
+  "ynabFromImportText": "Reprenez tout le budget d’un coup plutôt qu’un compte à la fois.",
+  "ynabFromSetupText": "Avec son fichier d’export ou un jeton d’accès. Les soldes sont vérifiés avant la reprise.",
+  "ynabStepCheck": "Vérification",
+  "ynabStepSourceLong": "Choisir la source",
+  "ynabStepContentLong": "Comptes et catégories",
+  "ynabDetected": "Détecté : colonnes séparées par des {separator, select, tab{tabulations} other{virgules}}, {decimal, select, comma{virgule décimale} other{point décimal}}, dates au format {dates}.",
+  "@ynabDetected": {
+    "placeholders": {
+      "separator": {
+        "type": "String"
+      },
+      "decimal": {
+        "type": "String"
+      },
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabFileHow1": "Ouvrez YNAB dans un navigateur : l’export n’existe pas dans ses applications mobiles.",
+  "ynabFileHow2": "Cliquez sur le nom du plan, en haut à gauche, puis sur « Export Plan ».",
+  "ynabFileHow3": "Donnez ici l’archive téléchargée, telle quelle.",
+  "ynabApiHow1": "Dans YNAB sur le web, ouvrez « Account Settings », puis « Developer Settings ».",
+  "ynabApiHow2": "Sous « Personal Access Tokens », créez un jeton avec « New Token ». Un compte créé avec Google ou Apple doit d’abord se donner un mot de passe.",
+  "ynabApiHow3": "Copiez-le aussitôt : YNAB ne l’affiche en clair qu’une seule fois.",
+  "ynabFilesFound": "{count, plural, one{{count} fichier reconnu} other{{count} fichiers reconnus}}",
+  "@ynabFilesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabOperationCount": "{count, plural, one{{count} opération} other{{count} opérations}}",
+  "@ynabOperationCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabOffBudget": "{operations} · hors budget",
+  "@ynabOffBudget": {
+    "placeholders": {
+      "operations": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabAccountWord": "{count, plural, one{compte} other{comptes}}",
+  "@ynabAccountWord": {
+    "description": "Under the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabCategoryWord": "{count, plural, one{catégorie} other{catégories}}",
+  "@ynabCategoryWord": {
+    "description": "Under the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabOperationWord": "{count, plural, one{opération} other{opérations}}",
+  "@ynabOperationWord": {
+    "description": "Under the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabMonthWord": "{count, plural, one{mois de budget} other{mois de budget}}",
+  "@ynabMonthWord": {
+    "description": "Under the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabAllMatch": "Tout concorde au centime : {accounts, plural, one{{accounts} compte} other{{accounts} comptes}}.",
+  "@ynabAllMatch": {
+    "placeholders": {
+      "accounts": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabAllMatchToAssign": "Tout concorde au centime : {accounts, plural, one{{accounts} compte} other{{accounts} comptes}} et le reste à attribuer.",
+  "@ynabAllMatchToAssign": {
+    "placeholders": {
+      "accounts": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ynabSkippedGoalsText": "{names} : Pécule ne suit pas ce genre d’objectif.",
+  "@ynabSkippedGoalsText": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "ynabSkippedScheduledText": "{names} : {count, plural, one{ventilée} other{ventilées}} ou d’un rythme que Pécule ne connaît pas.",
+  "@ynabSkippedScheduledText": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ynabSourceMark": "{source} : {mark}",
+  "@ynabSourceMark": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  }
+}

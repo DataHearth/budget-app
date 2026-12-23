@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: app_fr.arb
+nullable-getter: false
+# The generated `localizationsDelegates` still names the deprecated Material
+# delegate of flutter_localizations. The app does not use it.
+header: "// ignore_for_file: deprecated_member_use"

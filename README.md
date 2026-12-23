@@ -56,3 +56,7 @@ then builds a signed APK and publishes it to the `edge` release, replaced on
 each build. Signing needs the `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`
 secrets. The Linux, Windows and macOS builds join the release once they are
 ready; those of Windows and macOS are not signed. iOS is only compiled.
+
+## License
+
+[GPL-3.0-or-later](LICENSE)

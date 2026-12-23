@@ -53,6 +53,43 @@ Future<void> _createAsso(WidgetTester tester) async {
 }
 
 void main() {
+  testApp(
+    'a phone that has a budget joins a device from its settings',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.text('Plus'));
+      await tapOn(tester, find.text(l10n.syncSummaryAlone));
+      await tapOn(tester, find.bySemanticsLabel(l10n.syncJoin));
+      expect(find.text(l10n.syncJoinText), findsOneWidget);
+      expect(await _held(tester), 2);
+
+      await _back(tester);
+      expect(find.text(l10n.onboardingCreate), findsOneWidget);
+      await _back(tester);
+      expect(find.text('184,00\u00A0€'), findsOneWidget);
+      expect(await _held(tester), 1);
+    },
+  );
+
+  testApp('a phone joins a device from the list of budgets', _phone, (
+    tester,
+  ) async {
+    await _openList(tester);
+    await tapOn(tester, find.text(l10n.syncJoin));
+    expect(find.text(l10n.syncJoinText), findsOneWidget);
+  });
+
+  testApp('a desktop joins a device from the menu of budgets', _desktop, (
+    tester,
+  ) async {
+    await tapOn(
+      tester,
+      find.bySemanticsLabel(l10n.settingsSwitchBudget('Budget perso')),
+    );
+    await tapOn(tester, find.text(l10n.syncJoin));
+    expect(find.text(l10n.syncJoinText), findsOneWidget);
+  });
+
   testApp('a phone creates a budget and goes from one to the other', _phone, (
     tester,
   ) async {

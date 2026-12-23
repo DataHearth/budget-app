@@ -2151,6 +2151,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get budgetsCreateText => 'Partir de zéro ou importer un fichier';
 
   @override
+  String get budgetsJoinText => 'Recevoir son budget ici, à côté des autres';
+
+  @override
   String get budgetsChange => 'Changer de budget';
 
   @override
@@ -6016,7 +6019,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncPairText =>
-      'Sur le nouvel appareil, ouvrez Pécule, choisissez « Rejoindre un appareil » et scannez ce code. Les deux appareils doivent être sur le même Wi-Fi.';
+      'Sur le nouvel appareil, ouvrez Pécule, choisissez « Rejoindre un appareil » et scannez ce code. S’il a déjà un budget, c’est dans Réglages, Appareils et synchro. Les deux appareils doivent être sur le même Wi-Fi.';
 
   @override
   String get syncHidden =>
@@ -6089,6 +6092,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncJoin => 'Rejoindre un appareil';
+
+  @override
+  String get syncJoinDesc =>
+      'Reçoit ici le budget d’un autre appareil, à côté de ceux que vous avez déjà.';
+
+  @override
+  String get syncJoinHere => 'Rejoindre';
 
   @override
   String get syncJoinText =>

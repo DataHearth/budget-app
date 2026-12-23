@@ -78,7 +78,15 @@ const _numberStyles = [
 /// a few groups, from a YNAB budget or from a backup, and points at where
 /// its transactions will come from. Or receives it from another device.
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key, required this.onDone, this.onLeave});
+  const OnboardingScreen({
+    super.key,
+    required this.onDone,
+    this.joining = false,
+    this.onLeave,
+  });
+
+  /// Starts on receiving the budget from another device.
+  final bool joining;
 
   final SetupDone onDone;
 
@@ -91,7 +99,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  var _step = _Step.welcome;
+  late var _step = widget.joining ? _Step.join : _Step.welcome;
 
   /// Which way the last move went, for the entrance of the next step; null
   /// before any.
@@ -124,6 +132,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void initState() {
     super.initState();
     _form.addListener(() => setState(() {}));
+    if (widget.joining) scheduleMicrotask(_sync.look);
   }
 
   @override

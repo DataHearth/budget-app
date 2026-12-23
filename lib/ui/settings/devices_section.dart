@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/budgets.dart';
 import '../../app/device_sync.dart';
 import '../../app/preferences.dart';
 import '../../l10n/l10n.dart';
@@ -116,6 +117,16 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
                 semanticLabel: l10n.syncAdd,
                 tone: ButtonTone.accent,
                 onTap: _add,
+              ),
+            ),
+            SettingRow(
+              label: l10n.syncJoin,
+              description: l10n.syncJoinDesc,
+              trailing: RowButton(
+                label: l10n.syncJoinHere,
+                semanticLabel: l10n.syncJoin,
+                onTap: () =>
+                    unawaited(ref.read(budgetsProvider).create(joining: true)),
               ),
             ),
           ],

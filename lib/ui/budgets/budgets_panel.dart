@@ -91,6 +91,12 @@ class _BudgetList extends ConsumerWidget {
           text: l10n.budgetsCreateText,
           onTap: () => unawaited(budgets.create()),
         ),
+        _BudgetRow(
+          icon: PcIcons.devices,
+          title: l10n.syncJoin,
+          text: l10n.budgetsJoinText,
+          onTap: () => unawaited(budgets.create(joining: true)),
+        ),
       ],
     );
   }

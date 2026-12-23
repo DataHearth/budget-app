@@ -2142,6 +2142,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetsCreateText => 'Start from scratch or import a file';
 
   @override
+  String get budgetsJoinText => 'Receive its budget here, next to the others';
+
+  @override
   String get budgetsChange => 'Switch budget';
 
   @override
@@ -5976,7 +5979,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncPairText =>
-      'On the new device, open Pécule, choose “Join a device” and scan this code. Both devices must be on the same Wi-Fi.';
+      'On the new device, open Pécule, choose “Join a device” and scan this code. If it already has a budget, this is in Settings, Devices and sync. Both devices must be on the same Wi-Fi.';
 
   @override
   String get syncHidden =>
@@ -6049,6 +6052,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncJoin => 'Join a device';
+
+  @override
+  String get syncJoinDesc =>
+      'Receives the budget of another device here, next to those you already have.';
+
+  @override
+  String get syncJoinHere => 'Join';
 
   @override
   String get syncJoinText =>

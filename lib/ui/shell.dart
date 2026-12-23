@@ -1532,6 +1532,11 @@ class _BudgetSwitcher extends ConsumerWidget {
             ),
           ),
         action(PcIcons.plus, l10n.commonNewBudget, budgets.create),
+        action(
+          PcIcons.devices,
+          l10n.syncJoin,
+          () => budgets.create(joining: true),
+        ),
         Container(
           height: 1,
           width: 224,

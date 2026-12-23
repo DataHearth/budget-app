@@ -3429,6 +3429,12 @@ abstract class AppLocalizations {
   /// **'Partir de zéro ou importer un fichier'**
   String get budgetsCreateText;
 
+  /// No description provided for @budgetsJoinText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recevoir son budget ici, à côté des autres'**
+  String get budgetsJoinText;
+
   /// No description provided for @budgetsChange.
   ///
   /// In fr, this message translates to:
@@ -9177,7 +9183,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncPairText.
   ///
   /// In fr, this message translates to:
-  /// **'Sur le nouvel appareil, ouvrez Pécule, choisissez « Rejoindre un appareil » et scannez ce code. Les deux appareils doivent être sur le même Wi-Fi.'**
+  /// **'Sur le nouvel appareil, ouvrez Pécule, choisissez « Rejoindre un appareil » et scannez ce code. S’il a déjà un budget, c’est dans Réglages, Appareils et synchro. Les deux appareils doivent être sur le même Wi-Fi.'**
   String get syncPairText;
 
   /// No description provided for @syncHidden.
@@ -9287,6 +9293,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Rejoindre un appareil'**
   String get syncJoin;
+
+  /// No description provided for @syncJoinDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçoit ici le budget d’un autre appareil, à côté de ceux que vous avez déjà.'**
+  String get syncJoinDesc;
+
+  /// No description provided for @syncJoinHere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejoindre'**
+  String get syncJoinHere;
 
   /// No description provided for @syncJoinText.
   ///

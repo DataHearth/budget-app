@@ -23,11 +23,20 @@ const firstBudget = 'pecule';
 /// A budget open on this device: its database, and all that the app keeps in
 /// memory about it.
 class OpenBudget {
-  OpenBudget._(this.id, this.db, {required this.needsSetup, this.problem});
+  OpenBudget._(
+    this.id,
+    this.db, {
+    required this.needsSetup,
+    this.joining = false,
+    this.problem,
+  });
 
   final String id;
   final AppDatabase db;
   final bool needsSetup;
+
+  /// Its setup opens on receiving it from another device.
+  final bool joining;
 
   /// Why its database does not open; null when it does.
   final Object? problem;
@@ -183,12 +192,13 @@ class Budgets extends ChangeNotifier {
     }
   }
 
-  Future<OpenBudget> _start(String id) async {
+  Future<OpenBudget> _start(String id, {bool joining = false}) async {
     final (:db, :needsSetup, :problem) = await _openDatabase(id);
     final budget = OpenBudget._(
       id,
       db,
       needsSetup: needsSetup,
+      joining: joining,
       problem: problem,
     );
     budget.container = ProviderContainer(
@@ -255,11 +265,12 @@ class Budgets extends ChangeNotifier {
     await _show(await _start(id), erase: canLeave, home: id);
   });
 
-  /// Opens a new budget on its setup. It only counts once [keep] is called.
-  Future<void> create() => _inTurn(() async {
+  /// Opens a new budget on its setup, or on [joining] a device that has it. It
+  /// only counts once [keep] is called.
+  Future<void> create({bool joining = false}) => _inTurn(() async {
     final id = _newId();
     await _device.addBudget(id, BudgetState.draft);
-    await _show(await _start(id), erase: canLeave);
+    await _show(await _start(id, joining: joining), erase: canLeave);
   });
 
   /// Goes back to the budget that was open before [create].

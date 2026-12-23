@@ -221,6 +221,7 @@ class _HomeState extends ConsumerState<_Home> {
         ? const BrokenBudgetScreen()
         : budget.needsSetup && !_setUp
         ? OnboardingScreen(
+            joining: budget.joining,
             onDone: (opening) {
               unawaited(budgets.keep());
               setState(() {

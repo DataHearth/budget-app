@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,9 +10,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/app_switcher.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/bank_sync.dart';
+import 'package:pecule/app/sealed_backup.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/data/database.dart' show AppDatabase;
+import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/rules.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/panel.dart';
@@ -686,6 +690,139 @@ void main() {
         () async => (name: 'x.json', bytes: Uint8List.fromList([1, 2])),
       ),
     ],
+  );
+
+  /// A key of the password « correct », cheap to derive again.
+  Future<BackupKey> lightKey() => BackupKey.derive('correct', {
+    'salt': 'c2Vs',
+    'memory': 64,
+    'iterations': 1,
+    'parallelism': 1,
+  });
+
+  String? exported;
+
+  testApp(
+    'backups are encrypted with a password, the CSV export is not',
+    _phone,
+    (tester) async {
+      Future<List<bool>> sealed() async => (await tester.runAsync(
+        () async => [
+          for (final f in await listBackups(backups))
+            isSealed(readBackup(await f.readAsBytes())),
+        ],
+      ))!;
+
+      Future<void> backUp() async {
+        clock = clock.add(const Duration(hours: 1));
+        await tapOn(tester, find.text(Prefs.devices));
+        await tapOn(
+          tester,
+          find.descendant(
+            of: find.widgetWithText(SettingRow, Prefs.backupNow),
+            matching: find.byType(RowButton),
+          ),
+        );
+        await _io(tester, find.text(Prefs.backupWhen(clock, clock)));
+        await tapOn(tester, _label(Prefs.backHome));
+      }
+
+      await _open(tester, Prefs.security);
+      expect(find.text(Prefs.backupPassword), findsNothing);
+      await tapOn(tester, _toggle(Prefs.encryptBackups));
+      expect(find.text(Prefs.setPasswordText), findsOneWidget);
+      await tester.enterText(_code(Prefs.password), 'court');
+      await tester.enterText(_code(Prefs.passwordAgain), 'court');
+      await tapOn(tester, find.text(Prefs.passwordSave));
+      expect(find.text(Prefs.passwordShort), findsOneWidget);
+      await tester.enterText(_code(Prefs.password), 'mot de passe');
+      await tapOn(tester, find.text(Prefs.passwordSave));
+      expect(find.text(Prefs.passwordDiffers), findsOneWidget);
+      await tester.enterText(_code(Prefs.passwordAgain), 'mot de passe');
+      await tapOn(tester, find.text(Prefs.passwordSave));
+      await _io(tester, find.text(Prefs.backupPassword));
+      expect(find.text(Prefs.backupPassword), findsOneWidget);
+      await tapOn(tester, _label(Prefs.backHome));
+
+      await backUp();
+      expect(await sealed(), [true, false]);
+
+      await tapOn(tester, find.text(Prefs.data));
+      expect(find.text(Prefs.exportJsonSealed), findsOneWidget);
+      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportJson}'));
+      expect(isSealed(readBackup(utf8.encode(exported!))), isTrue);
+      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportCsv}'));
+      expect(exported, contains(Prefs.csvHeader.first));
+      await tapOn(tester, _label(Prefs.backHome));
+
+      await tapOn(tester, find.text(Prefs.security));
+      await tapOn(tester, _toggle(Prefs.encryptBackups));
+      await tapOn(tester, find.text(Prefs.stopEncryptingConfirm));
+      expect(find.text(Prefs.backupPassword), findsNothing);
+      await tapOn(tester, _label(Prefs.backHome));
+      await backUp();
+      expect(await sealed(), [false, true, false]);
+    },
+    backups: () => backups,
+    overrides: [
+      fileSaverProvider.overrideWithValue((name, content) async {
+        exported = content;
+        return name;
+      }),
+    ],
+  );
+
+  PickedFile? sealedFile;
+
+  testApp(
+    'an encrypted backup asks for its password',
+    _phone,
+    (tester) async {
+      Future<void> pick() async {
+        await tapOn(tester, find.text(Prefs.restoreCta));
+        await tapOn(tester, find.text(Prefs.restoreOther));
+      }
+
+      sealedFile = await tester.runAsync(() async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final repo = BudgetRepository(db, await Journal.open(db));
+        await repo.finishSetup(['Vacances']);
+        final text = await backupText(await repo.snapshot(), await lightKey());
+        await db.close();
+        return (name: 'copie.json', bytes: utf8.encode(text));
+      });
+      await _open(tester, Prefs.devices);
+      await pick();
+      expect(find.text(Prefs.restoreSealedText), findsOneWidget);
+      await tester.enterText(_code(Prefs.password), 'faux');
+      await tapOn(tester, find.text(Prefs.restoreOpen));
+      await _io(tester, find.text(Prefs.wrongPassword));
+      expect(find.text(Prefs.wrongPassword), findsOneWidget);
+      await tester.enterText(_code(Prefs.password), 'correct');
+      await tapOn(tester, find.text(Prefs.restoreOpen));
+      final title = find.text(Prefs.restoreTitle('copie.json'));
+      await _io(tester, title);
+      await tapOn(tester, find.text(Prefs.restoreConfirm).last);
+      await _io(tester, find.text(Prefs.restored));
+      expect(find.text(Prefs.restored), findsOneWidget);
+
+      // Giving up leaves everything as it was.
+      await pick();
+      await tapOn(tester, _label(CommonLabels.close));
+      expect(title, findsNothing);
+
+      final whole = sealedFile!.bytes;
+      sealedFile = (
+        name: 'copie.json',
+        bytes: Uint8List.sublistView(whole, 0, whole.length - 9),
+      );
+      await pick();
+      expect(find.text(Prefs.restoreSealedText), findsNothing);
+      expect(find.text(Prefs.restoreDamaged), findsOneWidget);
+      await _open(tester, Prefs.categories);
+      expect(_field('Vacances'), findsOneWidget);
+    },
+    overrides: [backupPickerProvider.overrideWithValue(() async => sealedFile)],
   );
 
   testApp('the app locks with a code when it comes back', _phone, (

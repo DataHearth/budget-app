@@ -1,21 +1,21 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/device_sync.dart';
 import '../../app/providers.dart';
+import '../../app/sealed_backup.dart';
 import '../../budget/settings.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
-import '../../data/budget_repository.dart';
 import '../../sync/pairing.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
+import '../settings/backup_password.dart';
 import '../settings/settings_screen.dart'
     show SettingsSection, backupPickerProvider;
 import '../settings/settings_widgets.dart';
@@ -102,7 +102,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   var _start = _Start.scratch;
   final _removed = <String>{};
   _Backup? _backup;
-  var _backupBad = false;
+  BackupProblem? _backupProblem;
 
   final _form = JoinForm();
 
@@ -242,27 +242,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final picked = await ref.read(backupPickerProvider)();
     if (picked == null || !mounted) return;
     try {
-      final content =
-          jsonDecode(utf8.decode(picked.bytes)) as Map<String, Object?>;
-      final tables = content['tables'];
-      if (content['format'] != backupFormat || tables is! Map) {
-        throw const FormatException();
-      }
+      final content = await openBackup(context, picked.bytes);
+      if (content == null || !mounted) return;
+      final tables = content['tables']! as Map;
       int live(String table) => (tables[table] as List? ?? const [])
           .whereType<Map>()
           .where((r) => r['deleted'] != true && r['deleted'] != 1)
           .length;
       setState(() {
-        _backupBad = false;
+        _backupProblem = null;
         _backup = (
           file: picked.name,
           content: content,
           holds: Onboard.backupHolds(live('accounts'), live('categories')),
         );
       });
-    } catch (_) {
+    } on BackupException catch (e) {
       setState(() {
-        _backupBad = true;
+        _backupProblem = e.problem;
         _backup = null;
       });
     }
@@ -732,7 +729,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                       Text(Onboard.backupWins, style: hint),
                     ],
-                    if (_backupBad) const WarnNote(Onboard.backupBad),
+                    if (_backupProblem case final problem?)
+                      WarnNote(Prefs.backupProblem(problem)),
                   ],
                 ),
               ),

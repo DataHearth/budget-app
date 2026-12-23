@@ -204,7 +204,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: c.textSecondary),
                   ),
-                  _CodeField(
+                  SecretField(
                     label: Prefs.code,
                     controller: _code,
                     autofocus: true,
@@ -224,13 +224,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 }
 
-class _CodeField extends StatelessWidget {
-  const _CodeField({
+/// A code, or a password, typed without showing it nor letting the keyboard
+/// learn it.
+class SecretField extends StatelessWidget {
+  const SecretField({
+    super.key,
     required this.label,
     required this.controller,
     this.autofocus = false,
     this.error,
     this.onSubmitted,
+    this.digits = true,
   });
 
   final String label;
@@ -238,6 +242,9 @@ class _CodeField extends StatelessWidget {
   final bool autofocus;
   final String? error;
   final ValueChanged<String>? onSubmitted;
+
+  /// The digits of a code rather than any text.
+  final bool digits;
 
   @override
   Widget build(BuildContext context) {
@@ -264,13 +271,17 @@ class _CodeField extends StatelessWidget {
             autocorrect: false,
             enableSuggestions: false,
             enableIMEPersonalizedLearning: false,
-            keyboardType: TextInputType.number,
+            keyboardType: digits ? TextInputType.number : null,
             inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(8),
+              if (digits) ...[
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(8),
+              ],
             ],
             onSubmitted: onSubmitted,
-            style: const TextStyle(fontSize: 18, letterSpacing: 6),
+            style: digits
+                ? const TextStyle(fontSize: 18, letterSpacing: 6)
+                : const TextStyle(fontSize: 14.5),
             decoration: fieldDecoration(context).copyWith(errorText: error),
           ),
         ),
@@ -345,12 +356,12 @@ class _SetCodeState extends ConsumerState<_SetCode> {
                     color: context.colors.textSecondary,
                   ),
                 ),
-                _CodeField(
+                SecretField(
                   label: Prefs.code,
                   controller: _code,
                   autofocus: true,
                 ),
-                _CodeField(
+                SecretField(
                   label: Prefs.codeAgain,
                   controller: _again,
                   error: _error,
@@ -420,7 +431,7 @@ class _RemoveCodeState extends ConsumerState<_RemoveCode> {
                   color: context.colors.textSecondary,
                 ),
               ),
-              _CodeField(
+              SecretField(
                 label: Prefs.code,
                 controller: _code,
                 autofocus: true,

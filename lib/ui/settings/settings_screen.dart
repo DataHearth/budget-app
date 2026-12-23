@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -14,6 +13,7 @@ import '../../app/bank_sync.dart';
 import '../../app/device_sync.dart';
 import '../../app/preferences.dart';
 import '../../app/providers.dart';
+import '../../app/sealed_backup.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/payees.dart';
 import '../../budget/schedule.dart';
@@ -30,6 +30,7 @@ import '../panel.dart';
 import '../stats/stats_export.dart';
 import '../sync/sync_line.dart';
 import '../widgets.dart';
+import 'backup_password.dart';
 import 'categories_screen.dart';
 import 'devices_section.dart';
 import 'lock.dart';
@@ -208,6 +209,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await _pref('biometrics', '$on');
   }
 
+  Future<void> _stopEncrypting() async {
+    final sure = await askPanel(
+      context,
+      title: Prefs.stopEncrypting,
+      text: Prefs.stopEncryptingText,
+      confirm: Prefs.stopEncryptingConfirm,
+    );
+    if (sure) await _pref('backup_key', null);
+  }
+
   Future<void> _backupNow() async {
     if (_backing == 'run') return;
     setState(() => _backing = 'run');
@@ -306,14 +317,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     final file = picked;
     if (file == null || !mounted) return;
-    Map<String, Object?> backup;
+    final Map<String, Object?>? backup;
     try {
-      backup = jsonDecode(utf8.decode(file.bytes)) as Map<String, Object?>;
-      if (backup['format'] != backupFormat) throw const FormatException();
-    } catch (_) {
-      _show(Prefs.restoreBad, ok: false);
+      backup = await openBackup(context, file.bytes);
+    } on BackupException catch (e) {
+      _show(Prefs.backupProblem(e.problem), ok: false);
       return;
     }
+    if (backup == null || !mounted) return;
     final sure = await askPanel(
       context,
       title: Prefs.restoreTitle(file.name),
@@ -322,7 +333,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (!sure) return;
     try {
-      await _act((r) => r.restore(backup));
+      await _act((r) => r.restore(backup!));
       if (mounted) _show(Prefs.restored);
     } on FormatException {
       if (mounted) _show(Prefs.restoreBad, ok: false);
@@ -344,10 +355,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   );
 
   Future<void> _exportJson() async {
+    final key = ref.read(prefsProvider).backupKey;
     final repo = await ref.read(repositoryProvider.future);
     await _save(
       'pecule-sauvegarde-${_day(ref.read(todayProvider))}.json',
-      backupText(await repo.snapshot()),
+      await backupText(await repo.snapshot(), key),
     );
   }
 
@@ -871,6 +883,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   ) {
     final c = context.colors;
     final prefs = ref.watch(prefsProvider);
+    final encrypted = prefs.backupKey != null;
     final settings = readSettings(data.settings);
     final columns = widget.desktop ? 2 : 1;
 
@@ -1284,6 +1297,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   bg: c.okBackground,
                 ),
               ),
+              ToggleRow(
+                label: Prefs.encryptBackups,
+                description: Prefs.encryptBackupsDesc,
+                value: encrypted,
+                onChanged: (on) =>
+                    on ? setBackupPassword(context) : _stopEncrypting(),
+              ),
+              if (encrypted)
+                SettingRow(
+                  label: Prefs.backupPassword,
+                  description: Prefs.backupPasswordDesc,
+                  trailing: RowButton(
+                    label: Prefs.backupPasswordCta,
+                    onTap: () => setBackupPassword(context),
+                  ),
+                ),
             ],
           ),
         ];
@@ -1327,7 +1356,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SettingRow(
                 label: Prefs.exportJson,
-                description: Prefs.exportJsonDesc,
+                description: encrypted
+                    ? Prefs.exportJsonSealed
+                    : Prefs.exportJsonDesc,
                 trailing: RowButton(
                   label: Prefs.exportCta,
                   semanticLabel: '${Prefs.exportCta} : ${Prefs.exportJson}',

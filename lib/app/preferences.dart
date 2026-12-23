@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/pecule_colors.dart';
 import 'providers.dart';
+import 'sealed_backup.dart';
 
 enum ThemeChoice { system, light, dark }
 
@@ -61,6 +64,13 @@ class Preferences {
   BackupEvery get backupEvery =>
       _pick(BackupEvery.values, 'backup_every', BackupEvery.day);
   DateTime? get lastBackup => DateTime.tryParse(values['last_backup'] ?? '');
+
+  /// Encrypts the backups; null when they are not. The password it was made
+  /// from is not kept.
+  BackupKey? get backupKey => switch (values['backup_key']) {
+    final json? => BackupKey.fromJson(jsonDecode(json) as Map<String, Object?>),
+    null => null,
+  };
 
   /// SHA-256 of the lock code salted with [lockSalt]; null when the app
   /// does not lock.

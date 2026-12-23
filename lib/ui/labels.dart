@@ -1,5 +1,6 @@
 import '../app/device_sync.dart';
 import '../app/preferences.dart';
+import '../app/sealed_backup.dart';
 import '../budget/budget_math.dart';
 import '../budget/schedule.dart';
 import '../budget/settings.dart';
@@ -1616,6 +1617,20 @@ abstract final class Prefs {
       'fait depuis disparaît, mais « Annuler » le rétablit.';
   static const restoreConfirm = 'Restaurer';
   static const restoreBad = 'Ce fichier n’est pas une sauvegarde de Pécule.';
+  static const restoreDamaged =
+      'Ce fichier de sauvegarde est abîmé ou incomplet.';
+  static const restoreNewer =
+      'Cette sauvegarde vient d’une version plus récente de Pécule.';
+  static String backupProblem(BackupProblem problem) => switch (problem) {
+    BackupProblem.unknown => restoreBad,
+    BackupProblem.damaged => restoreDamaged,
+    BackupProblem.newer => restoreNewer,
+  };
+  static const restoreSealed = 'Sauvegarde chiffrée';
+  static const restoreSealedText =
+      'Saisissez le mot de passe choisi pour chiffrer cette sauvegarde.';
+  static const restoreOpen = 'Déchiffrer';
+  static const wrongPassword = 'Mot de passe incorrect.';
   static const restored = 'Sauvegarde restaurée';
 
   static const appLanguage = 'Langue de l’application';
@@ -1840,6 +1855,31 @@ abstract final class Prefs {
   static const encryption = 'Chiffrement';
   static const encryptionNote =
       'Sans compte ni serveur, la sécurité tient à vos appareils.';
+  static const encryptBackups = 'Chiffrer les sauvegardes';
+  static const encryptBackupsDesc =
+      'Les fichiers de sauvegarde sont illisibles sans leur mot de passe. '
+      'L’export des opérations en CSV, lui, n’est jamais chiffré.';
+  static const backupPassword = 'Mot de passe de sauvegarde';
+  static const backupPasswordDesc =
+      'Le changer ne vaut que pour les prochaines sauvegardes\u00A0: les '
+      'précédentes gardent le leur.';
+  static const backupPasswordCta = 'Changer';
+  static const setPassword = 'Choisir un mot de passe';
+  static const setPasswordText =
+      'Il sera demandé pour restaurer une sauvegarde. Personne ne peut le '
+      'retrouver\u00A0: si vous le perdez, les fichiers chiffrés avec lui '
+      'sont illisibles pour toujours. Les sauvegardes déjà enregistrées '
+      'restent comme elles sont.';
+  static const password = 'Mot de passe';
+  static const passwordAgain = 'Le même mot de passe, encore';
+  static const passwordShort = 'Au moins 8 caractères.';
+  static const passwordDiffers = 'Les deux mots de passe diffèrent.';
+  static const passwordSave = 'Chiffrer avec ce mot de passe';
+  static const stopEncrypting = 'Ne plus chiffrer les sauvegardes\u00A0?';
+  static const stopEncryptingText =
+      'Les prochaines sauvegardes seront lisibles par qui ouvre le fichier. '
+      'Celles déjà chiffrées demanderont toujours leur mot de passe.';
+  static const stopEncryptingConfirm = 'Ne plus chiffrer';
 
   static const importTitle = 'Importer';
   static const ynab = 'Budget YNAB';
@@ -1857,6 +1897,8 @@ abstract final class Prefs {
   static const exportJson = 'Sauvegarde complète en JSON';
   static const exportJsonDesc =
       'Comptes, catégories, objectifs, règles et historique.';
+  static const exportJsonSealed =
+      '$exportJsonDesc Chiffrée avec votre mot de passe de sauvegarde.';
   static String exported(String file) => 'Enregistré\u00A0: $file';
   static const exportFailed = 'L’export n’a pas pu être enregistré';
   static const danger = 'Zone sensible';
@@ -2672,7 +2714,6 @@ abstract final class Onboard {
   static String backupHolds(int accounts, int categories) =>
       '${_plural(accounts, 'compte', 'comptes')}, '
       '${_plural(categories, 'catégorie', 'catégories')}';
-  static const backupBad = 'Ce fichier n’est pas une sauvegarde de Pécule.';
   static const backupWins =
       'Le nom, la devise et les formats de la sauvegarde remplacent ceux de '
       'l’étape précédente.';

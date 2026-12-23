@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../data/budget_repository.dart';
 import 'preferences.dart';
 import 'providers.dart';
+import 'sealed_backup.dart';
 
 /// How many automatic copies are kept.
 const keptBackups = 14;
@@ -29,8 +30,11 @@ String backupName(DateTime at) =>
     'pecule-${at.year}-${_two(at.month)}-${_two(at.day)}'
     '-${_two(at.hour)}${_two(at.minute)}${_two(at.second)}.json';
 
-String backupText(Map<String, Object?> snapshot) =>
-    const JsonEncoder.withIndent(' ').convert(snapshot);
+/// [snapshot] as a backup file holds it, encrypted when there is a [key].
+Future<String> backupText(Map<String, Object?> snapshot, BackupKey? key) async {
+  final text = const JsonEncoder.withIndent(' ').convert(snapshot);
+  return key == null ? text : await sealBackup(text, key);
+}
 
 /// The copies in [dir], newest first.
 Future<List<File>> listBackups(Directory dir) async {
@@ -42,16 +46,20 @@ Future<List<File>> listBackups(Directory dir) async {
   return files;
 }
 
-/// Writes a copy of the budget in [dir], keeps the [keptBackups] newest and
-/// returns the file written.
+/// Writes a copy of the budget in [dir], encrypted when there is a [key],
+/// keeps the [keptBackups] newest and returns the file written.
 Future<File> writeBackup(
   BudgetRepository repo,
   Directory dir,
-  DateTime at,
-) async {
+  DateTime at, {
+  BackupKey? key,
+}) async {
   await dir.create(recursive: true);
   final file = File('${dir.path}${Platform.pathSeparator}${backupName(at)}');
-  await file.writeAsString(backupText(await repo.snapshot()), flush: true);
+  await file.writeAsString(
+    await backupText(await repo.snapshot(), key),
+    flush: true,
+  );
   for (final old in (await listBackups(dir)).skip(keptBackups)) {
     await old.delete();
   }
@@ -86,6 +94,7 @@ class Backups {
       await _ref.read(repositoryProvider.future),
       dir,
       at,
+      key: (await _ref.read(preferencesProvider.future)).backupKey,
     );
     await _ref
         .read(preferencesProvider.notifier)

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/providers.dart';
+import 'package:pecule/app/sealed_backup.dart';
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
@@ -229,7 +230,7 @@ void main() {
 
       _picked = (name: 'x.json', bytes: Uint8List.fromList([1, 2]));
       await tapOn(tester, find.text(Onboard.pickBackup));
-      expect(find.text(Onboard.backupBad), findsOneWidget);
+      expect(find.text(Prefs.restoreBad), findsOneWidget);
       expect(_enabled(tester, Onboard.next), isFalse);
 
       // JSON, but from something else.
@@ -238,15 +239,23 @@ void main() {
         bytes: Uint8List.fromList(utf8.encode('{"tables": {}}')),
       );
       await tapOn(tester, find.text(Onboard.pickBackup));
-      expect(find.text(Onboard.backupBad), findsOneWidget);
+      expect(find.text(Prefs.restoreBad), findsOneWidget);
       expect(find.textContaining('autre.json'), findsNothing);
       expect(_enabled(tester, Onboard.next), isFalse);
 
+      late final Uint8List sealed;
       _picked = await tester.runAsync(() async {
         final db = AppDatabase(NativeDatabase.memory());
         final repo = BudgetRepository(db, await Journal.open(db));
         await seedDemoBudget(repo);
         final bytes = utf8.encode(jsonEncode(await repo.snapshot()));
+        final key = await BackupKey.derive('correct', {
+          'salt': 'c2Vs',
+          'memory': 64,
+          'iterations': 1,
+          'parallelism': 1,
+        });
+        sealed = utf8.encode(await sealBackup(utf8.decode(bytes), key));
         await db.close();
         return (
           name: 'pecule-2026-12-19.json',
@@ -254,9 +263,20 @@ void main() {
         );
       });
       await tapOn(tester, find.text(Onboard.pickBackup));
-      expect(find.text(Onboard.backupBad), findsNothing);
+      expect(find.text(Prefs.restoreBad), findsNothing);
       expect(find.textContaining('pecule-2026-12-19.json · '), findsOneWidget);
       expect(find.text(Onboard.backupWins), findsOneWidget);
+      expect(_enabled(tester, Onboard.next), isTrue);
+
+      _picked = (name: 'chiffree.json', bytes: sealed);
+      await tapOn(tester, find.text(Onboard.pickOther));
+      expect(find.text(Prefs.restoreSealedText), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'faux');
+      await tapOn(tester, find.text(Prefs.restoreOpen));
+      expect(find.text(Prefs.wrongPassword), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'correct');
+      await tapOn(tester, find.text(Prefs.restoreOpen));
+      expect(find.textContaining('chiffree.json · '), findsOneWidget);
       expect(_enabled(tester, Onboard.next), isTrue);
 
       await tapOn(tester, find.text(Onboard.next));

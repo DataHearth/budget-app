@@ -23,6 +23,7 @@ dependencies:
   file_selector: ^1.1.0
   crypto: ^3.0.7
   desktop_drop: ^0.8.4
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:

@@ -379,19 +379,9 @@ void main() {
       expect(find.text('New version'), findsOneWidget);
       _expectEnglish(tester, held);
 
-      updates.allowed = false;
-      await _tapLabel(tester, 'Install');
-      expect(find.text('Open the settings'), findsOneWidget);
-      _expectEnglish(tester, held);
-
       final apk = StreamController<List<int>>();
-      updates
-        ..allowed = true
-        ..apk = () => apk.stream;
-      tester.binding
-        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await settle(tester);
+      updates.apk = () => apk.stream;
+      await _tapLabel(tester, 'Install');
       expect(find.text('Downloading: 0 bytes of 1.2 MB'), findsOneWidget);
       _expectEnglish(tester, held);
 

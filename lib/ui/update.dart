@@ -16,7 +16,7 @@ import 'widgets.dart';
 Future<void> showUpdate(BuildContext context) =>
     showPanel(context, (_) => const _UpdatePanel());
 
-enum _Step { offer, permission, downloading, confirming }
+enum _Step { offer, downloading, confirming }
 
 class _UpdatePanel extends ConsumerStatefulWidget {
   const _UpdatePanel();
@@ -59,16 +59,6 @@ class _UpdatePanelState extends ConsumerState<_UpdatePanel> {
   void _comeBack() {
     _front?.complete();
     _front = null;
-    if (_step != _Step.permission) return;
-    _setOffered(ref.read(updateProvider)?.build);
-    _install();
-  }
-
-  Future<void> _openSettings() async {
-    // Android 11 ends the app as it gives the permission: the panel then has
-    // to come up again on its own.
-    await _setOffered(null);
-    await ref.read(updatesProvider).openSettings();
   }
 
   void _cancel() {
@@ -80,13 +70,6 @@ class _UpdatePanelState extends ConsumerState<_UpdatePanel> {
   }
 
   Future<void> _install() async {
-    final updates = ref.read(updatesProvider);
-    final allowed = await updates.allowed();
-    if (!mounted || _attempt != null) return;
-    if (!allowed) {
-      setState(() => _step = _Step.permission);
-      return;
-    }
     final attempt = _attempt = UpdateInstall(ref.read(updateFetchProvider));
     bool left() => _attempt != attempt;
     setState(() {
@@ -96,7 +79,7 @@ class _UpdatePanelState extends ConsumerState<_UpdatePanel> {
     });
     try {
       // The APK may have been replaced since the last check.
-      await updates.check();
+      await ref.read(updatesProvider).check();
       if (left()) return;
       final release = ref.read(updateProvider);
       if (release == null) return _cancel();
@@ -141,7 +124,6 @@ class _UpdatePanelState extends ConsumerState<_UpdatePanel> {
         UpdateProblem.refused => l10n.updateRefused,
       },
       _Step.offer => l10n.updateOffer(release.version, fileSize(release.size)),
-      _Step.permission => l10n.updatePermission,
       _Step.downloading => l10n.updateDownloading(
         fileSize(_received),
         fileSize(release.size),
@@ -190,25 +172,18 @@ class _UpdatePanelState extends ConsumerState<_UpdatePanel> {
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ],
-              _Step.offer || _Step.permission => [
+              _Step.offer => [
                 RowButton(
                   label: l10n.commonLater,
                   onTap: () => Navigator.of(context).pop(),
                 ),
-                if (_step == _Step.permission)
-                  RowButton(
-                    label: l10n.updateOpenSettings,
-                    tone: ButtonTone.accent,
-                    onTap: _openSettings,
-                  )
-                else
-                  RowButton(
-                    label: problem == null
-                        ? l10n.updateInstall
-                        : l10n.commonRetry,
-                    tone: ButtonTone.accent,
-                    onTap: _install,
-                  ),
+                RowButton(
+                  label: problem == null
+                      ? l10n.updateInstall
+                      : l10n.commonRetry,
+                  tone: ButtonTone.accent,
+                  onTap: _install,
+                ),
               ],
               _Step.downloading || _Step.confirming => [
                 RowButton(label: l10n.commonCancel, onTap: _cancel),

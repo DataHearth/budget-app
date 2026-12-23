@@ -1861,8 +1861,6 @@
   "updateTitle": "New version",
   "updateOffer": "Version {version} is available ({size}). Pécule closes to install it, and your budget stays as it is.",
   "updateInstall": "Install",
-  "updatePermission": "Android needs your permission for Pécule to install its updates. Give it in the settings, then come back here.",
-  "updateOpenSettings": "Open the settings",
   "updateDownloading": "Downloading: {received} of {total}",
   "updateConfirm": "Confirm the installation in the Android window. Pécule then closes.",
   "updateUnreachable": "The download did not finish. Check the connection and the free space, then try again.",

@@ -7,9 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
@@ -29,20 +27,6 @@ class AppUpdates(private val activity: Activity) : MethodChannel.MethodCallHandl
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "installed" -> result.success(installed())
-            "allowed" ->
-                result.success(
-                    Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                        packages.canRequestPackageInstalls(),
-                )
-            "openSettings" -> {
-                activity.startActivity(
-                    Intent(
-                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.fromParts("package", activity.packageName, null),
-                    ),
-                )
-                result.success(null)
-            }
             "stage" -> stage(File(call.arguments as String), result)
             "commit" -> commit(call.arguments as Int, result)
             "abandon" -> {

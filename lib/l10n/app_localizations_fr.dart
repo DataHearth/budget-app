@@ -7576,13 +7576,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateInstall => 'Installer';
 
   @override
-  String get updatePermission =>
-      'Android demande votre accord pour que Pécule installe ses mises à jour. Donnez-le dans les réglages, puis revenez ici.';
-
-  @override
-  String get updateOpenSettings => 'Ouvrir les réglages';
-
-  @override
   String updateDownloading(String received, String total) {
     return 'Téléchargement : $received sur $total';
   }

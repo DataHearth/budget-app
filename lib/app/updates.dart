@@ -206,13 +206,6 @@ class Updates {
     // Another budget may have been opened meanwhile.
     if (_ref.mounted) await prefs.set('update_seen', text);
   }
-
-  /// Whether the user lets the app ask Android to install an APK.
-  Future<bool> allowed() async =>
-      (await _channel.invokeMethod<bool>('allowed'))!;
-
-  /// Opens the setting of Android that [allowed] reads.
-  Future<void> openSettings() => _channel.invokeMethod('openSettings');
 }
 
 final updatesProvider = Provider<Updates>(Updates.new);
@@ -302,8 +295,9 @@ class UpdateInstall {
     }
   }
 
-  /// Has Android install what [prepare] gave it. It asks the user first, and
-  /// ends the app when it succeeds.
+  /// Has Android install what [prepare] gave it. It asks the user first, also
+  /// for the permission to install apps when Pécule does not have it, and ends
+  /// the app when it succeeds.
   Future<void> commit() async {
     final String? problem;
     try {

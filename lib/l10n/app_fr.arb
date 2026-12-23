@@ -5632,8 +5632,6 @@
     }
   },
   "updateInstall": "Installer",
-  "updatePermission": "Android demande votre accord pour que Pécule installe ses mises à jour. Donnez-le dans les réglages, puis revenez ici.",
-  "updateOpenSettings": "Ouvrir les réglages",
   "updateDownloading": "Téléchargement : {received} sur {total}",
   "@updateDownloading": {
     "placeholders": {

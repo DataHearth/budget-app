@@ -7531,13 +7531,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateInstall => 'Install';
 
   @override
-  String get updatePermission =>
-      'Android needs your permission for Pécule to install its updates. Give it in the settings, then come back here.';
-
-  @override
-  String get updateOpenSettings => 'Open the settings';
-
-  @override
   String updateDownloading(String received, String total) {
     return 'Downloading: $received of $total';
   }

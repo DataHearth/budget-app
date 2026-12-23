@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pecule/app/preferences.dart';
 import 'package:pecule/app/updates.dart';
 import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/labels.dart';
@@ -104,7 +102,7 @@ void main() {
       apkChunks.skip(6).forEach(apk.add);
       unawaited(apk.close());
       await _until(tester, _shows(l10n.updateConfirm));
-      expect(_fake.calls, ['allowed', 'stage', 'commit 7']);
+      expect(_fake.calls, ['stage', 'commit 7']);
       expect(_fake.staged, 1200000);
 
       _fake.outcome.complete('cancelled');
@@ -134,17 +132,19 @@ void main() {
         return downloads.last.stream;
       };
       await tapOn(tester, find.text('Installer'));
+      await _until(tester, () => downloads.length == 1);
       expect(downloads.single.hasListener, isTrue);
       await tapOn(tester, find.text('Annuler'));
       expect(downloads.single.hasListener, isFalse);
 
       await tapOn(tester, find.text('Installer'));
+      await _until(tester, () => downloads.length == 2);
       expect(downloads.last.hasListener, isTrue);
       await tapOn(tester, find.bySemanticsLabel(l10n.commonClose));
       expect(_panel, findsNothing);
       expect(downloads, hasLength(2));
       expect(downloads.last.hasListener, isFalse);
-      expect(_fake.calls, ['allowed', 'allowed']);
+      expect(_fake.calls, isEmpty);
       await _until(tester, () => _fake.cache.listSync().isEmpty);
     },
   );
@@ -165,39 +165,19 @@ void main() {
       unawaited(apk.close());
       await _until(tester, () => _fake.staged != null);
       await settle(tester);
-      expect(_fake.calls, ['allowed', 'stage']);
+      expect(_fake.calls, ['stage']);
       await _comeBack(tester);
-      expect(_fake.calls, ['allowed', 'stage', 'commit 7']);
+      expect(_fake.calls, ['stage', 'commit 7']);
     },
   );
 
   testApp(
-    'the permission is asked for, and the installation goes on after it',
+    'an installation left while Android asks is dropped',
     _phone,
     installed: fromApk,
     overrides: _faked,
     (tester) async {
-      _fake.allowed = false;
       await tapOn(tester, find.text('Installer'));
-      expect(find.text(l10n.updatePermission), findsOneWidget);
-      await tapOn(tester, find.text('Ouvrir les réglages'));
-      expect(_fake.calls.last, 'openSettings');
-      // Android 11 may end the app here: the next start has to offer it again.
-      final container = ProviderScope.containerOf(tester.element(_panel));
-      expect(container.read(prefsProvider).updateOffered, isNull);
-
-      await _comeBack(tester);
-      expect(find.text(l10n.updatePermission), findsOneWidget);
-      await tapOn(tester, find.text('Plus tard'));
-      await _comeBack(tester);
-      expect(_panel, findsNothing);
-
-      await _about(tester);
-      await tapOn(tester, find.text('Installer'));
-      await tapOn(tester, find.text('Installer').last);
-      expect(find.text(l10n.updatePermission), findsOneWidget);
-      _fake.allowed = true;
-      await _comeBack(tester);
       await _until(tester, _shows(l10n.updateConfirm));
       await tapOn(tester, find.text('Annuler'));
       expect(_fake.calls.last, 'abandon 7');
@@ -364,11 +344,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await settle(tester);
       expect(tester.takeException(), isNull);
-      _fake.allowed = false;
       await tapOn(tester, find.text('Installer'));
-      expect(tester.takeException(), isNull);
-      _fake.allowed = true;
-      await _comeBack(tester);
       await _until(tester, _shows(l10n.updateConfirm));
       expect(tester.takeException(), isNull);
       _fake.outcome.complete('conflict');

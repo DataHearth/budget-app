@@ -11280,18 +11280,6 @@ abstract class AppLocalizations {
   /// **'Installer'**
   String get updateInstall;
 
-  /// No description provided for @updatePermission.
-  ///
-  /// In fr, this message translates to:
-  /// **'Android demande votre accord pour que Pécule installe ses mises à jour. Donnez-le dans les réglages, puis revenez ici.'**
-  String get updatePermission;
-
-  /// No description provided for @updateOpenSettings.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ouvrir les réglages'**
-  String get updateOpenSettings;
-
   /// No description provided for @updateDownloading.
   ///
   /// In fr, this message translates to:

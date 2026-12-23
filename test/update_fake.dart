@@ -36,7 +36,6 @@ class FakeUpdates {
 
   /// What the address of the APK answers.
   Stream<List<int>> Function() apk = () => Stream.fromIterable(apkChunks);
-  var allowed = true;
 
   /// How the installation ends; it does not while this is not complete.
   Completer<String?> outcome = Completer();
@@ -74,8 +73,6 @@ class FakeUpdates {
             _ => call.method,
           });
           switch (call.method) {
-            case 'allowed':
-              return allowed;
             case 'stage':
               staged = File(call.arguments as String).lengthSync();
               return 7;

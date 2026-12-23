@@ -20,6 +20,7 @@ android {
         // Builds made without the release key install next to the edge APK
         // instead of clashing with its signature.
         if (keystorePassword == null) applicationIdSuffix = ".debug"
+        manifestPlaceholders["appLabel"] = if (keystorePassword == null) "Pécule debug" else "Pécule"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -4154,13 +4154,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsFrench => 'Français';
 
   @override
-  String get settingsFrenchDesc => 'Langue d’origine';
-
-  @override
-  String get settingsFrenchOnly =>
-      'Pécule n’existe qu’en français pour l’instant : les traductions viendront avec la contribution d’autres langues.';
-
-  @override
   String get settingsRegional => 'Formats régionaux';
 
   @override
@@ -4839,9 +4832,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsEnglish => 'English';
 
   @override
-  String settingsLanguageSummary(String language) {
-    return '$language · formats régionaux';
-  }
+  String get settingsLanguageSummary => 'Français · formats régionaux';
 
   @override
   String settingsDayOption(String day) {

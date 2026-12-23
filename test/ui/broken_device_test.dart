@@ -9,6 +9,22 @@ import 'package:pecule/ui/budgets/broken_device.dart';
 import 'harness.dart';
 
 void main() {
+  testWidgets('it speaks the language of the system', (tester) async {
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    for (final (locale, text) in const [
+      (Locale('fr', 'CA'), 'Repartir de réglages neufs'),
+      (Locale('de'), 'Start over with new settings'),
+      (Locale('fr'), 'Repartir de réglages neufs'),
+    ]) {
+      tester.platformDispatcher.localesTestValue = [locale];
+      await tester.pumpWidget(
+        ProviderScope(child: BrokenDeviceApp(onReset: () async {})),
+      );
+      await tester.pump();
+      expect(find.text(text), findsOneWidget);
+    }
+  });
+
   testWidgets('preferences that cannot be read are only reset when asked', (
     tester,
   ) async {

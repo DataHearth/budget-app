@@ -27,6 +27,7 @@ import '../../import/bank_sync.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../budgets/budgets_panel.dart';
+import '../flow.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
@@ -579,7 +580,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.devices:
         return SyncLabels.summary(ref.watch(_deviceCountProvider));
       case SettingsSection.language:
-        return l10n.settingsLanguageSummary(l10n.settingsFrench);
+        return l10n.settingsLanguageSummary;
       case SettingsSection.categories:
         return l10n.settingsCategoriesSummary(
           data.groups.where((g) => !g.deleted).length,
@@ -1111,84 +1112,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           SettingsBlock(
             title: l10n.settingsAppLanguage,
             children: [
-              Semantics(
-                checked: true,
-                inMutuallyExclusiveGroup: true,
-                label: l10n.settingsFrench,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  constraints: BoxConstraints(
-                    minHeight: context.metrics.controlHeight + 20,
-                  ),
-                  child: Row(
-                    spacing: 12,
-                    children: [
-                      Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.accent, width: 6),
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 2,
-                          children: [
-                            Text(
-                              l10n.settingsFrench,
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            Text(
-                              l10n.settingsFrenchDesc,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: c.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        width: 56,
-                        child: Meter(percent: 100, color: c.accent),
-                      ),
-                      SizedBox(
-                        width: 48,
-                        child: Text.rich(
-                          amountSpan(percent0(100)),
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: c.textSecondary,
-                          ).amount,
-                        ),
-                      ),
-                    ],
+              for (final l in Language.values)
+                Tappable(
+                  selected: l == prefs.language,
+                  onTap: () => _pref('language', l.name),
+                  child: SettingRow(
+                    label: Prefs.languageLabel(l),
+                    trailing: RadioDot(l == prefs.language),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Text(
-                  l10n.settingsFrenchOnly,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.4,
-                    color: c.textTertiary,
-                  ),
-                ),
-              ),
             ],
           ),
           SettingsBlock(

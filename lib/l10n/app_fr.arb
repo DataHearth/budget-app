@@ -3111,8 +3111,6 @@
   "@settingsFrench": {
     "description": "Named in itself, whatever the language"
   },
-  "settingsFrenchDesc": "Langue d’origine",
-  "settingsFrenchOnly": "Pécule n’existe qu’en français pour l’instant : les traductions viendront avec la contribution d’autres langues.",
   "settingsRegional": "Formats régionaux",
   "settingsRegionalNote": "Montants et calendriers, dans toute l’application.",
   "settingsAddAria": "Ajouter : {name}",
@@ -3551,14 +3549,7 @@
   "@settingsEnglish": {
     "description": "Named in itself, whatever the language"
   },
-  "settingsLanguageSummary": "{language} · formats régionaux",
-  "@settingsLanguageSummary": {
-    "placeholders": {
-      "language": {
-        "type": "String"
-      }
-    }
-  },
+  "settingsLanguageSummary": "Français · formats régionaux",
   "settingsDayOption": "Le {day}",
   "@settingsDayOption": {
     "description": "The day of the month from dateDayOfMonth",

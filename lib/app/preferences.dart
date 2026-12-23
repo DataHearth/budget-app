@@ -8,6 +8,9 @@ import 'sealed_backup.dart';
 
 enum ThemeChoice { system, light, dark }
 
+/// The language of the texts, the one of the system unless told otherwise.
+enum Language { system, french, english }
+
 /// The screen the app opens on.
 enum StartScreen { budget, accounts, review, reports }
 
@@ -42,6 +45,7 @@ class Preferences {
 
   ThemeChoice get theme =>
       _pick(ThemeChoice.values, 'theme', ThemeChoice.system);
+  Language get language => _pick(Language.values, 'language', Language.system);
   PeculeAccent get accent =>
       _pick(PeculeAccent.values, 'accent', PeculeAccent.sarcelle);
 

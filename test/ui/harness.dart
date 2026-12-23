@@ -19,6 +19,8 @@ import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/l10n/app_localizations_fr.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/sync/sync_store.dart';
 import 'package:pecule/ui/import/import_screen.dart';
@@ -57,7 +59,7 @@ late MemoryBudgetFiles budgetFiles;
 /// preferences are [prefs]. [overrides] stand
 /// in for what the device would do. [backups] is the folder backups go to;
 /// without it there is none. [biometrics] tells whether a fingerprint or a
-/// face is enrolled.
+/// face is enrolled, [locale] what the system speaks.
 void testApp(
   String description,
   Size size,
@@ -70,13 +72,17 @@ void testApp(
   List<Override> overrides = const [],
   Directory? Function()? backups,
   bool biometrics = false,
+  Locale locale = const Locale('fr', 'FR'),
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    tester.platformDispatcher.localesTestValue = [locale];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     final semantics = tester.ensureSemantics();
     clock = DateTime(2026, 12, 20);
+    l10n = AppLocalizationsFr();
     moneyFormat = defaultMoneyFormat;
     firstWeekday = DateTime.monday;
 

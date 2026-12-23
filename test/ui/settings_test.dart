@@ -1291,22 +1291,25 @@ void main() {
     ],
   );
 
-  testApp('the language section offers French and the amount formats', _phone, (
-    tester,
-  ) async {
-    await _open(tester, l10n.settingsLanguage);
-    expect(find.text(l10n.settingsFrench), findsOneWidget);
-    expect(find.text(percent0(100)), findsOneWidget);
-    await tapOn(
-      tester,
-      _label('Format des nombres\u00A0: 1\u202F234,56. Modifier'),
-    );
-    await tapOn(tester, find.text('1.234,56'));
-    await tapOn(tester, _tab('Budget'));
-    expect(find.text('184,00\u00A0€'), findsOneWidget);
-    await tapOn(tester, _tab('Comptes'));
-    expect(find.text('6.497,86\u00A0€'), findsWidgets);
-  });
+  testApp(
+    'the language section offers the languages and the amount formats',
+    _phone,
+    (tester) async {
+      await _open(tester, l10n.settingsLanguage);
+      expect(find.text(l10n.settingsFrench), findsOneWidget);
+      expect(find.text(l10n.settingsEnglish), findsOneWidget);
+      expect(find.text(l10n.settingsSystemLanguage), findsOneWidget);
+      await tapOn(
+        tester,
+        _label('Format des nombres\u00A0: 1\u202F234,56. Modifier'),
+      );
+      await tapOn(tester, find.text('1.234,56'));
+      await tapOn(tester, _tab('Budget'));
+      expect(find.text('184,00\u00A0€'), findsOneWidget);
+      await tapOn(tester, _tab('Comptes'));
+      expect(find.text('6.497,86\u00A0€'), findsWidgets);
+    },
+  );
 
   testApp('a tablet lists the sections beside the one open', _tablet, (
     tester,

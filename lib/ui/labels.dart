@@ -714,6 +714,13 @@ abstract final class Prefs {
     _ => '',
   };
 
+  /// Each language is named in itself.
+  static String languageLabel(Language l) => switch (l) {
+    Language.system => l10n.settingsSystemLanguage,
+    Language.french => l10n.settingsFrench,
+    Language.english => l10n.settingsEnglish,
+  };
+
   static String themeLabel(ThemeChoice t) => switch (t) {
     ThemeChoice.system => l10n.settingsThemeSystem,
     ThemeChoice.light => l10n.settingsThemeLight,

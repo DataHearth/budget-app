@@ -6363,18 +6363,6 @@ abstract class AppLocalizations {
   /// **'Français'**
   String get settingsFrench;
 
-  /// No description provided for @settingsFrenchDesc.
-  ///
-  /// In fr, this message translates to:
-  /// **'Langue d’origine'**
-  String get settingsFrenchDesc;
-
-  /// No description provided for @settingsFrenchOnly.
-  ///
-  /// In fr, this message translates to:
-  /// **'Pécule n’existe qu’en français pour l’instant : les traductions viendront avec la contribution d’autres langues.'**
-  String get settingsFrenchOnly;
-
   /// No description provided for @settingsRegional.
   ///
   /// In fr, this message translates to:
@@ -7464,8 +7452,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLanguageSummary.
   ///
   /// In fr, this message translates to:
-  /// **'{language} · formats régionaux'**
-  String settingsLanguageSummary(String language);
+  /// **'Français · formats régionaux'**
+  String get settingsLanguageSummary;
 
   /// The day of the month from dateDayOfMonth
   ///

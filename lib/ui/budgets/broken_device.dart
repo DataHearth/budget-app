@@ -4,6 +4,7 @@ import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
+import '../language.dart';
 import '../panel.dart';
 
 /// In place of the app when the database of the device cannot be read: no
@@ -35,6 +36,10 @@ class _BrokenDeviceAppState extends State<BrokenDeviceApp> {
   Widget build(BuildContext context) => MaterialApp(
     title: appName,
     debugShowCheckedModeBanner: false,
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localeResolutionCallback: appLocale,
+    builder: (context, child) => LanguageScope(child: child!),
     theme: peculeTheme(brightness: Brightness.light),
     darkTheme: peculeTheme(brightness: Brightness.dark),
     home: Builder(

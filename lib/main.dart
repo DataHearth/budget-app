@@ -14,9 +14,11 @@ import 'core/month.dart';
 import 'data/budget_files.dart';
 import 'data/demo_seed.dart';
 import 'data/device_database.dart';
+import 'l10n/l10n.dart';
 import 'theme/pecule_theme.dart';
 import 'ui/budgets/broken_device.dart';
 import 'ui/budgets/budgets_panel.dart';
+import 'ui/language.dart';
 import 'ui/onboarding/onboarding_screen.dart';
 import 'ui/settings/lock.dart';
 import 'ui/shell.dart';
@@ -129,6 +131,14 @@ class PeculeApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Pécule',
       debugShowCheckedModeBanner: false,
+      locale: switch (prefs.language) {
+        Language.system => null,
+        Language.french => const Locale('fr'),
+        Language.english => const Locale('en'),
+      },
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeResolutionCallback: appLocale,
       themeMode: switch (prefs.theme) {
         ThemeChoice.system => ThemeMode.system,
         ThemeChoice.light => ThemeMode.light,
@@ -144,7 +154,9 @@ class PeculeApp extends ConsumerWidget {
               media.textScaler.scale(1) * peculeTextScales[prefs.textSize],
             ),
           ),
-          child: _FormatScope(child: LockGate(child: child!)),
+          child: LanguageScope(
+            child: _FormatScope(child: LockGate(child: child!)),
+          ),
         );
       },
       home: const _Home(),
@@ -176,12 +188,7 @@ class _FormatScopeState extends ConsumerState<_FormatScope> {
       if (settings.format == moneyFormat && weekday == firstWeekday) return;
       moneyFormat = settings.format;
       firstWeekday = weekday;
-      void rebuild(Element element) {
-        element.markNeedsBuild();
-        element.visitChildren(rebuild);
-      }
-
-      if (mounted) (context as Element).visitChildren(rebuild);
+      if (mounted) redrawBelow(context);
     }, fireImmediately: true);
   }
 

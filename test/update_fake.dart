@@ -12,7 +12,7 @@ const fromApk = InstalledApp(
   package: 'io.github.datahearth.pecule',
   build: 57,
   version: '1.0.0-edge.b80bcf3',
-  installer: 'com.google.android.packageinstaller',
+  installers: {'com.google.android.packageinstaller'},
 );
 
 /// 1.2 MB, in chunks as a network would cut them.

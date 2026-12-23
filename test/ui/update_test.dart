@@ -319,7 +319,7 @@ void main() {
       package: 'io.github.datahearth.pecule',
       build: 57,
       version: '1.2.3',
-      installer: 'com.android.vending',
+      installers: {'com.android.vending'},
     ),
     prefs: {'update_seen': feedOf()},
     overrides: _faked,

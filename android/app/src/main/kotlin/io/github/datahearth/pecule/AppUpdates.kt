@@ -44,13 +44,30 @@ class AppUpdates(private val activity: Activity) : MethodChannel.MethodCallHandl
             "package" to name,
             "build" to PackageInfoCompat.getLongVersionCode(info),
             "version" to info.versionName,
-            "installer" to
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    packages.getInstallSourceInfo(name).installingPackageName
-                } else {
-                    @Suppress("DEPRECATION")
-                    packages.getInstallerPackageName(name)
-                },
+            "installers" to installers(name),
+            "fromStore" to
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    packages.getInstallSourceInfo(name).packageSource ==
+                    PackageInstaller.PACKAGE_SOURCE_STORE),
+        )
+    }
+
+    private fun installers(name: String): List<String> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // Android 7 names nothing for an APK opened by hand.
+            @Suppress("DEPRECATION")
+            return listOf(packages.getInstallerPackageName(name) ?: "com.android.packageinstaller")
+        }
+        val source = packages.getInstallSourceInfo(name)
+        return listOfNotNull(
+            source.installingPackageName,
+            // Still named once uninstalled, unlike the one above.
+            source.initiatingPackageName,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                source.updateOwnerPackageName
+            } else {
+                null
+            },
         )
     }
 

@@ -29,29 +29,37 @@ class InstalledApp {
     required this.package,
     required this.build,
     required this.version,
-    this.installer,
+    required this.installers,
+    this.fromStore = false,
   });
 
   final String package;
   final int build;
   final String version;
 
-  /// The package that installed it; null when Android does not know.
-  final String? installer;
+  /// Every package Android names as having a part in its installation: the one
+  /// that asked for it, the one on record, and the one that owns the updates.
+  final Set<String> installers;
 
-  /// Whether a person installed the published APK. Any other installer takes
-  /// care of the updates itself, and a local build, whose package is another,
-  /// does not have the key of that APK.
+  /// Whether what installed it said to be a store.
+  final bool fromStore;
+
+  /// Whether a person installed the published APK. Anything else that had a
+  /// part in it, such as a store or a package manager, takes care of the
+  /// updates; so may what Android does not name. A local build, whose package
+  /// is another, does not have the key of that APK.
   bool get updatesItself =>
       package == _package &&
-      switch (installer) {
-        null ||
-        _package ||
-        'com.google.android.packageinstaller' ||
-        'com.android.packageinstaller' ||
-        'com.android.shell' => true,
-        _ => false,
-      };
+      !fromStore &&
+      installers.isNotEmpty &&
+      _byHand.containsAll(installers);
+
+  static const _byHand = {
+    _package,
+    'com.google.android.packageinstaller',
+    'com.android.packageinstaller',
+    'com.android.shell',
+  };
 }
 
 /// Null on any other system than Android. Overridden in tests.
@@ -62,7 +70,8 @@ final installedAppProvider = FutureProvider<InstalledApp?>((ref) async {
     package: app['package']! as String,
     build: app['build']! as int,
     version: app['version']! as String,
-    installer: app['installer'] as String?,
+    installers: {...(app['installers']! as List).cast<String>()},
+    fromStore: app['fromStore']! as bool,
   );
 });
 

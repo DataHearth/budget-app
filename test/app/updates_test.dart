@@ -48,62 +48,90 @@ void main() {
   }
 
   group('who takes care of the updates', () {
-    InstalledApp by(String? installer, {String? package}) => InstalledApp(
-      package: package ?? 'io.github.datahearth.pecule',
+    const obtainium = 'dev.imranr.obtainium';
+    const system = 'com.google.android.packageinstaller';
+
+    InstalledApp by(
+      Set<String> installers, {
+      String package = 'io.github.datahearth.pecule',
+      bool fromStore = false,
+    }) => InstalledApp(
+      package: package,
       build: 57,
       version: '1.0.0',
-      installer: installer,
+      installers: installers,
+      fromStore: fromStore,
     );
 
-    for (final installer in [
-      null,
-      'io.github.datahearth.pecule',
-      'com.google.android.packageinstaller',
-      'com.android.packageinstaller',
-      'com.android.shell',
+    for (final installers in [
+      {'io.github.datahearth.pecule'},
+      {system},
+      {'com.android.packageinstaller'},
+      {'com.android.shell'},
+      {'com.android.shell', system},
     ]) {
-      test('the app, installed by $installer', () {
-        expect(by(installer).updatesItself, isTrue);
+      test('the app, installed by $installers', () {
+        expect(by(installers).updatesItself, isTrue);
       });
     }
 
-    for (final installer in [
-      'com.android.vending',
-      'org.fdroid.fdroid',
-      'dev.imranr.obtainium',
-      'com.example.store',
-      '',
+    for (final installers in [
+      {'com.android.vending'},
+      {'org.fdroid.fdroid'},
+      {obtainium},
+      {'com.example.store'},
+      {''},
+      {system, obtainium},
+      {obtainium, 'com.android.shell'},
     ]) {
-      test('« $installer », which installed it', () {
-        expect(by(installer).updatesItself, isFalse);
+      test('what installed it, among $installers', () {
+        expect(by(installers).updatesItself, isFalse);
       });
     }
+
+    test('a store that went through the installer of the system', () {
+      expect(by({system}, fromStore: true).updatesItself, isFalse);
+    });
+
+    test('something else, when Android names nothing', () {
+      expect(by({}).updatesItself, isFalse);
+    });
 
     test('nobody, for a local build', () {
       expect(
-        by(null, package: 'io.github.datahearth.pecule.debug').updatesItself,
+        by({
+          system,
+        }, package: 'io.github.datahearth.pecule.debug').updatesItself,
         isFalse,
       );
     });
 
-    test('how it was installed is read from Android', () async {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(
-            const MethodChannel('io.github.datahearth.pecule/updates'),
-            (call) async => {
-              'package': 'io.github.datahearth.pecule',
-              'build': 57,
-              'version': '1.0.0-edge.b80bcf3',
-              'installer': null,
-            },
-          );
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final app = (await container.read(installedAppProvider.future))!;
-      expect(app.build, 57);
-      expect(app.version, '1.0.0-edge.b80bcf3');
-      expect(app.updatesItself, isTrue);
-    });
+    for (final (installers, fromStore, itself) in [
+      ([system, system], false, true),
+      ([system, system], true, false),
+      ([system, obtainium], false, false),
+      (<String>[], false, false),
+    ]) {
+      test('is read from Android: $installers, store: $fromStore', () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('io.github.datahearth.pecule/updates'),
+              (call) async => {
+                'package': 'io.github.datahearth.pecule',
+                'build': 57,
+                'version': '1.0.0-edge.b80bcf3',
+                'installers': installers,
+                'fromStore': fromStore,
+              },
+            );
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final app = (await container.read(installedAppProvider.future))!;
+        expect(app.build, 57);
+        expect(app.version, '1.0.0-edge.b80bcf3');
+        expect(app.updatesItself, itself);
+      });
+    }
   });
 
   group('the description of a build', () {
@@ -203,7 +231,7 @@ void main() {
           package: 'io.github.datahearth.pecule',
           build: 57,
           version: '1.0.0',
-          installer: 'com.android.vending',
+          installers: {'com.android.vending'},
         ),
       ),
     ]) {

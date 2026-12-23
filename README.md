@@ -100,7 +100,9 @@ The published APK updates itself: once a day, unless the settings say not to,
 the app reads `pecule-edge.json` in the `edge` release, and offers to download
 and install the APK next to it when its build number is higher. The request
 holds nothing about the user nor the device. This only concerns an APK
-installed by hand: a store that installed the app updates it.
+installed by hand: when a store or a package manager had a part in the
+installation, or when Android does not tell, no request is made and the
+settings show nothing of it.
 
 ## Continuous integration
 

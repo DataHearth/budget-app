@@ -70,8 +70,8 @@ lib/ui        screens, one folder per area
   the preferences. Paired devices, bank connections and the date of the last
   backup are in the `meta` table of each budget.
 - **The Android app updates itself** (`lib/app/updates.dart`, `AppUpdates.kt`)
-  only when a person installed the published APK: everywhere else, nothing of it
-  shows and no request is made. Installed apps read `pecule-edge.json`: a change
+  only when a person installed the published APK: with a store or a package
+  manager, or when in doubt, nothing of it shows and no request is made. Installed apps read `pecule-edge.json`: a change
   to its fields or to the address of the release cuts the older ones off from
   every update.
 - **`BudgetRepository`** turns user actions into journal batches and exposes

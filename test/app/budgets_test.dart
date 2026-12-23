@@ -44,6 +44,17 @@ class _KeptFiles extends MemoryBudgetFiles {
       keeps ? throw const FileSystemException('busy') : super.delete(id);
 }
 
+/// The app is killed as it is about to note which budget it opens.
+class _StoppedDevice extends DeviceDatabase {
+  _StoppedDevice() : super(NativeDatabase.memory());
+
+  var stops = true;
+
+  @override
+  Future<void> setHome(String id) async =>
+      stops ? throw StateError('killed') : super.setHome(id);
+}
+
 /// Answers once told to.
 class _LateBankApi extends FakeBankApi {
   final asked = Completer<void>();
@@ -333,6 +344,65 @@ void main() {
     expect(container().read(appLockProvider).locked, isFalse);
     expect(container().read(hideAmountsProvider), isTrue);
     expect(container().read(prefsProvider).theme, ThemeChoice.dark);
+  });
+
+  test('a budget damaged past its opening does not hold the others', () async {
+    final asso = await twoBudgets();
+    files.held[firstBudget]!.execute('DROP TABLE accounts');
+    await budgets.switchTo(firstBudget);
+    expect(budgets.open!.problem, isNull);
+    final failed = Completer<void>();
+    budgets.open!.container.listen(budgetDataProvider, (_, data) {
+      if (data.hasError && !failed.isCompleted) failed.complete();
+    });
+    const soon = Duration(seconds: 2);
+    await failed.future.timeout(soon);
+    await budgets.switchTo(asso).timeout(soon);
+    expect(await (await repo()).name(), 'Asso');
+    expect((await launch()).open!.id, asso);
+  });
+
+  test('stopped while it notes the first budget, it opens that one', () async {
+    final db = AppDatabase(files.open(firstBudget));
+    final old = BudgetRepository(db, await Journal.open(db));
+    await old.finishSetup(const [], settings: {SettingKey.name: 'Foyer'});
+
+    final stopped = _StoppedDevice();
+    device = stopped;
+    await expectLater(launch(), throwsStateError);
+    stopped.stops = false;
+    await launch();
+    expect(budgets.open!.id, firstBudget);
+    expect(budgets.open!.needsSetup, isFalse);
+    expect(await device.budgets(), hasLength(1));
+  });
+
+  test('a new budget left on its last step is known by its name', () async {
+    await launch();
+    await setUpAs('Foyer');
+    await budgets.create();
+    await (await repo()).finishSetup(
+      const [],
+      settings: {SettingKey.name: 'Asso'},
+    );
+    await budgets.open!.db.customStatement(
+      "INSERT INTO meta VALUES ('sync.peer.portable', '{}')",
+    );
+
+    await launch();
+    expect(budgets.open!.id, firstBudget);
+    final asso = (await device.budgets()).last;
+    expect(asso.state, BudgetState.ready);
+    expect(asso.name, 'Asso');
+    expect(asso.peers, ['portable']);
+  });
+
+  test('a deletion confirmed during a switch deletes nothing else', () async {
+    final asso = await twoBudgets();
+    final switched = budgets.switchTo(firstBudget);
+    await Future.wait([switched, budgets.delete()]);
+    expect(files.held.keys, [firstBudget, asso]);
+    expect(await ready(), ['Foyer', 'Asso']);
   });
 
   group('on a disk', () {

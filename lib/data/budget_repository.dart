@@ -666,6 +666,14 @@ class BudgetRepository {
     return op == null;
   }
 
+  /// The ids of the devices paired with this budget.
+  Future<List<String>> pairedDevices() async => [
+    for (final m in await (_db.select(
+      _db.meta,
+    )..where((m) => m.key.like('$peerKey%'))).get())
+      m.key.substring(peerKey.length),
+  ];
+
   Future<bool> _isPaired() async =>
       await (_db.select(_db.meta)
             ..where((m) => m.key.like('$peerKey%'))

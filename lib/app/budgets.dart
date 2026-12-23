@@ -106,21 +106,44 @@ class Budgets extends ChangeNotifier {
   /// step to leave. One that does not open may hold anything: it stays.
   Future<void> _settleDraft(String id) async {
     final (:db, :needsSetup, :problem) = await _openDatabase(id);
+    if (problem == null && !needsSetup) {
+      await _remember(id, BudgetRepository(db, await Journal.open(db)));
+    }
     await _closeDatabase(db);
     if (problem != null) return;
-    needsSetup ? await _erase(id) : await _settle(id);
+    if (needsSetup) return _erase(id);
+    await _settle(id);
   }
 
   Future<String> _addFirst() async {
     final taken = (await _device.budgets()).any((b) => b.id == firstBudget);
     final id = taken ? _newId() : firstBudget;
-    await _device.addBudget(
-      id,
-      await _files.exists(id) ? BudgetState.ready : BudgetState.draft,
-    );
-    await _device.setHome(id);
+    final state = await _files.exists(id)
+        ? BudgetState.ready
+        : BudgetState.draft;
+    // At once: a budget on the list of a device that opens none would be
+    // taken for another one than the first.
+    await _device.transaction(() async {
+      await _device.addBudget(id, state);
+      await _device.setHome(id);
+    });
     return id;
   }
+
+  /// Notes what the device shows of a budget while it is closed, and the
+  /// devices to tell that it is, when they call.
+  Future<void> _remember(
+    String id,
+    BudgetRepository repo, {
+    DateTime? lastOpen,
+  }) async => _device.updateBudget(
+    id,
+    DeviceBudgetsCompanion(
+      name: Value(await repo.name()),
+      peers: Value(await repo.pairedDevices()),
+      lastOpen: Value.absentIfNull(lastOpen),
+    ),
+  );
 
   static String _newId() => '$firstBudget-${const Uuid().v4()}';
 
@@ -159,7 +182,12 @@ class Budgets extends ChangeNotifier {
       needsSetup: needsSetup,
       problem: problem,
     );
-    budget.container = ProviderContainer(overrides: overrides(budget));
+    budget.container = ProviderContainer(
+      overrides: overrides(budget),
+      // Nothing here fails for a while only. Tried again for half a minute, a
+      // damaged budget would show a spinner and hold back the others.
+      retry: (_, _) => null,
+    );
     // The lock and the theme are known before anything shows.
     await budget.container.read(preferencesProvider.future);
     return budget;
@@ -177,28 +205,30 @@ class Budgets extends ChangeNotifier {
 
   /// Shows [next] in place of the budget open, then closes that one once its
   /// screens are gone and it writes nothing any more, and may [erase] it.
-  Future<void> _show(OpenBudget? next, {required bool erase}) async {
+  /// [home] is the budget the app then opens on, unless it stays the same.
+  Future<void> _show(
+    OpenBudget? next, {
+    required bool erase,
+    String? home,
+  }) async {
     final last = _open!;
     final container = last.container;
     if (last.problem == null) {
       try {
         // The next one listens on the same port.
         await container.read(deviceSyncProvider.notifier).halt();
-        final repo = await container.read(repositoryProvider.future);
-        final store = await container.read(syncStoreProvider.future);
-        await _device.updateBudget(
+        await _remember(
           last.id,
-          DeviceBudgetsCompanion(
-            name: Value(await repo.name()),
-            lastOpen: Value(container.read(clockProvider)()),
-            peers: Value([for (final d in await store.devices()) d.info.id]),
-          ),
+          await container.read(repositoryProvider.future),
+          lastOpen: container.read(clockProvider)(),
         );
       } catch (error) {
         // Never a reason to stay on it.
         debugPrint('Budget ${last.id}: $error');
       }
     }
+    // Last: closed before, the app would not know what it is about to leave.
+    if (home != null) await _device.setHome(_home = home);
     if (next != null &&
         container.read(hideAmountsProvider) !=
             next.container.read(hideAmountsProvider)) {
@@ -213,11 +243,7 @@ class Budgets extends ChangeNotifier {
   /// Opens the budget [id]. One being set up is dropped.
   Future<void> switchTo(String id) => _inTurn(() async {
     if (id == _open!.id) return;
-    final next = await _start(id);
-    final drop = canLeave;
-    await _device.setHome(id);
-    _home = id;
-    await _show(next, erase: drop);
+    await _show(await _start(id), erase: canLeave, home: id);
   });
 
   /// Opens a new budget on its setup. It only counts once [keep] is called.
@@ -231,23 +257,33 @@ class Budgets extends ChangeNotifier {
   Future<void> leave() => switchTo(_home);
 
   /// The budget open is set up.
-  Future<void> keep() => _inTurn(() async {
-    await _settle(_open!.id);
-    await _device.setHome(_home = _open!.id);
-  });
+  Future<void> keep() {
+    final id = _open!.id;
+    return _inTurn(() async {
+      if (_open!.id != id) return;
+      await _settle(id);
+      await _device.setHome(_home = id);
+    });
+  }
 
   /// Deletes the budget open, but not its backups, and opens the one that was
   /// open last, or a new one when there is no other.
-  Future<void> delete() => _inTurn(() async {
-    final other = await _device.deleteBudget(_open!.id);
-    if (other != null) {
-      return _show(await _start(_home = other), erase: true);
-    }
-    // The new one takes the place of the file deleted, and finds its backups.
-    await _show(null, erase: true);
-    _open = await _start(_home = await _addFirst());
-    notifyListeners();
-  });
+  Future<void> delete() {
+    final id = _open!.id;
+    return _inTurn(() async {
+      // Confirmed for that one, and not for the one that took its place.
+      if (_open!.id != id) return;
+      final other = await _device.deleteBudget(id);
+      if (other != null) {
+        return _show(await _start(_home = other), erase: true);
+      }
+      // The new one takes the place of the file deleted, and finds its
+      // backups.
+      await _show(null, erase: true);
+      _open = await _start(_home = await _addFirst());
+      notifyListeners();
+    });
+  }
 
   /// When this fails, [load] tries again.
   Future<void> _erase(String id) async {

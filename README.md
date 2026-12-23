@@ -78,7 +78,8 @@ version.
 
 Every push and pull request runs formatting, analysis and tests. On `main`, CI
 then builds a signed APK and publishes it to the `edge` release, replaced on
-each build. Signing needs the `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`
+each build, next to `pecule-edge.json`, which gives its build number, version,
+SHA-256 and size. Signing needs the `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`
 secrets. The Linux, Windows, macOS and iOS builds join the release once they
 are ready. None of them is signed: Windows and macOS warn before the first
 launch, and the iOS one has to be signed with an Apple account before an

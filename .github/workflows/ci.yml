@@ -52,11 +52,16 @@ jobs:
             exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
-          version=$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)
+          version="$(sed -n 's/^version: \(.*\)+.*/\1/p' pubspec.yaml)-edge.${GITHUB_SHA::7}"
           flutter build apk --release \
             --build-number="$GITHUB_RUN_NUMBER" \
-            --build-name="$version-edge.${GITHUB_SHA::7}"
+            --build-name="$version"
           mv build/app/outputs/flutter-apk/app-release.apk pecule-edge.apk
+          printf '{"build": %d, "version": "%s", "sha256": "%s", "size": %d}\n' \
+            "$GITHUB_RUN_NUMBER" \
+            "$version" \
+            "$(sha256sum pecule-edge.apk | cut -d ' ' -f 1)" \
+            "$(stat -c %s pecule-edge.apk)" > pecule-edge.json
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,6 +86,8 @@ jobs:
               --title Edge \
               --notes "$notes"
           fi
+          # Last: the installed apps read it, then download the APK it tells of.
+          gh release upload edge pecule-edge.json --clobber
 
   release-edge-desktop:
     needs: release-edge

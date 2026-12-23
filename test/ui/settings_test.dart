@@ -72,7 +72,7 @@ Future<void> _submit(WidgetTester tester, Finder field, String text) async {
 /// until [finder] finds something, moving that clock on little enough for a
 /// toast to stay up. A loaded machine takes its time over them.
 Future<void> _io(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+  for (var i = 0; i < 1000 && finder.evaluate().isEmpty; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
@@ -874,6 +874,53 @@ void main() {
     await tapOn(tester, find.text(Prefs.removeConfirm));
     expect(find.text(Prefs.lockAfter), findsNothing);
   });
+
+  testApp(
+    'the lock covers a panel left open, which is back once unlocked',
+    _phone,
+    (tester) async {
+      Future<void> back() async {
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+      }
+
+      await tester.enterText(_code(Prefs.code), '2468');
+      await tapOn(tester, find.text(Prefs.unlock));
+      await _open(tester, Prefs.security);
+      await tapOn(tester, _toggle(Prefs.lock));
+      expect(find.text(Prefs.removeCodeText), findsOneWidget);
+
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await settle(tester);
+      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(find.text(Prefs.removeCodeText), findsNothing);
+
+      await back();
+      expect(find.text(Prefs.locked), findsOneWidget);
+
+      await tester.enterText(_code(Prefs.code), '2468');
+      await tapOn(tester, find.text(Prefs.unlock));
+      expect(find.text(Prefs.locked), findsNothing);
+      expect(find.text(Prefs.removeCodeText), findsOneWidget);
+
+      await back();
+      expect(find.text(Prefs.removeCodeText), findsNothing);
+    },
+    prefs: {
+      'lock_salt': 'sel',
+      'lock_hash': lockDigest('2468', 'sel'),
+      'lock_after': 'now',
+    },
+  );
 
   var asked = 0;
   late Future<bool> Function() biometrics;

@@ -56,6 +56,9 @@ final biometricPromptProvider = Provider<Future<bool> Function()>(
 /// when a code is set, and when it comes back after staying away longer
 /// than the delay chosen. [child] keeps its state meanwhile. Opening another
 /// budget changes nothing to it: [AppLock] outlives the gate.
+///
+/// [child] has to hold the navigator: from inside a route, the gate would
+/// leave the panels open above that route in sight.
 class LockGate extends ConsumerStatefulWidget {
   const LockGate({super.key, required this.child});
 
@@ -107,17 +110,63 @@ class _LockGateState extends ConsumerState<LockGate> {
       children: [
         Offstage(
           offstage: _locked,
-          child: TickerMode(enabled: !_locked, child: widget.child),
+          child: TickerMode(
+            enabled: !_locked,
+            child: ExcludeFocus(excluding: _locked, child: widget.child),
+          ),
         ),
         if (_locked)
           Positioned.fill(
-            child: LockScreen(
-              onUnlock: () => setState(() => _lock.locked = false),
+            // The field of the code needs an overlay, and the one of the app
+            // is out of sight.
+            child: Overlay.wrap(
+              child: FocusScope(
+                child: LockScreen(
+                  onUnlock: () => setState(() => _lock.locked = false),
+                ),
+              ),
             ),
           ),
       ],
     );
   }
+}
+
+/// Sends the back button of the system out of the app while it is locked,
+/// where it would close what the lock hides. Has to be above the
+/// [MaterialApp], which takes that button once nothing before it did.
+class LockedBack extends ConsumerStatefulWidget {
+  const LockedBack({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<LockedBack> createState() => _LockedBackState();
+}
+
+class _LockedBackState extends ConsumerState<LockedBack>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    if (ref.read(appLockProvider).locked != true) return false;
+    unawaited(SystemNavigator.pop());
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Whether [code] is the one the preferences hold.

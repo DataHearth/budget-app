@@ -88,7 +88,7 @@ class _BudgetViewState extends State<_BudgetView> {
   @override
   Widget build(BuildContext context) => UncontrolledProviderScope(
     container: widget.budget.container,
-    child: const PeculeApp(),
+    child: const LockedBack(child: PeculeApp()),
   );
 }
 
@@ -119,7 +119,7 @@ class PeculeApp extends ConsumerWidget {
               media.textScaler.scale(1) * peculeTextScales[prefs.textSize],
             ),
           ),
-          child: _FormatScope(child: child!),
+          child: _FormatScope(child: LockGate(child: child!)),
         );
       },
       home: const _Home(),
@@ -185,26 +185,24 @@ class _HomeState extends ConsumerState<_Home> {
         budget.problem != null ||
         ref.watch(budgetDataProvider.select((d) => d.hasError && !d.hasValue));
     final budgets = ref.watch(budgetsProvider);
-    return LockGate(
-      child: broken
-          ? const BrokenBudgetScreen()
-          : budget.needsSetup && !_setUp
-          ? OnboardingScreen(
-              onDone: (opening) {
-                unawaited(budgets.keep());
-                setState(() {
-                  _setUp = true;
-                  _opening = opening;
-                });
-              },
-              onLeave: budgets.canLeave ? budgets.leave : null,
-            )
-          : AppShell(
-              destination: _opening?.destination,
-              section: _opening?.section,
-              importing: _opening?.importing ?? false,
-              connectBank: _opening?.connectBank ?? false,
-            ),
-    );
+    return broken
+        ? const BrokenBudgetScreen()
+        : budget.needsSetup && !_setUp
+        ? OnboardingScreen(
+            onDone: (opening) {
+              unawaited(budgets.keep());
+              setState(() {
+                _setUp = true;
+                _opening = opening;
+              });
+            },
+            onLeave: budgets.canLeave ? budgets.leave : null,
+          )
+        : AppShell(
+            destination: _opening?.destination,
+            section: _opening?.section,
+            importing: _opening?.importing ?? false,
+            connectBank: _opening?.connectBank ?? false,
+          );
   }
 }

@@ -1799,6 +1799,13 @@ abstract final class Prefs {
   static const lock = 'Verrouiller l’application';
   static const lockDesc =
       'Demande votre code avant d’afficher le moindre montant.';
+  static const biometrics = 'Déverrouiller par biométrie';
+  static const biometricsDesc = 'Empreinte ou visage, avec le code en secours.';
+  static const biometricsReason = 'Pour ouvrir votre budget.';
+  static const biometricsHint = 'Empreinte ou visage';
+  static const biometricsFailed =
+      'Biométrie non reconnue\u00A0: rien n’a changé';
+  static const useCode = 'Utiliser le code';
   static const lockAfter = 'Verrouiller après';
   static const lockAfterDesc = 'Le temps passé hors de l’application.';
   static String lockAfterLabel(LockAfter a) => switch (a) {

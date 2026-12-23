@@ -68,6 +68,9 @@ class Preferences {
   String? get lockSalt => values['lock_salt'];
   LockAfter get lockAfter =>
       _pick(LockAfter.values, 'lock_after', LockAfter.minute);
+
+  /// A fingerprint or a face unlocks the app too.
+  bool get biometrics => _flag('biometrics', false);
 }
 
 class PreferencesNotifier extends AsyncNotifier<Preferences> {

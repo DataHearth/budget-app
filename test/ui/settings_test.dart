@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,7 +16,9 @@ import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/panel.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/review/review_parts.dart';
+import 'package:pecule/ui/settings/lock.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
+import 'package:pecule/ui/settings/settings_widgets.dart';
 import 'package:pecule/ui/stats/stats_export.dart';
 import 'package:pecule/ui/widgets.dart';
 
@@ -739,6 +742,144 @@ void main() {
     await tapOn(tester, find.text(Prefs.removeConfirm));
     expect(find.text(Prefs.lockAfter), findsNothing);
   });
+
+  var asked = 0;
+  late Future<bool> Function() biometrics;
+  setUp(() => asked = 0);
+  final biometricOverrides = [
+    biometricPromptProvider.overrideWithValue(() {
+      asked++;
+      return biometrics();
+    }),
+  ];
+
+  testApp(
+    'biometrics are offered once the app locks, and tried when turned on',
+    _phone,
+    (tester) async {
+      await _open(tester, Prefs.security);
+      expect(find.text(Prefs.biometrics), findsNothing);
+      await tapOn(tester, _toggle(Prefs.lock));
+      await tester.enterText(_code(Prefs.code), '1234');
+      await tester.enterText(_code(Prefs.codeAgain), '1234');
+      await tapOn(tester, find.text(Prefs.codeSave));
+
+      bool on() => tester
+          .widget<ToggleRow>(find.widgetWithText(ToggleRow, Prefs.biometrics))
+          .value;
+      expect(on(), isFalse);
+      biometrics = () async => false;
+      await tapOn(tester, _toggle(Prefs.biometrics));
+      expect(on(), isFalse);
+      expect(find.text(Prefs.biometricsFailed), findsOneWidget);
+      biometrics = () async => true;
+      await tapOn(tester, _toggle(Prefs.biometrics));
+      expect(on(), isTrue);
+      expect(asked, 2);
+
+      // A new code does not bring them back on its own.
+      await tapOn(tester, _toggle(Prefs.lock));
+      await tester.enterText(_code(Prefs.code), '1234');
+      await tapOn(tester, find.text(Prefs.removeConfirm));
+      await tapOn(tester, _toggle(Prefs.lock));
+      await tester.enterText(_code(Prefs.code), '1234');
+      await tester.enterText(_code(Prefs.codeAgain), '1234');
+      await tapOn(tester, find.text(Prefs.codeSave));
+      expect(on(), isFalse);
+    },
+    overrides: biometricOverrides,
+    biometrics: true,
+  );
+
+  Future<void> locked(BudgetRepository repo) async {
+    await repo.setPreference('lock_salt', 'sel');
+    await repo.setPreference('lock_hash', lockDigest('2468', 'sel'));
+    await repo.setPreference('lock_after', 'now');
+    await repo.setPreference('biometrics', 'true');
+  }
+
+  testApp(
+    'biometrics are not offered on a device without any',
+    _phone,
+    (tester) async {
+      await tester.enterText(_code(Prefs.code), '2468');
+      await tapOn(tester, find.text(Prefs.unlock));
+      await _open(tester, Prefs.security);
+      expect(find.text(Prefs.lockAfter), findsOneWidget);
+      expect(find.text(Prefs.biometrics), findsNothing);
+    },
+    prepare: locked,
+    overrides: [biometricPromptProvider.overrideWithValue(() async => false)],
+  );
+
+  late Completer<bool> prompt;
+
+  testApp(
+    'biometrics unlock, once per lock, with the code as the fallback',
+    _phone,
+    (tester) async {
+      void go(List<AppLifecycleState> states) =>
+          states.forEach(tester.binding.handleAppLifecycleStateChanged);
+      const leave = [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ];
+      const comeBack = [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ];
+
+      // The sheet of the system only takes the focus away.
+      expect(asked, 1);
+      go([AppLifecycleState.inactive]);
+      prompt.complete(false);
+      go([AppLifecycleState.resumed]);
+      await settle(tester);
+      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(asked, 1);
+
+      prompt = Completer();
+      await tapOn(tester, find.text(Prefs.biometrics));
+      expect(asked, 2);
+      prompt.complete(true);
+      await settle(tester);
+      expect(find.text(Prefs.locked), findsNothing);
+
+      // Some prompts pause the app, and answer before it is back.
+      prompt = Completer();
+      go([...leave, ...comeBack]);
+      await settle(tester);
+      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(asked, 3);
+      go(leave);
+      prompt.complete(true);
+      await settle(tester);
+      go(comeBack);
+      await settle(tester);
+      expect(find.text(Prefs.locked), findsNothing);
+      expect(asked, 3);
+
+      prompt = Completer();
+      go([...leave, ...comeBack]);
+      await settle(tester);
+      expect(asked, 4);
+      await tester.enterText(_code(Prefs.code), '2468');
+      await tapOn(tester, find.text(Prefs.unlock));
+      expect(find.text(Prefs.locked), findsNothing);
+      prompt.complete(false);
+      await settle(tester);
+      expect(find.text(Prefs.locked), findsNothing);
+    },
+    prepare: (repo) {
+      prompt = Completer();
+      biometrics = () => prompt.future;
+      return locked(repo);
+    },
+    overrides: biometricOverrides,
+    biometrics: true,
+  );
 
   testApp('the code fields keep the keyboard from learning the code', _phone, (
     tester,

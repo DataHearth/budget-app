@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:local_auth_android/local_auth_android.dart';
+import 'package:local_auth_darwin/local_auth_darwin.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/backup.dart';
@@ -12,6 +16,40 @@ import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
 import 'settings_widgets.dart';
+
+/// Whether a fingerprint or a face is enrolled on the device. Overridden in
+/// tests.
+final biometricsEnrolledProvider = FutureProvider.autoDispose<bool>(
+  (ref) async =>
+      (await LocalAuthentication().getAvailableBiometrics()).isNotEmpty,
+);
+
+Future<bool> _askBiometrics() async {
+  try {
+    return await LocalAuthentication().authenticate(
+      localizedReason: Prefs.biometricsReason,
+      authMessages: const [
+        AndroidAuthMessages(
+          signInTitle: Prefs.locked,
+          signInHint: Prefs.biometricsHint,
+          cancelButton: Prefs.useCode,
+        ),
+        IOSAuthMessages(localizedFallbackTitle: Prefs.useCode),
+      ],
+      biometricOnly: true,
+      sensitiveTransaction: false,
+    );
+  } on LocalAuthException {
+    // Thrown for every way not to succeed, « Utiliser le code » included.
+    return false;
+  }
+}
+
+/// Asks for a fingerprint or a face; false unless it is the owner's.
+/// Overridden in tests.
+final biometricPromptProvider = Provider<Future<bool> Function()>(
+  (ref) => _askBiometrics,
+);
 
 /// Holds [child] behind the lock screen while the app is locked: at launch
 /// when a code is set, and when it comes back after staying away longer
@@ -25,38 +63,37 @@ class LockGate extends ConsumerStatefulWidget {
   ConsumerState<LockGate> createState() => _LockGateState();
 }
 
-class _LockGateState extends ConsumerState<LockGate>
-    with WidgetsBindingObserver {
+class _LockGateState extends ConsumerState<LockGate> {
   late var _locked = ref.read(prefsProvider).lockHash != null;
   DateTime? _left;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    _lifecycle = AppLifecycleListener(onHide: _leave, onResume: _comeBack);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _lifecycle.dispose();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    final prefs = ref.read(prefsProvider);
-    if (prefs.lockHash == null) return;
-    final now = ref.read(clockProvider)();
-    switch (state) {
-      case AppLifecycleState.hidden || AppLifecycleState.paused:
-        _left ??= now;
-      case AppLifecycleState.resumed:
-        final left = _left;
-        _left = null;
-        if (left != null && now.difference(left) >= prefs.lockAfter.delay) {
-          setState(() => _locked = true);
-        }
-      default:
+  void _leave() {
+    // Once locked, time away changes nothing. Counting it would lock again
+    // right after a biometric prompt that hid the app over the lock screen.
+    if (_locked || ref.read(prefsProvider).lockHash == null) return;
+    _left = ref.read(clockProvider)();
+  }
+
+  void _comeBack() {
+    final left = _left;
+    _left = null;
+    if (left == null) return;
+    final away = ref.read(clockProvider)().difference(left);
+    if (away >= ref.read(prefsProvider).lockAfter.delay) {
+      setState(() => _locked = true);
     }
   }
 
@@ -98,9 +135,22 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // Only once per lock: asked again on each return to the front, a prompt
+    // that pauses the app would never leave it.
+    if (ref.read(prefsProvider).biometrics) unawaited(_ask());
+  }
+
+  @override
   void dispose() {
     _code.dispose();
     super.dispose();
+  }
+
+  Future<void> _ask() async {
+    final known = await ref.read(biometricPromptProvider)();
+    if (known && mounted) widget.onUnlock();
   }
 
   void _try() {
@@ -162,6 +212,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     onSubmitted: (_) => _try(),
                   ),
                   PrimaryButton(label: Prefs.unlock, onTap: _try),
+                  if (ref.watch(prefsProvider).biometrics)
+                    SecondaryButton(label: Prefs.biometrics, onTap: _ask),
                 ],
               ),
             ),
@@ -344,6 +396,7 @@ class _RemoveCodeState extends ConsumerState<_RemoveCode> {
     final prefs = ref.read(preferencesProvider.notifier);
     await prefs.set('lock_hash', null);
     await prefs.set('lock_salt', null);
+    await prefs.set('biometrics', null);
     if (mounted) Navigator.of(context).pop();
   }
 

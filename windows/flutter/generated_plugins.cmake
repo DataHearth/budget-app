@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   bonsoir_windows
   desktop_drop
   file_selector_windows
+  local_auth_windows
   url_launcher_windows
 )
 

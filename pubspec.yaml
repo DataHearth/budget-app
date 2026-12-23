@@ -29,6 +29,9 @@ dependencies:
   camera: ^0.12.2
   zxing2: ^0.2.4
   url_launcher: ^6.3.3
+  local_auth: ^3.0.4
+  local_auth_android: ^2.4.0
+  local_auth_darwin: ^2.2.0
 
 dev_dependencies:
   flutter_test:

@@ -21,6 +21,7 @@ import 'package:pecule/data/journal.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/sync/sync_store.dart';
 import 'package:pecule/ui/import/import_screen.dart';
+import 'package:pecule/ui/settings/lock.dart';
 import 'package:pecule/ui/transactions/form_parts.dart';
 import 'package:pecule/ui/transactions/pickers.dart';
 
@@ -48,7 +49,8 @@ var clock = DateTime(2026, 12, 20);
 /// the system's dialog hands back when the app asks for a bank statement.
 /// [prepare] writes to the budget before the app starts. [overrides] stand
 /// in for what the device would do. [backups] is the folder backups go to;
-/// without it there is none.
+/// without it there is none. [biometrics] tells whether a fingerprint or a
+/// face is enrolled.
 void testApp(
   String description,
   Size size,
@@ -59,6 +61,7 @@ void testApp(
   Future<void> Function(BudgetRepository repo)? prepare,
   List<Override> overrides = const [],
   Directory? Function()? backups,
+  bool biometrics = false,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
@@ -95,6 +98,7 @@ void testApp(
           systemDeviceProvider.overrideWithValue(
             () async => (name: 'Cet appareil', kind: DeviceKind.phone),
           ),
+          biometricsEnrolledProvider.overrideWith((ref) => biometrics),
           ...overrides,
         ],
         child: const PeculeApp(),

@@ -198,6 +198,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _pref(String key, String? value) =>
       ref.read(preferencesProvider.notifier).set(key, value);
 
+  Future<void> _setBiometrics(bool on) async {
+    // Asked for at once: iOS asks the user to allow Face ID the first time.
+    if (on && !await ref.read(biometricPromptProvider)()) {
+      if (mounted) _show(Prefs.biometricsFailed, ok: false);
+      return;
+    }
+    await _pref('biometrics', '$on');
+  }
+
   Future<void> _backupNow() async {
     if (_backing == 'run') return;
     setState(() => _backing = 'run');
@@ -1214,6 +1223,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ];
       case SettingsSection.security:
         final locked = prefs.lockHash != null;
+        final biometrics =
+            _touch && (ref.watch(biometricsEnrolledProvider).value ?? false);
         return [
           SettingsBlock(
             title: Prefs.locking,
@@ -1225,6 +1236,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: (on) =>
                     on ? setLockCode(context) : removeLockCode(context),
               ),
+              if (locked && biometrics)
+                ToggleRow(
+                  label: Prefs.biometrics,
+                  description: Prefs.biometricsDesc,
+                  value: prefs.biometrics,
+                  onChanged: _setBiometrics,
+                ),
               if (locked)
                 SettingRow(
                   label: Prefs.lockAfter,

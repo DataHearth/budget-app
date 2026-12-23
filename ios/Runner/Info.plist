@@ -34,6 +34,8 @@
 	<string>Pécule utilise l’appareil photo uniquement pour lire le code QR affiché par votre autre appareil.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Pécule cherche vos autres appareils sur le réseau local pour y synchroniser votre budget.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Pécule peut s’ouvrir avec Face ID au lieu de votre code.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

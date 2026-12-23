@@ -143,11 +143,40 @@ void main() {
     expect(system.discoveries.where((d) => d.isRunning), hasLength(1));
     expect(system.broadcasts.where((b) => b.isRunning), hasLength(1));
 
-    system.discoveries.last.events.addError(Exception('refused'));
+    system.discoveries.last.fail();
     await settle();
     expect(system.discoveries.where((d) => d.isRunning), isEmpty);
     await start();
     expect(system.discoveries.where((d) => d.isRunning), hasLength(1));
+  });
+
+  test('what is withdrawn before the system started it stops too', () async {
+    system.slow = true;
+    await start();
+    await start(pairing: true);
+    await discovery.stop();
+    await start(visible: false);
+    final all = <_FakeAction>[...system.broadcasts, ...system.discoveries];
+    expect(all, hasLength(4));
+    for (final action in all) {
+      action.confirm();
+    }
+    await settle();
+    expect(system.broadcasts.where((b) => b.isRunning), isEmpty);
+    expect(system.discoveries.where((d) => d.isRunning), [
+      system.discoveries.last,
+    ]);
+  });
+
+  test('neither is one that the system ends up refusing left behind', () async {
+    system.slow = true;
+    await start();
+    await discovery.stop();
+    system.broadcasts.single.fail();
+    system.discoveries.single.fail();
+    await settle();
+    expect(system.broadcasts.single.isStopped, isTrue);
+    expect(system.discoveries.single.isStopped, isTrue);
   });
 }
 
@@ -176,12 +205,15 @@ class _FakeSystem extends BonsoirPlatformInterface {
   final discoveries = <_FakeDiscovery>[];
   bool broken = false;
 
+  /// Leaves it to the test to say when an action is under way.
+  bool slow = false;
+
   @override
   BonsoirAction<BonsoirBroadcastEvent> createBroadcastAction(
     BonsoirService service, {
     bool printLogs = true,
   }) {
-    final broadcast = _FakeBroadcast(service, broken: broken);
+    final broadcast = _FakeBroadcast(service, broken: broken, slow: slow);
     broadcasts.add(broadcast);
     return broadcast;
   }
@@ -191,16 +223,33 @@ class _FakeSystem extends BonsoirPlatformInterface {
     String type, {
     bool printLogs = true,
   }) {
-    final discovery = _FakeDiscovery(broken: broken);
+    final discovery = _FakeDiscovery(broken: broken, slow: slow);
     discoveries.add(discovery);
     return discovery;
   }
 }
 
-class _FakeAction<T extends BonsoirEvent> implements BonsoirAction<T> {
-  _FakeAction({required this.broken});
+/// As on Android, stopping one that is not under way yet does nothing: it
+/// runs on.
+abstract class _FakeAction<T extends BonsoirEvent> implements BonsoirAction<T> {
+  _FakeAction({required this.broken, required this.slow});
 
   final bool broken;
+  final bool slow;
+  var _confirmed = false;
+
+  T get started;
+
+  void confirm() {
+    _confirmed = true;
+    emit(started);
+  }
+
+  void fail() {
+    isRunning = false;
+    events.addError(Exception('refused'));
+  }
+
   final events = StreamController<T>.broadcast();
   bool isRunning = false;
 
@@ -219,11 +268,14 @@ class _FakeAction<T extends BonsoirEvent> implements BonsoirAction<T> {
   }
 
   @override
-  Future<void> start() async => isRunning = true;
+  Future<void> start() async {
+    isRunning = true;
+    if (!slow) confirm();
+  }
 
   @override
   Future<void> stop() async {
-    isRunning = false;
+    if (_confirmed) isRunning = false;
     isStopped = true;
   }
 
@@ -231,14 +283,21 @@ class _FakeAction<T extends BonsoirEvent> implements BonsoirAction<T> {
 }
 
 class _FakeBroadcast extends _FakeAction<BonsoirBroadcastEvent> {
-  _FakeBroadcast(this.service, {required super.broken});
+  _FakeBroadcast(this.service, {required super.broken, required super.slow});
 
   final BonsoirService service;
+
+  @override
+  BonsoirBroadcastEvent get started =>
+      BonsoirBroadcastStartedEvent(service: service);
 }
 
 class _FakeDiscovery extends _FakeAction<BonsoirDiscoveryEvent>
     with ServiceResolver {
-  _FakeDiscovery({required super.broken});
+  _FakeDiscovery({required super.broken, required super.slow});
+
+  @override
+  BonsoirDiscoveryEvent get started => const BonsoirDiscoveryStartedEvent();
 
   final answers = <String, BonsoirService>{};
   final resolved = <String>[];

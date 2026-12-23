@@ -24,6 +24,7 @@ In debug mode, a device without a budget starts on one filled with demo data.
 | `flutter pub run build_runner build` | Regenerates the drift code            |
 | `flutter gen-l10n`                   | Regenerates the texts of the app      |
 | `flutter build apk --debug`          | Local Android APK                     |
+| `nix build`                          | Linux app, as a Nix package           |
 
 ## Code layout
 
@@ -67,6 +68,27 @@ A firewall has to let both in. With TCP 47800 closed on one device, syncing
 still works when that device calls the other, but none can join it. With UDP
 5353 closed, joining takes the QR code, or the address and the code shown under
 it.
+
+## NixOS
+
+The flake provides the Linux app, which `nix run github:DataHearth/pecule`
+starts, and a NixOS module that also opens its ports:
+
+```nix
+{
+  inputs.pecule.url = "github:DataHearth/pecule";
+
+  # In the modules of the machine:
+  imports = [ inputs.pecule.nixosModules.default ];
+  programs.pecule = {
+    enable = true;
+    openFirewall = true;
+  };
+}
+```
+
+With Home Manager alone, add `inputs.pecule.packages.${system}.default` to
+`home.packages`.
 
 ## Android
 

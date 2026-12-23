@@ -10,7 +10,7 @@
   };
 
   outputs =
-    inputs@{ flake-parts, ... }:
+    inputs@{ self, flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         inputs.devshell.flakeModule
@@ -21,6 +21,12 @@
         "x86_64-linux"
         "aarch64-linux"
       ];
+
+      flake.nixosModules = rec {
+        pecule = import ./nix/module.nix self;
+        default = pecule;
+      };
+
       perSystem =
         {
           config,
@@ -58,6 +64,11 @@
               allowUnfree = true;
               android_sdk.accept_license = true;
             };
+          };
+
+          packages = rec {
+            pecule = pkgs.callPackage ./nix/package.nix { };
+            default = pecule;
           };
 
           # `nix fmt` and `treefmt` in the devshell.

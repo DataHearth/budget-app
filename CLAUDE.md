@@ -19,6 +19,7 @@ Android SDK, treefmt.
 | `flutter gen-l10n`                     | Regenerates `lib/l10n/app_*.dart` (gen_l10n)    |
 | `flutter run -d linux`                 | Runs the desktop app                            |
 | `flutter build apk --debug`            | Local APK, installed with the `.debug` suffix   |
+| `nix build`                            | Linux app, as a Nix package (`nix/`)            |
 
 `dart run build_runner` fails here ("version solving failed"): go through
 `flutter pub run`.

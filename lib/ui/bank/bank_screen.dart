@@ -7,6 +7,7 @@ import '../../budget/budget_math.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../import/bank_sync.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
 import '../icons.dart';
@@ -95,9 +96,9 @@ class _BankScreenState extends ConsumerState<BankScreen> {
   Future<void> _disconnect(BankConnectionRow connection) async {
     final confirmed = await askPanel(
       context,
-      title: BankLabels.disconnectTitle(connection.bank),
-      text: BankLabels.disconnectText(connection.bank),
-      confirm: BankLabels.disconnectConfirm,
+      title: l10n.bankDisconnectTitle(connection.bank),
+      text: l10n.bankDisconnectText(connection.bank),
+      confirm: l10n.bankDisconnectConfirm,
       danger: true,
     );
     if (!confirmed) return;
@@ -157,7 +158,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: Prefs.undo(undoable),
+            label: l10n.commonUndo(undoable),
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
@@ -170,7 +171,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
         foreground: c.textSecondary,
         background: c.surfaceMuted,
       ),
-      title: BankLabels.appTitle,
+      title: l10n.bankAppTitle,
       sub: BankLabels.appSub(device.app),
       trailing: PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
       onTap: () => setState(() => _app = true),
@@ -180,7 +181,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 4,
       children: [
-        const CapsLabel(BankLabels.log),
+        CapsLabel(l10n.bankLog),
         LinedCard(
           large: true,
           children: [
@@ -188,7 +189,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               Padding(
                 padding: const EdgeInsets.all(14),
                 child: Text(
-                  BankLabels.logEmpty,
+                  l10n.bankLogEmpty,
                   style: TextStyle(fontSize: 13.5, color: c.textTertiary),
                 ),
               ),
@@ -279,7 +280,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           if (connections.isNotEmpty) ...[
-            const CapsLabel(BankLabels.connections),
+            CapsLabel(l10n.bankConnections),
             const SizedBox(height: 8),
             for (final card in connectionCards) ...[
               card,
@@ -287,7 +288,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
             ],
             const SizedBox(height: 8),
           ],
-          const CapsLabel(BankLabels.configuration),
+          CapsLabel(l10n.bankConfiguration),
           const SizedBox(height: 8),
           appRow,
           const SizedBox(height: 16),
@@ -315,9 +316,9 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                     children: [
                       Semantics(
                         header: true,
-                        child: const Text(
-                          BankLabels.title,
-                          style: TextStyle(
+                        child: Text(
+                          l10n.commonBankSync,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
@@ -325,7 +326,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                         ),
                       ),
                       Text(
-                        BankLabels.subtitle,
+                        l10n.bankSubtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12.5, color: c.textTertiary),
@@ -335,12 +336,12 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                 ),
                 ?undo,
                 RowButton(
-                  label: BankLabels.importFile,
+                  label: l10n.commonImportFile,
                   icon: PcIcons.upload,
                   onTap: widget.onImport,
                 ),
                 RowButton(
-                  label: BankLabels.addBank,
+                  label: l10n.bankAddBank,
                   icon: PcIcons.plus,
                   tone: ButtonTone.accent,
                   onTap: () => _addBank(device),
@@ -395,7 +396,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
             if (_app || widget.onBack != null)
               IconAction(
                 icon: const PcIcon(PcIcons.back, size: 24),
-                label: BankLabels.back,
+                label: l10n.commonBack,
                 onTap: _app
                     ? () => setState(() => _app = false)
                     : widget.onBack,
@@ -406,7 +407,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               child: Semantics(
                 header: true,
                 child: Text(
-                  _app ? BankLabels.appTitle : BankLabels.title,
+                  _app ? l10n.bankAppTitle : l10n.commonBankSync,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -446,7 +447,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                       CrossAxisAlignment.stretch,
                                   spacing: 8,
                                   children: [
-                                    const CapsLabel(BankLabels.connections),
+                                    CapsLabel(l10n.bankConnections),
                                     ...connectionCards,
                                   ],
                                 ),
@@ -457,12 +458,12 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                 children: [
                                   _outlined(
                                     context,
-                                    BankLabels.addBank,
+                                    l10n.bankAddBank,
                                     () => _addBank(device),
                                   ),
                                   Center(
                                     child: TextAction(
-                                      label: BankLabels.ratherImport,
+                                      label: l10n.bankRatherImport,
                                       icon: PcIcons.upload,
                                       fontSize: 14,
                                       onTap: widget.onImport,
@@ -474,7 +475,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 spacing: 8,
                                 children: [
-                                  const CapsLabel(BankLabels.configuration),
+                                  CapsLabel(l10n.bankConfiguration),
                                   appRow,
                                 ],
                               ),
@@ -638,7 +639,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               child: Semantics(
                 header: true,
                 child: Text(
-                  ready ? BankLabels.noConnection : BankLabels.notConfigured,
+                  ready ? l10n.bankNoConnection : l10n.bankNotConfigured,
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -649,13 +650,13 @@ class _BankScreenState extends ConsumerState<BankScreen> {
           ],
         ),
         Text(
-          ready ? BankLabels.noConnectionText : BankLabels.notConfiguredText,
+          ready ? l10n.bankNoConnectionText : l10n.bankNotConfiguredText,
           style: TextStyle(fontSize: 13.5, height: 1.5, color: c.textSecondary),
         ),
         Align(
           alignment: Alignment.centerLeft,
           child: RowButton(
-            label: ready ? BankLabels.addBank : BankLabels.configure,
+            label: ready ? l10n.bankAddBank : l10n.bankConfigure,
             icon: ready ? PcIcons.plus : PcIcons.key,
             tone: ButtonTone.accent,
             onTap: () => _addBank(device),
@@ -731,7 +732,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                           _statusTag(context, status),
                           Text(
                             busy
-                                ? BankLabels.querying
+                                ? l10n.bankQuerying
                                 : BankLabels.synced(times?.success, now),
                             style: TextStyle(
                               fontSize: 12.5,
@@ -746,13 +747,13 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               ],
             ),
             SyncButton(
-              label: busy ? BankLabels.syncing : BankLabels.sync,
+              label: busy ? l10n.bankSyncing : l10n.commonSync,
               busy: busy,
               onTap: ready && !expired ? () => _sync(connection) : null,
             ),
             if (!ready)
               Text(
-                BankLabels.notConfiguredSync,
+                l10n.bankNotConfiguredSync,
                 style: TextStyle(fontSize: 12.5, color: c.textTertiary),
               ),
             if (result != null && !busy)
@@ -784,7 +785,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                 PcIcon(PcIcons.check, size: 16, color: c.ok),
                                 Expanded(
                                   child: Text(
-                                    BankLabels.added(result.added),
+                                    l10n.bankAdded(result.added),
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w600,
@@ -793,7 +794,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                   ),
                                 ),
                                 Text(
-                                  BankLabels.toReview,
+                                  l10n.commonToReview,
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
@@ -819,12 +820,12 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
                     children: [
-                      const CapsLabel(BankLabels.consent),
+                      CapsLabel(l10n.bankConsent),
                       if (until != null)
                         Text(
                           expired
-                              ? BankLabels.endedOn(until)
-                              : BankLabels.validUntil(until),
+                              ? l10n.bankEndedOn(longDate(until))
+                              : l10n.bankValidUntil(longDate(until)),
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
@@ -834,7 +835,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                   ),
                 ),
                 RowButton(
-                  label: BankLabels.renew,
+                  label: l10n.bankRenew,
                   tone: expired ? ButtonTone.accent : ButtonTone.plain,
                   onTap: ready ? () => _startRenew(connection) : null,
                 ),
@@ -847,7 +848,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
             ),
             if (expired)
               Text(
-                BankLabels.expiredText,
+                l10n.bankExpiredText,
                 style: TextStyle(fontSize: 12.5, color: c.bad),
               )
             else
@@ -861,7 +862,9 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                         color: left <= bankRenewNotice ? c.warn : c.ok,
                       ).amount,
                     ),
-                    TextSpan(text: BankLabels.daysLeft(left, total)),
+                    TextSpan(
+                      text: l10n.bankDaysLeft(left, total, bankRenewNotice),
+                    ),
                   ],
                 ),
                 style: TextStyle(fontSize: 12.5, color: c.textSecondary),
@@ -885,7 +888,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                       ),
                     ),
                     Text(
-                      BankLabels.whatIfExpires,
+                      l10n.bankWhatIfExpires,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -899,7 +902,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
             Fold(
               open: open,
               child: BankNote(
-                BankLabels.expiryText,
+                l10n.bankExpiryText,
                 icon: PcIcons.warn,
                 fg: c.warn,
                 bg: c.warnBackground,
@@ -911,12 +914,12 @@ class _BankScreenState extends ConsumerState<BankScreen> {
           spacing: 4,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           children: [
-            const CapsLabel(BankLabels.linked),
+            CapsLabel(l10n.bankLinked),
             if (links.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Text(
-                  BankLabels.noLinks,
+                  l10n.bankNoLinks,
                   style: TextStyle(fontSize: 13.5, color: c.textTertiary),
                 ),
               ),
@@ -981,9 +984,9 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                 Tappable(
                                   onTap: () => _pickSince(link),
                                   radius: 6,
-                                  semanticLabel: BankLabels.sinceOf(
+                                  semanticLabel: l10n.bankSinceOf(
                                     accounts[link.accountId]?.name ?? link.name,
-                                    link.since!,
+                                    dayMonthYear(parseDay(link.since!)),
                                   ),
                                   // The label says the day already.
                                   child: ExcludeSemantics(
@@ -1006,7 +1009,11 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                             color: c.textSecondary,
                                           ),
                                           Text(
-                                            BankLabels.since(link.since!),
+                                            l10n.bankSince(
+                                              dayMonthYear(
+                                                parseDay(link.since!),
+                                              ),
+                                            ),
                                             style: TextStyle(
                                               fontSize: 12.5,
                                               color: c.textSecondary,
@@ -1024,7 +1031,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                     ),
                     PcSwitch(
                       value: link.enabled,
-                      label: BankLabels.importOf(
+                      label: l10n.bankImportOf(
                         accounts[link.accountId]?.name ?? link.name,
                       ),
                       onChanged: (on) async =>
@@ -1039,12 +1046,9 @@ class _BankScreenState extends ConsumerState<BankScreen> {
         BankSection(
           spacing: 10,
           children: [
-            const BankHeading(
-              BankLabels.frequency,
-              text: BankLabels.frequencyText,
-            ),
+            BankHeading(l10n.commonFrequency, text: l10n.bankFrequencyText),
             Segments<BankFrequency>(
-              label: BankLabels.frequencyGroup,
+              label: l10n.bankFrequencyGroup,
               options: [
                 for (final f in BankFrequency.values)
                   (f, BankLabels.frequencyName(f)),
@@ -1060,7 +1064,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextAction(
-            label: BankLabels.disconnect,
+            label: l10n.bankDisconnect,
             icon: PcIcons.x,
             color: c.bad,
             fontSize: 14,

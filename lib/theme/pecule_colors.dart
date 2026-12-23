@@ -3,34 +3,28 @@ import 'package:material_ui/material_ui.dart';
 /// The accent the user picks in the settings. Status colours never follow it.
 enum PeculeAccent {
   sarcelle(
-    'Sarcelle',
     light: _Accent(0xFF0B6B5A, 0xFFFFFFFF, 0xFFD7ECE6, 0xFF0A5C4E),
     dark: _Accent(0xFF3DD6B0, 0xFF04241C, 0xFF12372E, 0xFF63E2C2),
   ),
   bleu(
-    'Bleu',
     light: _Accent(0xFF1F5FBF, 0xFFFFFFFF, 0xFFDCE7F8, 0xFF1A4F9E),
     dark: _Accent(0xFF7FB0FF, 0xFF06203F, 0xFF152B4D, 0xFF9CC2FF),
   ),
   violet(
-    'Violet',
     light: _Accent(0xFF6A3FB8, 0xFFFFFFFF, 0xFFE7DFF6, 0xFF57329B),
     dark: _Accent(0xFFB79CFF, 0xFF1E0F45, 0xFF2A1F4D, 0xFFC8B3FF),
   ),
   terracotta(
-    'Terracotta',
     light: _Accent(0xFFA8481A, 0xFFFFFFFF, 0xFFF6E1D5, 0xFF8C3A12),
     dark: _Accent(0xFFFF9E6B, 0xFF3A1503, 0xFF45230F, 0xFFFFB48C),
   ),
   graphite(
-    'Graphite',
     light: _Accent(0xFF33403A, 0xFFFFFFFF, 0xFFE0E5E1, 0xFF26302B),
     dark: _Accent(0xFFC9D3CD, 0xFF141A17, 0xFF2A332F, 0xFFDDE5E0),
   );
 
-  const PeculeAccent(this.label, {required this._light, required this._dark});
+  const PeculeAccent({required this._light, required this._dark});
 
-  final String label;
   final _Accent _light;
   final _Accent _dark;
 }

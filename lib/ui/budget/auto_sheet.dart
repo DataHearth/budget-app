@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/month.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -73,10 +74,10 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
 
     final apply = PrimaryButton(
       label: changes == null
-          ? BudgetLabels.pickOption
+          ? l10n.budgetPickOption
           : changes.isEmpty
-          ? BudgetLabels.nothingToApply
-          : BudgetLabels.applyTo(changes.length),
+          ? l10n.budgetNothingToApply
+          : l10n.budgetApplyTo(changes.length),
       onTap: changes == null || changes.isEmpty
           ? null
           : () async {
@@ -90,7 +91,7 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PanelHeader(
-          title: BudgetLabels.autoAssign,
+          title: l10n.budgetAutoAssign,
           subtitle: toAssignLine(budget.toAssign),
         ),
         Flexible(
@@ -102,7 +103,7 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
               children: [
                 Semantics(
                   container: true,
-                  label: BudgetLabels.autoOptions,
+                  label: l10n.budgetAutoOptions,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 6,
@@ -138,10 +139,10 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: CapsLabel(
                             changes == null
-                                ? BudgetLabels.preview
+                                ? l10n.budgetPreview
                                 : changes.isEmpty
-                                ? BudgetLabels.nothingWouldChange
-                                : BudgetLabels.changed(changes.length),
+                                ? l10n.budgetNothingWouldChange
+                                : l10n.budgetChanged(changes.length),
                           ),
                         ),
                         for (final change in (changes ?? const []).take(5))
@@ -187,7 +188,7 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
                           Padding(
                             padding: const EdgeInsets.only(top: 7),
                             child: Text(
-                              BudgetLabels.others(changes.length - 5),
+                              l10n.budgetOthers(changes.length - 5),
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: c.textTertiary,
@@ -201,7 +202,7 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  BudgetLabels.toAssignAfter,
+                                  l10n.budgetToAssignAfter,
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     color: c.textSecondary,
@@ -235,7 +236,7 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
                   children: [
                     Expanded(
                       child: SecondaryButton(
-                        label: BudgetLabels.cancel,
+                        label: l10n.commonCancel,
                         onTap: () => Navigator.of(context).pop(),
                       ),
                     ),
@@ -330,7 +331,7 @@ class _Option extends StatelessWidget {
             ),
             changes.isEmpty
                 ? Text(
-                    BudgetLabels.noChange,
+                    l10n.budgetNoChange,
                     style: TextStyle(fontSize: 13.5, color: c.textTertiary),
                   )
                 : Amount(

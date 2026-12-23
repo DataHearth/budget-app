@@ -12,9 +12,9 @@ import '../../app/backup.dart';
 import '../../app/budgets.dart';
 import '../../app/preferences.dart';
 import '../../app/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../panel.dart';
 import 'settings_widgets.dart';
 
@@ -28,14 +28,14 @@ final biometricsEnrolledProvider = FutureProvider.autoDispose<bool>(
 Future<bool> _askBiometrics() async {
   try {
     return await LocalAuthentication().authenticate(
-      localizedReason: Prefs.biometricsReason,
-      authMessages: const [
+      localizedReason: l10n.settingsBiometricsReason,
+      authMessages: [
         AndroidAuthMessages(
-          signInTitle: Prefs.locked,
-          signInHint: Prefs.biometricsHint,
-          cancelButton: Prefs.useCode,
+          signInTitle: l10n.settingsLocked,
+          signInHint: l10n.settingsBiometricsHint,
+          cancelButton: l10n.settingsUseCode,
         ),
-        IOSAuthMessages(localizedFallbackTitle: Prefs.useCode),
+        IOSAuthMessages(localizedFallbackTitle: l10n.settingsUseCode),
       ],
       biometricOnly: true,
       sensitiveTransaction: false,
@@ -212,7 +212,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     if (codeMatches(ref.read(prefsProvider), _code.text)) {
       widget.onUnlock();
     } else {
-      setState(() => _error = Prefs.wrongCode);
+      setState(() => _error = l10n.settingsWrongCode);
       _code.clear();
     }
   }
@@ -246,7 +246,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   Semantics(
                     header: true,
                     child: Text(
-                      Prefs.locked,
+                      l10n.settingsLocked,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 21,
@@ -255,20 +255,23 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     ),
                   ),
                   Text(
-                    Prefs.lockedText,
+                    l10n.settingsLockedText,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: c.textSecondary),
                   ),
                   SecretField(
-                    label: Prefs.code,
+                    label: l10n.settingsCode,
                     controller: _code,
                     autofocus: true,
                     error: _error,
                     onSubmitted: (_) => _try(),
                   ),
-                  PrimaryButton(label: Prefs.unlock, onTap: _try),
+                  PrimaryButton(label: l10n.settingsUnlock, onTap: _try),
                   if (ref.watch(prefsProvider).biometrics)
-                    SecondaryButton(label: Prefs.biometrics, onTap: _ask),
+                    SecondaryButton(
+                      label: l10n.settingsBiometrics,
+                      onTap: _ask,
+                    ),
                 ],
               ),
             ),
@@ -371,11 +374,11 @@ class _SetCodeState extends ConsumerState<_SetCode> {
 
   Future<void> _save() async {
     if (_code.text.length < 4) {
-      setState(() => _error = Prefs.codeShort);
+      setState(() => _error = l10n.settingsCodeShort);
       return;
     }
     if (_code.text != _again.text) {
-      setState(() => _error = Prefs.codeDiffers);
+      setState(() => _error = l10n.settingsCodeDiffers);
       return;
     }
     final random = Random.secure();
@@ -395,7 +398,7 @@ class _SetCodeState extends ConsumerState<_SetCode> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: Prefs.setCode),
+        PanelHeader(title: l10n.settingsSetCode),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -404,7 +407,7 @@ class _SetCodeState extends ConsumerState<_SetCode> {
               spacing: 14,
               children: [
                 Text(
-                  Prefs.setCodeText,
+                  l10n.settingsSetCodeText,
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
@@ -412,17 +415,17 @@ class _SetCodeState extends ConsumerState<_SetCode> {
                   ),
                 ),
                 SecretField(
-                  label: Prefs.code,
+                  label: l10n.settingsCode,
                   controller: _code,
                   autofocus: true,
                 ),
                 SecretField(
-                  label: Prefs.codeAgain,
+                  label: l10n.settingsCodeAgain,
                   controller: _again,
                   error: _error,
                   onSubmitted: (_) => _save(),
                 ),
-                PrimaryButton(label: Prefs.codeSave, onTap: _save),
+                PrimaryButton(label: l10n.settingsCodeSave, onTap: _save),
               ],
             ),
           ),
@@ -456,7 +459,7 @@ class _RemoveCodeState extends ConsumerState<_RemoveCode> {
 
   Future<void> _remove() async {
     if (!codeMatches(ref.read(prefsProvider), _code.text)) {
-      setState(() => _error = Prefs.wrongCode);
+      setState(() => _error = l10n.settingsWrongCode);
       return;
     }
     final prefs = ref.read(preferencesProvider.notifier);
@@ -472,7 +475,7 @@ class _RemoveCodeState extends ConsumerState<_RemoveCode> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: Prefs.removeCode),
+        PanelHeader(title: l10n.settingsRemoveCode),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Column(
@@ -480,14 +483,14 @@ class _RemoveCodeState extends ConsumerState<_RemoveCode> {
             spacing: 14,
             children: [
               Text(
-                Prefs.removeCodeText,
+                l10n.settingsRemoveCodeText,
                 style: TextStyle(
                   fontSize: 14,
                   color: context.colors.textSecondary,
                 ),
               ),
               SecretField(
-                label: Prefs.code,
+                label: l10n.settingsCode,
                 controller: _code,
                 autofocus: true,
                 error: _error,
@@ -496,7 +499,7 @@ class _RemoveCodeState extends ConsumerState<_RemoveCode> {
               Align(
                 alignment: Alignment.centerRight,
                 child: RowButton(
-                  label: Prefs.removeConfirm,
+                  label: l10n.commonRemove,
                   tone: ButtonTone.dangerFill,
                   onTap: _remove,
                 ),

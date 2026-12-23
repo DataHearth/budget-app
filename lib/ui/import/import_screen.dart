@@ -12,6 +12,7 @@ import '../../data/database.dart';
 import '../../import/bank_sync.dart' show linkedBankOf;
 import '../../import/classify.dart';
 import '../../import/statement.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/add_account.dart';
 import '../flow.dart';
@@ -34,7 +35,7 @@ Future<PickedStatement?> _pickFile() async {
       // filtering there would grey out the very files to import.
       if (desktop)
         XTypeGroup(
-          label: ImportLabels.statementFiles,
+          label: l10n.importStatementFiles,
           extensions: [for (final f in StatementFormat.values) f.name],
         ),
     ],
@@ -167,14 +168,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final file = files.firstOrNull;
     if (file == null) return;
     if (formatOfFile(file.name) == null) {
-      setState(() => _fileProblem = ImportLabels.notStatement);
+      setState(() => _fileProblem = l10n.importNotStatement);
       return;
     }
     final Uint8List bytes;
     try {
       bytes = await file.readAsBytes();
     } on Exception {
-      if (mounted) setState(() => _fileProblem = ImportLabels.unreadableFile);
+      if (mounted) setState(() => _fileProblem = l10n.importUnreadableFile);
       return;
     }
     if (mounted) _open((name: file.name, bytes: bytes));
@@ -211,13 +212,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final csv = _csv;
     if (!_isCsv || csv == null) return const [];
     return [
-      if (!csv.has(CsvField.date)) ImportLabels.needDate,
-      if (!csv.has(CsvField.label)) ImportLabels.needLabel,
+      if (!csv.has(CsvField.date)) l10n.importNeedDate,
+      if (!csv.has(CsvField.label)) l10n.importNeedLabel,
       if (!csv.has(CsvField.amount) &&
           !(csv.has(CsvField.debit) && csv.has(CsvField.credit)))
         csv.has(CsvField.debit) || csv.has(CsvField.credit)
-            ? ImportLabels.needSplit
-            : ImportLabels.needAmount,
+            ? l10n.importNeedSplit
+            : l10n.importNeedAmount,
     ];
   }
 
@@ -366,11 +367,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       _Step.done => false,
     };
     (String, String) stepName(_Step step) => switch (step) {
-      _Step.file => ImportLabels.stepFile,
-      _Step.map when _isCsv => ImportLabels.stepColumns,
-      _Step.map => ImportLabels.stepDates,
-      _Step.preview => ImportLabels.stepPreview,
-      _Step.done => ImportLabels.stepDone,
+      _Step.file => (l10n.commonFile, l10n.importStepFile),
+      _Step.map when _isCsv => (
+        l10n.importStepColumns,
+        l10n.importStepColumnsLong,
+      ),
+      _Step.map => (l10n.importDateFormat, l10n.importStepDates),
+      _Step.preview => (l10n.budgetPreview, l10n.importStepPreview),
+      _Step.done => (l10n.commonDone, l10n.commonDone),
     };
 
     return LayoutBuilder(
@@ -390,15 +394,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             fileMeta: fileMeta,
             problem:
                 _fileProblem ??
-                (file != null && lines.isEmpty ? ImportLabels.noLines : null),
+                (file != null && lines.isEmpty ? l10n.importNoLines : null),
             format: _format,
             accounts: [
               for (final a in accounts)
                 (
                   a,
                   switch (bankOf(a)) {
-                    final bank? => ImportLabels.synced(bank),
-                    null => ImportLabels.manual,
+                    final bank? => l10n.importSynced(bank),
+                    null => l10n.importManual,
                   },
                   balances[a.id] ?? 0,
                 ),
@@ -503,16 +507,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             : _ActionBar(
                 wide: wide,
                 fileText: file == null ? '' : '${file.name} · $fileMeta',
-                backLabel: index == 0 ? ImportLabels.cancel : ImportLabels.back,
+                backLabel: index == 0 ? l10n.commonCancel : l10n.commonBack,
                 onBack: _busy ? null : _back,
                 nextLabel: switch (_step) {
                   _Step.preview when _busy =>
-                    phone ? ImportLabels.busyShort : ImportLabels.busy,
-                  _Step.preview when phone && toImport > 0 =>
-                    ImportLabels.importShort,
-                  _Step.preview => ImportLabels.action(toImport),
-                  _Step.map => ImportLabels.seePreview,
-                  _ => ImportLabels.proceed,
+                    phone ? l10n.importBusyShort : l10n.importBusy,
+                  _Step.preview when phone && toImport > 0 => l10n.commonImport,
+                  _Step.preview => l10n.importAction(toImport),
+                  _Step.map => l10n.importSeePreview,
+                  _ => l10n.commonContinue,
                 },
                 busy: _busy,
                 onNext: canNext ? () => _next(rows, account) : null,
@@ -524,26 +527,24 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         final summary = wide && !live && _step != _Step.done
             ? FlowSummary(
                 rows: [
-                  (ImportLabels.summaryFile, file?.name ?? '—'),
-                  (ImportLabels.summaryType, _format.name.toUpperCase()),
+                  (l10n.commonFile, file?.name ?? '—'),
+                  (l10n.commonType, _format.name.toUpperCase()),
                   (
-                    ImportLabels.summaryLines,
+                    l10n.importSummaryLines,
                     file == null ? '—' : '${lines.length}',
                   ),
-                  (ImportLabels.summaryAccount, account.name),
+                  (l10n.commonAccount, account.name),
                   (
-                    ImportLabels.afterImport,
-                    _toReview
-                        ? ImportLabels.summaryReview
-                        : ImportLabels.summaryDirect,
+                    l10n.importAfterImport,
+                    _toReview ? l10n.commonToReview : l10n.importSummaryDirect,
                   ),
                 ],
                 next: switch (_step) {
-                  _Step.file when _isCsv => ImportLabels.nextCsv,
-                  _Step.file when _isQif => ImportLabels.nextQif,
-                  _Step.file => ImportLabels.nextStructured,
-                  _Step.map => ImportLabels.nextMap,
-                  _ => ImportLabels.nextPreview,
+                  _Step.file when _isCsv => l10n.importNextCsv,
+                  _Step.file when _isQif => l10n.importNextQif,
+                  _Step.file => l10n.importNextStructured,
+                  _Step.map => l10n.importNextMap,
+                  _ => l10n.importNextPreview,
                 },
               )
             : null;
@@ -603,9 +604,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               children: [
                 Semantics(
                   header: true,
-                  child: const Text(
-                    ImportLabels.title,
-                    style: TextStyle(
+                  child: Text(
+                    l10n.commonImportFile,
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,
@@ -616,7 +617,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   child: steps == null
                       ? const SizedBox()
                       : Semantics(
-                          label: ImportLabels.steps,
+                          label: l10n.importSteps,
                           container: true,
                           explicitChildNodes: true,
                           child: SingleChildScrollView(
@@ -648,7 +649,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   width: 96,
                   height: m.controlHeight + 4,
                   child: SecondaryButton(
-                    label: ImportLabels.close,
+                    label: l10n.commonClose,
                     onTap: _busy ? null : widget.onExit,
                   ),
                 ),
@@ -674,15 +675,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 children: [
                   IconAction(
                     icon: const PcIcon(PcIcons.back, size: 24),
-                    label: ImportLabels.exit,
+                    label: l10n.commonBackToAccounts,
                     onTap: _busy ? null : widget.onExit,
                   ),
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: const Text(
-                        ImportLabels.title,
-                        style: TextStyle(
+                      child: Text(
+                        l10n.commonImportFile,
+                        style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,
@@ -701,7 +702,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   spacing: 8,
                   children: [
                     Text(
-                      ImportLabels.stepLine(
+                      l10n.importStepLine(
                         steps.index + 1,
                         steps.names.length,
                         steps.names[steps.index].$2,

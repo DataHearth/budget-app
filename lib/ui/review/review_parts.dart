@@ -4,6 +4,7 @@ import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/account_widgets.dart';
 import '../accounts/register_rows.dart' show CheckCell;
@@ -47,14 +48,14 @@ class ReviewHandlers {
 }
 
 String primaryLabel(ReviewLine line) => line.duplicate
-    ? ReviewLabels.merge
+    ? l10n.commonMerge
     : line.ready
-    ? ReviewLabels.approve
-    : ReviewLabels.categorize;
+    ? l10n.commonApprove
+    : l10n.commonCategorize;
 
 String secondLabel(ReviewLine line, {required bool phone}) => line.duplicate
-    ? (phone ? ReviewLabels.keepAll : ReviewLabels.keepBoth)
-    : ReviewLabels.change;
+    ? (phone ? l10n.reviewKeepAll : l10n.commonKeepBoth)
+    : l10n.commonEdit;
 
 /// `Compte courant · 15 déc.`.
 String lineMeta(ReviewLine line) => [
@@ -70,10 +71,10 @@ String lineMeta(ReviewLine line) => [
     : (c.warn, c.warnBackground);
 
 String lineStatus(ReviewLine line) => line.duplicate
-    ? ReviewLabels.duplicate
+    ? l10n.reviewDuplicate
     : line.ready
-    ? ReviewLabels.ready
-    : ReviewLabels.toFile;
+    ? l10n.reviewReady
+    : l10n.reviewToFile;
 
 /// `Prête`, `À classer` or `Doublon`, on its tint.
 class StatusTag extends StatelessWidget {
@@ -124,8 +125,8 @@ class SuggestionBlock extends StatelessWidget {
   String _reason() {
     final names = {for (final c in data.categories) c.id: c.name};
     return switch (line.reason) {
-      ReviewReason.duplicate => ReviewLabels.reasonDuplicate(
-        line.entered!.date!,
+      ReviewReason.duplicate => l10n.reviewReasonDuplicate(
+        shortDate(line.entered!.date!),
       ),
       ReviewReason.split =>
         phone
@@ -134,11 +135,11 @@ class SuggestionBlock extends StatelessWidget {
                   '${names[s.categoryId] ?? '—'} '
                       '${formatCents(s.amount.abs())}',
               ].join(' · ')
-            : ReviewLabels.reasonSplitWide,
-      ReviewReason.rule => ReviewLabels.reasonRule,
-      ReviewReason.scheduled => ReviewLabels.reasonScheduled,
-      ReviewReason.chosen => ReviewLabels.reasonChosen,
-      ReviewReason.missing => ReviewLabels.reasonMissing,
+            : l10n.reviewReasonSplitWide,
+      ReviewReason.rule => l10n.settingsRuleReason,
+      ReviewReason.scheduled => l10n.reviewReasonScheduled,
+      ReviewReason.chosen => l10n.reviewReasonChosen,
+      ReviewReason.missing => l10n.reviewReasonMissing,
     };
   }
 
@@ -175,7 +176,7 @@ class SuggestionBlock extends StatelessWidget {
               spacing: 1,
               children: [
                 Text(
-                  line.category ?? ReviewLabels.chooseCategory,
+                  line.category ?? l10n.reviewChooseCategory,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -200,14 +201,14 @@ class SuggestionBlock extends StatelessWidget {
             Tappable(
               onTap: onChange,
               semanticLabel:
-                  '${ReviewLabels.change} ${line.category ?? ReviewLabels.chooseCategory}',
+                  '${l10n.commonEdit} ${line.category ?? l10n.reviewChooseCategory}',
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,
                 child: ExcludeSemantics(
                   child: Text(
-                    ReviewLabels.change,
+                    l10n.commonEdit,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -311,7 +312,7 @@ class LineActions extends StatelessWidget {
           ),
         ),
         TrashButton(
-          label: ReviewLabels.reject(line.payee),
+          label: l10n.reviewReject(line.payee),
           size: height,
           onTap: () => handlers.reject(line),
         ),
@@ -447,7 +448,7 @@ class ReviewListRow extends StatelessWidget {
                       Text(
                         [
                           lineMeta(line),
-                          line.category ?? ReviewLabels.chooseCategory,
+                          line.category ?? l10n.reviewChooseCategory,
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -555,16 +556,16 @@ class ReviewTable extends StatelessWidget {
     Widget categoryCell(ReviewLine line) {
       final missing = line.category == null;
       final (String text, String? icon) = line.split
-          ? (ReviewLabels.parts(line.t.splitShares.length), PcIcons.split)
-          : (line.category ?? ReviewLabels.chooseCategory, null);
+          ? (l10n.reviewParts(line.t.splitShares.length), PcIcons.split)
+          : (line.category ?? l10n.reviewChooseCategory, null);
       return Tappable(
         onTap: () {
           onSelect(line.t.id);
           if (!line.duplicate) handlers.choose(line);
         },
         semanticLabel: line.split
-            ? ReviewLabels.editSplitOf(line.payee)
-            : ReviewLabels.categoryOf(line.payee),
+            ? l10n.reviewEditSplitOf(line.payee)
+            : l10n.reviewCategoryOf(line.payee),
         child: Container(
           constraints: BoxConstraints(
             minHeight: context.metrics.controlHeight - 6,
@@ -607,14 +608,14 @@ class ReviewTable extends StatelessWidget {
           cells: [
             CheckCell(
               value: lines.isNotEmpty && checked.length == lines.length,
-              label: RegisterLabels.selectAll,
+              label: l10n.commonSelectAll,
               onChanged: onCheckAll,
             ),
-            head(RegisterLabels.date),
-            head(RegisterLabels.payee),
-            head(RegisterLabels.category),
-            head(RegisterLabels.amount),
-            head(RegisterLabels.state),
+            head(l10n.commonDate),
+            head(l10n.commonPayee),
+            head(l10n.commonCategory),
+            head(l10n.commonAmount),
+            head(l10n.commonStatus),
           ],
         ),
         for (final line in lines)
@@ -633,7 +634,7 @@ class ReviewTable extends StatelessWidget {
                     cells: [
                       CheckCell(
                         value: checked.contains(line.t.id),
-                        label: RegisterLabels.select(line.payee),
+                        label: l10n.commonSelect(line.payee),
                         onChanged: (on) => onCheck(line.t.id, on),
                       ),
                       Text(
@@ -775,12 +776,15 @@ class SplitChoice extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 1,
                 children: [
-                  const Text(
-                    TxnLabels.splitOption,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                  Text(
+                    l10n.transactionSplitOption,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
-                    TxnLabels.splitHint,
+                    l10n.transactionSplitHint,
                     style: TextStyle(fontSize: 12.5, color: c.textSecondary),
                   ),
                 ],

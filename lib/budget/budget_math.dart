@@ -212,6 +212,9 @@ const openingPayee = 'Solde de départ';
 /// and the bank's differ.
 const adjustmentPayee = 'Ajustement de rapprochement';
 
+/// The payee of both halves of a transfer.
+String transferPayee(String from, String to) => 'Virement\u00A0: $from → $to';
+
 /// The group a credit account's payment category is created in when the
 /// budget has none yet.
 const cardGroupName = 'Paiements carte';

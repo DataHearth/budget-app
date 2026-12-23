@@ -4,13 +4,20 @@ import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/l10n.dart';
 import '../sync/sync_store.dart';
-import '../ui/labels.dart';
 
 /// What the system says of this device, before its user names it.
 typedef SystemDevice = ({String name, DeviceKind kind});
 
 const _channel = MethodChannel('pecule/device');
+
+/// What a device whose system gives no name is called.
+String unnamedDevice(DeviceKind kind) => switch (kind) {
+  DeviceKind.phone => l10n.syncPhone,
+  DeviceKind.tablet => l10n.syncTablet,
+  DeviceKind.computer => l10n.syncComputer,
+};
 
 /// Overridden in tests.
 final systemDeviceProvider = Provider<Future<SystemDevice> Function()>(
@@ -28,7 +35,7 @@ Future<SystemDevice> _systemDevice() async {
   } catch (_) {}
   name = name?.trim() ?? '';
   return (
-    name: name.isEmpty || name == 'localhost' ? SyncLabels.unnamed(kind) : name,
+    name: name.isEmpty || name == 'localhost' ? unnamedDevice(kind) : name,
     kind: kind,
   );
 }

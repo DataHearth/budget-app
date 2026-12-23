@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/money.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -30,7 +31,7 @@ _Side? _side(BudgetMonth budget, String? id) {
   if (id == null) return null;
   if (id == _pool) {
     return (
-      name: BudgetLabels.toAssign,
+      name: l10n.commonLeftToAssign,
       available: budget.toAssign,
       missing: 0,
       row: null,
@@ -89,15 +90,15 @@ class _MovePanelState extends ConsumerState<MovePanel> {
     final other = source ? _to : _from;
     showPicker<String?>(
       context,
-      title: source ? BudgetLabels.moveFrom : BudgetLabels.moveTo,
+      title: source ? l10n.budgetMoveFrom : l10n.budgetMoveTo,
       selected: source ? _from : _to,
       onPick: (id) => setState(() => source ? _from = id : _to = id),
       options: [
         if (other != _pool)
           PickOption(
             _pool,
-            BudgetLabels.toAssign,
-            subtitle: BudgetLabels.notAssigned,
+            l10n.commonLeftToAssign,
+            subtitle: l10n.budgetNotAssigned,
             amount: budget.toAssign,
           ),
         for (final group in budget.groups)
@@ -145,11 +146,13 @@ class _MovePanelState extends ConsumerState<MovePanel> {
     final valid = to != null && _from != _to && amount > 0 && amount <= movable;
     final c = context.colors;
     final touch = context.metrics.touch;
-    final tooMuch = amount > movable ? BudgetLabels.onlyMovable(movable) : null;
+    final tooMuch = amount > movable
+        ? l10n.budgetOnlyMovable(formatCents(movable))
+        : null;
     final quick = [
-      (BudgetLabels.all, movable),
+      (l10n.budgetAll, movable),
       if (to != null)
-        (BudgetLabels.fillGoal, to.missing < movable ? to.missing : movable),
+        (l10n.budgetFillGoal, to.missing < movable ? to.missing : movable),
     ].where((q) => q.$2 > 0).toList();
 
     Future<void> apply() async {
@@ -162,7 +165,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: BudgetLabels.moveTitle),
+        PanelHeader(title: l10n.budgetMoveTitle),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
@@ -175,7 +178,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                   children: [
                     Expanded(
                       child: _SideBox(
-                        label: BudgetLabels.moveFromField,
+                        label: l10n.budgetMoveFromField,
                         name: from.name,
                         available: from.available,
                         onTap: () => _pick(budget, source: true),
@@ -183,7 +186,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                     ),
                     IconAction(
                       icon: const PcIcon(PcIcons.swap),
-                      label: BudgetLabels.swap,
+                      label: l10n.budgetSwap,
                       onTap: to == null
                           ? null
                           : () => setState(() {
@@ -194,7 +197,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                     ),
                     Expanded(
                       child: _SideBox(
-                        label: BudgetLabels.moveToField,
+                        label: l10n.budgetMoveToField,
                         name: to?.name,
                         available: to?.available,
                         onTap: () => _pick(budget, source: false),
@@ -212,7 +215,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                     ),
                 ] else
                   LabeledField(
-                    label: BudgetLabels.moveAmount,
+                    label: l10n.budgetMoveAmount,
                     controller: _entry,
                     hint: '0,00',
                     amount: true,
@@ -262,10 +265,10 @@ class _MovePanelState extends ConsumerState<MovePanel> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: PrimaryButton(
             label: to == null
-                ? BudgetLabels.pickDestination
+                ? l10n.budgetPickDestination
                 : amount == 0
-                ? BudgetLabels.enterAmount
-                : BudgetLabels.moveAction(amount),
+                ? l10n.budgetEnterAmount
+                : l10n.budgetMoveAction(formatCents(amount)),
             onTap: valid ? apply : null,
           ),
         ),
@@ -297,7 +300,7 @@ class _SideBox extends StatelessWidget {
     return Tappable(
       onTap: onTap,
       radius: m.radiusLarge,
-      semanticLabel: BudgetLabels.moveSide(label, name),
+      semanticLabel: l10n.commonLabelValue(label, name ?? l10n.budgetToChoose),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -314,7 +317,7 @@ class _SideBox extends StatelessWidget {
             children: [
               CapsLabel(label),
               Text(
-                name ?? BudgetLabels.choose,
+                name ?? l10n.budgetChoose,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -376,7 +379,7 @@ class CoverPanel extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeader(title: BudgetLabels.coverTitle),
+          PanelHeader(title: l10n.budgetCoverTitle),
           Container(
             margin: const EdgeInsets.fromLTRB(20, 4, 20, 16),
             padding: const EdgeInsets.all(14),
@@ -390,7 +393,7 @@ class CoverPanel extends ConsumerWidget {
                 PcIcon(PcIcons.check, size: 24, color: c.ok),
                 Expanded(
                   child: Text(
-                    BudgetLabels.nothingOver,
+                    l10n.budgetNothingOver,
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
@@ -404,7 +407,7 @@ class CoverPanel extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: PrimaryButton(
-              label: BudgetLabels.done,
+              label: l10n.commonDone,
               onTap: () => Navigator.of(context).pop(),
             ),
           ),
@@ -416,7 +419,7 @@ class CoverPanel extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: BudgetLabels.coverTitle),
+        PanelHeader(title: l10n.budgetCoverTitle),
         Container(
           margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -434,7 +437,7 @@ class CoverPanel extends ConsumerWidget {
                   spacing: 2,
                   children: [
                     Amount.text(
-                      BudgetLabels.overspentBy(over.name, short),
+                      l10n.budgetOverspentBy(over.name, formatCents(short)),
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -443,8 +446,8 @@ class CoverPanel extends ConsumerWidget {
                     ),
                     Text(
                       sources.isEmpty
-                          ? BudgetLabels.nothingLeft
-                          : BudgetLabels.takeFrom,
+                          ? l10n.budgetNothingLeft
+                          : l10n.budgetTakeFrom,
                       style: TextStyle(fontSize: 12.5, color: c.bad),
                     ),
                   ],
@@ -483,7 +486,7 @@ class CoverPanel extends ConsumerWidget {
               child: SizedBox(
                 width: 140,
                 child: SecondaryButton(
-                  label: BudgetLabels.cancel,
+                  label: l10n.commonCancel,
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ),
@@ -533,8 +536,10 @@ class _CoverRow extends StatelessWidget {
                   ),
                   Amount.text(
                     full
-                        ? BudgetLabels.coversAll(source.available - short)
-                        : BudgetLabels.coversPart(source.available),
+                        ? l10n.budgetCoversAll(
+                            formatCents(source.available - short),
+                          )
+                        : l10n.budgetCoversPart(formatCents(source.available)),
                     style: TextStyle(
                       fontSize: 12,
                       color: full ? c.textTertiary : c.warn,

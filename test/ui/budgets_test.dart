@@ -5,6 +5,7 @@ import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/budgets.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/ui/labels.dart';
 
@@ -24,7 +25,7 @@ Future<int> _held(WidgetTester tester) async => (await tester.runAsync(
 
 Future<void> _openList(WidgetTester tester) async {
   await tapOn(tester, find.text('Plus'));
-  await tapOn(tester, find.text(BudgetsLabels.card));
+  await tapOn(tester, find.text(l10n.budgetsCard));
 }
 
 Future<void> _back(WidgetTester tester) async {
@@ -34,18 +35,21 @@ Future<void> _back(WidgetTester tester) async {
 
 /// Creates a budget in dollars, from scratch.
 Future<void> _createAsso(WidgetTester tester) async {
-  await tapOn(tester, find.text(BudgetsLabels.create));
-  await tapOn(tester, find.text(Onboard.create));
+  await tapOn(tester, find.text(l10n.commonNewBudget));
+  await tapOn(tester, find.text(l10n.onboardingCreate));
   await tester.enterText(
-    find.widgetWithText(TextField, Onboard.nameHint),
+    find.widgetWithText(TextField, l10n.onboardingNameHint),
     'Association',
   );
-  await tapOn(tester, find.bySemanticsLabel(RegExp(Onboard.currencyLabel)));
+  await tapOn(
+    tester,
+    find.bySemanticsLabel(RegExp(l10n.onboardingCurrencyLabel)),
+  );
   await tapOn(tester, find.text(currencyLabel(Currency.usd)));
-  await tapOn(tester, find.text(Onboard.next));
-  await tapOn(tester, find.text(Onboard.next));
-  await tapOn(tester, find.text(Onboard.later));
-  await tapOn(tester, find.text(Onboard.open));
+  await tapOn(tester, find.text(l10n.commonContinue));
+  await tapOn(tester, find.text(l10n.commonContinue));
+  await tapOn(tester, find.text(l10n.commonLater));
+  await tapOn(tester, find.text(l10n.onboardingOpen));
 }
 
 void main() {
@@ -54,8 +58,8 @@ void main() {
   ) async {
     expect(find.text('184,00\u00A0€'), findsOneWidget);
     await _openList(tester);
-    expect(find.text(BudgetsLabels.title), findsOneWidget);
-    expect(find.text(BudgetsLabels.open), findsOneWidget);
+    expect(find.text(l10n.budgetsTitle), findsOneWidget);
+    expect(find.text(l10n.budgetsOpen), findsOneWidget);
     await _createAsso(tester);
     expect(find.textContaining('€'), findsNothing);
     expect(moneyFormat.currency, Currency.usd);
@@ -77,17 +81,17 @@ void main() {
 
   testApp('the sidebar of a computer does too', _desktop, (tester) async {
     Future<void> menu(String name) =>
-        tapOn(tester, find.bySemanticsLabel(Prefs.switchBudget(name)));
+        tapOn(tester, find.bySemanticsLabel(l10n.settingsSwitchBudget(name)));
     await menu('Budget perso');
     await _createAsso(tester);
     await menu('Association');
     await tapOn(tester, find.text('Budget perso'));
     expect(find.text('184,00\u00A0€'), findsWidgets);
-    await tapOn(tester, find.text(NavLabels.settings));
-    await tapOn(tester, find.text(BudgetsLabels.change));
+    await tapOn(tester, find.text(l10n.commonSettings));
+    await tapOn(tester, find.text(l10n.budgetsChange));
     await tapOn(tester, find.text('Association'));
     expect(
-      find.bySemanticsLabel(Prefs.switchBudget('Association')),
+      find.bySemanticsLabel(l10n.settingsSwitchBudget('Association')),
       findsOneWidget,
     );
   }, platform: TargetPlatform.linux);
@@ -99,24 +103,24 @@ void main() {
     }
 
     await _openList(tester);
-    await tapOn(tester, find.text(BudgetsLabels.create));
-    expect(find.text(Onboard.createAnotherText), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonNewBudget));
+    expect(find.text(l10n.onboardingCreateAnotherText), findsOneWidget);
     expect(await _held(tester), 2);
-    await tapOn(tester, find.bySemanticsLabel(Onboard.back));
+    await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
     await isBack();
 
     await _openList(tester);
-    await tapOn(tester, find.text(BudgetsLabels.create));
-    await tapOn(tester, find.text(Onboard.join));
+    await tapOn(tester, find.text(l10n.commonNewBudget));
+    await tapOn(tester, find.text(l10n.onboardingJoin));
     await _back(tester);
     await _back(tester);
     await isBack();
 
     await _openList(tester);
-    await tapOn(tester, find.text(BudgetsLabels.create));
-    await tapOn(tester, find.text(Onboard.create));
-    await tapOn(tester, find.text(Onboard.next));
-    await tapOn(tester, find.text(Onboard.next));
+    await tapOn(tester, find.text(l10n.commonNewBudget));
+    await tapOn(tester, find.text(l10n.onboardingCreate));
+    await tapOn(tester, find.text(l10n.commonContinue));
+    await tapOn(tester, find.text(l10n.commonContinue));
     for (var i = 0; i < 4; i++) {
       await _back(tester);
     }
@@ -124,8 +128,8 @@ void main() {
   });
 
   testApp('the only budget has nothing to go back to', _phone, (tester) async {
-    expect(find.text(Onboard.createText), findsOneWidget);
-    expect(find.bySemanticsLabel(Onboard.back), findsNothing);
+    expect(find.text(l10n.onboardingCreateText), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.commonBack), findsNothing);
   }, seed: false);
 
   testApp(
@@ -134,10 +138,10 @@ void main() {
     (tester) async {
       final field = find.byType(TextField);
       await tester.enterText(field, '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
+      await tapOn(tester, find.text(l10n.settingsUnlock));
       await _openList(tester);
       await _createAsso(tester);
-      expect(find.text(Prefs.locked), findsNothing);
+      expect(find.text(l10n.settingsLocked), findsNothing);
 
       tester.binding
         ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
@@ -147,7 +151,7 @@ void main() {
         ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
         ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await settle(tester);
-      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(find.text(l10n.settingsLocked), findsOneWidget);
     },
     prefs: {'lock_salt': 'sel', 'lock_hash': lockDigest('2468', 'sel')},
   );
@@ -158,15 +162,15 @@ void main() {
     await _openList(tester);
     await _createAsso(tester);
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.data));
-    await tapOn(tester, find.text(Prefs.deleteBudgetCta));
-    expect(find.text(Prefs.deleteBudgetTitle('Association')), findsOneWidget);
+    await tapOn(tester, find.text(l10n.settingsData));
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetCta));
+    expect(find.text(l10n.settingsDeleteTitle('Association')), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextField, 'Association'),
       'Association',
     );
     await settle(tester);
-    await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
     expect(find.text('184,00\u00A0€'), findsOneWidget);
     expect(await _held(tester), 1);
   });
@@ -179,7 +183,7 @@ void main() {
     budgetFiles.held.remove(firstBudget);
     await _openList(tester);
     await tapOn(tester, find.text('Budget perso'));
-    expect(find.text(BudgetsLabels.broken('Budget perso')), findsOneWidget);
+    expect(find.text(l10n.budgetsBroken('Budget perso')), findsOneWidget);
     await tapOn(tester, find.text('Association'));
     expect(find.text('Plus'), findsOneWidget);
   });
@@ -194,8 +198,8 @@ void main() {
     budgetFiles.held.remove(firstBudget);
     await _openList(tester);
     await tapOn(tester, find.text('Budget perso'));
-    expect(find.text(BudgetsLabels.broken('Budget perso')), findsOneWidget);
-    await tapOn(tester, find.text(BudgetsLabels.create));
-    expect(find.text(Onboard.createAnotherText), findsOneWidget);
+    expect(find.text(l10n.budgetsBroken('Budget perso')), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonNewBudget));
+    expect(find.text(l10n.onboardingCreateAnotherText), findsOneWidget);
   }, prefs: const {'start': 'accounts'});
 }

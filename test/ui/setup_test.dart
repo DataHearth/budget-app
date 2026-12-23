@@ -16,6 +16,7 @@ import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/ui/icons.dart';
 import 'package:pecule/ui/labels.dart';
@@ -40,7 +41,7 @@ Future<void> _categories(WidgetTester tester) async {
 Finder _field(String text) => find.widgetWithText(TextField, text);
 
 Finder _sample(String amount) =>
-    find.text('${Onboard.sample}$amount', findRichText: true);
+    find.text('${l10n.onboardingSample}$amount', findRichText: true);
 
 /// How wide the space at [index] of the text of [finder] is set, against
 /// the digit before it.
@@ -69,13 +70,13 @@ void main() {
     'a new device sets the budget up with its settings and groups',
     _phone,
     (tester) async {
-      expect(find.text(Onboard.appName), findsOneWidget);
-      expect(find.bySemanticsLabel(Onboard.back), findsNothing);
-      await tapOn(tester, find.text(Onboard.create));
+      expect(find.text(appName), findsOneWidget);
+      expect(find.bySemanticsLabel(l10n.commonBack), findsNothing);
+      await tapOn(tester, find.text(l10n.onboardingCreate));
       expect(find.text('2 sur 5'), findsOneWidget);
-      expect(find.text(Onboard.budgetTitle), findsOneWidget);
+      expect(find.text(l10n.onboardingBudgetTitle), findsOneWidget);
 
-      await tester.enterText(_field(Onboard.nameHint), 'Budget de test');
+      await tester.enterText(_field(l10n.onboardingNameHint), 'Budget de test');
       await tapOn(tester, find.text(currencyLabel(Currency.eur)));
       await tapOn(tester, find.text(currencyLabel(Currency.chf)));
       expect(find.text(currencyLabel(Currency.chf)), findsOneWidget);
@@ -98,23 +99,28 @@ void main() {
         findsOneWidget,
       );
 
-      await tapOn(tester, find.text(Onboard.next));
+      await tapOn(tester, find.text(l10n.commonContinue));
       expect(find.text('3 sur 5'), findsOneWidget);
-      expect(find.text(Onboard.startTitle), findsWidgets);
+      expect(find.text(l10n.onboardingStartTitle), findsWidgets);
       await tapOn(tester, find.bySemanticsLabel('Retirer Loisirs'));
       expect(find.text('Loisirs'), findsNothing);
 
-      await tapOn(tester, find.text(Onboard.next));
+      await tapOn(tester, find.text(l10n.commonContinue));
       expect(find.text('4 sur 5'), findsOneWidget);
-      expect(find.text(Onboard.bankTitle), findsOneWidget);
-      await tapOn(tester, find.text(Onboard.manual));
+      expect(find.text(l10n.onboardingBankTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.onboardingManual));
       expect(find.text('5 sur 5'), findsOneWidget);
-      expect(find.text(Onboard.doneTitle), findsOneWidget);
-      expect(find.text(Onboard.addAccounts.$1), findsOneWidget);
+      expect(find.text(l10n.onboardingDoneTitle), findsOneWidget);
+      expect(
+        find.text(
+          (l10n.onboardingAddAccounts, l10n.onboardingAddAccountsText).$1,
+        ),
+        findsOneWidget,
+      );
       // The budget exists from here: there is nothing to go back to.
-      expect(find.bySemanticsLabel(Onboard.back), findsNothing);
+      expect(find.bySemanticsLabel(l10n.commonBack), findsNothing);
 
-      await tapOn(tester, find.text(Onboard.open));
+      await tapOn(tester, find.text(l10n.onboardingOpen));
       expect(find.text('TOUT EST ATTRIBUÉ'), findsOneWidget);
       expect(moneyFormat, (currency: Currency.chf, style: NumberStyle.english));
       expect(firstWeekday, DateTime.sunday);
@@ -123,14 +129,14 @@ void main() {
       // Every group kept waits for its first category.
       expect(find.text('CHARGES FIXES'), findsOneWidget);
       expect(find.text('LOISIRS'), findsNothing);
-      expect(find.text(BudgetLabels.addCategory), findsWidgets);
+      expect(find.text(l10n.budgetAddCategory), findsWidgets);
 
       await tapOn(tester, find.text('Plus'));
       expect(find.text('Budget de test'), findsOneWidget);
-      await tapOn(tester, find.text(Prefs.budget).first);
+      await tapOn(tester, find.text(l10n.commonBudget).first);
       expect(find.text('Jour de paie'), findsOneWidget);
       expect(find.text('Le 5'), findsOneWidget);
-      await tapOn(tester, find.bySemanticsLabel(Prefs.backHome));
+      await tapOn(tester, find.bySemanticsLabel(l10n.settingsBackHome));
       await tapOn(tester, find.text('Catégories'));
       expect(find.widgetWithText(TextField, 'Charges fixes'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Loisirs'), findsNothing);
@@ -142,10 +148,10 @@ void main() {
     'the amount of the preview is spaced as the choice above it',
     _phone,
     (tester) async {
-      await tapOn(tester, find.text(Onboard.create));
+      await tapOn(tester, find.text(l10n.onboardingCreate));
       final label = find.text(numberStyleLabel(NumberStyle.french));
       final preview = _sample('1\u202F234,56\u00A0€');
-      final at = Onboard.sample.length + 1;
+      final at = l10n.onboardingSample.length + 1;
       // A narrow space, in the amount's monospace font as in the text
       // font: a fifth of a digit, not a whole one.
       expect(_spaceToDigit(tester, label, 1), lessThan(0.3));
@@ -158,36 +164,36 @@ void main() {
   testApp('back goes over the steps and keeps what was chosen', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text(Onboard.create));
+    await tapOn(tester, find.text(l10n.onboardingCreate));
     expect(_icon(PcIcons.back), findsOneWidget);
-    await tester.enterText(_field(Onboard.nameHint), 'Gardé');
+    await tester.enterText(_field(l10n.onboardingNameHint), 'Gardé');
     await tapOn(tester, find.text('Autre jour'));
-    await tapOn(tester, find.text(Onboard.next));
-    await tapOn(tester, find.text(Onboard.restore));
-    await tapOn(tester, find.bySemanticsLabel(Onboard.back));
+    await tapOn(tester, find.text(l10n.commonContinue));
+    await tapOn(tester, find.text(l10n.onboardingRestore));
+    await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
     expect(find.text('2 sur 5'), findsOneWidget);
     expect(_field('Gardé'), findsOneWidget);
     expect(find.text('Jour de début'), findsOneWidget);
 
-    await tapOn(tester, find.text(Onboard.next));
+    await tapOn(tester, find.text(l10n.commonContinue));
     // The choice made is still the one picked.
-    expect(find.text(Onboard.pickBackup), findsOneWidget);
-    expect(_enabled(tester, Onboard.next), isFalse);
+    expect(find.text(l10n.onboardingPickBackup), findsOneWidget);
+    expect(_enabled(tester, l10n.commonContinue), isFalse);
 
     // The system's back button goes back a step too, down to the first.
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.text('2 sur 5'), findsOneWidget);
-    await tapOn(tester, find.bySemanticsLabel(Onboard.back));
+    await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
     expect(find.text('1 sur 5'), findsOneWidget);
-    expect(find.bySemanticsLabel(Onboard.back), findsNothing);
+    expect(find.bySemanticsLabel(l10n.commonBack), findsNothing);
   }, seed: false);
 
   testApp('a step slides in from the side the setup moves to', _phone, (
     tester,
   ) async {
-    double x() => tester.getTopLeft(find.text(Onboard.budgetTitle)).dx;
-    await tester.tap(find.text(Onboard.create));
+    double x() => tester.getTopLeft(find.text(l10n.onboardingBudgetTitle)).dx;
+    await tester.tap(find.text(l10n.onboardingCreate));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     final coming = x();
@@ -195,8 +201,8 @@ void main() {
     final still = x();
     expect(coming, greaterThan(still));
 
-    await tapOn(tester, find.text(Onboard.next));
-    await tester.tap(find.bySemanticsLabel(Onboard.back));
+    await tapOn(tester, find.text(l10n.commonContinue));
+    await tester.tap(find.bySemanticsLabel(l10n.commonBack));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
     expect(x(), lessThan(still));
@@ -208,7 +214,7 @@ void main() {
     'on an Apple device, back is a chevron',
     _phone,
     (tester) async {
-      await tapOn(tester, find.text(Onboard.create));
+      await tapOn(tester, find.text(l10n.onboardingCreate));
       expect(_icon(PcIcons.chevL), findsOneWidget);
       expect(_icon(PcIcons.back), findsNothing);
     },
@@ -220,27 +226,27 @@ void main() {
     'a backup brings the budget it holds',
     _phone,
     (tester) async {
-      await tapOn(tester, find.text(Onboard.create));
-      await tapOn(tester, find.text(Onboard.next));
-      await tapOn(tester, find.text(Onboard.restore));
-      expect(_enabled(tester, Onboard.next), isFalse);
-      await tapOn(tester, find.text(Onboard.next));
+      await tapOn(tester, find.text(l10n.onboardingCreate));
+      await tapOn(tester, find.text(l10n.commonContinue));
+      await tapOn(tester, find.text(l10n.onboardingRestore));
+      expect(_enabled(tester, l10n.commonContinue), isFalse);
+      await tapOn(tester, find.text(l10n.commonContinue));
       expect(find.text('3 sur 5'), findsOneWidget);
 
       _picked = (name: 'x.json', bytes: Uint8List.fromList([1, 2]));
-      await tapOn(tester, find.text(Onboard.pickBackup));
-      expect(find.text(Prefs.restoreBad), findsOneWidget);
-      expect(_enabled(tester, Onboard.next), isFalse);
+      await tapOn(tester, find.text(l10n.onboardingPickBackup));
+      expect(find.text(l10n.settingsRestoreBad), findsOneWidget);
+      expect(_enabled(tester, l10n.commonContinue), isFalse);
 
       // JSON, but from something else.
       _picked = (
         name: 'autre.json',
         bytes: Uint8List.fromList(utf8.encode('{"tables": {}}')),
       );
-      await tapOn(tester, find.text(Onboard.pickBackup));
-      expect(find.text(Prefs.restoreBad), findsOneWidget);
+      await tapOn(tester, find.text(l10n.onboardingPickBackup));
+      expect(find.text(l10n.settingsRestoreBad), findsOneWidget);
       expect(find.textContaining('autre.json'), findsNothing);
-      expect(_enabled(tester, Onboard.next), isFalse);
+      expect(_enabled(tester, l10n.commonContinue), isFalse);
 
       late final Uint8List sealed;
       _picked = await tester.runAsync(() async {
@@ -261,30 +267,41 @@ void main() {
           bytes: Uint8List.fromList(bytes),
         );
       });
-      await tapOn(tester, find.text(Onboard.pickBackup));
-      expect(find.text(Prefs.restoreBad), findsNothing);
+      await tapOn(tester, find.text(l10n.onboardingPickBackup));
+      expect(find.text(l10n.settingsRestoreBad), findsNothing);
       expect(find.textContaining('pecule-2026-12-19.json · '), findsOneWidget);
-      expect(find.text(Onboard.backupWins), findsOneWidget);
-      expect(_enabled(tester, Onboard.next), isTrue);
+      expect(find.text(l10n.onboardingBackupWins), findsOneWidget);
+      expect(_enabled(tester, l10n.commonContinue), isTrue);
 
       _picked = (name: 'chiffree.json', bytes: sealed);
-      await tapOn(tester, find.text(Onboard.pickOther));
-      expect(find.text(Prefs.restoreSealedText), findsOneWidget);
+      await tapOn(tester, find.text(l10n.onboardingPickOther));
+      expect(find.text(l10n.settingsRestoreSealedText), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, 'faux');
-      await tapOn(tester, find.text(Prefs.restoreOpen));
-      expect(find.text(Prefs.wrongPassword), findsOneWidget);
+      await tapOn(tester, find.text(l10n.settingsRestoreOpen));
+      expect(find.text(l10n.settingsWrongPassword), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, 'correct');
-      await tapOn(tester, find.text(Prefs.restoreOpen));
+      await tapOn(tester, find.text(l10n.settingsRestoreOpen));
       expect(find.textContaining('chiffree.json · '), findsOneWidget);
-      expect(_enabled(tester, Onboard.next), isTrue);
+      expect(_enabled(tester, l10n.commonContinue), isTrue);
 
-      await tapOn(tester, find.text(Onboard.next));
-      await tapOn(tester, find.text(Onboard.later));
-      expect(find.text(Onboard.doneTitle), findsOneWidget);
-      expect(find.text(Onboard.assign(formatCents(18400)).$2), findsOneWidget);
-      expect(find.text(Onboard.review.$1), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonContinue));
+      await tapOn(tester, find.text(l10n.commonLater));
+      expect(find.text(l10n.onboardingDoneTitle), findsOneWidget);
+      expect(
+        find.text(
+          (
+            l10n.onboardingAssign,
+            l10n.onboardingAssignText(formatCents(18400)),
+          ).$2,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text((l10n.onboardingReview, l10n.onboardingReviewText).$1),
+        findsOneWidget,
+      );
 
-      await tapOn(tester, find.text(Onboard.open));
+      await tapOn(tester, find.text(l10n.onboardingOpen));
       expect(find.text('Loyer'), findsOneWidget);
       await tapOn(tester, find.text('Plus'));
       expect(find.text('Budget perso'), findsOneWidget);
@@ -294,11 +311,11 @@ void main() {
   );
 
   testApp('the bank step leads to bank sync', _phone, (tester) async {
-    await tapOn(tester, find.text(Onboard.create));
-    await tapOn(tester, find.text(Onboard.next));
-    await tapOn(tester, find.text(Onboard.next));
-    await tapOn(tester, find.text(Onboard.connect));
-    expect(find.text(BankLabels.appIntro), findsOneWidget);
+    await tapOn(tester, find.text(l10n.onboardingCreate));
+    await tapOn(tester, find.text(l10n.commonContinue));
+    await tapOn(tester, find.text(l10n.commonContinue));
+    await tapOn(tester, find.text(l10n.commonConnectBank));
+    expect(find.text(l10n.bankAppIntro), findsOneWidget);
     await tapOn(tester, find.text('Plus'));
     await tapOn(tester, find.text('Catégories'));
     expect(find.widgetWithText(TextField, 'Quotidien'), findsOneWidget);
@@ -307,11 +324,11 @@ void main() {
   testApp('the bank step leads to the import of a file', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text(Onboard.create));
-    await tapOn(tester, find.text(Onboard.next));
-    await tapOn(tester, find.text(Onboard.next));
-    await tapOn(tester, find.text(Onboard.importFile));
-    expect(find.text(ImportLabels.noAccount), findsOneWidget);
+    await tapOn(tester, find.text(l10n.onboardingCreate));
+    await tapOn(tester, find.text(l10n.commonContinue));
+    await tapOn(tester, find.text(l10n.commonContinue));
+    await tapOn(tester, find.text(l10n.commonImportFile));
+    expect(find.text(l10n.importNoAccount), findsOneWidget);
   }, seed: false);
 
   testApp(
@@ -319,11 +336,11 @@ void main() {
     _desktop,
     (tester) async {
       expect(find.text('LE FONCTIONNEMENT DE PÉCULE'), findsOneWidget);
-      expect(find.bySemanticsLabel(Onboard.method), findsOneWidget);
+      expect(find.bySemanticsLabel(l10n.onboardingMethod), findsOneWidget);
       for (final n in ['01', '02', '03', '04']) {
         expect(find.text(n), findsOneWidget);
       }
-      expect(find.text(Onboard.free), findsOneWidget);
+      expect(find.text(l10n.onboardingFree), findsOneWidget);
       await _setUp(tester);
       expect(find.text('Ajouter un compte'), findsOneWidget);
     },
@@ -344,7 +361,7 @@ void main() {
     await tester.pumpWidget(BudgetsApp(budgets));
     for (
       var i = 0;
-      i < 50 && find.text(Onboard.create).evaluate().isEmpty;
+      i < 50 && find.text(l10n.onboardingCreate).evaluate().isEmpty;
       i++
     ) {
       await tester.runAsync(

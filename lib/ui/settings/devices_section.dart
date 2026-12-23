@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/device_sync.dart';
 import '../../app/preferences.dart';
+import '../../l10n/l10n.dart';
 import '../../sync/problem.dart';
 import '../../theme/pecule_theme.dart';
 import '../labels.dart';
@@ -38,15 +39,15 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
 
   Future<void> _add() async {
     final name = await showPairing(context);
-    if (name != null && mounted) widget.onDone(SyncLabels.joined(name));
+    if (name != null && mounted) widget.onDone(l10n.syncJoined(name));
   }
 
   Future<void> _remove(DeviceStatus device, {required bool others}) async {
     final sure = await askPanel(
       context,
-      title: SyncLabels.removeTitle(SyncLabels.name(device.info)),
+      title: l10n.syncRemoveTitle(SyncLabels.name(device.info)),
       text: SyncLabels.removeText(others: others),
-      confirm: SyncLabels.removeConfirm,
+      confirm: l10n.syncRemoveConfirm,
       danger: true,
     );
     if (sure) await _sync.remove(device.info.id);
@@ -66,29 +67,29 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
       spacing: 20,
       children: [
         SettingsBlock(
-          title: SyncLabels.thisDevice,
+          title: l10n.syncThisDevice,
           children: [
             Padding(
               padding: const EdgeInsets.all(14),
               child: SavedField(
                 key: ValueKey(_renames),
-                label: SyncLabels.deviceName,
+                label: l10n.syncDeviceName,
                 value: sync.self?.name ?? '',
                 allowEmpty: true,
                 onSave: _rename,
               ),
             ),
             ToggleRow(
-              label: SyncLabels.visible,
-              description: SyncLabels.visibleDesc,
+              label: l10n.syncVisible,
+              description: l10n.syncVisibleDesc,
               value: prefs.syncVisible,
               onChanged: _sync.setVisible,
             ),
           ],
         ),
         SettingsBlock(
-          title: SyncLabels.paired,
-          note: SyncLabels.pairedNote,
+          title: l10n.commonPairedDevices,
+          note: l10n.syncPairedNote,
           children: [
             for (final device in devices)
               SettingRow(
@@ -99,8 +100,8 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
                     ? null
                     : SyncLabels.exchangeProblem(device.problem!),
                 trailing: RowButton(
-                  label: SyncLabels.remove,
-                  semanticLabel: SyncLabels.removeDevice(
+                  label: l10n.commonRemove,
+                  semanticLabel: l10n.onboardingRemoveGroup(
                     SyncLabels.name(device.info),
                   ),
                   tone: ButtonTone.danger,
@@ -108,11 +109,11 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
                 ),
               ),
             SettingRow(
-              label: SyncLabels.add,
-              description: SyncLabels.addDesc,
+              label: l10n.syncAdd,
+              description: l10n.syncAddDesc,
               trailing: RowButton(
-                label: SyncLabels.addCta,
-                semanticLabel: SyncLabels.add,
+                label: l10n.commonAdd,
+                semanticLabel: l10n.syncAdd,
                 tone: ButtonTone.accent,
                 onTap: _add,
               ),
@@ -120,18 +121,18 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
           ],
         ),
         SettingsBlock(
-          title: Prefs.sync,
+          title: l10n.settingsSync,
           children: [
             SettingRow(
-              label: Prefs.syncState,
+              label: l10n.commonStatus,
               description: _stateText(sync, now),
               warning: devices.isEmpty || sync.running
                   ? null
                   : switch (sync.problem) {
-                      SyncProblem.cannotListen => SyncLabels.cannotListen,
+                      SyncProblem.cannotListen => l10n.syncCannotListen,
                       SyncProblem.unreachable
                           when sync.standing == SyncStanding.away =>
-                        SyncLabels.nobody,
+                        l10n.syncNobody,
                       _ => null,
                     },
               trailing: Semantics(
@@ -144,18 +145,18 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
               ),
             ),
             SettingRow(
-              label: SyncLabels.syncNow,
-              description: SyncLabels.syncNowDesc,
+              label: l10n.syncSyncNow,
+              description: l10n.syncSyncNowDesc,
               trailing: RowButton(
-                label: sync.running ? SyncLabels.syncing : SyncLabels.syncCta,
+                label: sync.running ? l10n.syncSyncing : l10n.commonSync,
                 onTap: devices.isEmpty || sync.running
                     ? null
                     : () => unawaited(_sync.syncNow()),
               ),
             ),
             ToggleRow(
-              label: SyncLabels.auto,
-              description: SyncLabels.autoDesc,
+              label: l10n.syncAuto,
+              description: l10n.syncAutoDesc,
               value: prefs.syncAuto,
               onChanged: _sync.setAuto,
             ),
@@ -169,7 +170,7 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
       at == null ? null : BankLabels.ago(at, now);
 
   String _deviceText(DeviceStatus device, DateTime now) {
-    if (device.syncing) return SyncLabels.exchanging;
+    if (device.syncing) return l10n.syncExchanging;
     final ago = _ago(device.lastSync, now);
     return [
       if (device.elsewhere)
@@ -180,7 +181,7 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
         SyncLabels.near(ago)
       else
         SyncLabels.silent(ago),
-      if (device.waiting > 0) SyncLabels.toSend(device.waiting),
+      if (device.waiting > 0) l10n.syncToSend(device.waiting),
     ].join(' · ');
   }
 
@@ -191,20 +192,20 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
         if (!device.inReach) device.waiting,
     ].fold(0, max);
     final text = switch (sync.standing) {
-      SyncStanding.alone => SyncLabels.stateAlone,
-      SyncStanding.running => SyncLabels.stateRunning,
-      SyncStanding.failing => SyncLabels.stateFailing,
+      SyncStanding.alone => l10n.syncStateAlone,
+      SyncStanding.running => l10n.syncStateRunning,
+      SyncStanding.failing => l10n.syncStateFailing,
       SyncStanding.away when sync.devices.any((d) => d.inSight) =>
-        SyncLabels.stateSilent,
-      SyncStanding.away => SyncLabels.stateAway,
-      SyncStanding.elsewhere => SyncLabels.stateElsewhere,
-      SyncStanding.behind => SyncLabels.stateBehind,
+        l10n.syncStateSilent,
+      SyncStanding.away => l10n.syncStateAway,
+      SyncStanding.elsewhere => l10n.syncStateElsewhere,
+      SyncStanding.behind => l10n.syncStateBehind,
       SyncStanding.upToDate => SyncLabels.stateUpToDate(
         _ago(sync.lastSync, now),
       ),
     };
     return waiting == 0 || sync.running
         ? text
-        : '$text ${SyncLabels.waitingAway(waiting)}';
+        : '$text ${l10n.syncWaitingAway(waiting)}';
   }
 }

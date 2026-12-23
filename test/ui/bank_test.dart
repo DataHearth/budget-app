@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/bank_sync.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
+import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/statement.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/bank/bank_app.dart';
 import 'package:pecule/ui/bank/bank_flow.dart';
 import 'package:pecule/ui/labels.dart';
@@ -94,7 +96,7 @@ void main() {
 
   Future<void> openBank(WidgetTester tester) async {
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.bank));
+    await tapOn(tester, find.text(l10n.commonBankSync));
   }
 
   testApp(
@@ -102,42 +104,42 @@ void main() {
     _phone,
     (tester) async {
       await openBank(tester);
-      expect(find.text(BankLabels.notConfigured), findsOneWidget);
+      expect(find.text(l10n.bankNotConfigured), findsOneWidget);
 
-      await tapOn(tester, find.text(BankLabels.configure));
-      expect(find.text(BankLabels.appIntro), findsOneWidget);
-      expect(find.text(BankLabels.notSet), findsNWidgets(2));
-      await tapOn(tester, find.text(BankLabels.test));
-      expect(find.text(BankLabels.incomplete), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankConfigure));
+      expect(find.text(l10n.bankAppIntro), findsOneWidget);
+      expect(find.text(l10n.bankNotSet), findsNWidgets(2));
+      await tapOn(tester, find.text(l10n.bankTest));
+      expect(find.text(l10n.bankIncomplete), findsOneWidget);
       expect(api.calls, isEmpty);
 
       await tapOn(
         tester,
-        find.bySemanticsLabel('${BankLabels.fill} : ${BankLabels.appId}'),
+        find.bySemanticsLabel('${l10n.bankFill} : ${l10n.bankAppId}'),
       );
       await tester.enterText(_field(BankLabels.appIdHint), testBankApp.id);
-      await tapOn(tester, find.text(BankLabels.save));
+      await tapOn(tester, find.text(l10n.commonSave));
       expect(find.text(testBankApp.id), findsOneWidget);
 
       await tapOn(
         tester,
-        find.bySemanticsLabel('${BankLabels.load} : ${BankLabels.key}'),
+        find.bySemanticsLabel('${l10n.bankLoad} : ${l10n.bankKey}'),
       );
       expect(find.text('pecule.pem'), findsOneWidget);
-      expect(find.text(BankLabels.keyLoaded), findsOneWidget);
+      expect(find.text(l10n.bankKeyLoaded), findsOneWidget);
 
       await tapOn(
         tester,
-        find.bySemanticsLabel('${BankLabels.fill} : ${BankLabels.redirect}'),
+        find.bySemanticsLabel('${l10n.bankFill} : ${l10n.bankRedirect}'),
       );
       await tester.enterText(
-        _field(BankLabels.redirectHint),
+        _field(l10n.bankRedirectHint),
         'http://example.org/retour',
       );
-      await tapOn(tester, find.text(BankLabels.save));
-      expect(find.text(BankLabels.badRedirect), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonSave));
+      expect(find.text(l10n.bankBadRedirect), findsOneWidget);
       await tester.enterText(_field('http://example.org/retour'), testRedirect);
-      await tapOn(tester, find.text(BankLabels.save));
+      await tapOn(tester, find.text(l10n.commonSave));
       expect(find.text(testRedirect), findsOneWidget);
 
       api.application_ = const BankApplication(
@@ -146,20 +148,20 @@ void main() {
         redirectUrls: ['https://ailleurs.example/'],
         active: true,
       );
-      await tapOn(tester, find.text(BankLabels.test));
-      expect(find.text(BankLabels.testRedirect), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankTest));
+      expect(find.text(l10n.bankTestRedirect), findsOneWidget);
       api.application_ = const BankApplication(
         name: 'Pécule',
         environment: BankEnvironment.sandbox,
         redirectUrls: [testRedirect],
         active: true,
       );
-      await tapOn(tester, find.text(BankLabels.test));
-      expect(find.text(BankLabels.accepted), findsOneWidget);
-      expect(find.text(BankLabels.sandbox), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankTest));
+      expect(find.text(l10n.bankAccepted), findsOneWidget);
+      expect(find.text(l10n.bankSandbox), findsOneWidget);
 
-      await tapOn(tester, find.bySemanticsLabel(BankLabels.back));
-      expect(find.text(BankLabels.noConnection), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
+      expect(find.text(l10n.bankNoConnection), findsOneWidget);
       expect(find.text('Bac à sable · clé chargée'), findsOneWidget);
 
       // The bank.
@@ -167,23 +169,23 @@ void main() {
       api.lines = {
         'uid-courant': [_line('2026-12-14', -2360, 'CB CARREFOUR 14/12')],
       };
-      await tapOn(tester, find.text(BankLabels.addBank).first);
-      expect(find.text(BankLabels.pickTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankAddBank).first);
+      expect(find.text(l10n.bankPickTitle), findsOneWidget);
       expect(find.text('Étape 1 sur 4'), findsOneWidget);
       expect(find.text('BNP Paribas'), findsOneWidget);
-      await tester.enterText(_field(BankLabels.search), 'revo');
+      await tester.enterText(_field(l10n.bankSearch), 'revo');
       await settle(tester);
       expect(find.text('BNP Paribas'), findsNothing);
       await tester.enterText(_field('revo'), 'zzz');
       await settle(tester);
-      expect(find.text(BankLabels.noBanks), findsOneWidget);
+      expect(find.text(l10n.bankNoBanks), findsOneWidget);
       await tester.enterText(_field('zzz'), '');
       await settle(tester);
       await tapOn(tester, find.text('Banque Populaire'));
-      await tapOn(tester, find.text(BankLabels.next));
+      await tapOn(tester, find.text(l10n.commonContinue));
 
       // The consent, given on the bank's site.
-      expect(find.text(BankLabels.consentTitle), findsOneWidget);
+      expect(find.text(l10n.bankConsentTitle), findsOneWidget);
       expect(find.text('Jusqu’à 180 jours, puis à renouveler'), findsOneWidget);
       await tapOn(tester, find.text('Continuer vers Banque Populaire'));
       expect(opened, [api.authUrl]);
@@ -192,7 +194,7 @@ void main() {
         api.lastValidUntil,
         DateTime(2026, 12, 20).add(const Duration(days: 180)),
       );
-      expect(find.text(BankLabels.waitingHead), findsOneWidget);
+      expect(find.text(l10n.bankWaitingHead), findsOneWidget);
       expect(find.text('${api.authUrl}'), findsOneWidget);
 
       final state = api.lastState!;
@@ -200,20 +202,20 @@ void main() {
         _field(BankLabels.returnHint),
         '$testRedirect?code=code-ok&state=autre',
       );
-      await tapOn(tester, find.text(BankLabels.finished));
-      expect(find.text(BankLabels.returnForeign), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankFinished));
+      expect(find.text(l10n.bankReturnForeign), findsOneWidget);
       await tester.enterText(
         find.byType(TextField),
         '$testRedirect?error=access_denied&error_description=Refus&'
         'state=$state',
       );
-      await tapOn(tester, find.text(BankLabels.finished));
-      expect(find.text(BankLabels.denied('Refus')), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankFinished));
+      expect(find.text(l10n.bankDenied('Refus')), findsOneWidget);
       await tester.enterText(
         find.byType(TextField),
         '$testRedirect?code=expired&state=$state',
       );
-      await tapOn(tester, find.text(BankLabels.finished));
+      await tapOn(tester, find.text(l10n.bankFinished));
       expect(
         find.text(BankLabels.flowProblem(BankProblem.rejected)),
         findsOneWidget,
@@ -222,31 +224,25 @@ void main() {
         find.byType(TextField),
         '$testRedirect?code=code-ok&state=$state',
       );
-      await tapOn(tester, find.text(BankLabels.finished));
+      await tapOn(tester, find.text(l10n.bankFinished));
 
       // Where each account goes.
-      expect(find.text(BankLabels.mapTitle), findsOneWidget);
-      expect(
-        find.text(BankLabels.shared('Banque Populaire', 2)),
-        findsOneWidget,
-      );
-      expect(find.text(BankLabels.existing('Compte courant')), findsOneWidget);
-      expect(find.text(BankLabels.newAccount), findsOneWidget);
+      expect(find.text(l10n.bankMapTitle), findsOneWidget);
+      expect(find.text(l10n.bankShared('Banque Populaire', 2)), findsOneWidget);
+      expect(find.text(l10n.bankExisting('Compte courant')), findsOneWidget);
+      expect(find.text(l10n.bankNewAccount), findsOneWidget);
       expect(find.text(formatCents(450000)), findsOneWidget);
       expect(find.text('FR76 •••• 4417 · Compte courant'), findsOneWidget);
-      await tapOn(tester, find.text(BankLabels.connectAccounts(2)));
+      await tapOn(tester, find.text(l10n.bankConnectAccounts(2)));
 
-      expect(
-        find.text(BankLabels.connected('Banque Populaire')),
-        findsOneWidget,
-      );
-      expect(find.text(BankLabels.added(1)), findsWidgets);
+      expect(find.text(l10n.bankConnected('Banque Populaire')), findsOneWidget);
+      expect(find.text(l10n.bankAdded(1)), findsWidgets);
       final data = await load(tester);
       final livret = data.accounts.singleWhere((a) => a.name == 'Livret Bleu');
       expect(accountBalances(data)[livret.id], 450000);
       expect(data.bankLinks.length, 2);
 
-      await tapOn(tester, find.text(BankLabels.openReview));
+      await tapOn(tester, find.text(l10n.commonOpenReview));
       expect(find.textContaining('6 opérations en attente'), findsOneWidget);
     },
     prepare: (r) async => repo = r,
@@ -258,17 +254,20 @@ void main() {
     _desktop,
     (tester) async {
       expect(find.text('Synchronisé il y a 12\u00A0min'), findsOneWidget);
-      await tapOn(tester, find.text(Prefs.bank).first);
+      await tapOn(tester, find.text(l10n.commonBankSync).first);
       expect(find.text(BankLabels.status(BankStatus.connected)), findsWidgets);
       expect(find.text('Synchronisée il y a 12\u00A0min'), findsOneWidget);
       expect(
-        find.text(BankLabels.validUntil(DateTime(2027, 6, 18))),
+        find.text(l10n.bankValidUntil(longDate(DateTime(2027, 6, 18)))),
         findsOneWidget,
       );
-      expect(find.text(BankLabels.daysLeft(180, 180)), findsNothing);
-      expect(find.text(BankLabels.expiryText), findsOneWidget);
+      expect(
+        find.text(l10n.bankDaysLeft(180, 180, bankRenewNotice)),
+        findsNothing,
+      );
+      expect(find.text(l10n.bankExpiryText), findsOneWidget);
       expect(find.text('FR76 •••• 4417'), findsOneWidget);
-      expect(find.text(BankLabels.added(3)), findsOneWidget);
+      expect(find.text(l10n.bankAdded(3)), findsOneWidget);
 
       // The frequencies share the width of their block equally.
       final centers = [
@@ -281,20 +280,20 @@ void main() {
         moreOrLessEquals(centers[2].dx - centers[1].dx, epsilon: 1),
       );
 
-      await tapOn(tester, find.text(BankLabels.whatIfExpires));
-      expect(find.text(BankLabels.expiryText), findsNothing);
+      await tapOn(tester, find.text(l10n.bankWhatIfExpires));
+      expect(find.text(l10n.bankExpiryText), findsNothing);
 
       api.lines = {
         'uid-courant': [_line('2026-12-20', -480, 'BOULANGERIE')],
       };
-      await tapOn(tester, find.text(BankLabels.sync));
-      expect(find.text(BankLabels.added(1)), findsWidgets);
-      await tapOn(tester, find.text(BankLabels.toReview).first);
+      await tapOn(tester, find.text(l10n.commonSync));
+      expect(find.text(l10n.bankAdded(1)), findsWidgets);
+      await tapOn(tester, find.text(l10n.commonToReview).first);
       expect(find.textContaining('6 opérations en attente'), findsOneWidget);
 
-      await tapOn(tester, find.text(Prefs.bank).first);
+      await tapOn(tester, find.text(l10n.commonBankSync).first);
       api.fail = BankProblem.unreachable;
-      await tapOn(tester, find.text(BankLabels.sync));
+      await tapOn(tester, find.text(l10n.commonSync));
       expect(
         find.text(BankLabels.problem(BankProblem.unreachable)),
         findsWidgets,
@@ -310,38 +309,44 @@ void main() {
 
       await tapOn(
         tester,
-        find.bySemanticsLabel(BankLabels.importOf('Compte courant')),
+        find.bySemanticsLabel(l10n.bankImportOf('Compte courant')),
       );
       expect((await load(tester)).bankLinks.single.enabled, isFalse);
 
       await tapOn(
         tester,
         find.bySemanticsLabel(
-          BankLabels.sinceOf('Compte courant', '2026-12-01'),
+          l10n.bankSinceOf(
+            'Compte courant',
+            dayMonthYear(parseDay('2026-12-01')),
+          ),
         ),
       );
       await tapOn(tester, find.bySemanticsLabel('15 décembre 2026'));
       expect((await load(tester)).bankLinks.single.since, '2026-12-15');
-      expect(find.text(BankLabels.since('2026-12-15')), findsOneWidget);
-
-      await tapOn(tester, find.text(BankLabels.disconnect));
       expect(
-        find.text(BankLabels.disconnectTitle('Banque Populaire')),
+        find.text(l10n.bankSince(dayMonthYear(parseDay('2026-12-15')))),
         findsOneWidget,
       );
-      await tapOn(tester, find.text(BankLabels.disconnectConfirm));
+
+      await tapOn(tester, find.text(l10n.bankDisconnect));
+      expect(
+        find.text(l10n.bankDisconnectTitle('Banque Populaire')),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.text(l10n.bankDisconnectConfirm));
       expect(api.calls.last, 'close session-0');
-      expect(find.text(BankLabels.noConnection), findsOneWidget);
+      expect(find.text(l10n.bankNoConnection), findsOneWidget);
 
       await tapOn(
         tester,
         find.bySemanticsLabel('Annuler\u00A0: Déconnexion de Banque Populaire'),
       );
-      expect(find.text(BankLabels.disconnect), findsOneWidget);
+      expect(find.text(l10n.bankDisconnect), findsOneWidget);
       expect((await load(tester)).bankConnections.single.deleted, isFalse);
       // The bank ended the consent: the connection waits for a renewal.
       expect(find.text(BankLabels.status(BankStatus.expired)), findsWidgets);
-      expect(find.text(BankLabels.closedEntry), findsOneWidget);
+      expect(find.text(l10n.bankClosedEntry), findsOneWidget);
     },
     platform: TargetPlatform.linux,
     prepare: (r) async {
@@ -355,43 +360,52 @@ void main() {
     'a consent close to its end is renewed, keeping the links',
     _desktop,
     (tester) async {
-      await tapOn(tester, find.text(Prefs.bank).first);
+      await tapOn(tester, find.text(l10n.commonBankSync).first);
       expect(find.text(BankLabels.status(BankStatus.renewSoon)), findsWidgets);
       expect(
-        find.text('12${BankLabels.daysLeft(12, 12)}', findRichText: true),
+        find.text(
+          '12${l10n.bankDaysLeft(12, 12, bankRenewNotice)}',
+          findRichText: true,
+        ),
         findsOneWidget,
       );
 
-      await tapOn(tester, find.text(BankLabels.renew));
-      expect(find.text(BankLabels.consentTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankRenew));
+      expect(find.text(l10n.bankConsentTitle), findsOneWidget);
       expect(find.text('Étape 2 sur 4'), findsOneWidget);
       await tapOn(tester, find.text('Continuer vers Banque Populaire'));
       await tester.enterText(
         find.byType(TextField),
         '$testRedirect?code=code-ok&state=${api.lastState}',
       );
-      await tapOn(tester, find.text(BankLabels.finished));
-      expect(find.text(BankLabels.existing('Compte courant')), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankFinished));
+      expect(find.text(l10n.bankExisting('Compte courant')), findsOneWidget);
       // The account linked before keeps its first day; the other starts at
       // the beginning of the month.
       Finder inFlow(String text) =>
           find.descendant(of: find.byType(BankFlow), matching: find.text(text));
-      expect(inFlow(BankLabels.since('2026-11-15')), findsOneWidget);
-      expect(inFlow(BankLabels.since('2026-12-01')), findsOneWidget);
+      expect(
+        inFlow(l10n.bankSince(dayMonthYear(parseDay('2026-11-15')))),
+        findsOneWidget,
+      );
+      expect(
+        inFlow(l10n.bankSince(dayMonthYear(parseDay('2026-12-01')))),
+        findsOneWidget,
+      );
 
       await tapOn(
         tester,
         find.bySemanticsLabel(
-          FlowLabels.select(
-            BankLabels.destination('Livret Bleu'),
-            BankLabels.newAccount,
+          l10n.flowSelect(
+            l10n.bankDestination('Livret Bleu'),
+            l10n.bankNewAccount,
           ),
         ),
       );
-      await tapOn(tester, find.text(BankLabels.skip));
-      await tapOn(tester, find.text(BankLabels.connectAccounts(1)));
-      expect(find.text(BankLabels.renewed('Banque Populaire')), findsOneWidget);
-      await tapOn(tester, find.text(BankLabels.close));
+      await tapOn(tester, find.text(l10n.bankSkip));
+      await tapOn(tester, find.text(l10n.bankConnectAccounts(1)));
+      expect(find.text(l10n.bankRenewed('Banque Populaire')), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonClose));
 
       final data = await load(tester);
       expect(data.bankConnections.single.sessionId, 'session-1');
@@ -416,13 +430,13 @@ void main() {
     (tester) async {
       await openBank(tester);
       expect(find.text(BankLabels.status(BankStatus.expired)), findsOneWidget);
-      expect(find.text(BankLabels.expiredText), findsOneWidget);
+      expect(find.text(l10n.bankExpiredText), findsOneWidget);
       expect(
-        find.text(BankLabels.endedOn(DateTime(2026, 12, 10))),
+        find.text(l10n.bankEndedOn(longDate(DateTime(2026, 12, 10)))),
         findsOneWidget,
       );
       api.calls.clear();
-      await tapOn(tester, find.text(BankLabels.sync));
+      await tapOn(tester, find.text(l10n.commonSync));
       expect(api.calls, isEmpty);
     },
     prepare: (r) async {
@@ -438,10 +452,10 @@ void main() {
     (tester) async {
       await tapOn(tester, find.text('Comptes'));
       await tapOn(tester, find.bySemanticsLabel('Ajouter un compte'));
-      await tapOn(tester, find.text(BankLabels.connectChoice));
-      expect(find.text(BankLabels.pickTitle), findsOneWidget);
-      await tapOn(tester, find.bySemanticsLabel(BankLabels.close));
-      expect(find.text(BankLabels.noConnection), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonConnectBank));
+      expect(find.text(l10n.bankPickTitle), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(l10n.commonClose));
+      expect(find.text(l10n.bankNoConnection), findsOneWidget);
     },
     prepare: (r) async {
       repo = r;
@@ -466,9 +480,9 @@ void main() {
         find.textContaining('Aucune opération en attente.'),
         findsOneWidget,
       );
-      await tapOn(tester, find.text(BankLabels.title));
+      await tapOn(tester, find.text(l10n.commonBankSync));
       expect(find.text('Banque Populaire'), findsWidgets);
-      expect(find.text(BankLabels.disconnect), findsOneWidget);
+      expect(find.text(l10n.bankDisconnect), findsOneWidget);
     },
     seed: false,
     prepare: (r) async {
@@ -493,9 +507,9 @@ void main() {
     (tester) async {
       await tapOn(tester, find.text('Comptes'));
       await tapOn(tester, find.bySemanticsLabel('Ajouter un compte'));
-      await tapOn(tester, find.text(BankLabels.connectChoice));
-      expect(find.text(BankLabels.appIntro), findsOneWidget);
-      expect(find.text(BankLabels.pickTitle), findsNothing);
+      await tapOn(tester, find.text(l10n.commonConnectBank));
+      expect(find.text(l10n.bankAppIntro), findsOneWidget);
+      expect(find.text(l10n.bankPickTitle), findsNothing);
       expect(api.calls, isEmpty);
     },
     overrides: overrides(),
@@ -525,14 +539,14 @@ void main() {
         }
 
         await scrollDown();
-        await tapOn(tester, find.text(BankLabels.appTitle).first);
+        await tapOn(tester, find.text(l10n.bankAppTitle).first);
         await scrollDown();
-        await tapOn(tester, find.bySemanticsLabel(BankLabels.back));
+        await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
 
         api.balances = {'uid-courant': 247237, 'uid-livret': 450000};
-        await tapOn(tester, find.text(BankLabels.addBank).first);
+        await tapOn(tester, find.text(l10n.bankAddBank).first);
         await tapOn(tester, find.text('Banque Populaire').last);
-        await tapOn(tester, find.text(BankLabels.next));
+        await tapOn(tester, find.text(l10n.commonContinue));
         await scrollDown();
         await tapOn(tester, find.text('Continuer vers Banque Populaire'));
         await tester.enterText(
@@ -540,11 +554,11 @@ void main() {
           '$testRedirect?code=code-ok&state=${api.lastState}',
         );
         await settle(tester);
-        await tapOn(tester, find.text(BankLabels.finished));
-        expect(find.text(BankLabels.mapTitle), findsOneWidget);
+        await tapOn(tester, find.text(l10n.bankFinished));
+        expect(find.text(l10n.bankMapTitle), findsOneWidget);
         await scrollDown();
-        await tapOn(tester, find.text(BankLabels.connectAccounts(2)));
-        expect(find.text(BankLabels.connected('Banque Populaire')), findsOne);
+        await tapOn(tester, find.text(l10n.bankConnectAccounts(2)));
+        expect(find.text(l10n.bankConnected('Banque Populaire')), findsOne);
       },
       prepare: (r) async {
         repo = r;

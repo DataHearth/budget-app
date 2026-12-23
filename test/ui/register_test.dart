@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/ui/accounts/register_rows.dart';
-import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
@@ -277,12 +277,12 @@ void main() {
       await tapOn(tester, find.text('Remboursement'));
       final cell = find.descendant(
         of: find.byType(InlineEditor),
-        matching: find.bySemanticsLabel(RegisterLabels.category),
+        matching: find.bySemanticsLabel(l10n.commonCategory),
       );
       expect(
         find.descendant(
           of: find.byType(InlineEditor),
-          matching: find.text(RegisterLabels.noCategory),
+          matching: find.text(l10n.commonNoCategory),
         ),
         findsOneWidget,
       );
@@ -290,18 +290,18 @@ void main() {
       bool? toAssign() => tester
           .widget<Tappable>(
             find.ancestor(
-              of: find.text(RegisterLabels.toAssign),
+              of: find.text(l10n.commonToAssign),
               matching: find.byType(Tappable),
             ),
           )
           .selected;
       expect(toAssign(), isFalse);
 
-      await tapOn(tester, find.text(RegisterLabels.toAssign));
+      await tapOn(tester, find.text(l10n.commonToAssign));
       expect(
         find.descendant(
           of: find.byType(InlineEditor),
-          matching: find.text(RegisterLabels.inflow),
+          matching: find.text(l10n.registerInflow),
         ),
         findsOneWidget,
       );

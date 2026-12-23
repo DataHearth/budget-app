@@ -17,6 +17,7 @@ import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart' show AppDatabase;
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/rules.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/panel.dart';
 import 'package:pecule/ui/labels.dart';
@@ -52,7 +53,7 @@ Finder _tab(String name) => find.text(name).last;
 
 Finder _field(String text) => find.widgetWithText(TextField, text);
 
-Finder _undo(String label) => _label(Prefs.undo(label));
+Finder _undo(String label) => _label(l10n.commonUndo(label));
 
 Finder _inDialog(String text) =>
     find.ancestor(of: find.text(text), matching: find.byType(Dialog));
@@ -104,11 +105,11 @@ void main() {
   ) async {
     await tapOn(tester, find.text('Plus'));
     expect(find.text('Budget perso'), findsOneWidget);
-    expect(find.text(Prefs.onlyHere), findsOneWidget);
-    expect(find.text(Prefs.reviewDesc(5)), findsOneWidget);
+    expect(find.text(l10n.settingsOnlyHere), findsOneWidget);
+    expect(find.text(l10n.settingsReviewDesc(5)), findsOneWidget);
     expect(_label(RegExp('^À valider, 5 opérations')), findsOneWidget);
     expect(find.text('Prochaine\u00A0: ACME SAS le 28 déc.'), findsOneWidget);
-    expect(find.text(Prefs.footer), findsOneWidget);
+    expect(find.text('$appName $appVersion'), findsOneWidget);
     for (final s in SettingsSection.values) {
       expect(find.text(s.title), findsWidgets);
     }
@@ -116,21 +117,21 @@ void main() {
     expect(find.text('23 tiers · 5 règles'), findsOneWidget);
 
     // Without a connection, the bank sync entry says so, and leads to it.
-    expect(find.text(BankLabels.noConnection), findsOneWidget);
-    await tapOn(tester, find.text(Prefs.bank));
-    expect(find.text(BankLabels.notConfigured), findsOneWidget);
-    await tapOn(tester, find.bySemanticsLabel(BankLabels.back));
-    expect(find.text(Prefs.footer), findsOneWidget);
+    expect(find.text(l10n.bankNoConnection), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonBankSync));
+    expect(find.text(l10n.bankNotConfigured), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
+    expect(find.text('$appName $appVersion'), findsOneWidget);
 
-    await tapOn(tester, find.text(Prefs.review));
+    await tapOn(tester, find.text(l10n.commonToReview));
     expect(find.text('5 opérations en attente'), findsOneWidget);
 
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.scheduled));
-    expect(_label(Planned.add), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonScheduled));
+    expect(_label(l10n.scheduledAdd), findsOneWidget);
 
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.importFile));
+    await tapOn(tester, find.text(l10n.commonImportFile));
     expect(find.text('Étape 1 sur 4 · Choisir le fichier'), findsOneWidget);
   });
 
@@ -139,8 +140,8 @@ void main() {
   ) async {
     expect(find.text(formatCents(18400)), findsOneWidget);
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.budgetSummary));
-    expect(find.text(Prefs.budget), findsWidgets);
+    await tapOn(tester, find.text(l10n.settingsBudgetSummary));
+    expect(find.text(l10n.commonBudget), findsWidgets);
     await _submit(tester, _field('Budget perso'), 'Budget du foyer');
 
     await tapOn(tester, _label('Devise\u00A0: EUR — euro (€). Modifier'));
@@ -150,16 +151,16 @@ void main() {
       _label('Format des nombres\u00A0: 1\u202F234,56. Modifier'),
     );
     await tapOn(tester, find.text('1,234.56'));
-    expect(_undo(Prefs.numbersLabel), findsOneWidget);
+    expect(_undo(l10n.commonNumberFormat), findsOneWidget);
 
-    await tapOn(tester, _label(Prefs.backHome));
+    await tapOn(tester, _label(l10n.settingsBackHome));
     expect(find.text('Budget du foyer'), findsOneWidget);
     await tapOn(tester, _tab('Budget'));
     expect(find.text('184.00\u00A0CHF'), findsOneWidget);
 
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.budgetSummary));
-    await tapOn(tester, _undo(Prefs.numbersLabel));
+    await tapOn(tester, find.text(l10n.settingsBudgetSummary));
+    await tapOn(tester, _undo(l10n.commonNumberFormat));
     await tapOn(tester, _label(RegExp('^Annuler')));
     await tapOn(tester, _tab('Budget'));
     expect(find.text('184,00\u00A0€'), findsOneWidget);
@@ -170,11 +171,14 @@ void main() {
   ) async {
     expect(find.text('Décembre 2026'), findsOneWidget);
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.budgetSummary));
+    await tapOn(tester, find.text(l10n.settingsBudgetSummary));
     expect(find.text('Votre jour de paie'), findsNothing);
-    await tapOn(tester, _label('${Prefs.monthStart}\u00A0: Le 1er. Modifier'));
+    await tapOn(
+      tester,
+      _label('${l10n.commonMonthStart}\u00A0: Le 1er. Modifier'),
+    );
     await tapOn(tester, find.text('Jour de paie'));
-    expect(_undo(Prefs.monthStart), findsOneWidget);
+    expect(_undo(l10n.commonMonthStart), findsOneWidget);
     await tapOn(tester, _label('Votre jour de paie\u00A0: Le 25. Modifier'));
     await tapOn(tester, find.text('Le 26'));
     await tapOn(tester, _tab('Budget'));
@@ -183,7 +187,7 @@ void main() {
 
     // From the 18th, the 20 December already belongs to January.
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.budgetSummary));
+    await tapOn(tester, find.text(l10n.settingsBudgetSummary));
     await tapOn(tester, _label('Votre jour de paie\u00A0: Le 26. Modifier'));
     await tapOn(tester, find.text('Le 18'));
     await tapOn(tester, _tab('Budget'));
@@ -191,20 +195,23 @@ void main() {
     expect(find.text('18 déc.\u00A0– 17 janv.'), findsOneWidget);
 
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.language));
-    await tapOn(tester, _label('${Prefs.weekStart}\u00A0: Lundi. Modifier'));
+    await tapOn(tester, find.text(l10n.settingsLanguage));
+    await tapOn(
+      tester,
+      _label('${l10n.commonWeekStart}\u00A0: Lundi. Modifier'),
+    );
     await tapOn(tester, find.text('Dimanche'));
-    expect(_undo(Prefs.weekStart), findsOneWidget);
+    expect(_undo(l10n.commonWeekStart), findsOneWidget);
     expect(firstWeekday, DateTime.sunday);
 
-    await tapOn(tester, _undo(Prefs.weekStart));
+    await tapOn(tester, _undo(l10n.commonWeekStart));
     expect(firstWeekday, DateTime.monday);
   });
 
   testApp('display choices apply to the whole app', _phone, (tester) async {
     MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(find.byType(Meter), findsWidgets);
-    await _open(tester, Prefs.display);
+    await _open(tester, l10n.settingsDisplay);
 
     await tapOn(tester, find.text('Sombre'));
     expect(app().themeMode, ThemeMode.dark);
@@ -215,14 +222,14 @@ void main() {
     );
     await tapOn(tester, find.text('Grande'));
     expect(
-      MediaQuery.of(tester.element(find.text(Prefs.textSize))).textScaler
+      MediaQuery.of(tester.element(find.text(l10n.settingsTextSize))).textScaler
           .scale(10),
       closeTo(11, 0.001),
     );
     // Density is a desktop choice.
-    expect(find.text(Prefs.density), findsNothing);
+    expect(find.text(l10n.settingsDensity), findsNothing);
 
-    await tapOn(tester, _toggle(Prefs.bars));
+    await tapOn(tester, _toggle(l10n.settingsBars));
     await tapOn(tester, _tab('Budget'));
     expect(find.byType(Meter), findsNothing);
   });
@@ -230,7 +237,7 @@ void main() {
   testApp('the app opens where chosen, amounts hidden if asked', _phone, (
     tester,
   ) async {
-    expect(find.text(Stats.title), findsWidgets);
+    expect(find.text(l10n.commonStatistics), findsWidgets);
     await tapOn(tester, _tab('Budget'));
     expect(_label('Afficher les montants'), findsOneWidget);
   }, prefs: const {'start': 'reports', 'hide_amounts': 'true'});
@@ -241,11 +248,11 @@ void main() {
     platform: TargetPlatform.linux,
     (tester) async {
       double control() =>
-          Theme.of(tester.element(find.text(Prefs.density)))
+          Theme.of(tester.element(find.text(l10n.settingsDensity)))
               .extension<PeculeMetrics>()!
               .controlHeight;
-      await tapOn(tester, find.text(Prefs.title));
-      await tapOn(tester, find.text(Prefs.display).first);
+      await tapOn(tester, find.text(l10n.commonSettings));
+      await tapOn(tester, find.text(l10n.settingsDisplay).first);
       expect(control(), 34);
       await tapOn(tester, find.text('Compacte'));
       expect(control(), 30);
@@ -255,10 +262,10 @@ void main() {
   testApp('categories are hidden, shown again and moved', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.categories);
+    await _open(tester, l10n.commonCategories);
     expect(
-      tester.getTopLeft(find.text(Prefs.dragTouch)).dy,
-      greaterThan(tester.getBottomLeft(find.text(Prefs.addGroup)).dy),
+      tester.getTopLeft(find.text(l10n.settingsDragTouch)).dy,
+      greaterThan(tester.getBottomLeft(find.text(l10n.commonGroup)).dy),
     );
     await tapOn(tester, _label('Masquer Loyer'));
     expect(_field('Loyer'), findsNothing);
@@ -266,18 +273,18 @@ void main() {
     await tapOn(tester, _tab('Budget'));
     expect(find.text('Loyer'), findsNothing);
 
-    await _open(tester, Prefs.categories);
+    await _open(tester, l10n.commonCategories);
     await tester.scrollUntilVisible(
-      find.text(Prefs.hidden),
+      find.text(l10n.settingsHidden),
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    await tapOn(tester, find.text(Prefs.hidden));
+    await tapOn(tester, find.text(l10n.settingsHidden));
     await tapOn(tester, _label('Afficher Loyer'));
     await scrollToTop(tester);
     expect(_field('Loyer'), findsOneWidget);
 
-    await tapOn(tester, _label(Prefs.moveAria('Électricité')));
+    await tapOn(tester, _label(l10n.settingsMoveAria('Électricité')));
     await tapOn(tester, find.text('Loisirs').last);
     expect(_undo('Déplacement de Électricité vers Loisirs'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -294,9 +301,9 @@ void main() {
     _desktop,
     platform: TargetPlatform.linux,
     (tester) async {
-      await tapOn(tester, find.text(Prefs.title));
-      await tapOn(tester, find.text(Prefs.categories).first);
-      expect(find.text(Prefs.dragPointer), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonSettings));
+      await tapOn(tester, find.text(l10n.commonCategories).first);
+      expect(find.text(l10n.settingsDragPointer), findsOneWidget);
       double top(String name) => tester.getTopLeft(_field(name)).dy;
       expect(top('Assurances'), greaterThan(top('Loyer')));
 
@@ -315,73 +322,75 @@ void main() {
     'a rule reads the label its way, on an account, within amounts',
     _phone,
     (tester) async {
-      await _open(tester, Prefs.payees);
+      await _open(tester, l10n.settingsPayees);
       await tapOn(tester, find.text('SNCF Connect'));
-      await tapOn(tester, find.text(Prefs.addRule));
+      await tapOn(tester, find.text(l10n.settingsAddRule));
       await tapOn(
         tester,
         _label(
-          '${Prefs.ruleWhen}\u00A0: ${Prefs.ruleKind(RuleKind.contains)}. Modifier',
+          '${l10n.settingsRuleWhen}\u00A0: ${Prefs.ruleKind(RuleKind.contains)}. Modifier',
         ),
       );
       await tapOn(tester, find.text(Prefs.ruleKind(RuleKind.regex)));
       PrimaryButton save() => tester.widget(find.byType(PrimaryButton));
 
-      await tester.enterText(_field(Prefs.expressionHint), '(');
+      await tester.enterText(_field(l10n.settingsExpressionHint), '(');
       await settle(tester);
-      expect(find.text(Prefs.badExpression), findsOneWidget);
+      expect(find.text(l10n.settingsBadExpression), findsOneWidget);
       expect(save().onTap, isNull);
       const expression = r'^CB SNCF .* PARIS$';
       await tester.enterText(_field('('), expression);
       await settle(tester);
-      expect(find.text(Prefs.badExpression), findsNothing);
-      expect(find.text(Prefs.ruleCatches(2)), findsOneWidget);
+      expect(find.text(l10n.settingsBadExpression), findsNothing);
+      expect(find.text(l10n.settingsRuleCatches(2)), findsOneWidget);
 
       // The line came on the card: another account catches nothing.
       await tapOn(
         tester,
-        _label('${Prefs.ruleAccount}\u00A0: ${Prefs.anyAccount}. Modifier'),
+        _label(
+          '${l10n.settingsRuleAccount}\u00A0: ${l10n.commonAllAccounts}. Modifier',
+        ),
       );
       await tapOn(tester, find.text('Compte courant').last);
-      expect(find.text(Prefs.ruleCatches(0)), findsOneWidget);
+      expect(find.text(l10n.settingsRuleCatches(0)), findsOneWidget);
       await tapOn(
         tester,
-        _label('${Prefs.ruleAccount}\u00A0: Compte courant. Modifier'),
+        _label('${l10n.settingsRuleAccount}\u00A0: Compte courant. Modifier'),
       );
       await tapOn(tester, find.text('Visa Premier').last);
-      expect(find.text(Prefs.ruleCatches(2)), findsOneWidget);
+      expect(find.text(l10n.settingsRuleCatches(2)), findsOneWidget);
 
       // 64 € is under the minimum, then between the bounds.
       // Both bounds are hinted as optional, the minimum first.
-      await tester.enterText(_field(Prefs.optional).first, '100');
+      await tester.enterText(_field(l10n.settingsOptional).first, '100');
       await settle(tester);
-      expect(find.text(Prefs.ruleCatches(0)), findsOneWidget);
-      await tester.enterText(_field(Prefs.optional).last, '50');
+      expect(find.text(l10n.settingsRuleCatches(0)), findsOneWidget);
+      await tester.enterText(_field(l10n.settingsOptional).last, '50');
       await settle(tester);
-      expect(find.text(Prefs.badBounds), findsOneWidget);
+      expect(find.text(l10n.settingsBadBounds), findsOneWidget);
       expect(save().onTap, isNull);
-      await tester.enterText(_field(Prefs.optional).last, 'abc');
+      await tester.enterText(_field(l10n.settingsOptional).last, 'abc');
       await settle(tester);
-      expect(find.text(Prefs.badAmount), findsOneWidget);
+      expect(find.text(l10n.settingsBadAmount), findsOneWidget);
       expect(save().onTap, isNull);
-      await tester.enterText(_field(Prefs.optional).last, '100');
-      await tester.enterText(_field(Prefs.optional).first, '50');
+      await tester.enterText(_field(l10n.settingsOptional).last, '100');
+      await tester.enterText(_field(l10n.settingsOptional).first, '50');
       await settle(tester);
-      expect(find.text(Prefs.ruleCatches(2)), findsOneWidget);
+      expect(find.text(l10n.settingsRuleCatches(2)), findsOneWidget);
 
-      await tapOn(tester, find.text(Prefs.save));
+      await tapOn(tester, find.text(l10n.commonSave));
       final summary = [
         Prefs.ruleText(RuleKind.regex, expression),
-        Prefs.ruleOn('Visa Premier'),
+        l10n.settingsRuleOn('Visa Premier'),
         Prefs.ruleAmount(formatCents(5000), formatCents(10000)),
       ].join(' · ');
       expect(find.text(summary), findsOneWidget);
 
       // Deleted from its own panel.
-      await tapOn(tester, _label(Prefs.editRule(summary)));
-      await tapOn(tester, find.text(Prefs.deleteRule));
+      await tapOn(tester, _label(l10n.settingsEditRule(summary)));
+      await tapOn(tester, find.text(l10n.settingsDeleteRule));
       expect(find.text(summary), findsNothing);
-      expect(find.text(Prefs.noRules), findsOneWidget);
+      expect(find.text(l10n.settingsNoRules), findsOneWidget);
     },
     // A second line under the same label: the preview counts lines, not
     // labels.
@@ -405,71 +414,73 @@ void main() {
   testApp('a rule names and files the bank lines waiting', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.payees);
+    await _open(tester, l10n.settingsPayees);
     expect(
       find.text('Courses · libellé contient «\u00A0CARREFOUR CITY\u00A0»'),
       findsOneWidget,
     );
-    await tester.enterText(_field(Prefs.searchPayee).first, 'zzz');
+    await tester.enterText(_field(l10n.commonSearchPayee).first, 'zzz');
     await settle(tester);
-    expect(find.text(Prefs.noMatch), findsOneWidget);
-    await tapOn(tester, find.text(Prefs.clearSearch));
+    expect(find.text(l10n.settingsNoMatch), findsOneWidget);
+    await tapOn(tester, find.text(l10n.settingsClearSearch));
     expect(find.text('SNCF Connect'), findsOneWidget);
 
     await tapOn(tester, find.text('SNCF Connect'));
-    expect(find.text(Prefs.autoCategory.toUpperCase()), findsOneWidget);
-    expect(find.text(Prefs.noRules), findsOneWidget);
-    await tapOn(tester, find.text(Prefs.addRule));
-    await tester.enterText(_field(Prefs.patternHint), 'SNCF');
+    expect(find.text(l10n.settingsAutoCategory.toUpperCase()), findsOneWidget);
+    expect(find.text(l10n.settingsNoRules), findsOneWidget);
+    await tapOn(tester, find.text(l10n.settingsAddRule));
+    await tester.enterText(_field(l10n.settingsPatternHint), 'SNCF');
     await settle(tester);
-    expect(find.text(Prefs.ruleCatches(1)), findsOneWidget);
+    expect(find.text(l10n.settingsRuleCatches(1)), findsOneWidget);
     expect(find.text('CB SNCF INTERNET PARIS'), findsOneWidget);
-    await tapOn(tester, find.text(Prefs.save));
+    await tapOn(tester, find.text(l10n.commonSave));
     await tapOn(
       tester,
-      _label('${Prefs.fileUnder}\u00A0: ${Prefs.noDefault}. Modifier'),
+      _label(
+        '${l10n.settingsFileUnder}\u00A0: ${l10n.settingsNoDefault}. Modifier',
+      ),
     );
     await tapOn(tester, find.text('Transport et carburant'));
-    await tapOn(tester, _label(Prefs.close).last);
+    await tapOn(tester, _label(l10n.commonClose).last);
     expect(
       find.text('Transport et carburant · libellé contient «\u00A0SNCF\u00A0»'),
       findsOneWidget,
     );
 
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.review));
+    await tapOn(tester, find.text(l10n.commonToReview));
     // The demo's rules filed their own lines.
     Finder card(String payee) =>
         find.ancestor(of: find.text(payee), matching: find.byType(ReviewCard));
     Finder inCard(String payee, String text) =>
         find.descendant(of: card(payee), matching: find.text(text));
     expect(inCard('Carrefour City', 'Courses'), findsOneWidget);
-    expect(inCard('Carrefour City', Prefs.ruleReason), findsOneWidget);
+    expect(inCard('Carrefour City', l10n.settingsRuleReason), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('SNCF Connect'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(inCard('SNCF Connect', 'Transport et carburant'), findsOneWidget);
-    expect(inCard('SNCF Connect', Prefs.ruleReason), findsOneWidget);
+    expect(inCard('SNCF Connect', l10n.settingsRuleReason), findsOneWidget);
     expect(inCard('SNCF Connect', 'CB SNCF INTERNET PARIS'), findsOneWidget);
   });
 
   testApp('payees are merged and deleted, and come back', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.payees);
+    await _open(tester, l10n.settingsPayees);
     await tapOn(tester, find.text('Lidl'));
-    await tapOn(tester, find.text(Prefs.mergeWith));
-    expect(find.text(Prefs.mergeTitle('Lidl')), findsOneWidget);
+    await tapOn(tester, find.text(l10n.settingsMergeWith));
+    expect(find.text(l10n.settingsMergeTitle('Lidl')), findsOneWidget);
     await tapOn(tester, find.text('Carrefour').last);
     expect(find.text('Lidl'), findsNothing);
     expect(_undo('Fusion de Lidl avec Carrefour'), findsOneWidget);
 
     await tapOn(tester, find.text('Proton'));
-    await tapOn(tester, find.text(Prefs.delete));
-    expect(find.text(Prefs.deletePayeeTitle('Proton')), findsOneWidget);
-    await tapOn(tester, find.text(Prefs.delete).last);
+    await tapOn(tester, find.text(l10n.commonDelete));
+    expect(find.text(l10n.settingsDeletePayeeTitle('Proton')), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonDelete).last);
     expect(find.text('Proton'), findsNothing);
 
     await tapOn(tester, _label(RegExp('^Annuler')));
@@ -492,10 +503,10 @@ void main() {
     await tapOn(tester, _label('Fermer'));
     await tapOn(tester, _label('Annuler'));
 
-    await _open(tester, Prefs.payees);
+    await _open(tester, l10n.settingsPayees);
     await tapOn(tester, find.text('Biocoop'));
-    await tapOn(tester, _toggle(Prefs.suggest));
-    await tapOn(tester, _label(Prefs.close).last);
+    await tapOn(tester, _toggle(l10n.settingsSuggest));
+    await tapOn(tester, _label(l10n.commonClose).last);
     await type();
     expect(find.text('Biocoop'), findsNothing);
   });
@@ -505,17 +516,20 @@ void main() {
     _desktop,
     platform: TargetPlatform.linux,
     (tester) async {
-      await tapOn(tester, find.text(Prefs.title));
-      await tapOn(tester, find.text(Prefs.payees).first);
+      await tapOn(tester, find.text(l10n.commonSettings));
+      await tapOn(tester, find.text(l10n.settingsPayees).first);
       await tapOn(tester, find.text('EDF'));
-      expect(find.text(Prefs.autoCategory.toUpperCase()), findsOneWidget);
-      expect(_inDialog(Prefs.autoCategory.toUpperCase()), findsNothing);
+      expect(
+        find.text(l10n.settingsAutoCategory.toUpperCase()),
+        findsOneWidget,
+      );
+      expect(_inDialog(l10n.settingsAutoCategory.toUpperCase()), findsNothing);
       expect(_field('EDF'), findsWidgets);
 
-      await tapOn(tester, _label(Prefs.selectPayee('Netflix')));
-      expect(find.text(Prefs.mergeCount(2)), findsNothing);
-      await tapOn(tester, _label(Prefs.selectPayee('Proton')));
-      await tapOn(tester, find.text(Prefs.mergeCount(2)));
+      await tapOn(tester, _label(l10n.commonSelect('Netflix')));
+      expect(find.text(l10n.settingsMergeCount(2)), findsNothing);
+      await tapOn(tester, _label(l10n.commonSelect('Proton')));
+      await tapOn(tester, find.text(l10n.settingsMergeCount(2)));
       await tapOn(tester, find.text('Netflix').last);
       expect(find.text('Proton'), findsNothing);
       expect(_undo('Fusion de Proton avec Netflix'), findsOneWidget);
@@ -535,13 +549,13 @@ void main() {
     ),
     (tester) async {
       await tapOn(tester, find.text('Plus'));
-      await tapOn(tester, find.text(Prefs.importFile));
+      await tapOn(tester, find.text(l10n.commonImportFile));
       await tapOn(tester, find.text('Parcourir'));
       await tapOn(tester, find.text('Compte courant').first);
       await tapOn(tester, find.text('Continuer'));
       await tapOn(tester, find.text('Voir l’aperçu'));
       expect(find.text('Lidl'), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.importShort));
+      await tapOn(tester, find.text(l10n.commonImport));
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
       final lidl = find.ancestor(
         of: find.text('CB LIDL TOULOUSE 18/12'),
@@ -556,7 +570,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: lidl, matching: find.text(Prefs.ruleReason)),
+        find.descendant(of: lidl, matching: find.text(l10n.settingsRuleReason)),
         findsOneWidget,
       );
     },
@@ -568,9 +582,12 @@ void main() {
     _phone,
     (tester) async {
       saved.clear();
-      await _open(tester, Prefs.data);
-      expect(find.text(Prefs.ynabDesc), findsOneWidget);
-      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportCsv}'));
+      await _open(tester, l10n.settingsData);
+      expect(find.text(l10n.settingsYnabDesc), findsOneWidget);
+      await tapOn(
+        tester,
+        _label('${l10n.commonExport} : ${l10n.settingsExportCsv}'),
+      );
       expect(saved.single.$1, 'pecule-operations-2026-12-20.csv');
       expect(saved.single.$2, contains('Date;Compte;Tiers;Catégorie'));
       expect(
@@ -578,11 +595,14 @@ void main() {
         contains('2026-12-15;Compte courant;La Table du Canal;Restaurants'),
       );
       expect(
-        find.text(Prefs.exported('pecule-operations-2026-12-20.csv')),
+        find.text(l10n.settingsExported('pecule-operations-2026-12-20.csv')),
         findsOneWidget,
       );
 
-      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportJson}'));
+      await tapOn(
+        tester,
+        _label('${l10n.commonExport} : ${l10n.settingsExportJson}'),
+      );
       final json = jsonDecode(saved.last.$2) as Map<String, Object?>;
       expect(json['format'], 'pecule-backup');
       expect((json['tables']! as Map)['payees'], hasLength(5));
@@ -598,15 +618,15 @@ void main() {
   testApp('erasing the budget asks for its name, then starts over', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.data);
-    await tapOn(tester, find.text(Prefs.deleteBudgetCta));
-    expect(find.text(Prefs.deleteBudgetTitle('Budget perso')), findsOneWidget);
-    await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
-    expect(find.text(Prefs.deleteBudgetTitle('Budget perso')), findsOneWidget);
+    await _open(tester, l10n.settingsData);
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetCta));
+    expect(find.text(l10n.settingsDeleteTitle('Budget perso')), findsOneWidget);
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
+    expect(find.text(l10n.settingsDeleteTitle('Budget perso')), findsOneWidget);
 
     await tester.enterText(_field('Budget perso'), 'Budget perso');
     await settle(tester);
-    await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
     expect(find.text('Créer un budget sur cet appareil'), findsOneWidget);
   });
 
@@ -614,11 +634,14 @@ void main() {
     tester,
   ) async {
     await setUpBudget(tester);
-    await _open(tester, Prefs.data);
-    await tapOn(tester, find.text(Prefs.deleteBudgetCta));
-    await tester.enterText(_field(Prefs.untitled), Prefs.untitled);
+    await _open(tester, l10n.settingsData);
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetCta));
+    await tester.enterText(
+      _field(l10n.settingsUntitled),
+      l10n.settingsUntitled,
+    );
     await settle(tester);
-    await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
     expect(find.text('Créer un budget sur cet appareil'), findsOneWidget);
   }, seed: false);
 
@@ -631,48 +654,48 @@ void main() {
   testApp('a backup is taken at launch and restored from the list', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.devices);
+    await _open(tester, l10n.settingsDevices);
     await _io(tester, find.text('Aujourd’hui à 00:00'));
     expect(find.text('Aujourd’hui à 00:00'), findsOneWidget);
     final files = await tester.runAsync(() => listBackups(backups));
     expect(files!.single.path, endsWith('pecule-2026-12-20-000000.json'));
 
-    await tapOn(tester, _label(Prefs.backHome));
-    await tapOn(tester, find.text(Prefs.categories));
+    await tapOn(tester, _label(l10n.settingsBackHome));
+    await tapOn(tester, find.text(l10n.commonCategories));
     await tapOn(tester, _label('Supprimer Loyer'));
     await tapOn(tester, find.text('Supprimer'));
     expect(_field('Loyer'), findsNothing);
 
-    await tapOn(tester, _label(Prefs.backHome));
-    await tapOn(tester, find.text(Prefs.devices));
-    await tapOn(tester, find.text(Prefs.restoreCta));
+    await tapOn(tester, _label(l10n.settingsBackHome));
+    await tapOn(tester, find.text(l10n.settingsDevices));
+    await tapOn(tester, find.text(l10n.commonRestore));
     await _io(tester, find.text('pecule-2026-12-20-000000.json'));
     await tapOn(tester, find.text('pecule-2026-12-20-000000.json'));
     final title = find.text(
-      Prefs.restoreTitle('pecule-2026-12-20-000000.json'),
+      l10n.settingsRestoreTitle('pecule-2026-12-20-000000.json'),
     );
     await _io(tester, title);
     expect(title, findsOneWidget);
-    await tapOn(tester, find.text(Prefs.restoreConfirm).last);
-    await _io(tester, find.text(Prefs.restored));
-    expect(find.text(Prefs.restored), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonRestore).last);
+    await _io(tester, find.text(l10n.settingsRestored));
+    expect(find.text(l10n.settingsRestored), findsOneWidget);
     expect(_undo('Restauration d’une sauvegarde'), findsOneWidget);
 
     clock = DateTime(2026, 12, 20, 9, 30);
-    await tapOn(tester, find.text(Prefs.backupCta));
-    await _io(tester, find.text(Prefs.backupDone));
-    expect(find.text(Prefs.backupDone), findsOneWidget);
+    await tapOn(tester, find.text(l10n.settingsBackupCta));
+    await _io(tester, find.text(l10n.settingsBackupDone));
+    expect(find.text(l10n.settingsBackupDone), findsOneWidget);
     expect(find.text('Aujourd’hui à 09:30'), findsOneWidget);
     expect(await tester.runAsync(() => listBackups(backups)), hasLength(2));
 
-    await _open(tester, Prefs.categories);
+    await _open(tester, l10n.commonCategories);
     expect(_field('Loyer'), findsOneWidget);
   }, backups: () => backups);
 
   testApp('the copies of a deleted budget can still be restored', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.devices);
+    await _open(tester, l10n.settingsDevices);
     await _io(tester, find.text('Aujourd’hui à 00:00'));
     const old = 'pecule-2026-01-02-000000.json';
     await tester.runAsync(() async {
@@ -681,26 +704,26 @@ void main() {
       final copy = (await listBackups(backups)).single;
       await copy.copy('${folder.path}/$old');
     });
-    await tapOn(tester, find.text(Prefs.restoreCta));
+    await tapOn(tester, find.text(l10n.commonRestore));
     await _io(tester, find.text(old));
     expect(find.text(Prefs.restoreFrom(null)), findsOneWidget);
     await tapOn(tester, find.text(old));
-    await _io(tester, find.text(Prefs.restoreTitle(old)));
-    await tapOn(tester, find.text(Prefs.restoreConfirm).last);
-    await _io(tester, find.text(Prefs.restored));
-    expect(find.text(Prefs.restored), findsOneWidget);
+    await _io(tester, find.text(l10n.settingsRestoreTitle(old)));
+    await tapOn(tester, find.text(l10n.commonRestore).last);
+    await _io(tester, find.text(l10n.settingsRestored));
+    expect(find.text(l10n.settingsRestored), findsOneWidget);
   }, backups: () => backups);
 
   testApp(
     'a file that is not a backup is refused',
     _phone,
     (tester) async {
-      await _open(tester, Prefs.devices);
-      await tapOn(tester, find.text(Prefs.restoreCta));
-      expect(find.text(Prefs.restoreNone), findsOneWidget);
-      await tapOn(tester, find.text(Prefs.restoreOther));
-      await _io(tester, find.text(Prefs.restoreBad));
-      expect(find.text(Prefs.restoreBad), findsOneWidget);
+      await _open(tester, l10n.settingsDevices);
+      await tapOn(tester, find.text(l10n.commonRestore));
+      expect(find.text(l10n.settingsRestoreNone), findsOneWidget);
+      await tapOn(tester, find.text(l10n.settingsRestoreOther));
+      await _io(tester, find.text(l10n.settingsRestoreBad));
+      expect(find.text(l10n.settingsRestoreBad), findsOneWidget);
     },
     overrides: [
       backupPickerProvider.overrideWithValue(
@@ -732,51 +755,71 @@ void main() {
 
       Future<void> backUp() async {
         clock = clock.add(const Duration(hours: 1));
-        await tapOn(tester, find.text(Prefs.devices));
+        await tapOn(tester, find.text(l10n.settingsDevices));
         await tapOn(
           tester,
           find.descendant(
-            of: find.widgetWithText(SettingRow, Prefs.backupNow),
+            of: find.widgetWithText(SettingRow, l10n.settingsBackupNow),
             matching: find.byType(RowButton),
           ),
         );
         await _io(tester, find.text(Prefs.backupWhen(clock, clock)));
-        await tapOn(tester, _label(Prefs.backHome));
+        await tapOn(tester, _label(l10n.settingsBackHome));
       }
 
-      await _open(tester, Prefs.security);
-      expect(find.text(Prefs.backupPassword), findsNothing);
-      await tapOn(tester, _toggle(Prefs.encryptBackups));
-      expect(find.text(Prefs.setPasswordText), findsOneWidget);
-      await tester.enterText(_code(Prefs.password), 'court');
-      await tester.enterText(_code(Prefs.passwordAgain), 'court');
-      await tapOn(tester, find.text(Prefs.passwordSave));
-      expect(find.text(Prefs.passwordShort), findsOneWidget);
-      await tester.enterText(_code(Prefs.password), 'mot de passe');
-      await tapOn(tester, find.text(Prefs.passwordSave));
-      expect(find.text(Prefs.passwordDiffers), findsOneWidget);
-      await tester.enterText(_code(Prefs.passwordAgain), 'mot de passe');
-      await tapOn(tester, find.text(Prefs.passwordSave));
-      await _io(tester, find.text(Prefs.backupPassword));
-      expect(find.text(Prefs.backupPassword), findsOneWidget);
-      await tapOn(tester, _label(Prefs.backHome));
+      await _open(tester, l10n.settingsSecurity);
+      expect(find.text(l10n.settingsBackupPassword), findsNothing);
+      await tapOn(tester, _toggle(l10n.settingsEncryptBackups));
+      expect(find.text(l10n.settingsSetPasswordText), findsOneWidget);
+      await tester.enterText(_code(l10n.settingsPassword), 'court');
+      await tester.enterText(_code(l10n.settingsPasswordAgain), 'court');
+      await tapOn(tester, find.text(l10n.settingsPasswordSave));
+      expect(find.text(l10n.settingsPasswordShort), findsOneWidget);
+      await tester.enterText(_code(l10n.settingsPassword), 'mot de passe');
+      await tapOn(tester, find.text(l10n.settingsPasswordSave));
+      expect(find.text(l10n.settingsPasswordDiffers), findsOneWidget);
+      await tester.enterText(_code(l10n.settingsPasswordAgain), 'mot de passe');
+      await tapOn(tester, find.text(l10n.settingsPasswordSave));
+      await _io(tester, find.text(l10n.settingsBackupPassword));
+      expect(find.text(l10n.settingsBackupPassword), findsOneWidget);
+      await tapOn(tester, _label(l10n.settingsBackHome));
 
       await backUp();
       expect(await sealed(), [true, false]);
 
-      await tapOn(tester, find.text(Prefs.data));
-      expect(find.text(Prefs.exportJsonSealed), findsOneWidget);
-      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportJson}'));
+      await tapOn(tester, find.text(l10n.settingsData));
+      expect(find.text(l10n.settingsExportJsonSealed), findsOneWidget);
+      await tapOn(
+        tester,
+        _label('${l10n.commonExport} : ${l10n.settingsExportJson}'),
+      );
       expect(isSealed(readBackup(utf8.encode(exported!))), isTrue);
-      await tapOn(tester, _label('${Prefs.exportCta} : ${Prefs.exportCsv}'));
-      expect(exported, contains(Prefs.csvHeader.first));
-      await tapOn(tester, _label(Prefs.backHome));
+      await tapOn(
+        tester,
+        _label('${l10n.commonExport} : ${l10n.settingsExportCsv}'),
+      );
+      expect(
+        exported,
+        contains(
+          [
+            l10n.commonDate,
+            l10n.commonAccount,
+            l10n.commonPayee,
+            l10n.commonCategory,
+            l10n.commonNote,
+            l10n.commonAmount,
+            l10n.commonCleared,
+            l10n.commonToReview,
+          ].first,
+        ),
+      );
+      await tapOn(tester, _label(l10n.settingsBackHome));
 
-      await tapOn(tester, find.text(Prefs.security));
-      await tapOn(tester, _toggle(Prefs.encryptBackups));
-      await tapOn(tester, find.text(Prefs.stopEncryptingConfirm));
-      expect(find.text(Prefs.backupPassword), findsNothing);
-      await tapOn(tester, _label(Prefs.backHome));
+      await tapOn(tester, find.text(l10n.settingsSecurity));
+      await tapOn(tester, _toggle(l10n.settingsEncryptBackups));
+      await tapOn(tester, find.text(l10n.settingsStopEncryptingConfirm));
+      expect(find.text(l10n.settingsBackupPassword), findsNothing);
+      await tapOn(tester, _label(l10n.settingsBackHome));
       await backUp();
       expect(await sealed(), [false, true, false]);
     },
@@ -796,8 +839,8 @@ void main() {
     _phone,
     (tester) async {
       Future<void> pick() async {
-        await tapOn(tester, find.text(Prefs.restoreCta));
-        await tapOn(tester, find.text(Prefs.restoreOther));
+        await tapOn(tester, find.text(l10n.commonRestore));
+        await tapOn(tester, find.text(l10n.settingsRestoreOther));
       }
 
       sealedFile = await tester.runAsync(() async {
@@ -808,24 +851,24 @@ void main() {
         await db.close();
         return (name: 'copie.json', bytes: utf8.encode(text));
       });
-      await _open(tester, Prefs.devices);
+      await _open(tester, l10n.settingsDevices);
       await pick();
-      expect(find.text(Prefs.restoreSealedText), findsOneWidget);
-      await tester.enterText(_code(Prefs.password), 'faux');
-      await tapOn(tester, find.text(Prefs.restoreOpen));
-      await _io(tester, find.text(Prefs.wrongPassword));
-      expect(find.text(Prefs.wrongPassword), findsOneWidget);
-      await tester.enterText(_code(Prefs.password), 'correct');
-      await tapOn(tester, find.text(Prefs.restoreOpen));
-      final title = find.text(Prefs.restoreTitle('copie.json'));
+      expect(find.text(l10n.settingsRestoreSealedText), findsOneWidget);
+      await tester.enterText(_code(l10n.settingsPassword), 'faux');
+      await tapOn(tester, find.text(l10n.settingsRestoreOpen));
+      await _io(tester, find.text(l10n.settingsWrongPassword));
+      expect(find.text(l10n.settingsWrongPassword), findsOneWidget);
+      await tester.enterText(_code(l10n.settingsPassword), 'correct');
+      await tapOn(tester, find.text(l10n.settingsRestoreOpen));
+      final title = find.text(l10n.settingsRestoreTitle('copie.json'));
       await _io(tester, title);
-      await tapOn(tester, find.text(Prefs.restoreConfirm).last);
-      await _io(tester, find.text(Prefs.restored));
-      expect(find.text(Prefs.restored), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonRestore).last);
+      await _io(tester, find.text(l10n.settingsRestored));
+      expect(find.text(l10n.settingsRestored), findsOneWidget);
 
       // Giving up leaves everything as it was.
       await pick();
-      await tapOn(tester, _label(CommonLabels.close));
+      await tapOn(tester, _label(l10n.commonClose));
       expect(title, findsNothing);
 
       final whole = sealedFile!.bytes;
@@ -834,9 +877,9 @@ void main() {
         bytes: Uint8List.sublistView(whole, 0, whole.length - 9),
       );
       await pick();
-      expect(find.text(Prefs.restoreSealedText), findsNothing);
-      expect(find.text(Prefs.restoreDamaged), findsOneWidget);
-      await _open(tester, Prefs.categories);
+      expect(find.text(l10n.settingsRestoreSealedText), findsNothing);
+      expect(find.text(l10n.settingsRestoreDamaged), findsOneWidget);
+      await _open(tester, l10n.commonCategories);
       expect(_field('Vacances'), findsOneWidget);
     },
     overrides: [backupPickerProvider.overrideWithValue(() async => sealedFile)],
@@ -845,20 +888,20 @@ void main() {
   testApp('the app locks with a code when it comes back', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.security);
-    expect(find.text(Prefs.lockAfter), findsNothing);
-    await tapOn(tester, _toggle(Prefs.lock));
-    await tester.enterText(_code(Prefs.code), '12');
-    await tester.enterText(_code(Prefs.codeAgain), '12');
-    await tapOn(tester, find.text(Prefs.codeSave));
-    expect(find.text(Prefs.codeShort), findsOneWidget);
-    await tester.enterText(_code(Prefs.code), '1234');
-    await tester.enterText(_code(Prefs.codeAgain), '1235');
-    await tapOn(tester, find.text(Prefs.codeSave));
-    expect(find.text(Prefs.codeDiffers), findsOneWidget);
-    await tester.enterText(_code(Prefs.codeAgain), '1234');
-    await tapOn(tester, find.text(Prefs.codeSave));
-    expect(find.text(Prefs.lockAfter), findsOneWidget);
+    await _open(tester, l10n.settingsSecurity);
+    expect(find.text(l10n.settingsLockAfter), findsNothing);
+    await tapOn(tester, _toggle(l10n.settingsLock));
+    await tester.enterText(_code(l10n.settingsCode), '12');
+    await tester.enterText(_code(l10n.settingsCodeAgain), '12');
+    await tapOn(tester, find.text(l10n.settingsCodeSave));
+    expect(find.text(l10n.settingsCodeShort), findsOneWidget);
+    await tester.enterText(_code(l10n.settingsCode), '1234');
+    await tester.enterText(_code(l10n.settingsCodeAgain), '1235');
+    await tapOn(tester, find.text(l10n.settingsCodeSave));
+    expect(find.text(l10n.settingsCodeDiffers), findsOneWidget);
+    await tester.enterText(_code(l10n.settingsCodeAgain), '1234');
+    await tapOn(tester, find.text(l10n.settingsCodeSave));
+    expect(find.text(l10n.settingsLockAfter), findsOneWidget);
 
     void away(Duration time) {
       tester.binding
@@ -875,27 +918,27 @@ void main() {
     // Under the delay chosen, one minute, the app stays open.
     away(const Duration(seconds: 30));
     await settle(tester);
-    expect(find.text(Prefs.locked), findsNothing);
+    expect(find.text(l10n.settingsLocked), findsNothing);
 
     away(const Duration(minutes: 2));
     await settle(tester);
-    expect(find.text(Prefs.locked), findsOneWidget);
-    expect(find.text(Prefs.lockAfter), findsNothing);
-    await tester.enterText(_code(Prefs.code), '9999');
-    await tapOn(tester, find.text(Prefs.unlock));
-    expect(find.text(Prefs.wrongCode), findsOneWidget);
-    await tester.enterText(_code(Prefs.code), '1234');
-    await tapOn(tester, find.text(Prefs.unlock));
-    expect(find.text(Prefs.locked), findsNothing);
-    expect(find.text(Prefs.lockAfter), findsOneWidget);
+    expect(find.text(l10n.settingsLocked), findsOneWidget);
+    expect(find.text(l10n.settingsLockAfter), findsNothing);
+    await tester.enterText(_code(l10n.settingsCode), '9999');
+    await tapOn(tester, find.text(l10n.settingsUnlock));
+    expect(find.text(l10n.settingsWrongCode), findsOneWidget);
+    await tester.enterText(_code(l10n.settingsCode), '1234');
+    await tapOn(tester, find.text(l10n.settingsUnlock));
+    expect(find.text(l10n.settingsLocked), findsNothing);
+    expect(find.text(l10n.settingsLockAfter), findsOneWidget);
 
-    await tapOn(tester, _toggle(Prefs.lock));
-    await tester.enterText(_code(Prefs.code), '0000');
-    await tapOn(tester, find.text(Prefs.removeConfirm));
-    expect(find.text(Prefs.wrongCode), findsOneWidget);
-    await tester.enterText(_code(Prefs.code), '1234');
-    await tapOn(tester, find.text(Prefs.removeConfirm));
-    expect(find.text(Prefs.lockAfter), findsNothing);
+    await tapOn(tester, _toggle(l10n.settingsLock));
+    await tester.enterText(_code(l10n.settingsCode), '0000');
+    await tapOn(tester, find.text(l10n.commonRemove));
+    expect(find.text(l10n.settingsWrongCode), findsOneWidget);
+    await tester.enterText(_code(l10n.settingsCode), '1234');
+    await tapOn(tester, find.text(l10n.commonRemove));
+    expect(find.text(l10n.settingsLockAfter), findsNothing);
   });
 
   testApp(
@@ -907,11 +950,11 @@ void main() {
         await settle(tester);
       }
 
-      await tester.enterText(_code(Prefs.code), '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
-      await _open(tester, Prefs.security);
-      await tapOn(tester, _toggle(Prefs.lock));
-      expect(find.text(Prefs.removeCodeText), findsOneWidget);
+      await tester.enterText(_code(l10n.settingsCode), '2468');
+      await tapOn(tester, find.text(l10n.settingsUnlock));
+      await _open(tester, l10n.settingsSecurity);
+      await tapOn(tester, _toggle(l10n.settingsLock));
+      expect(find.text(l10n.settingsRemoveCodeText), findsOneWidget);
 
       for (final state in [
         AppLifecycleState.inactive,
@@ -924,19 +967,19 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(state);
       }
       await settle(tester);
-      expect(find.text(Prefs.locked), findsOneWidget);
-      expect(find.text(Prefs.removeCodeText), findsNothing);
+      expect(find.text(l10n.settingsLocked), findsOneWidget);
+      expect(find.text(l10n.settingsRemoveCodeText), findsNothing);
 
       await back();
-      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(find.text(l10n.settingsLocked), findsOneWidget);
 
-      await tester.enterText(_code(Prefs.code), '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
-      expect(find.text(Prefs.locked), findsNothing);
-      expect(find.text(Prefs.removeCodeText), findsOneWidget);
+      await tester.enterText(_code(l10n.settingsCode), '2468');
+      await tapOn(tester, find.text(l10n.settingsUnlock));
+      expect(find.text(l10n.settingsLocked), findsNothing);
+      expect(find.text(l10n.settingsRemoveCodeText), findsOneWidget);
 
       await back();
-      expect(find.text(Prefs.removeCodeText), findsNothing);
+      expect(find.text(l10n.settingsRemoveCodeText), findsNothing);
     },
     prefs: {
       'lock_salt': 'sel',
@@ -959,34 +1002,36 @@ void main() {
     'biometrics are offered once the app locks, and tried when turned on',
     _phone,
     (tester) async {
-      await _open(tester, Prefs.security);
-      expect(find.text(Prefs.biometrics), findsNothing);
-      await tapOn(tester, _toggle(Prefs.lock));
-      await tester.enterText(_code(Prefs.code), '1234');
-      await tester.enterText(_code(Prefs.codeAgain), '1234');
-      await tapOn(tester, find.text(Prefs.codeSave));
+      await _open(tester, l10n.settingsSecurity);
+      expect(find.text(l10n.settingsBiometrics), findsNothing);
+      await tapOn(tester, _toggle(l10n.settingsLock));
+      await tester.enterText(_code(l10n.settingsCode), '1234');
+      await tester.enterText(_code(l10n.settingsCodeAgain), '1234');
+      await tapOn(tester, find.text(l10n.settingsCodeSave));
 
       bool on() => tester
-          .widget<ToggleRow>(find.widgetWithText(ToggleRow, Prefs.biometrics))
+          .widget<ToggleRow>(
+            find.widgetWithText(ToggleRow, l10n.settingsBiometrics),
+          )
           .value;
       expect(on(), isFalse);
       biometrics = () async => false;
-      await tapOn(tester, _toggle(Prefs.biometrics));
+      await tapOn(tester, _toggle(l10n.settingsBiometrics));
       expect(on(), isFalse);
-      expect(find.text(Prefs.biometricsFailed), findsOneWidget);
+      expect(find.text(l10n.settingsBiometricsFailed), findsOneWidget);
       biometrics = () async => true;
-      await tapOn(tester, _toggle(Prefs.biometrics));
+      await tapOn(tester, _toggle(l10n.settingsBiometrics));
       expect(on(), isTrue);
       expect(asked, 2);
 
       // A new code does not bring them back on its own.
-      await tapOn(tester, _toggle(Prefs.lock));
-      await tester.enterText(_code(Prefs.code), '1234');
-      await tapOn(tester, find.text(Prefs.removeConfirm));
-      await tapOn(tester, _toggle(Prefs.lock));
-      await tester.enterText(_code(Prefs.code), '1234');
-      await tester.enterText(_code(Prefs.codeAgain), '1234');
-      await tapOn(tester, find.text(Prefs.codeSave));
+      await tapOn(tester, _toggle(l10n.settingsLock));
+      await tester.enterText(_code(l10n.settingsCode), '1234');
+      await tapOn(tester, find.text(l10n.commonRemove));
+      await tapOn(tester, _toggle(l10n.settingsLock));
+      await tester.enterText(_code(l10n.settingsCode), '1234');
+      await tester.enterText(_code(l10n.settingsCodeAgain), '1234');
+      await tapOn(tester, find.text(l10n.settingsCodeSave));
       expect(on(), isFalse);
     },
     overrides: biometricOverrides,
@@ -1000,11 +1045,11 @@ void main() {
     'biometrics are not offered on a device without any',
     _phone,
     (tester) async {
-      await tester.enterText(_code(Prefs.code), '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
-      await _open(tester, Prefs.security);
-      expect(find.text(Prefs.lockAfter), findsOneWidget);
-      expect(find.text(Prefs.biometrics), findsNothing);
+      await tester.enterText(_code(l10n.settingsCode), '2468');
+      await tapOn(tester, find.text(l10n.settingsUnlock));
+      await _open(tester, l10n.settingsSecurity);
+      expect(find.text(l10n.settingsLockAfter), findsOneWidget);
+      expect(find.text(l10n.settingsBiometrics), findsNothing);
     },
     prefs: locked,
     overrides: [biometricPromptProvider.overrideWithValue(() async => false)],
@@ -1035,40 +1080,40 @@ void main() {
       prompt.complete(false);
       go([AppLifecycleState.resumed]);
       await settle(tester);
-      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(find.text(l10n.settingsLocked), findsOneWidget);
       expect(asked, 1);
 
       prompt = Completer();
-      await tapOn(tester, find.text(Prefs.biometrics));
+      await tapOn(tester, find.text(l10n.settingsBiometrics));
       expect(asked, 2);
       prompt.complete(true);
       await settle(tester);
-      expect(find.text(Prefs.locked), findsNothing);
+      expect(find.text(l10n.settingsLocked), findsNothing);
 
       // Some prompts pause the app, and answer before it is back.
       prompt = Completer();
       go([...leave, ...comeBack]);
       await settle(tester);
-      expect(find.text(Prefs.locked), findsOneWidget);
+      expect(find.text(l10n.settingsLocked), findsOneWidget);
       expect(asked, 3);
       go(leave);
       prompt.complete(true);
       await settle(tester);
       go(comeBack);
       await settle(tester);
-      expect(find.text(Prefs.locked), findsNothing);
+      expect(find.text(l10n.settingsLocked), findsNothing);
       expect(asked, 3);
 
       prompt = Completer();
       go([...leave, ...comeBack]);
       await settle(tester);
       expect(asked, 4);
-      await tester.enterText(_code(Prefs.code), '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
-      expect(find.text(Prefs.locked), findsNothing);
+      await tester.enterText(_code(l10n.settingsCode), '2468');
+      await tapOn(tester, find.text(l10n.settingsUnlock));
+      expect(find.text(l10n.settingsLocked), findsNothing);
       prompt.complete(false);
       await settle(tester);
-      expect(find.text(Prefs.locked), findsNothing);
+      expect(find.text(l10n.settingsLocked), findsNothing);
     },
     prepare: (_) async {
       prompt = Completer();
@@ -1090,15 +1135,15 @@ void main() {
   testApp('the content is hidden from the app switcher at will', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.security);
+    await _open(tester, l10n.settingsSecurity);
     expect(hidden, isEmpty);
     expect(
       find.text(Prefs.hideInSwitcherDesc(blocksScreenshots: false)),
       findsOneWidget,
     );
-    await tapOn(tester, _toggle(Prefs.hideInSwitcher));
+    await tapOn(tester, _toggle(l10n.settingsHideInSwitcher));
     expect(hidden, [true]);
-    await tapOn(tester, _toggle(Prefs.hideInSwitcher));
+    await tapOn(tester, _toggle(l10n.settingsHideInSwitcher));
     expect(hidden, [true, false]);
   }, overrides: switcherOverrides);
 
@@ -1107,7 +1152,7 @@ void main() {
     _phone,
     (tester) async {
       expect(hidden, [true]);
-      await _open(tester, Prefs.security);
+      await _open(tester, l10n.settingsSecurity);
       expect(
         find.text(Prefs.hideInSwitcherDesc(blocksScreenshots: true)),
         findsOneWidget,
@@ -1122,13 +1167,13 @@ void main() {
     'a computer offers neither biometrics nor hiding from the switcher',
     _desktop,
     (tester) async {
-      await tester.enterText(_code(Prefs.code), '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
+      await tester.enterText(_code(l10n.settingsCode), '2468');
+      await tapOn(tester, find.text(l10n.settingsUnlock));
       await tapOn(tester, find.text('Réglages'));
-      await tapOn(tester, find.text(Prefs.security).first);
-      expect(find.text(Prefs.lockAfter), findsOneWidget);
-      expect(find.text(Prefs.biometrics), findsNothing);
-      expect(find.text(Prefs.hideInSwitcher), findsNothing);
+      await tapOn(tester, find.text(l10n.settingsSecurity).first);
+      expect(find.text(l10n.settingsLockAfter), findsOneWidget);
+      expect(find.text(l10n.settingsBiometrics), findsNothing);
+      expect(find.text(l10n.settingsHideInSwitcher), findsNothing);
     },
     platform: TargetPlatform.linux,
     prefs: {...locked, 'biometrics': 'false'},
@@ -1160,13 +1205,13 @@ void main() {
       expect((config['inputType'] as Map)['name'], 'TextInputType.number');
     }
 
-    await _open(tester, Prefs.security);
-    await tapOn(tester, _toggle(Prefs.lock));
-    expectSecret(await keyboardFor(Prefs.codeAgain));
-    expectSecret(await keyboardFor(Prefs.code));
-    await tester.enterText(_code(Prefs.code), '1234');
-    await tester.enterText(_code(Prefs.codeAgain), '1234');
-    await tapOn(tester, find.text(Prefs.codeSave));
+    await _open(tester, l10n.settingsSecurity);
+    await tapOn(tester, _toggle(l10n.settingsLock));
+    expectSecret(await keyboardFor(l10n.settingsCodeAgain));
+    expectSecret(await keyboardFor(l10n.settingsCode));
+    await tester.enterText(_code(l10n.settingsCode), '1234');
+    await tester.enterText(_code(l10n.settingsCodeAgain), '1234');
+    await tapOn(tester, find.text(l10n.settingsCodeSave));
 
     tester.binding
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
@@ -1178,21 +1223,21 @@ void main() {
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
-    expect(find.text(Prefs.locked), findsOneWidget);
-    expectSecret(await keyboardFor(Prefs.code));
-    await tester.enterText(_code(Prefs.code), '1234');
-    await tapOn(tester, find.text(Prefs.unlock));
+    expect(find.text(l10n.settingsLocked), findsOneWidget);
+    expectSecret(await keyboardFor(l10n.settingsCode));
+    await tester.enterText(_code(l10n.settingsCode), '1234');
+    await tapOn(tester, find.text(l10n.settingsUnlock));
 
-    await tapOn(tester, _toggle(Prefs.lock));
-    expect(find.text(Prefs.removeConfirm), findsOneWidget);
-    expectSecret(await keyboardFor(Prefs.code));
+    await tapOn(tester, _toggle(l10n.settingsLock));
+    expect(find.text(l10n.commonRemove), findsOneWidget);
+    expectSecret(await keyboardFor(l10n.settingsCode));
   });
 
   testApp('a locked app opens on its lock screen', _phone, (tester) async {
-    expect(find.text(Prefs.locked), findsOneWidget);
+    expect(find.text(l10n.settingsLocked), findsOneWidget);
     expect(find.text(formatCents(18400)), findsNothing);
-    await tester.enterText(_code(Prefs.code), '2468');
-    await tapOn(tester, find.text(Prefs.unlock));
+    await tester.enterText(_code(l10n.settingsCode), '2468');
+    await tapOn(tester, find.text(l10n.settingsUnlock));
     expect(find.text(formatCents(18400)), findsOneWidget);
   }, prefs: code);
 
@@ -1218,19 +1263,25 @@ void main() {
       );
       expect(pubspec, contains('version: $appVersion+'));
 
-      await _open(tester, Prefs.about);
+      await _open(tester, l10n.settingsAbout);
       expect(find.text(appVersion), findsOneWidget);
-      await tapOn(tester, _label('${Prefs.openLink} : ${Prefs.source}'));
+      await tapOn(
+        tester,
+        _label('${l10n.settingsOpenLink} : ${l10n.settingsSource}'),
+      );
       expect(opened, [Uri.parse(sourceUrl)]);
       expect(copied, isEmpty);
-      expect(find.text(Prefs.linkCopied), findsNothing);
+      expect(find.text(l10n.settingsLinkCopied), findsNothing);
 
       // Nothing on the device opens it: the address is copied instead.
       opens = false;
-      await tapOn(tester, _label('${Prefs.openLink} : ${Prefs.releases}'));
+      await tapOn(
+        tester,
+        _label('${l10n.settingsOpenLink} : ${l10n.settingsReleases}'),
+      );
       expect(opened.last, Uri.parse(releasesUrl));
       expect(copied, [releasesUrl]);
-      expect(find.text(Prefs.linkCopied), findsOneWidget);
+      expect(find.text(l10n.settingsLinkCopied), findsOneWidget);
     },
     overrides: [
       linkOpenerProvider.overrideWithValue((uri) async {
@@ -1243,8 +1294,8 @@ void main() {
   testApp('the language section offers French and the amount formats', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.language);
-    expect(find.text(Prefs.french), findsOneWidget);
+    await _open(tester, l10n.settingsLanguage);
+    expect(find.text(l10n.settingsFrench), findsOneWidget);
     expect(find.text(percent0(100)), findsOneWidget);
     await tapOn(
       tester,
@@ -1261,25 +1312,25 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, find.text('Réglages'));
-    expect(_label(Prefs.sections), findsOneWidget);
-    expect(find.text(Prefs.budgetSummary), findsOneWidget);
-    await tapOn(tester, find.text(Prefs.categories));
+    expect(_label(l10n.settingsSections), findsOneWidget);
+    expect(find.text(l10n.settingsBudgetSummary), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonCategories));
     expect(find.text('5 groupes · 18 catégories'), findsOneWidget);
-    expect(find.text(Prefs.dragTouch), findsOneWidget);
+    expect(find.text(l10n.settingsDragTouch), findsOneWidget);
     // The hint ends the line of the buttons when there is room.
     expect(
-      tester.getCenter(find.text(Prefs.dragTouch)).dy,
-      closeTo(tester.getCenter(find.text(Prefs.addGroup)).dy, 1),
+      tester.getCenter(find.text(l10n.settingsDragTouch)).dy,
+      closeTo(tester.getCenter(find.text(l10n.commonGroup)).dy, 1),
     );
     // The goal of each category shows on a wide screen.
     expect(find.text('720,00\u00A0€ chaque mois'), findsOneWidget);
 
     // Beside the list, a payee's detail would leave the names no room.
-    await tapOn(tester, find.text(Prefs.payees));
+    await tapOn(tester, find.text(l10n.settingsPayees));
     await tapOn(tester, find.text('EDF'));
-    expect(_inDialog(Prefs.autoCategory.toUpperCase()), findsOneWidget);
-    await tapOn(tester, _label(Prefs.close).last);
-    expect(find.text(Prefs.autoCategory.toUpperCase()), findsNothing);
+    expect(_inDialog(l10n.settingsAutoCategory.toUpperCase()), findsOneWidget);
+    await tapOn(tester, _label(l10n.commonClose).last);
+    expect(find.text(l10n.settingsAutoCategory.toUpperCase()), findsNothing);
   });
 
   testApp('every section fits a 320 px wide phone', const Size(320, 640), (
@@ -1293,17 +1344,17 @@ void main() {
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
         await settle(tester);
       }
-      await tapOn(tester, _label(Prefs.backHome));
+      await tapOn(tester, _label(l10n.settingsBackHome));
     }
 
-    await tapOn(tester, find.text(Prefs.payees));
+    await tapOn(tester, find.text(l10n.settingsPayees));
     await tapOn(tester, find.text('Carrefour City'));
-    expect(find.text(Prefs.mergeWith), findsOneWidget);
-    await tapOn(tester, _label(Prefs.close).last);
-    await tapOn(tester, _label(Prefs.backHome));
+    expect(find.text(l10n.settingsMergeWith), findsOneWidget);
+    await tapOn(tester, _label(l10n.commonClose).last);
+    await tapOn(tester, _label(l10n.settingsBackHome));
 
     // Four options go on two lines rather than out of sight.
-    await tapOn(tester, find.text(Prefs.display));
+    await tapOn(tester, find.text(l10n.settingsDisplay));
     // Scrolled down by hand: ensureVisible would also scroll an option
     // hidden sideways into view.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -1000));
@@ -1312,7 +1363,7 @@ void main() {
     await tapOn(tester, find.text('Statistiques'));
     await tapOn(tester, _tab('Budget'));
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text(Prefs.display));
+    await tapOn(tester, find.text(l10n.settingsDisplay));
     await tester.ensureVisible(find.text('Statistiques'));
     expect(
       tester.getSemantics(find.text('Statistiques')),
@@ -1324,15 +1375,15 @@ void main() {
     'setting up again after an erase does not ask for the code again',
     _phone,
     (tester) async {
-      await tester.enterText(_code(Prefs.code), '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
-      await _open(tester, Prefs.data);
-      await tapOn(tester, find.text(Prefs.deleteBudgetCta));
+      await tester.enterText(_code(l10n.settingsCode), '2468');
+      await tapOn(tester, find.text(l10n.settingsUnlock));
+      await _open(tester, l10n.settingsData);
+      await tapOn(tester, find.text(l10n.settingsDeleteBudgetCta));
       await tester.enterText(_field('Budget perso'), 'Budget perso');
       await settle(tester);
-      await tapOn(tester, find.text(Prefs.deleteBudgetConfirm));
+      await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
       await setUpBudget(tester);
-      expect(find.text(Prefs.locked), findsNothing);
+      expect(find.text(l10n.settingsLocked), findsNothing);
       expect(find.text('Plus'), findsOneWidget);
     },
     prefs: code,
@@ -1342,13 +1393,13 @@ void main() {
     tester,
   ) async {
     await tester.scrollUntilVisible(
-      find.text(manageCategories),
+      find.text(l10n.settingsManageCategories),
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    await tapOn(tester, find.text(manageCategories));
+    await tapOn(tester, find.text(l10n.settingsManageCategories));
     expect(_field('Loyer'), findsOneWidget);
-    await tapOn(tester, _label(Prefs.backFrom));
+    await tapOn(tester, _label(l10n.settingsBackFrom));
     expect(find.text(formatCents(18400)), findsOneWidget);
   });
 
@@ -1358,8 +1409,8 @@ void main() {
     platform: TargetPlatform.linux,
     (tester) async {
       expect(find.text('Budget perso'), findsOneWidget);
-      await tapOn(tester, _label(manageCategories));
-      expect(find.text(Prefs.dragPointer), findsOneWidget);
+      await tapOn(tester, _label(l10n.settingsManageCategories));
+      expect(find.text(l10n.settingsDragPointer), findsOneWidget);
     },
   );
 }

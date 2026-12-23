@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../budget/budget_math.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import 'assign_sheet.dart';
 import 'move_sheet.dart';
-import '../labels.dart';
 
 /// What can be done with the money of a category. Covering comes first when
 /// the category is overspent.
@@ -29,7 +29,7 @@ class CategoryActions extends StatelessWidget {
         children: [
           if (over)
             _Action(
-              label: BudgetLabels.cover,
+              label: l10n.budgetCover,
               icon: PcIcons.shield,
               background: c.bad,
               foreground: c.surface,
@@ -37,7 +37,7 @@ class CategoryActions extends StatelessWidget {
               onTap: () => showCover(context, categoryId: id),
             ),
           _Action(
-            label: BudgetLabels.assign,
+            label: l10n.budgetAssign,
             icon: PcIcons.plus,
             background: over ? null : c.accent,
             foreground: over ? c.text : c.onAccent,
@@ -45,7 +45,7 @@ class CategoryActions extends StatelessWidget {
             onTap: () => showAssign(context, categoryId: id),
           ),
           _Action(
-            label: BudgetLabels.move,
+            label: l10n.budgetMove,
             icon: PcIcons.swap,
             foreground: c.text,
             padding: 14,
@@ -65,7 +65,7 @@ class CategoryActions extends StatelessWidget {
             if (over)
               Expanded(
                 child: _Action(
-                  label: BudgetLabels.cover,
+                  label: l10n.budgetCover,
                   icon: icons ? PcIcons.shield : null,
                   background: c.bad,
                   foreground: c.surface,
@@ -74,7 +74,7 @@ class CategoryActions extends StatelessWidget {
               ),
             Expanded(
               child: _Action(
-                label: BudgetLabels.assign,
+                label: l10n.budgetAssign,
                 icon: icons ? PcIcons.plus : null,
                 background: over ? null : c.accent,
                 foreground: over ? c.text : c.onAccent,
@@ -83,7 +83,7 @@ class CategoryActions extends StatelessWidget {
             ),
             Expanded(
               child: _Action(
-                label: BudgetLabels.move,
+                label: l10n.budgetMove,
                 icon: icons ? PcIcons.swap : null,
                 foreground: c.text,
                 onTap: () => showMove(context, categoryId: id),

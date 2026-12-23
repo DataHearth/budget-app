@@ -9,6 +9,7 @@ import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -48,8 +49,8 @@ class RegisterLine {
   /// The balance once this transaction is counted, where it is.
   final int? running;
 
-  String get payee => t.payee.isEmpty ? RegisterLabels.noPayee : t.payee;
-  bool get unfiled => category == RegisterLabels.noCategory;
+  String get payee => t.payee.isEmpty ? l10n.commonNoPayee : t.payee;
+  bool get unfiled => category == l10n.commonNoCategory;
 
   /// Asks something of the user, from its row: a review, or a category.
   bool get asks => t.pending || duplicateOf != null || unfiled;
@@ -120,10 +121,10 @@ class RegisterActions {
       footer: footer,
       options: [
         if (income)
-          const PickOption(
+          PickOption(
             null,
-            RegisterLabels.toAssign,
-            subtitle: RegisterLabels.toAssignSub,
+            l10n.commonToAssign,
+            subtitle: l10n.registerToAssignSub,
           ),
         for (final group in budget.groups)
           for (final (index, c) in group.categories.indexed)
@@ -154,8 +155,8 @@ class RegisterActions {
     WidgetBuilder? leading,
     WidgetBuilder? footer,
   }) => pickCategory(
-    title: RegisterLabels.categoryFor(
-      t.payee.isEmpty ? RegisterLabels.noPayee : t.payee,
+    title: l10n.registerCategoryFor(
+      t.payee.isEmpty ? l10n.commonNoPayee : t.payee,
     ),
     subtitle: lineFacts(t),
     month: budgetMonthOfDay(data, t.date!),
@@ -172,7 +173,7 @@ class RegisterActions {
   );
 
   void categorizeMany(List<TransactionRow> list, Month month) => pickCategory(
-    title: RegisterLabels.categorizeTitle,
+    title: l10n.registerCategorizeTitle,
     month: month,
     income: list.any((t) => t.amount > 0),
     selected: '',
@@ -204,30 +205,30 @@ class ReviewActions extends StatelessWidget {
       children: [
         if (entered != null) ...[
           _RowAction(
-            RegisterLabels.merge,
+            l10n.commonMerge,
             payee,
             onTap: () => actions.merge(t, entered),
           ),
           _RowAction(
-            RegisterLabels.keepBoth,
+            l10n.commonKeepBoth,
             payee,
             onTap: () => actions.approve([t]),
           ),
         ] else if (line.unfiled)
           _RowAction(
-            RegisterLabels.categorizeLine,
+            l10n.commonCategorize,
             payee,
             onTap: () => actions.categorize(t),
           )
         else if (t.pending)
           _RowAction(
-            RegisterLabels.approve,
+            l10n.commonApprove,
             payee,
             onTap: () => actions.approve([t]),
           ),
         if (t.pending)
           _RowAction(
-            RegisterLabels.reject,
+            l10n.registerReject,
             payee,
             color: c.bad,
             onTap: () => actions.reject(t),
@@ -285,7 +286,7 @@ class PendingPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        RegisterLabels.pending,
+        l10n.commonToReview,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
@@ -315,10 +316,10 @@ class MarkButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = line.t;
     final label = t.reconciled
-        ? RegisterLabels.locked(line.payee)
+        ? l10n.registerLocked(line.payee)
         : t.cleared
-        ? RegisterLabels.unclearOne(line.payee)
-        : RegisterLabels.clearOne(line.payee);
+        ? l10n.registerUnclearOne(line.payee)
+        : l10n.registerClearOne(line.payee);
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
@@ -356,7 +357,7 @@ class PhoneRow extends StatelessWidget {
     final c = context.colors;
     final t = line.t;
     final tail = [
-      if (line.byRule) Prefs.ruleReason,
+      if (line.byRule) l10n.settingsRuleReason,
       ?line.account,
       if (t.memo.isNotEmpty) t.memo,
       if (t.pending && labelBeside(t.bankLabel, t.payee)) t.bankLabel,
@@ -431,7 +432,9 @@ class PhoneRow extends StatelessWidget {
                                 ),
                               if (line.duplicateOf case final entered?)
                                 Text(
-                                  RegisterLabels.duplicateOf(entered.date!),
+                                  l10n.registerDuplicateOf(
+                                    shortDate(entered.date!),
+                                  ),
                                   style: TextStyle(fontSize: 12, color: c.warn),
                                 ),
                               if (t.pending) const PendingPill(),
@@ -454,7 +457,7 @@ class PhoneRow extends StatelessWidget {
               ),
               IconAction(
                 icon: PcIcon(PcIcons.more, stroke: 2.6, color: c.textTertiary),
-                label: RegisterLabels.actions(line.payee),
+                label: l10n.registerActions(line.payee),
                 onTap: onMenu,
               ),
             ],
@@ -675,19 +678,19 @@ class TableHead extends StatelessWidget {
       cells: {
         RegisterColumn.check: CheckCell(
           value: allChecked,
-          label: RegisterLabels.selectAll,
+          label: l10n.commonSelectAll,
           onChanged: onCheckAll,
         ),
-        RegisterColumn.flag: icon(PcIcons.flag, RegisterLabels.flagColumn),
-        RegisterColumn.date: head(RegisterLabels.date),
-        RegisterColumn.payee: head(RegisterLabels.payee),
-        RegisterColumn.category: head(RegisterLabels.category),
-        RegisterColumn.memo: head(RegisterLabels.memo),
-        RegisterColumn.amount: head(RegisterLabels.amount),
-        RegisterColumn.outflow: head(RegisterLabels.outflow),
-        RegisterColumn.inflow: head(RegisterLabels.inflowColumn),
-        RegisterColumn.running: head(RegisterLabels.runningColumn),
-        RegisterColumn.mark: icon(PcIcons.check, RegisterLabels.clearedColumn),
+        RegisterColumn.flag: icon(PcIcons.flag, l10n.commonFlag),
+        RegisterColumn.date: head(l10n.commonDate),
+        RegisterColumn.payee: head(l10n.commonPayee),
+        RegisterColumn.category: head(l10n.commonCategory),
+        RegisterColumn.memo: head(l10n.commonNote),
+        RegisterColumn.amount: head(l10n.commonAmount),
+        RegisterColumn.outflow: head(l10n.commonOutflow),
+        RegisterColumn.inflow: head(l10n.commonInflow),
+        RegisterColumn.running: head(l10n.commonBalance),
+        RegisterColumn.mark: icon(PcIcons.check, l10n.registerClearedColumn),
       },
     );
   }
@@ -738,7 +741,7 @@ class RegisterTableRow extends StatelessWidget {
       cells: {
         RegisterColumn.check: CheckCell(
           value: checked,
-          label: RegisterLabels.select(line.payee),
+          label: l10n.commonSelect(line.payee),
           onChanged: onCheck,
         ),
         RegisterColumn.flag: FlagDot(t.flag),
@@ -809,7 +812,7 @@ class RegisterTableRow extends StatelessWidget {
                 if (line.duplicateOf case final entered?)
                   Flexible(
                     child: Text(
-                      RegisterLabels.duplicateOf(entered.date!),
+                      l10n.registerDuplicateOf(shortDate(entered.date!)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12.5, color: c.warn),
@@ -1018,12 +1021,12 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
         );
     final transfer = _t.transferId != null;
     final categoryName = transfer
-        ? RegisterLabels.transfer
+        ? l10n.commonTransfer
         : _inflow
-        ? RegisterLabels.inflow
+        ? l10n.registerInflow
         : data.categories.where((x) => x.id == _category).firstOrNull?.name ??
               (_category == null ? splitCategoryLabel(_t) : null) ??
-              RegisterLabels.noCategory;
+              l10n.commonNoCategory;
     final today = ref.read(todayProvider);
     return TableLine(
       columns: widget.columns,
@@ -1031,7 +1034,7 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
       top: true,
       cells: {
         RegisterColumn.date: picker(
-          RegisterLabels.date,
+          l10n.commonDate,
           shortDate(_date),
           () => showDayPicker(
             context,
@@ -1040,14 +1043,14 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
             onPick: (day) => setState(() => _date = dayKey(day)),
           ),
         ),
-        RegisterColumn.payee: field(RegisterLabels.payee, _payee),
+        RegisterColumn.payee: field(l10n.commonPayee, _payee),
         RegisterColumn.category: picker(
-          RegisterLabels.category,
+          l10n.commonCategory,
           categoryName,
           transfer
               ? null
               : () => widget.actions.pickCategory(
-                  title: RegisterLabels.categoryFor(widget.line.payee),
+                  title: l10n.registerCategoryFor(widget.line.payee),
                   month: budgetMonthOfDay(data, _date),
                   income: (_amount ?? 0) > 0,
                   selected: _inflow ? null : _category ?? '',
@@ -1058,22 +1061,22 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
                 ),
         ),
         RegisterColumn.memo: field(
-          RegisterLabels.memo,
+          l10n.commonNote,
           _memo,
-          hint: RegisterLabels.memo,
+          hint: l10n.commonNote,
         ),
         RegisterColumn.outflow: Column(
           spacing: 6,
           children: [
-            field(RegisterLabels.outflow, _out, amount: true, hint: '0,00'),
-            small(RegisterLabels.cancel, widget.onDone),
+            field(l10n.commonOutflow, _out, amount: true, hint: '0,00'),
+            small(l10n.commonCancel, widget.onDone),
           ],
         ),
         RegisterColumn.inflow: Column(
           spacing: 6,
           children: [
-            field(RegisterLabels.inflowColumn, _in, amount: true, hint: '0,00'),
-            small(RegisterLabels.save, _save, primary: true),
+            field(l10n.commonInflow, _in, amount: true, hint: '0,00'),
+            small(l10n.commonSave, _save, primary: true),
           ],
         ),
         if (widget.line.running case final running?)

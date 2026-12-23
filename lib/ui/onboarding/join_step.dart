@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/device_name.dart';
 import '../../app/device_sync.dart';
+import '../../l10n/l10n.dart';
 import '../../sync/address.dart';
 import '../../sync/discovery.dart';
 import '../../sync/pairing.dart';
@@ -51,9 +53,11 @@ class JoinForm extends ChangeNotifier {
       RegExp(r'\d').allMatches(code.text).length == 8 &&
       RegExp(r'^[\d\s\-–]+$').hasMatch(code.text);
 
-  String? get addressError =>
-      _checked && target == null ? SyncLabels.addressBad : null;
-  String? get codeError => _checked && !_codeValid ? SyncLabels.codeBad : null;
+  String? get addressError => _checked && target == null
+      ? l10n.syncAddressBad(SyncLabels.addressHint)
+      : null;
+  String? get codeError =>
+      _checked && !_codeValid ? l10n.syncCodeBad(SyncLabels.codeHint) : null;
 
   void clear() {
     address.clear();
@@ -121,15 +125,12 @@ bool _underWay(PairingState? state) =>
 Widget? joinFooter(JoinForm form, PairingState? state, DeviceSync sync) {
   if (_underWay(state)) {
     return SecondaryButton(
-      label: SyncLabels.cancel,
+      label: l10n.commonCancel,
       onTap: () => form.cancel(sync),
     );
   }
   if (state is PairingAccepted || form.way != JoinWay.address) return null;
-  return PrimaryButton(
-    label: SyncLabels.joinCta,
-    onTap: () => form.submit(sync),
-  );
+  return PrimaryButton(label: l10n.syncJoinCta, onTap: () => form.submit(sync));
 }
 
 /// Joins a device that already holds the budget: by its QR code, by finding
@@ -187,7 +188,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
       _reveal,
     );
     final state = ref.watch(deviceSyncProvider.select((s) => s.joining));
-    if (widget.erasing) return const PendingLine(SyncLabels.erasing);
+    if (widget.erasing) return PendingLine(l10n.syncErasing);
     if (state is PairingAccepted) return _Receiving(state);
     return ListenableBuilder(
       listenable: _form,
@@ -195,14 +196,14 @@ class _JoinStepState extends ConsumerState<JoinStep> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 18,
         children: [
-          const StepTitle(SyncLabels.join, text: SyncLabels.joinText),
+          StepTitle(l10n.syncJoin, text: l10n.syncJoinText),
           Segments<JoinWay>(
-            label: SyncLabels.ways,
+            label: l10n.syncWays,
             fill: true,
             options: [
-              if (canReadQrCodes) (JoinWay.qr, SyncLabels.wayQr),
-              (JoinWay.wifi, SyncLabels.wayWifi),
-              (JoinWay.address, SyncLabels.wayAddress),
+              if (canReadQrCodes) (JoinWay.qr, l10n.syncWayQr),
+              (JoinWay.wifi, 'Wi-Fi'),
+              (JoinWay.address, l10n.syncWayAddress),
             ],
             selected: _form.way,
             onPick: _choose,
@@ -220,7 +221,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
   /// How the attempt under way goes, or how the last one ended.
   Widget? _status(PairingState? state) => switch (state) {
     PairingWaiting() => PendingLine(
-      SyncLabels.connecting,
+      l10n.syncConnecting,
       centered: _form.way == JoinWay.qr,
       key: _news,
     ),
@@ -244,15 +245,15 @@ class _JoinStepState extends ConsumerState<JoinStep> {
     final c = context.colors;
     final off = _form.scanned;
     final (text, hint) = switch (_camera) {
-      _ when off => (SyncLabels.scanned, null),
-      null => (SyncLabels.aim, SyncLabels.aimHint),
+      _ when off => (l10n.syncScanned, null),
+      null => (l10n.syncAim, l10n.syncAimHint),
       QrReaderProblem.denied => (
-        SyncLabels.cameraDenied,
-        SyncLabels.cameraDeniedHint,
+        l10n.syncCameraDenied,
+        l10n.syncCameraDeniedHint,
       ),
       QrReaderProblem.unavailable => (
-        SyncLabels.cameraMissing,
-        SyncLabels.cameraMissingHint,
+        l10n.syncCameraMissing,
+        l10n.syncCameraMissingHint,
       ),
     };
     final failed = off && !_underWay(state);
@@ -298,7 +299,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
         ?_status(state),
         if (failed)
           SecondaryButton(
-            label: SyncLabels.scanAgain,
+            label: l10n.syncScanAgain,
             onTap: () => _form.scanAgain(_sync),
           ),
       ],
@@ -317,10 +318,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
           spacing: 8,
           children: [
             Expanded(
-              child: Semantics(
-                header: true,
-                child: const CapsLabel(SyncLabels.found),
-              ),
+              child: Semantics(header: true, child: CapsLabel(l10n.syncFound)),
             ),
             if (joinable.isNotEmpty && !_underWay(state))
               SyncSpinner(color: c.textTertiary),
@@ -338,9 +336,12 @@ class _JoinStepState extends ConsumerState<JoinStep> {
                     : () => _form.pick(_sync, device),
               ),
             if (joinable.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                child: PendingLine(SyncLabels.searching),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 16,
+                ),
+                child: PendingLine(l10n.syncSearching),
               ),
           ],
         ),
@@ -357,7 +358,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
             ),
           ),
         Text(
-          SyncLabels.nothingFound,
+          l10n.syncNothingFound,
           style: TextStyle(fontSize: 12.5, height: 1.45, color: c.textTertiary),
         ),
       ],
@@ -371,7 +372,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
       spacing: 14,
       children: [
         LabeledField(
-          label: SyncLabels.address,
+          label: l10n.syncAddress,
           controller: _form.address,
           hint: SyncLabels.addressHint,
           keyboard: TextInputType.url,
@@ -379,7 +380,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
           onChanged: (_) => _form.typed(),
         ),
         LabeledField(
-          label: SyncLabels.code,
+          label: l10n.syncCode,
           controller: _form.code,
           hint: SyncLabels.codeHint,
           keyboard: TextInputType.number,
@@ -390,7 +391,7 @@ class _JoinStepState extends ConsumerState<JoinStep> {
           },
         ),
         Text(
-          SyncLabels.addressText,
+          l10n.syncAddressText,
           style: TextStyle(fontSize: 12.5, height: 1.45, color: c.textTertiary),
         ),
         ?_status(state),
@@ -416,7 +417,7 @@ class _Finder extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       image: true,
-      label: scanned ? SyncLabels.scanned : SyncLabels.camera,
+      label: scanned ? l10n.syncScanned : l10n.syncCamera,
       child: Container(
         width: 224,
         height: 224,
@@ -561,7 +562,7 @@ class _FoundRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      SyncLabels.foundDesc(device.info.kind, device.host),
+                      '${unnamedDevice(device.info.kind)} · ${device.host}',
                       style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                     ),
                   ],
@@ -607,11 +608,11 @@ class _CodeCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            const CapsLabel(SyncLabels.verification),
+            CapsLabel(l10n.syncVerification),
             ComparisonDigits(state.code),
             if (state.asked) ...[
               Text(
-                SyncLabels.verifyHere(SyncLabels.name(state.device)),
+                l10n.syncVerifyHere(SyncLabels.name(state.device)),
                 style: TextStyle(
                   fontSize: 13.5,
                   height: 1.45,
@@ -621,13 +622,13 @@ class _CodeCard extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: RowButton(
-                  label: SyncLabels.sameCode,
+                  label: l10n.syncSameCode,
                   tone: ButtonTone.accent,
                   onTap: onConfirm,
                 ),
               ),
             ] else
-              PendingLine(SyncLabels.verify(SyncLabels.name(state.device))),
+              PendingLine(l10n.syncVerify(SyncLabels.name(state.device))),
           ],
         ),
       ),
@@ -655,16 +656,16 @@ class _Receiving extends StatelessWidget {
         Semantics(
           liveRegion: true,
           child: StepTitle(
-            SyncLabels.receiving,
-            text: SyncLabels.receivingText(SyncLabels.name(state.device.info)),
+            l10n.syncReceiving,
+            text: l10n.syncReceivingText(SyncLabels.name(state.device.info)),
           ),
         ),
         if (share == null)
-          const PendingLine(SyncLabels.receivingStart)
+          PendingLine(l10n.syncReceivingStart)
         else ...[
           Meter(percent: share.floor(), color: c.accent, height: 8),
           Text(
-            SyncLabels.receivedShare(share.floorToDouble()),
+            l10n.syncReceivedShare(percent0(share.floorToDouble())),
             style: TextStyle(fontSize: 13.5, color: c.textSecondary),
           ),
         ],

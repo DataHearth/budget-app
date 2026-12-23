@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/month.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -22,7 +23,7 @@ Future<void> showDayPicker(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: TxnLabels.date),
+        PanelHeader(title: l10n.commonDate),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: DayGrid(
@@ -88,12 +89,12 @@ class _DayGridState extends State<DayGrid> {
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevL),
-                label: TxnLabels.previousMonth,
+                label: l10n.commonPreviousMonth,
                 onTap: () => setState(() => _month = _month.previous),
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevR),
-                label: TxnLabels.nextMonth,
+                label: l10n.commonNextMonth,
                 onTap: widget.future || _month.compareTo(current) < 0
                     ? () => setState(() => _month = _month.next)
                     : null,

@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -52,7 +53,7 @@ class CategoryScreen extends ConsumerWidget {
         .where((l) => l.category.id == categoryId)
         .firstOrNull;
     if (budget == null || data == null || line == null) {
-      return const PendingScreen(BudgetLabels.missing);
+      return PendingScreen(l10n.budgetMissing);
     }
     final view = _View.of(data, budget, line);
     if (!wide) return _PhoneLayout(view: view, onBack: onBack);
@@ -168,7 +169,7 @@ class _PhoneLayout extends StatelessWidget {
               children: [
                 IconAction(
                   icon: PcIcon(ios ? PcIcons.chevL : PcIcons.back, size: 24),
-                  label: BudgetLabels.returnToBudget,
+                  label: l10n.commonBackToBudget,
                   onTap: onBack,
                 ),
                 Expanded(
@@ -233,7 +234,7 @@ class _Column extends StatelessWidget {
                   StatusBadge(statusLabel(line.status), line.status),
                   const SizedBox(height: 4),
                 ],
-                const CapsLabel(BudgetLabels.available),
+                CapsLabel(l10n.commonAvailable),
                 Amount(
                   line.available,
                   style: TextStyle(
@@ -342,15 +343,12 @@ class _Detail extends StatelessWidget {
     );
     return Semantics(
       container: true,
-      label: BudgetLabels.detail,
+      label: l10n.budgetDetail,
       child: Column(
         children: [
-          row(
-            BudgetLabels.carryFrom(monthName(view.month.previous)),
-            line.carry,
-          ),
-          row(BudgetLabels.assignedThisMonth, line.assigned, plus: true),
-          row(BudgetLabels.activity, line.activity, last: !total),
+          row(l10n.budgetCarryFrom(monthName(view.month.previous)), line.carry),
+          row(l10n.budgetAssignedThisMonth, line.assigned, plus: true),
+          row(l10n.budgetActivity, line.activity, last: !total),
           if (total)
             Padding(
               padding: EdgeInsets.symmetric(vertical: vertical),
@@ -359,7 +357,7 @@ class _Detail extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      BudgetLabels.available,
+                      l10n.commonAvailable,
                       style: TextStyle(
                         fontSize: fontSize,
                         fontWeight: FontWeight.w600,
@@ -401,7 +399,7 @@ class _Goal extends StatelessWidget {
           spacing: 8,
           children: [
             PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
-            const Expanded(child: CapsLabel(BudgetLabels.goal)),
+            Expanded(child: CapsLabel(l10n.commonGoal)),
             GoalLink(line),
           ],
         ),
@@ -458,17 +456,17 @@ class _History extends StatelessWidget {
         Row(
           spacing: 12,
           children: [
-            const Expanded(child: CapsLabel(BudgetLabels.history)),
-            legend(BudgetLabels.assigned, c.line),
-            legend(BudgetLabels.spent, c.accent),
+            Expanded(child: CapsLabel(l10n.budgetHistory)),
+            legend(l10n.budgetAssigned, c.line),
+            legend(l10n.commonSpent, c.accent),
           ],
         ),
         Semantics(
           container: true,
           image: true,
-          label: BudgetLabels.historyLabel(
-            history.first.month,
-            history.last.month,
+          label: l10n.budgetHistoryLabel(
+            monthName(history.first.month),
+            monthName(history.last.month),
             note,
           ),
           child: ExcludeSemantics(
@@ -562,7 +560,7 @@ class _Activity extends ConsumerWidget {
             children: [
               Expanded(
                 child: CapsLabel(
-                  BudgetLabels.monthActivity,
+                  l10n.budgetMonthActivity,
                   color: c.textSecondary,
                 ),
               ),
@@ -581,7 +579,7 @@ class _Activity extends ConsumerWidget {
                     children: [
                       PcIcon(PcIcons.plus, size: 16, color: c.accentText),
                       Text(
-                        BudgetLabels.add,
+                        l10n.commonAdd,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -601,7 +599,7 @@ class _Activity extends ConsumerWidget {
               ? Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(
-                    BudgetLabels.noActivity,
+                    l10n.budgetNoActivity,
                     style: TextStyle(fontSize: 14, color: c.textSecondary),
                   ),
                 )
@@ -652,7 +650,7 @@ class _Activity extends ConsumerWidget {
                                     ),
                                     Text(
                                       t.pending
-                                          ? BudgetLabels.pending(
+                                          ? l10n.budgetPending(
                                               view.accountName(t.accountId),
                                             )
                                           : t.memo.isNotEmpty
@@ -707,13 +705,10 @@ class _CategoryNote extends StatelessWidget {
       key: ValueKey(category.id),
       label: Padding(
         padding: const EdgeInsets.only(left: 4),
-        child: CapsLabel(
-          BudgetLabels.note,
-          color: context.colors.textSecondary,
-        ),
+        child: CapsLabel(l10n.commonNote, color: context.colors.textSecondary),
       ),
-      name: BudgetLabels.note,
-      hint: BudgetLabels.noteHint,
+      name: l10n.commonNote,
+      hint: l10n.budgetNoteHint,
       initial: category.note ?? '',
       fontSize: fontSize,
       onSave: (repo, text) => repo.setCategoryNote(category, text),
@@ -759,7 +754,7 @@ class _WideHeader extends ConsumerWidget {
         children: [
           Tappable(
             onTap: onBack,
-            semanticLabel: BudgetLabels.returnToBudget,
+            semanticLabel: l10n.commonBackToBudget,
             child: Container(
               constraints: BoxConstraints(minHeight: m.controlHeight),
               padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
@@ -769,7 +764,7 @@ class _WideHeader extends ConsumerWidget {
                 children: [
                   PcIcon(PcIcons.chevL, size: 16, color: c.accentText),
                   Text(
-                    BudgetLabels.backToBudget,
+                    l10n.commonBudget,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -823,13 +818,13 @@ class _WideHeader extends ConsumerWidget {
             children: [
               IconAction(
                 icon: PcIcon(PcIcons.chevU, color: c.textSecondary),
-                label: BudgetLabels.previous(previous.name),
+                label: l10n.budgetPrevious(previous.name),
                 size: m.controlHeight,
                 onTap: () => onOpen(previous.id),
               ),
               IconAction(
                 icon: PcIcon(PcIcons.chevD, color: c.textSecondary),
-                label: BudgetLabels.next(next.name),
+                label: l10n.budgetNext(next.name),
                 size: m.controlHeight,
                 onTap: () => onOpen(next.id),
               ),
@@ -899,7 +894,7 @@ class _NameFieldState extends ConsumerState<_NameField> {
       borderSide: const BorderSide(color: Colors.transparent),
     );
     return Semantics(
-      label: BudgetLabels.nameHint,
+      label: l10n.commonCategoryName,
       child: TextField(
         controller: _name,
         focusNode: _focus,
@@ -947,7 +942,7 @@ class _TwoPanes extends StatelessWidget {
           ),
           child: Semantics(
             container: true,
-            label: BudgetLabels.summary,
+            label: l10n.budgetSummary,
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -955,7 +950,7 @@ class _TwoPanes extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    const CapsLabel(BudgetLabels.available),
+                    CapsLabel(l10n.commonAvailable),
                     Amount(
                       line.available,
                       style: TextStyle(
@@ -996,14 +991,19 @@ class _TwoPanes extends StatelessWidget {
 }
 
 enum _Range {
-  month(1, BudgetLabels.thisMonth),
-  quarter(3, BudgetLabels.threeMonths),
-  year(12, BudgetLabels.twelveMonths);
+  month(1),
+  quarter(3),
+  year(12);
 
-  const _Range(this.months, this.label);
+  const _Range(this.months);
 
   final int months;
-  final String label;
+
+  String get label => switch (this) {
+    month => l10n.commonThisMonth,
+    quarter => l10n.budgetThreeMonths,
+    year => l10n.budgetTwelveMonths,
+  };
 }
 
 /// The transactions of the category over a period, in columns.
@@ -1037,7 +1037,7 @@ class _TableState extends ConsumerState<_Table> {
 
     return Semantics(
       container: true,
-      label: BudgetLabels.categoryOps,
+      label: l10n.budgetCategoryOps,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1048,7 +1048,7 @@ class _TableState extends ConsumerState<_Table> {
               children: [
                 Semantics(
                   container: true,
-                  label: BudgetLabels.period,
+                  label: l10n.commonPeriod,
                   child: Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
@@ -1096,7 +1096,7 @@ class _TableState extends ConsumerState<_Table> {
                 ),
                 Flexible(
                   child: Amount.text(
-                    '${BudgetLabels.count(transactions.length)} · ${formatCents(total)}',
+                    '${l10n.settingsOps(transactions.length)} · ${formatCents(total)}',
                     style: TextStyle(fontSize: 13, color: c.textSecondary),
                   ),
                 ),
@@ -1117,7 +1117,7 @@ class _TableState extends ConsumerState<_Table> {
                       children: [
                         const PcIcon(PcIcons.plus, size: 16),
                         Text(
-                          BudgetLabels.addTransaction,
+                          l10n.budgetAddTransaction,
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -1138,7 +1138,7 @@ class _TableState extends ConsumerState<_Table> {
                       spacing: 12,
                       children: [
                         Text(
-                          BudgetLabels.noTransactions,
+                          l10n.budgetNoTransactions,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -1148,7 +1148,7 @@ class _TableState extends ConsumerState<_Table> {
                         SizedBox(
                           width: 220,
                           child: PrimaryButton(
-                            label: BudgetLabels.addTransaction,
+                            label: l10n.budgetAddTransaction,
                             onTap: add,
                           ),
                         ),
@@ -1170,11 +1170,11 @@ class _TableState extends ConsumerState<_Table> {
                           spacing: 12,
                           children: [
                             for (final (i, label) in [
-                              BudgetLabels.date,
-                              BudgetLabels.payee,
-                              BudgetLabels.account,
-                              BudgetLabels.memo,
-                              BudgetLabels.amount,
+                              l10n.commonDate,
+                              l10n.commonPayee,
+                              l10n.commonAccount,
+                              l10n.commonNote,
+                              l10n.commonAmount,
                             ].indexed)
                               Expanded(
                                 flex: flex[i],
@@ -1247,7 +1247,7 @@ class _TableState extends ConsumerState<_Table> {
                                             ),
                                           ),
                                           child: Text(
-                                            BudgetLabels.toReview,
+                                            l10n.commonToReview,
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
@@ -1318,7 +1318,7 @@ class _MenuButton extends ConsumerWidget {
         stroke: 3,
         color: context.colors.textSecondary,
       ),
-      label: BudgetLabels.options,
+      label: l10n.budgetOptions,
       size: m.touch ? 44 : m.controlHeight,
       onTap: () => showPanel(
         context,
@@ -1327,7 +1327,7 @@ class _MenuButton extends ConsumerWidget {
           onBack: onBack,
           onMoveGroup: () => showPicker<String>(
             context,
-            title: BudgetLabels.pickGroup,
+            title: l10n.budgetPickGroup,
             options: [
               for (final group in view.budget.groups)
                 PickOption(group.group.id, group.group.name),
@@ -1402,7 +1402,7 @@ class _OptionsState extends ConsumerState<_Options> {
         children: [
           Expanded(
             child: SecondaryButton(
-              label: BudgetLabels.cancel,
+              label: l10n.commonCancel,
               onTap: () => setState(() => _step = _Step.menu),
             ),
           ),
@@ -1422,18 +1422,18 @@ class _OptionsState extends ConsumerState<_Options> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PanelHeader(title: BudgetLabels.renameTitle),
+            PanelHeader(title: l10n.budgetRenameTitle),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
               child: LabeledField(
-                label: BudgetLabels.name,
+                label: l10n.commonName,
                 controller: _name,
-                hint: BudgetLabels.nameHint,
+                hint: l10n.commonCategoryName,
                 autofocus: true,
                 onSubmitted: (_) => save(),
               ),
             ),
-            buttons(PrimaryButton(label: BudgetLabels.save, onTap: save)),
+            buttons(PrimaryButton(label: l10n.commonSave, onTap: save)),
           ],
         );
       case _Step.delete:
@@ -1442,7 +1442,7 @@ class _OptionsState extends ConsumerState<_Options> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PanelHeader(title: BudgetLabels.removeTitle(category.name)),
+            PanelHeader(title: l10n.budgetRemoveTitle(category.name)),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
               child: Amount.text(
@@ -1457,7 +1457,7 @@ class _OptionsState extends ConsumerState<_Options> {
             ),
             buttons(
               PrimaryButton(
-                label: BudgetLabels.delete,
+                label: l10n.commonDelete,
                 danger: true,
                 onTap: () =>
                     _act((repo) => repo.deleteCategory(category), leave: true),
@@ -1543,14 +1543,14 @@ class _OptionsState extends ConsumerState<_Options> {
           ),
           item(
             icon: PcIcons.edit,
-            label: BudgetLabels.rename,
-            sub: BudgetLabels.renameSub,
+            label: l10n.budgetRename,
+            sub: l10n.budgetRenameSub,
             onTap: () => setState(() => _step = _Step.rename),
           ),
           item(
             icon: PcIcons.swap,
-            label: BudgetLabels.moveGroup,
-            sub: BudgetLabels.inGroup(view.group.name),
+            label: l10n.budgetMoveGroup,
+            sub: l10n.budgetInGroup(view.group.name),
             onTap: () {
               Navigator.of(context).pop();
               widget.onMoveGroup();
@@ -1559,8 +1559,8 @@ class _OptionsState extends ConsumerState<_Options> {
           if (!view.line.isCard) ...[
             item(
               icon: PcIcons.eyeOff,
-              label: BudgetLabels.hide,
-              sub: BudgetLabels.hideSub,
+              label: l10n.budgetHide,
+              sub: l10n.budgetHideSub,
               onTap: () => _act(
                 (repo) => repo.setCategoryHidden(category, true),
                 leave: true,
@@ -1568,8 +1568,8 @@ class _OptionsState extends ConsumerState<_Options> {
             ),
             item(
               icon: PcIcons.trash,
-              label: BudgetLabels.remove,
-              sub: BudgetLabels.removeSub,
+              label: l10n.budgetRemove,
+              sub: l10n.budgetRemoveSub,
               bad: true,
               onTap: () => setState(() => _step = _Step.delete),
             ),

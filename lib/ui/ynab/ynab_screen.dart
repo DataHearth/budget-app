@@ -9,10 +9,10 @@ import '../../app/providers.dart';
 import '../../budget/account_types.dart';
 import '../../budget/budget_math.dart';
 import '../../core/month.dart';
-import '../../import/statement.dart';
 import '../../import/ynab.dart';
 import '../../import/ynab_api.dart';
 import '../../import/ynab_takeover.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
 import '../icons.dart';
@@ -32,9 +32,9 @@ Future<List<PickedStatement>> _pickFiles() async {
     acceptedTypeGroups: [
       // Phones filter by MIME type, and TSV has none they agree on.
       if (desktop)
-        const XTypeGroup(
-          label: Ynab.fileTypes,
-          extensions: ['zip', 'csv', 'tsv'],
+        XTypeGroup(
+          label: l10n.ynabFileTypes,
+          extensions: const ['zip', 'csv', 'tsv'],
         ),
     ],
   );
@@ -174,10 +174,10 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
         ]);
       } on YnabFileException catch (e) {
         _fileProblem = switch (e.problem) {
-          YnabFileProblem.notYnab => Ynab.notYnab,
-          YnabFileProblem.noRegister => Ynab.noRegister,
-          YnabFileProblem.noPlan => Ynab.noPlan,
-          YnabFileProblem.badArchive => Ynab.badArchive,
+          YnabFileProblem.notYnab => l10n.ynabNotYnab,
+          YnabFileProblem.noRegister => l10n.ynabNoRegister,
+          YnabFileProblem.noPlan => l10n.ynabNoPlan,
+          YnabFileProblem.badArchive => l10n.ynabBadArchive,
         };
       }
     });
@@ -416,9 +416,9 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
     );
 
     final sourceName = _source == YnabSource.file
-        ? Ynab.fileSource
-        : Ynab.tokenSource;
-    final opsText = Ynab.operations(operations);
+        ? l10n.ynabFileSource
+        : l10n.ynabTokenSource;
+    final opsText = l10n.ynabOperations(operations);
     final bar = _step == _Step.done
         ? null
         : Stack(
@@ -440,12 +440,12 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                       Expanded(
                         child: Text(
                           _writing
-                              ? Ynab.writing
+                              ? l10n.ynabWriting
                               : _reading
-                              ? Ynab.readingContent
+                              ? l10n.ynabReadingContent
                               : plan == null
                               ? sourceName
-                              : Ynab.barText(sourceName, kept, opsText),
+                              : l10n.ynabBarText(sourceName, kept, opsText),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -457,7 +457,7 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                     SizedBox(
                       width: 110,
                       child: SecondaryButton(
-                        label: index == 0 ? Ynab.cancel : Ynab.back,
+                        label: index == 0 ? l10n.commonCancel : l10n.commonBack,
                         onTap: _busy ? null : _back,
                       ),
                     ),
@@ -468,13 +468,15 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                         child: PrimaryButton(
                           busy: _reading || _writing,
                           label: _writing
-                              ? (wide ? Ynab.takingOver : Ynab.takingOverShort)
+                              ? (wide
+                                    ? l10n.ynabTakingOver
+                                    : l10n.ynabTakingOverShort)
                               : _reading
-                              ? Ynab.reading
+                              ? l10n.ynabReading
                               : switch (_step) {
-                                  _Step.source => Ynab.readContent,
-                                  _Step.check => Ynab.takeOver,
-                                  _ => Ynab.next,
+                                  _Step.source => l10n.ynabReadContent,
+                                  _Step.check => l10n.ynabTakeOver,
+                                  _ => l10n.commonContinue,
                                 },
                           onTap: _canNext && !_busy ? _next : null,
                         ),
@@ -514,9 +516,9 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
-                      Ynab.wideTitle,
-                      style: TextStyle(
+                    child: Text(
+                      l10n.commonYnabBudget,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.2,
@@ -558,7 +560,7 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                     width: 96,
                     height: m.controlHeight + 4,
                     child: SecondaryButton(
-                      label: Ynab.close,
+                      label: l10n.commonClose,
                       onTap: _busy ? null : widget.onExit,
                     ),
                   ),
@@ -573,9 +575,9 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                   if (_step != _Step.done && box.maxWidth >= _summaryFrom)
                     FlowSummary(
                       rows: [
-                        (Ynab.source, sourceName),
+                        (l10n.ynabSource, sourceName),
                         (
-                          Ynab.plan,
+                          l10n.ynabPlan,
                           plan?.name ??
                               (_source == YnabSource.api
                                   ? _plans
@@ -583,40 +585,38 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                                         .firstOrNull
                                         ?.name
                                   : null) ??
-                              Ynab.toChoose,
+                              l10n.ynabToChoose,
                         ),
                         (
-                          Ynab.period,
+                          l10n.commonPeriod,
                           switch (cut) {
                             _ when _choices.range == YnabRange.balances =>
-                              Ynab.balancesOn(today),
-                            final from? => Ynab.periodOf(
-                              _monthShort(from),
-                              _monthShort(Month.of(today)),
-                            ),
-                            null when first != null => Ynab.periodOf(
-                              _monthShort(first),
-                              _monthShort(Month.of(today)),
-                            ),
+                              l10n.ynabBalancesOn(dayMonthYear(today)),
+                            final from? =>
+                              '${_monthShort(from)} – ${_monthShort(Month.of(today))}',
+                            null when first != null =>
+                              '${_monthShort(first)} – ${_monthShort(Month.of(today))}',
                             null => '—',
                           },
                         ),
                         (
-                          Ynab.accounts,
+                          l10n.commonAccounts,
                           plan == null
                               ? '—'
-                              : Ynab.accountsOf(kept, plan.accounts.length),
+                              : l10n.ynabAccountsOf(kept, plan.accounts.length),
                         ),
-                        (Ynab.doneOperations, plan == null ? '—' : opsText),
+                        (l10n.commonTransactions, plan == null ? '—' : opsText),
                         (
-                          Ynab.destination,
-                          replaces ? Ynab.replacesBudget : Ynab.newBudget,
+                          l10n.ynabDestination,
+                          replaces
+                              ? l10n.ynabReplacesBudget
+                              : l10n.commonNewBudget,
                         ),
                       ],
                       next: switch (_step) {
-                        _Step.source => Ynab.nextSource,
-                        _Step.content => Ynab.nextContent,
-                        _ => Ynab.nextCheck,
+                        _Step.source => l10n.ynabNextSource,
+                        _Step.content => l10n.ynabNextContent,
+                        _ => l10n.ynabNextCheck,
                       },
                     ),
                 ],
@@ -641,17 +641,17 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
                 children: [
                   IconAction(
                     icon: const PcIcon(PcIcons.back, size: 24),
-                    label: Ynab.exit,
+                    label: l10n.ynabExit,
                     onTap: _busy ? null : widget.onExit,
                   ),
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: const Text(
-                        Ynab.title,
+                      child: Text(
+                        l10n.ynabTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,

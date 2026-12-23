@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../budget/budget_math.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -37,16 +38,16 @@ class AccountFacts {
 
   /// `Synchronisé il y a 12 min`, or `Compte courant · Manuel`.
   String line(DateTime now) => switch (lastSync) {
-    final at? => AccountLabels.syncedAgo(BankLabels.ago(at, now)),
+    final at? => l10n.accountsSyncedAgo(BankLabels.ago(at, now)),
     null when linked => BankLabels.sidebarSub(null, now),
-    null => AccountLabels.manualLine(accountType(account)),
+    null => l10n.accountsManualLine(accountType(account)),
   };
 
   /// `il y a 12 min`, or `Manuel`.
   String syncShort(DateTime now) => switch (lastSync) {
     final at? => BankLabels.ago(at, now),
     null when linked => BankLabels.sidebarSub(null, now),
-    null => AccountLabels.manual,
+    null => l10n.accountsManual,
   };
 }
 
@@ -114,10 +115,10 @@ List<AccountFacts> familyOf(Iterable<AccountFacts> facts, String kind) {
   ];
 }
 
-const accountFamilies = [
-  ('cash', AccountLabels.cashFamily),
-  ('credit', AccountLabels.creditFamily),
-  ('tracking', AccountLabels.trackingFamily),
+List<(String, String)> get accountFamilies => [
+  ('cash', l10n.accountsCashFamily),
+  ('credit', l10n.accountsCreditFamily),
+  ('tracking', l10n.commonTracking),
 ];
 
 /// Green when the account is synced with its bank, a hollow ring when it is
@@ -341,8 +342,8 @@ class PinButton extends StatelessWidget {
     final c = context.colors;
     final pinned = account.pinned;
     final label = pinned
-        ? AccountLabels.unpin(account.name)
-        : AccountLabels.pin(account.name);
+        ? l10n.accountsUnpin(account.name)
+        : l10n.accountsPin(account.name);
     return Tooltip(
       message: label,
       excludeFromSemantics: true,

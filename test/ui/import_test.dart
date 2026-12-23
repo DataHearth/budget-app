@@ -17,13 +17,13 @@ import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/classify.dart';
 import 'package:pecule/import/statement.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/budget/budget_screen.dart';
 import 'package:pecule/ui/flow.dart';
 import 'package:pecule/ui/import/import_screen.dart';
 import 'package:pecule/ui/import/import_steps.dart';
-import 'package:pecule/ui/labels.dart';
 
 import '../bank_fake.dart';
 import 'harness.dart';
@@ -145,7 +145,7 @@ Color? _dropZoneColor(WidgetTester tester) {
   final zone = tester.widget<AnimatedContainer>(
     find
         .ancestor(
-          of: find.text(ImportLabels.dropTitle),
+          of: find.text(l10n.importDropTitle),
           matching: find.byType(AnimatedContainer),
         )
         .first,
@@ -168,10 +168,10 @@ void main() {
       await _openFromAccounts(tester);
       expect(find.text('Étape 1 sur 4 · Choisir le fichier'), findsOneWidget);
       // Phones pick files; nothing listens for one being dropped.
-      expect(find.text(ImportLabels.pickTitle), findsOneWidget);
-      expect(find.text(ImportLabels.dropTitle), findsNothing);
+      expect(find.text(l10n.importPickTitle), findsOneWidget);
+      expect(find.text(l10n.importDropTitle), findsNothing);
       expect(find.byType(DropTarget), findsNothing);
-      expect(find.text(ImportLabels.manual), findsNWidgets(3));
+      expect(find.text(l10n.importManual), findsNWidgets(3));
       expect(
         find.descendant(
           of: find.byType(ImportFileStep),
@@ -179,9 +179,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text(Ynab.fromImport), findsOneWidget);
+      expect(find.text(l10n.ynabFromImport), findsOneWidget);
 
-      await tapOn(tester, find.text(ImportLabels.browse));
+      await tapOn(tester, find.text(l10n.importBrowse));
       expect(find.text('releve.csv'), findsOneWidget);
       expect(find.textContaining('5 lignes'), findsOneWidget);
       await tapOn(tester, find.text('Compte courant').first);
@@ -193,7 +193,7 @@ void main() {
       );
       expect(find.text('Séparateur : point-virgule'), findsOneWidget);
       expect(find.text('Encodage : ISO-8859-1'), findsOneWidget);
-      expect(find.text(ImportLabels.splitPhone), findsOneWidget);
+      expect(find.text(l10n.importSplitPhone), findsOneWidget);
       expect(find.text('Débit (sortie)'), findsOneWidget);
       expect(find.text('Crédit (entrée)'), findsOneWidget);
       expect(find.text('Exemple lu : 18/12/2026 → 18 déc.'), findsOneWidget);
@@ -226,8 +226,8 @@ void main() {
           .getTranslation()
           .x;
       expect(shift(), closeTo(0, 0.01));
-      await tester.ensureVisible(find.text(ImportLabels.seePreview));
-      await tester.tap(find.text(ImportLabels.seePreview));
+      await tester.ensureVisible(find.text(l10n.importSeePreview));
+      await tester.tap(find.text(l10n.importSeePreview));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 75));
       expect(shift(), closeTo(-4, 0.5));
@@ -242,21 +242,21 @@ void main() {
       );
       await tapOn(tester, find.text('Crédit (entrée)'));
 
-      await tapOn(tester, find.text(ImportLabels.seePreview));
+      await tapOn(tester, find.text(l10n.importSeePreview));
       expect(find.text('2 nouvelles'), findsOneWidget);
       expect(find.text('1 correspond à une saisie'), findsOneWidget);
       expect(find.text('1 doublon ignoré'), findsOneWidget);
       expect(find.text('1 ligne illisible'), findsOneWidget);
       expect(find.text('Du 9 déc. au 18 déc. 2026'), findsOneWidget);
       // The total line is no misreading: nothing to correct.
-      expect(find.text(ImportLabels.misread), findsNothing);
-      expect(find.text(ImportLabels.bankLabel), findsNothing);
-      expect(find.text(ImportLabels.directText), findsOneWidget);
+      expect(find.text(l10n.importMisread), findsNothing);
+      expect(find.text(l10n.commonBankLabel), findsNothing);
+      expect(find.text(l10n.importDirectText), findsOneWidget);
 
-      await tester.ensureVisible(find.text(ImportLabels.importShort));
-      await tester.tap(find.text(ImportLabels.importShort));
+      await tester.ensureVisible(find.text(l10n.commonImport));
+      await tester.tap(find.text(l10n.commonImport));
       await tester.pump();
-      expect(find.text(ImportLabels.busyShort), findsOneWidget);
+      expect(find.text(l10n.importBusyShort), findsOneWidget);
       await settle(tester);
       expect(find.text('2 opérations ajoutées'), findsOneWidget);
       expect(
@@ -264,7 +264,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Modèle de colonnes enregistré'), findsOne);
-      expect(find.text(ImportLabels.seeAccount), findsOneWidget);
+      expect(find.text(l10n.importSeeAccount), findsOneWidget);
 
       await tapOn(tester, find.text('Ouvrir «\u00A0À valider\u00A0»'));
       expect(find.text('7 opérations en attente'), findsOneWidget);
@@ -288,58 +288,58 @@ void main() {
     picked: (name: 'releve.csv', bytes: _bytes(_csv)),
     (tester) async {
       await _openFromAccounts(tester);
-      await tapOn(tester, find.text(ImportLabels.browse));
+      await tapOn(tester, find.text(l10n.importBrowse));
       // Scrolled to its end, the first step leaves the second at its top.
-      await tester.ensureVisible(find.text(Ynab.fromImport));
+      await tester.ensureVisible(find.text(l10n.ynabFromImport));
       await settle(tester);
       await tapOn(tester, find.text('Continuer'));
       expect(
-        tester.getTopLeft(find.text(ImportLabels.detected.toUpperCase())).dy,
+        tester.getTopLeft(find.text(l10n.importDetected.toUpperCase())).dy,
         inInclusiveRange(80, 200),
       );
 
-      await tapOn(tester, find.text(ImportLabels.change));
-      expect(find.text(ImportLabels.readingTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonEdit));
+      expect(find.text(l10n.importReadingTitle), findsOneWidget);
       await tapOn(tester, find.text('virgule'));
       await tapOn(tester, find.text('UTF-8'));
       await tester.tapAt(const Offset(20, 20));
       await settle(tester);
       expect(find.text('Séparateur : virgule'), findsOneWidget);
       expect(find.text('Encodage : UTF-8'), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.change));
+      await tapOn(tester, find.text(l10n.commonEdit));
       await tapOn(tester, find.text('point-virgule'));
       await tapOn(tester, find.text('ISO-8859-1'));
       await tester.tapAt(const Offset(20, 20));
       await settle(tester);
       expect(find.text('Séparateur : point-virgule'), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.single));
+      await tapOn(tester, find.text(l10n.importSingle));
       expect(find.text('Montant'), findsOneWidget);
       // One column holds the amount, and it is gone.
       await tapOn(tester, find.bySemanticsLabel(RegExp('Colonne Débit')));
       await tapOn(tester, find.text('Ignorer').last);
       expect(find.textContaining('Il manque le montant'), findsOne);
-      await tapOn(tester, find.text(ImportLabels.splitPhone));
+      await tapOn(tester, find.text(l10n.importSplitPhone));
       await tapOn(tester, find.bySemanticsLabel(RegExp('Colonne Débit')));
       await tapOn(tester, find.text('Débit (sortie)').last);
       await tapOn(tester, find.bySemanticsLabel(RegExp('Colonne Crédit')));
       await tapOn(tester, find.text('Crédit (entrée)').last);
       await tapOn(tester, find.bySemanticsLabel(RegExp('Colonne Référence')));
       await tapOn(tester, find.text('Note').last);
-      await tapOn(tester, find.text(ImportLabels.seePreview));
-      await tapOn(tester, find.text(ImportLabels.importShort));
+      await tapOn(tester, find.text(l10n.importSeePreview));
+      await tapOn(tester, find.text(l10n.commonImport));
       expect(find.text('2 opérations ajoutées'), findsOneWidget);
 
-      await tapOn(tester, find.text(ImportLabels.another));
+      await tapOn(tester, find.text(l10n.importAnother));
       expect(find.text('Étape 1 sur 4 · Choisir le fichier'), findsOneWidget);
       expect(find.text('releve.csv'), findsNothing);
-      await tapOn(tester, find.text(ImportLabels.browse));
+      await tapOn(tester, find.text(l10n.importBrowse));
       await tapOn(tester, find.text('Continuer'));
       // The preset saved by the first import maps the columns again.
       expect(
         find.bySemanticsLabel(RegExp('Colonne Référence.*: Note')),
         findsOneWidget,
       );
-      await tapOn(tester, find.text(ImportLabels.seePreview));
+      await tapOn(tester, find.text(l10n.importSeePreview));
       expect(find.text('4 doublons ignorés'), findsOneWidget);
       expect(find.text('Rien à importer'), findsOneWidget);
     },
@@ -358,7 +358,7 @@ void main() {
     ),
     (tester) async {
       await _openFromSidebar(tester);
-      await tapOn(tester, find.text(ImportLabels.browseDesktop));
+      await tapOn(tester, find.text(l10n.importBrowseDesktop));
       await tapOn(tester, find.text('Continuer'));
       expect(find.text('LIBELLÉ BANCAIRE'), findsOneWidget);
       final label = tester.getTopLeft(find.text('CB LIDL TOULOUSE'));
@@ -381,10 +381,10 @@ void main() {
     ),
     (tester) async {
       await _openFromSidebar(tester);
-      expect(find.text(ImportLabels.dropTitle), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.browseDesktop));
+      expect(find.text(l10n.importDropTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.importBrowseDesktop));
       expect(find.text('Colonnes'), findsNothing);
-      expect(find.text(ImportLabels.nextStructured), findsOneWidget);
+      expect(find.text(l10n.importNextStructured), findsOneWidget);
       await tapOn(tester, find.text('Continuer'));
 
       expect(find.text('2 nouvelles'), findsOneWidget);
@@ -394,8 +394,8 @@ void main() {
       }
       expect(find.text('CB LIDL TOULOUSE'), findsOneWidget);
       expect(find.text('Lidl'), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.direct));
-      expect(find.text(ImportLabels.summaryDirect), findsOneWidget);
+      await tapOn(tester, find.text(l10n.importDirect));
+      expect(find.text(l10n.importSummaryDirect), findsOneWidget);
       await tapOn(tester, find.text('Importer 2 opérations'));
       expect(find.text('2 opérations ajoutées'), findsOneWidget);
       expect(find.textContaining('déjà validées'), findsOneWidget);
@@ -415,7 +415,7 @@ void main() {
         ('Lidl', false, courses.id),
       );
 
-      await tapOn(tester, find.text(ImportLabels.seeAccountWide));
+      await tapOn(tester, find.text(l10n.importSeeAccountWide));
       expect(find.text('CB MONOPRIX'), findsOneWidget);
       expect(find.byType(ImportScreen), findsNothing);
     },
@@ -428,34 +428,34 @@ void main() {
     picked: (name: 'releve.csv', bytes: _bytes(_csv)),
     (tester) async {
       await _openFromSidebar(tester);
-      await tapOn(tester, find.text(ImportLabels.browseDesktop));
+      await tapOn(tester, find.text(l10n.importBrowseDesktop));
       await tapOn(tester, find.text('Continuer'));
 
       expect(find.byType(ImportLivePreview), findsOneWidget);
-      expect(find.text(ImportLabels.liveText(5)), findsOneWidget);
-      expect(find.text(FlowLabels.summary), findsNothing);
-      expect(find.text(ImportLabels.sample(4).toUpperCase()), findsNothing);
-      expect(find.text(ImportLabels.splitWide), findsOneWidget);
+      expect(find.text(l10n.importLiveText(5)), findsOneWidget);
+      expect(find.text(l10n.flowSummary), findsNothing);
+      expect(find.text(l10n.importSample(4).toUpperCase()), findsNothing);
+      expect(find.text(l10n.importSplitWide), findsOneWidget);
       Finder live(String text) => find.descendant(
         of: find.byType(ImportLivePreview),
         matching: find.text(text),
       );
       // The payee is the label, which is not said twice.
       expect(live('CB MONOPRIX TOULOUSE 18/12'), findsOneWidget);
-      expect(live(ImportLabels.amountUnread), findsOneWidget);
+      expect(live(l10n.importAmountUnread), findsOneWidget);
 
-      await tapOn(tester, find.text(ImportLabels.decimalPoint));
-      expect(live(ImportLabels.amountUnread), findsNWidgets(5));
-      await tapOn(tester, find.text(ImportLabels.seePreview));
+      await tapOn(tester, find.text(l10n.importDecimalPoint));
+      expect(live(l10n.importAmountUnread), findsNWidgets(5));
+      await tapOn(tester, find.text(l10n.importSeePreview));
       expect(find.byType(ImportLivePreview), findsNothing);
-      expect(find.text(ImportLabels.misread), findsOneWidget);
+      expect(find.text(l10n.importMisread), findsOneWidget);
       expect(find.text('5 lignes illisibles'), findsOneWidget);
       expect(find.text('Rien à importer'), findsOneWidget);
 
-      await tapOn(tester, find.text(ImportLabels.back));
-      await tapOn(tester, find.text(ImportLabels.decimalComma));
-      await tapOn(tester, find.text(ImportLabels.seePreview));
-      expect(find.text(ImportLabels.misread), findsNothing);
+      await tapOn(tester, find.text(l10n.commonBack));
+      await tapOn(tester, find.text(l10n.importDecimalComma));
+      await tapOn(tester, find.text(l10n.importSeePreview));
+      expect(find.text(l10n.importMisread), findsNothing);
       expect(find.text('Importer 3 opérations'), findsOneWidget);
     },
   );
@@ -467,22 +467,22 @@ void main() {
     (tester) async {
       await _openFromAccounts(tester);
       expect(find.byType(DropTarget), findsNothing);
-      expect(find.text(ImportLabels.pickTitle), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.browse));
-      expect(find.text(ImportLabels.nextCsv), findsOneWidget);
+      expect(find.text(l10n.importPickTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.importBrowse));
+      expect(find.text(l10n.importNextCsv), findsOneWidget);
       await tapOn(tester, find.text('Continuer'));
       expect(find.byType(ImportLivePreview), findsNothing);
-      expect(find.text(FlowLabels.summary), findsOneWidget);
-      expect(find.text(ImportLabels.sample(4).toUpperCase()), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.seePreview));
+      expect(find.text(l10n.flowSummary), findsOneWidget);
+      expect(find.text(l10n.importSample(4).toUpperCase()), findsOneWidget);
+      await tapOn(tester, find.text(l10n.importSeePreview));
       // A table, the bank's label under the payee for want of room.
       expect(find.text('ÉTAT'), findsOneWidget);
       expect(find.text('LIBELLÉ BANCAIRE'), findsNothing);
       expect(find.text('PRLV SEPA EDF'), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.direct));
+      await tapOn(tester, find.text(l10n.importDirect));
       await tapOn(tester, find.text('Importer 3 opérations'));
-      expect(find.text(ImportLabels.backToBudget), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.backToBudget));
+      expect(find.text(l10n.commonBackToBudget), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonBackToBudget));
       expect(find.byType(BudgetScreen), findsOneWidget);
     },
   );
@@ -500,9 +500,9 @@ void main() {
         ..writeAsBytesSync(_bytes(_csv));
 
       await _openFromSidebar(tester);
-      final colors = Theme.of(tester.element(find.text(ImportLabels.dropTitle)))
+      final colors = Theme.of(tester.element(find.text(l10n.importDropTitle)))
           .extension<PeculeColors>()!;
-      final zone = tester.getCenter(find.text(ImportLabels.dropTitle));
+      final zone = tester.getCenter(find.text(l10n.importDropTitle));
 
       await _fromPlatform(tester, 'entered', [zone.dx, zone.dy]);
       expect(_dropZoneColor(tester), colors.accentSoft);
@@ -510,13 +510,13 @@ void main() {
       expect(_dropZoneColor(tester), colors.surface);
 
       await _dropOn(tester, zone, '${folder.path}/notes.pdf');
-      expect(find.text(ImportLabels.notStatement), findsOneWidget);
+      expect(find.text(l10n.importNotStatement), findsOneWidget);
       await _dropOn(tester, zone, '${folder.path}/absent.csv');
-      expect(find.text(ImportLabels.unreadableFile), findsOneWidget);
+      expect(find.text(l10n.importUnreadableFile), findsOneWidget);
 
       await _dropOn(tester, zone, statement.path);
       expect(_dropZoneColor(tester), colors.surface);
-      expect(find.text(ImportLabels.unreadableFile), findsNothing);
+      expect(find.text(l10n.importUnreadableFile), findsNothing);
       expect(
         find.descendant(
           of: find.byType(PickedFileCard),
@@ -526,7 +526,7 @@ void main() {
       );
       expect(find.textContaining('5 lignes'), findsWidgets);
       await tapOn(tester, find.text('Continuer'));
-      expect(find.text(ImportLabels.liveText(5)), findsOneWidget);
+      expect(find.text(l10n.importLiveText(5)), findsOneWidget);
     },
   );
 
@@ -558,23 +558,17 @@ void main() {
     overrides: [bankApiProvider.overrideWithValue((_) => FakeBankApi())],
     (tester) async {
       await _openFromAccounts(tester);
-      expect(
-        find.text(ImportLabels.synced('Banque Populaire')),
-        findsOneWidget,
-      );
-      expect(find.text(ImportLabels.manual), findsNWidgets(2));
-      await tapOn(tester, find.text(ImportLabels.browse));
+      expect(find.text(l10n.importSynced('Banque Populaire')), findsOneWidget);
+      expect(find.text(l10n.importManual), findsNWidgets(2));
+      await tapOn(tester, find.text(l10n.importBrowse));
       await tapOn(tester, find.text('Continuer'));
       expect(
         find.text('Enregistrer comme modèle pour Banque Populaire'),
         findsOneWidget,
       );
-      await tapOn(
-        tester,
-        find.text(ImportLabels.savePreset('Banque Populaire')),
-      );
-      await tapOn(tester, find.text(ImportLabels.seePreview));
-      await tapOn(tester, find.text(ImportLabels.importShort));
+      await tapOn(tester, find.text(l10n.importSavePreset('Banque Populaire')));
+      await tapOn(tester, find.text(l10n.importSeePreview));
+      await tapOn(tester, find.text(l10n.commonImport));
       expect(find.textContaining('Modèle de colonnes'), findsNothing);
     },
   );
@@ -585,7 +579,7 @@ void main() {
     picked: (name: 'export.qif', bytes: _bytes(_qif)),
     (tester) async {
       await _openFromAccounts(tester);
-      await tapOn(tester, find.text(ImportLabels.browse));
+      await tapOn(tester, find.text(l10n.importBrowse));
       await tapOn(tester, find.text('Continuer'));
       expect(
         find.text('Étape 2 sur 4 · Régler le format des dates'),
@@ -593,13 +587,13 @@ void main() {
       );
       expect(find.text('MM/JJ/AAAA'), findsOneWidget);
       expect(find.text("Exemple lu : 12/15'26 → 15 déc."), findsOneWidget);
-      expect(find.text(ImportLabels.fileColumns.toUpperCase()), findsNothing);
+      expect(find.text(l10n.importFileColumns.toUpperCase()), findsNothing);
 
       await tapOn(tester, find.text('MM/JJ/AAAA'));
       await tapOn(tester, find.text('JJ/MM/AAAA'));
-      expect(find.text(ImportLabels.datesUnread), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.seePreview));
-      expect(find.text(ImportLabels.misread), findsOneWidget);
+      expect(find.text(l10n.importDatesUnread), findsOneWidget);
+      await tapOn(tester, find.text(l10n.importSeePreview));
+      expect(find.text(l10n.importMisread), findsOneWidget);
       expect(find.text('1 nouvelle'), findsOneWidget);
       expect(find.text('1 ligne illisible'), findsOneWidget);
     },
@@ -611,13 +605,13 @@ void main() {
     picked: (name: 'releve.ofx', bytes: _bytes(_csv)),
     (tester) async {
       await _openFromAccounts(tester);
-      await tapOn(tester, find.text(ImportLabels.browse));
-      expect(find.text(ImportLabels.noLines), findsOneWidget);
+      await tapOn(tester, find.text(l10n.importBrowse));
+      expect(find.text(l10n.importNoLines), findsOneWidget);
       await tapOn(tester, find.text('Continuer'));
       expect(find.text('Étape 1 sur 3 · Choisir le fichier'), findsOneWidget);
       // Read as what it is, the file has lines.
       await tapOn(tester, find.text('CSV').first);
-      expect(find.text(ImportLabels.noLines), findsNothing);
+      expect(find.text(l10n.importNoLines), findsNothing);
       await tapOn(tester, find.text('Continuer'));
       expect(
         find.text('Étape 2 sur 4 · Associer les colonnes'),
@@ -639,28 +633,31 @@ void main() {
     ],
     (tester) async {
       await _openFromSidebar(tester);
-      await tapOn(tester, find.text(ImportLabels.browseDesktop));
+      await tapOn(tester, find.text(l10n.importBrowseDesktop));
       await tapOn(tester, find.text('Continuer'));
-      expect(find.text(ImportLabels.importFailed), findsNothing);
+      expect(find.text(l10n.importImportFailed), findsNothing);
       await tapOn(tester, find.text('Importer 1 opération'));
 
-      expect(find.text(ImportLabels.importFailed), findsOneWidget);
-      expect(find.text(ImportLabels.busy), findsNothing);
+      expect(find.text(l10n.importImportFailed), findsOneWidget);
+      expect(find.text(l10n.importBusy), findsNothing);
       expect(
         find.text('Étape 2 sur 3 · Vérifier avant d’importer'),
         findsNothing,
       );
-      expect(find.text(ImportLabels.stepPreview.$1), findsOneWidget);
+      expect(
+        find.text((l10n.budgetPreview, l10n.importStepPreview).$1),
+        findsOneWidget,
+      );
       final data = await _data(tester);
       expect(
         data.transactions.where((t) => t.bankLabel == 'CB MONOPRIX'),
         isEmpty,
       );
 
-      await tapOn(tester, find.text(ImportLabels.back));
+      await tapOn(tester, find.text(l10n.commonBack));
       await tapOn(tester, find.text('Continuer'));
-      expect(find.text(ImportLabels.importFailed), findsNothing);
-      await tapOn(tester, find.text(ImportLabels.close));
+      expect(find.text(l10n.importImportFailed), findsNothing);
+      await tapOn(tester, find.text(l10n.commonClose));
       expect(find.byType(ImportScreen), findsNothing);
     },
   );
@@ -677,14 +674,14 @@ void main() {
     ],
     (tester) async {
       await _openFromAccounts(tester);
-      await tapOn(tester, find.text(ImportLabels.browse));
+      await tapOn(tester, find.text(l10n.importBrowse));
       await tapOn(tester, find.text('Continuer'));
-      await tapOn(tester, find.text(ImportLabels.seePreview));
-      await tapOn(tester, find.text(ImportLabels.direct));
+      await tapOn(tester, find.text(l10n.importSeePreview));
+      await tapOn(tester, find.text(l10n.importDirect));
       await tapOn(tester, find.text('Importer 3 opérations'));
 
-      expect(find.text(ImportLabels.busy), findsNothing);
-      expect(find.text(ImportLabels.backToBudget), findsOneWidget);
+      expect(find.text(l10n.importBusy), findsNothing);
+      expect(find.text(l10n.commonBackToBudget), findsOneWidget);
       final data = await _data(tester);
       expect(
         data.transactions.where((t) => t.bankLabel == 'PRLV SEPA EDF'),
@@ -699,19 +696,19 @@ void main() {
     picked: (name: 'releve_2026-12.csv', bytes: _bytes(_csv)),
     (tester) async {
       await _openFromAccounts(tester);
-      await tapOn(tester, find.text(ImportLabels.browse));
+      await tapOn(tester, find.text(l10n.importBrowse));
       await scrollToTop(tester);
       await tapOn(tester, find.text('Continuer'));
-      await tapOn(tester, find.text(ImportLabels.change));
+      await tapOn(tester, find.text(l10n.commonEdit));
       await tester.tapAt(const Offset(20, 20));
       await settle(tester);
-      await tapOn(tester, find.text(ImportLabels.decimalPoint));
-      await tapOn(tester, find.text(ImportLabels.seePreview));
-      expect(find.text(ImportLabels.misread), findsOneWidget);
-      await tapOn(tester, find.text(ImportLabels.back));
-      await tapOn(tester, find.text(ImportLabels.decimalComma));
-      await tapOn(tester, find.text(ImportLabels.seePreview));
-      await tapOn(tester, find.text(ImportLabels.importShort));
+      await tapOn(tester, find.text(l10n.importDecimalPoint));
+      await tapOn(tester, find.text(l10n.importSeePreview));
+      expect(find.text(l10n.importMisread), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonBack));
+      await tapOn(tester, find.text(l10n.importDecimalComma));
+      await tapOn(tester, find.text(l10n.importSeePreview));
+      await tapOn(tester, find.text(l10n.commonImport));
       expect(find.text('2 opérations ajoutées'), findsOneWidget);
     },
   );
@@ -726,14 +723,14 @@ void main() {
     },
     (tester) async {
       await tapOn(tester, find.text('Plus'));
-      await tapOn(tester, find.text(Prefs.importFile));
-      expect(find.text(ImportLabels.noAccount), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonImportFile));
+      expect(find.text(l10n.importNoAccount), findsOneWidget);
       expect(find.textContaining('Étape'), findsNothing);
-      await tapOn(tester, find.text(ImportLabels.addAccount));
-      expect(find.text(BankLabels.manualChoice), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonAddAccount));
+      expect(find.text(l10n.commonManualAccount), findsOneWidget);
       await tester.tapAt(const Offset(20, 20));
       await settle(tester);
-      await tapOn(tester, find.bySemanticsLabel(ImportLabels.exit));
+      await tapOn(tester, find.bySemanticsLabel(l10n.commonBackToAccounts));
       expect(find.byType(ImportScreen), findsNothing);
     },
   );

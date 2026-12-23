@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/money.dart';
 import '../../data/budget_repository.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -29,14 +31,14 @@ class MovesPanel extends ConsumerWidget {
         category.id: category.name,
     };
     String name(String? id) =>
-        id == null ? BudgetLabels.toAssign : names[id] ?? '';
+        id == null ? l10n.commonLeftToAssign : names[id] ?? '';
     final now = ref.watch(clockProvider)();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: BudgetLabels.movesTool, subtitle: monthTitle(month)),
+        PanelHeader(title: l10n.budgetMovesTool, subtitle: monthTitle(month)),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
@@ -47,7 +49,7 @@ class MovesPanel extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
-                      BudgetLabels.noMoves,
+                      l10n.budgetNoMoves,
                       style: TextStyle(fontSize: 14, color: c.textSecondary),
                     ),
                   ),
@@ -66,8 +68,8 @@ class MovesPanel extends ConsumerWidget {
                             spacing: 2,
                             children: [
                               for (final (label, side) in [
-                                (BudgetLabels.from, move.from),
-                                (BudgetLabels.to, move.to),
+                                (l10n.budgetFrom, move.from),
+                                (l10n.budgetTo, move.to),
                               ])
                                 Row(
                                   spacing: 6,
@@ -126,8 +128,8 @@ class MovesPanel extends ConsumerWidget {
                                 );
                                 await repo.revertMove(move);
                               },
-                              semanticLabel: BudgetLabels.undoMove(
-                                move.amount,
+                              semanticLabel: l10n.budgetUndoMove(
+                                formatCents(move.amount),
                                 name(move.to),
                               ),
                               child: Container(
@@ -154,7 +156,7 @@ class MovesPanel extends ConsumerWidget {
                                         color: c.accentText,
                                       ),
                                       Text(
-                                        BudgetLabels.cancel,
+                                        l10n.budgetUndoTool,
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
@@ -178,7 +180,7 @@ class MovesPanel extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: PrimaryButton(
-            label: BudgetLabels.done,
+            label: l10n.commonDone,
             onTap: () => Navigator.of(context).pop(),
           ),
         ),

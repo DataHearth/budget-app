@@ -1,11 +1,5 @@
 part of 'ynab_screen.dart';
 
-const _dateOrderNames = {
-  DateOrder.dayFirst: Ynab.dayFirst,
-  DateOrder.monthFirst: Ynab.monthFirst,
-  DateOrder.yearFirst: Ynab.yearFirst,
-};
-
 class _Title extends StatelessWidget {
   const _Title(this.title, this.text);
 
@@ -235,25 +229,25 @@ class _SourceStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 22,
       children: [
-        const _Title(Ynab.sourceTitle, Ynab.sourceText),
+        _Title(l10n.ynabSourceTitle, l10n.ynabSourceText),
         Semantics(
           container: true,
-          label: Ynab.sourceGroup,
+          label: l10n.ynabSourceGroup,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 10,
             children: [
-              for (final (key, title, text, icon) in const [
+              for (final (key, title, text, icon) in [
                 (
                   YnabSource.file,
-                  Ynab.fileSource,
-                  Ynab.fileSourceText,
+                  l10n.ynabFileSource,
+                  l10n.ynabFileSourceText,
                   PcIcons.note,
                 ),
                 (
                   YnabSource.api,
-                  Ynab.apiSource,
-                  Ynab.apiSourceText,
+                  l10n.ynabApiSource,
+                  l10n.ynabApiSourceText,
                   PcIcons.key,
                 ),
               ])
@@ -341,13 +335,16 @@ class _SourceStep extends StatelessWidget {
                 spacing: 8,
                 children: [
                   PcIcon(PcIcons.upload, size: 24, color: c.textTertiary),
-                  const Text(
-                    Ynab.pickFile,
+                  Text(
+                    l10n.ynabPickFile,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
-                    Ynab.pickFileText,
+                    l10n.ynabPickFileText,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
@@ -396,7 +393,7 @@ class _SourceStep extends StatelessWidget {
                     ),
                     IconAction(
                       icon: const PcIcon(PcIcons.x),
-                      label: Ynab.removeFile,
+                      label: l10n.ynabRemoveFile,
                       onTap: onDrop,
                     ),
                   ],
@@ -405,12 +402,12 @@ class _SourceStep extends StatelessWidget {
               if (plan != null) ...[
                 for (final (label, value) in [
                   (
-                    Ynab.plan,
-                    Ynab.planFound(plan.months, plan.categories.length),
+                    l10n.ynabPlan,
+                    l10n.ynabPlanFound(plan.months, plan.categories.length),
                   ),
                   (
-                    Ynab.register,
-                    Ynab.registerFound(
+                    l10n.ynabRegister,
+                    l10n.ynabRegisterFound(
                       plan.transactions.length,
                       plan.accounts.length,
                     ),
@@ -454,7 +451,7 @@ class _SourceStep extends StatelessWidget {
                       Ynab.detected(
                         tabs: format.tabs,
                         decimalComma: format.decimalComma,
-                        dates: _dateOrderNames[format.dateOrder]!,
+                        dates: ImportLabels.dateOrder(format.dateOrder),
                       ),
                       style: TextStyle(
                         fontSize: 12.5,
@@ -467,7 +464,11 @@ class _SourceStep extends StatelessWidget {
             ],
           ),
         if (problem case final problem?) WarnNote(problem),
-        const _HowTo(Ynab.howFile, Ynab.fileHow),
+        _HowTo(l10n.ynabHowFile, [
+          l10n.ynabFileHow1,
+          l10n.ynabFileHow2,
+          l10n.ynabFileHow3,
+        ]),
       ],
     );
   }
@@ -488,7 +489,7 @@ class _SourceStep extends StatelessWidget {
           children: [
             ExcludeSemantics(
               child: Text(
-                Ynab.token,
+                l10n.ynabToken,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -501,7 +502,7 @@ class _SourceStep extends StatelessWidget {
               children: [
                 Expanded(
                   child: Semantics(
-                    label: Ynab.tokenField,
+                    label: l10n.ynabTokenField,
                     child: TextField(
                       controller: token,
                       obscureText: true,
@@ -512,7 +513,7 @@ class _SourceStep extends StatelessWidget {
                       style: const TextStyle(fontSize: 14).amount,
                       decoration: fieldDecoration(
                         context,
-                        hint: Ynab.tokenHint,
+                        hint: l10n.ynabTokenHint,
                       ),
                     ),
                   ),
@@ -534,10 +535,10 @@ class _SourceStep extends StatelessWidget {
                         if (tokenBusy) const SyncSpinner(),
                         Text(
                           tokenBusy
-                              ? Ynab.reading
+                              ? l10n.ynabReading
                               : plans != null
-                              ? Ynab.reread
-                              : Ynab.readPlans,
+                              ? l10n.ynabReread
+                              : l10n.ynabReadPlans,
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -554,12 +555,12 @@ class _SourceStep extends StatelessWidget {
         ),
         if (apiProblem case final problem?)
           WarnNote(switch (problem) {
-            YnabApiProblem.token => Ynab.badToken,
-            YnabApiProblem.tooMany => Ynab.tooMany,
-            YnabApiProblem.notFound => Ynab.notFound,
-            YnabApiProblem.unreachable => Ynab.unreachable,
+            YnabApiProblem.token => l10n.ynabBadToken,
+            YnabApiProblem.tooMany => l10n.ynabTooMany,
+            YnabApiProblem.notFound => l10n.ynabNotFound,
+            YnabApiProblem.unreachable => l10n.ynabUnreachable,
           }),
-        if (plans != null && plans.isEmpty) const WarnNote(Ynab.noPlans),
+        if (plans != null && plans.isEmpty) WarnNote(l10n.ynabNoPlans),
         if (plans != null && plans.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -578,7 +579,7 @@ class _SourceStep extends StatelessWidget {
                     const _Tick(),
                     Expanded(
                       child: Text(
-                        Ynab.plansFound(plans.length),
+                        l10n.ynabPlansFound(plans.length),
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
@@ -592,7 +593,7 @@ class _SourceStep extends StatelessWidget {
                   spacing: 6,
                   children: [
                     Text(
-                      Ynab.planToTake,
+                      l10n.ynabPlanToTake,
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -601,11 +602,11 @@ class _SourceStep extends StatelessWidget {
                     ),
                     SelectBox(
                       width: double.infinity,
-                      label: Ynab.planToTake,
-                      value: chosen?.name ?? Ynab.toChoose,
+                      label: l10n.ynabPlanToTake,
+                      value: chosen?.name ?? l10n.ynabToChoose,
                       onTap: () => showPicker<String>(
                         context,
-                        title: Ynab.planToTake,
+                        title: l10n.ynabPlanToTake,
                         selected: planId ?? '',
                         options: [
                           for (final p in plans)
@@ -615,7 +616,9 @@ class _SourceStep extends StatelessWidget {
                               subtitle: switch (DateTime.tryParse(
                                 p.modified ?? '',
                               )) {
-                                final day? => Ynab.modified(day.toLocal()),
+                                final day? => l10n.ynabModified(
+                                  dayMonthYear(day.toLocal()),
+                                ),
                                 null => null,
                               },
                             ),
@@ -628,8 +631,12 @@ class _SourceStep extends StatelessWidget {
               ],
             ),
           ),
-        const _HowTo(Ynab.howToken, Ynab.apiHow),
-        const _Note(PcIcons.shield, Ynab.tokenNote),
+        _HowTo(l10n.ynabHowToken, [
+          l10n.ynabApiHow1,
+          l10n.ynabApiHow2,
+          l10n.ynabApiHow3,
+        ]),
+        _Note(PcIcons.shield, l10n.ynabTokenNote),
       ],
     );
   }
@@ -642,15 +649,15 @@ class _Compare extends StatelessWidget {
   final bool api;
 
   /// 1 carried, 0 not in this source, 2 carried with a caveat.
-  static const _rows = [
-    (Ynab.compareAccounts, null, 1, 1),
-    (Ynab.comparePayees, null, 1, 1),
-    (Ynab.compareCategories, null, 1, 1),
-    (Ynab.compareSplits, Ynab.compareSplitsNote, 2, 2),
-    (Ynab.compareTypes, Ynab.compareTypesNote, 0, 1),
-    (Ynab.compareHidden, Ynab.compareHiddenNote, 0, 1),
-    (Ynab.compareGoals, null, 0, 1),
-    (Ynab.compareScheduled, null, 0, 1),
+  static List<(String, String?, int, int)> get _rows => [
+    (l10n.ynabCompareAccounts, null, 1, 1),
+    (l10n.ynabComparePayees, null, 1, 1),
+    (l10n.ynabCompareCategories, null, 1, 1),
+    (l10n.ynabCompareSplits, l10n.ynabCompareSplitsNote, 2, 2),
+    (l10n.ynabCompareTypes, l10n.ynabCompareTypesNote, 0, 1),
+    (l10n.ynabCompareHidden, l10n.ynabCompareHiddenNote, 0, 1),
+    (l10n.commonGoals, null, 0, 1),
+    (l10n.commonScheduledTransactions, null, 0, 1),
   ];
 
   @override
@@ -671,12 +678,11 @@ class _Compare extends StatelessWidget {
       ),
     );
     Widget mark(int value, bool lit, String source) => Semantics(
-      label:
-          '$source\u00A0: ${switch (value) {
-            1 => Ynab.carried,
-            2 => Ynab.partly,
-            _ => Ynab.notCarried,
-          }}',
+      label: l10n.ynabSourceMark(source, switch (value) {
+        1 => l10n.ynabCarried,
+        2 => l10n.ynabPartly,
+        _ => l10n.ynabNotCarried,
+      }),
       child: SizedBox(
         width: width,
         child: AnimatedOpacity(
@@ -697,9 +703,9 @@ class _Compare extends StatelessWidget {
       ),
     );
     return LabeledBlock(
-      Ynab.compareTitle,
+      l10n.ynabCompareTitle,
       Semantics(
-        label: Ynab.compareTable,
+        label: l10n.ynabCompareTable,
         container: true,
         child: LinedCard(
           large: true,
@@ -710,9 +716,9 @@ class _Compare extends StatelessWidget {
               padding: const EdgeInsets.only(left: 14, right: 6),
               child: Row(
                 children: [
-                  const Expanded(child: CapsLabel(Ynab.content)),
-                  head(Ynab.file, !api),
-                  head(Ynab.tokenShort, api),
+                  Expanded(child: CapsLabel(l10n.ynabContent)),
+                  head(l10n.commonFile, !api),
+                  head(l10n.ynabTokenShort, api),
                 ],
               ),
             ),
@@ -746,8 +752,8 @@ class _Compare extends StatelessWidget {
                         ],
                       ),
                     ),
-                    mark(file, !api, Ynab.file),
-                    mark(token, api, Ynab.tokenShort),
+                    mark(file, !api, l10n.commonFile),
+                    mark(token, api, l10n.ynabTokenShort),
                   ],
                 ),
               ),
@@ -786,12 +792,15 @@ class _ContentStep extends StatelessWidget {
       counts[t.accountId] = (counts[t.accountId] ?? 0) + 1;
     }
     final tiles = [
-      (plan.accounts.length, Ynab.tileAccounts),
-      (categories, Ynab.tileCategories),
-      (plan.transactions.length, Ynab.tileOperations),
-      (plan.months, Ynab.tileMonths),
+      (plan.accounts.length, l10n.ynabAccountWord(plan.accounts.length)),
+      (categories, l10n.ynabCategoryWord(categories)),
+      (
+        plan.transactions.length,
+        l10n.ynabOperationWord(plan.transactions.length),
+      ),
+      (plan.months, l10n.ynabMonthWord(plan.months)),
     ];
-    Widget tile((int, (String, String)) t) => Container(
+    Widget tile((int, String) t) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: c.surface,
@@ -810,10 +819,7 @@ class _ContentStep extends StatelessWidget {
               letterSpacing: -0.4,
             ).amount,
           ),
-          Text(
-            t.$1 > 1 ? t.$2.$2 : t.$2.$1,
-            style: TextStyle(fontSize: 12.5, color: c.textSecondary),
-          ),
+          Text(t.$2, style: TextStyle(fontSize: 12.5, color: c.textSecondary)),
         ],
       ),
     );
@@ -823,8 +829,8 @@ class _ContentStep extends StatelessWidget {
       spacing: 22,
       children: [
         _Title(
-          Ynab.contentTitle,
-          api ? Ynab.contentFromPlan(plan.name) : Ynab.contentFromFile,
+          l10n.ynabContentTitle,
+          api ? l10n.ynabContentFromPlan(plan.name) : l10n.ynabContentFromFile,
         ),
         if (roomy)
           Row(
@@ -843,8 +849,8 @@ class _ContentStep extends StatelessWidget {
             ],
           ),
         LabeledBlock(
-          Ynab.accounts,
-          aside: Ynab.accountsKept(kept.length, plan.accounts.length),
+          l10n.commonAccounts,
+          aside: l10n.ynabAccountsKept(kept.length, plan.accounts.length),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
@@ -874,7 +880,7 @@ class _ContentStep extends StatelessWidget {
               ),
               if (!api)
                 Text(
-                  Ynab.typeNote,
+                  l10n.ynabTypeNote,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.45,
@@ -885,8 +891,8 @@ class _ContentStep extends StatelessWidget {
           ),
         ),
         LabeledBlock(
-          Ynab.categories,
-          aside: Ynab.categoriesHint(plan.groups.length, categories),
+          l10n.commonCategories,
+          aside: l10n.ynabCategoriesHint(plan.groups.length, categories),
           LinedCard(
             large: true,
             children: [
@@ -933,9 +939,9 @@ class _ContentStep extends StatelessWidget {
                 ),
               ),
               for (final (from, to) in [
-                (Ynab.readyToAssign, Ynab.toAssign),
+                ('Inflow: Ready to Assign', l10n.commonLeftToAssign),
                 if (plan.cardCategories.isNotEmpty)
-                  (Ynab.cardPayments, Ynab.cardPaymentsTo),
+                  ('Credit Card Payments', l10n.ynabCardPaymentsTo),
               ])
                 Container(
                   constraints: const BoxConstraints(minHeight: 48),
@@ -985,7 +991,7 @@ class _ContentStep extends StatelessWidget {
               if (plan.hiddenCategories > 0)
                 Semantics(
                   toggled: choices.hidden,
-                  label: Ynab.takeHidden(plan.hiddenCategories),
+                  label: l10n.ynabTakeHidden(plan.hiddenCategories),
                   child: Tappable(
                     onTap: () =>
                         onChoices(choices.copyWith(hidden: !choices.hidden)),
@@ -1005,14 +1011,14 @@ class _ContentStep extends StatelessWidget {
                                 spacing: 1,
                                 children: [
                                   Text(
-                                    Ynab.takeHidden(plan.hiddenCategories),
+                                    l10n.ynabTakeHidden(plan.hiddenCategories),
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   Text(
-                                    Ynab.hiddenText(plan.hiddenCategories),
+                                    l10n.ynabHiddenText(plan.hiddenCategories),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       height: 1.4,
@@ -1033,7 +1039,7 @@ class _ContentStep extends StatelessWidget {
           ),
         ),
         LabeledBlock(
-          Ynab.words,
+          l10n.ynabWords,
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -1101,13 +1107,13 @@ class _AccountRow extends StatelessWidget {
     final c = context.colors;
     final tracking = kindOfType(type) == 'tracking';
     final tag = account.closed
-        ? Ynab.closed
+        ? l10n.ynabClosed
         : tracking
-        ? Ynab.tracking
+        ? l10n.commonTracking
         : null;
     final toggle = Semantics(
       toggled: on,
-      label: Ynab.take(account.name),
+      label: l10n.ynabTake(account.name),
       child: Tappable(
         onTap: onToggle,
         radius: 13,
@@ -1164,11 +1170,11 @@ class _AccountRow extends StatelessWidget {
     final select = SelectBox(
       width: roomy ? 176 : double.infinity,
       fontSize: roomy ? 13 : 13.5,
-      label: Ynab.typeOf(account.name),
+      label: l10n.ynabTypeOf(account.name),
       value: type,
       onTap: () => showPicker<String>(
         context,
-        title: Ynab.typeOf(account.name),
+        title: l10n.ynabTypeOf(account.name),
         selected: type,
         options: [for (final (t, _) in accountTypes) PickOption(t, t)],
         onPick: onType,
@@ -1274,19 +1280,19 @@ class _CheckStep extends StatelessWidget {
     final ranges = [
       (
         YnabRange.all,
-        Ynab.allHistory,
-        Ynab.allHistoryText(
+        l10n.ynabAllHistory,
+        l10n.ynabAllHistoryText(
           first.monthsUntil(Month.of(today)) + 1,
           '${monthName(first)} ${first.year}',
         ),
       ),
-      (YnabRange.year, Ynab.sinceYear(today.year), Ynab.sinceYearText),
-      (YnabRange.balances, Ynab.balancesOnly, Ynab.balancesOnlyText),
+      (YnabRange.year, l10n.ynabSinceYear(today.year), l10n.ynabSinceYearText),
+      (YnabRange.balances, l10n.ynabBalancesOnly, l10n.ynabBalancesOnlyText),
     ];
     final amountWidth = roomy ? 120.0 : 86.0;
     final amountStyle = TextStyle(fontSize: roomy ? 13.5 : 12.5);
     Widget mark(bool same) => Semantics(
-      label: same ? Ynab.same : Ynab.differ,
+      label: same ? l10n.ynabSame : l10n.ynabDiffer,
       child: Container(
         width: 20,
         height: 20,
@@ -1318,7 +1324,7 @@ class _CheckStep extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: ynab == null
                 ? Text(
-                    Ynab.notGiven,
+                    l10n.ynabNotGiven,
                     style: amountStyle.copyWith(color: c.textTertiary),
                   )
                 : Amount(ynab, style: amountStyle),
@@ -1372,9 +1378,9 @@ class _CheckStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 22,
       children: [
-        const _Title(Ynab.checkTitle, Ynab.checkText),
+        _Title(l10n.ynabCheckTitle, l10n.ynabCheckText),
         LabeledBlock(
-          Ynab.history,
+          l10n.ynabHistory,
           LinedCard(
             large: true,
             children: [
@@ -1422,7 +1428,7 @@ class _CheckStep extends StatelessWidget {
                           ),
                           Text.rich(
                             amountSpan(
-                              Ynab.operationsShort(
+                              l10n.ynabOperationsShort(
                                 _countFrom(
                                   plan,
                                   choices.copyWith(range: range),
@@ -1447,20 +1453,21 @@ class _CheckStep extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 6,
           children: [
-            const ExcludeSemantics(child: CapsLabel(Ynab.name)),
+            ExcludeSemantics(child: CapsLabel(l10n.commonBudgetName)),
             Semantics(
-              label: Ynab.name,
+              label: l10n.commonBudgetName,
               child: TextField(
                 controller: name,
                 onChanged: (_) => onName(),
                 inputFormatters: [LengthLimitingTextInputFormatter(60)],
                 style: TextStyle(fontSize: phone ? 15 : 14),
-                decoration: fieldDecoration(context)
-                    .copyWith(errorText: nameMissing ? Ynab.nameMissing : null),
+                decoration: fieldDecoration(context).copyWith(
+                  errorText: nameMissing ? l10n.ynabNameMissing : null,
+                ),
               ),
             ),
             Text(
-              Ynab.nameNote,
+              l10n.ynabNameNote,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
@@ -1469,9 +1476,9 @@ class _CheckStep extends StatelessWidget {
             ),
           ],
         ),
-        if (replaces) const _Note(PcIcons.undo, Ynab.replaceNote),
+        if (replaces) _Note(PcIcons.undo, l10n.ynabReplaceNote),
         LabeledBlock(
-          Ynab.balanceCheck,
+          l10n.ynabBalanceCheck,
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
@@ -1507,9 +1514,9 @@ class _CheckStep extends StatelessWidget {
                   ),
                 )
               else
-                WarnNote(Ynab.mismatch(check.differ)),
+                WarnNote(l10n.ynabMismatch(check.differ)),
               Semantics(
-                label: Ynab.balanceTable,
+                label: l10n.ynabBalanceTable,
                 container: true,
                 child: LinedCard(
                   large: true,
@@ -1524,9 +1531,9 @@ class _CheckStep extends StatelessWidget {
                           Expanded(
                             child: narrow
                                 ? const SizedBox()
-                                : const CapsLabel(Ynab.account),
+                                : CapsLabel(l10n.commonAccount),
                           ),
-                          for (final label in [Ynab.ynab, Ynab.pecule])
+                          for (final label in ['YNAB', appName])
                             SizedBox(
                               width: amountWidth,
                               child: Align(
@@ -1541,7 +1548,7 @@ class _CheckStep extends StatelessWidget {
                     for (final (label, ynab, pecule) in check.accounts)
                       row(label, ynab, pecule),
                     row(
-                      Ynab.toAssign,
+                      l10n.commonLeftToAssign,
                       check.ynabToAssign,
                       check.toAssign,
                       bold: true,
@@ -1550,10 +1557,10 @@ class _CheckStep extends StatelessWidget {
                 ),
               ),
               for (final note in [
-                if (check.ynabToAssign == null) Ynab.toAssignNotGiven,
+                if (check.ynabToAssign == null) l10n.ynabToAssignNotGiven,
                 if (toAssignOff && plan.cardCategories.isNotEmpty)
-                  Ynab.toAssignCards,
-                if (toAssignOff && changed) Ynab.toAssignChoices,
+                  l10n.ynabToAssignCards,
+                if (toAssignOff && changed) l10n.ynabToAssignChoices,
               ])
                 Text(
                   note,
@@ -1568,11 +1575,15 @@ class _CheckStep extends StatelessWidget {
         ),
         if (!api)
           LabeledBlock(
-            Ynab.todo,
+            l10n.ynabTodo,
             _Todo(
-              items: const [
-                (PcIcons.target, Ynab.todoGoals, Ynab.todoGoalsText),
-                (PcIcons.repeat, Ynab.todoScheduled, Ynab.todoScheduledText),
+              items: [
+                (PcIcons.target, l10n.commonGoals, l10n.ynabTodoGoalsText),
+                (
+                  PcIcons.repeat,
+                  l10n.commonScheduledTransactions,
+                  l10n.ynabTodoScheduledText,
+                ),
               ],
               onUseToken: onUseToken,
             ),
@@ -1580,19 +1591,19 @@ class _CheckStep extends StatelessWidget {
         else if (plan.skippedGoals.isNotEmpty ||
             plan.skippedScheduled.isNotEmpty)
           LabeledBlock(
-            Ynab.todo,
+            l10n.ynabTodo,
             _Todo(
               items: [
                 if (plan.skippedGoals.isNotEmpty)
                   (
                     PcIcons.target,
-                    Ynab.skippedGoals(plan.skippedGoals.length),
+                    l10n.ynabSkippedGoals(plan.skippedGoals.length),
                     Ynab.skippedGoalsText(plan.skippedGoals),
                   ),
                 if (plan.skippedScheduled.isNotEmpty)
                   (
                     PcIcons.repeat,
-                    Ynab.skippedScheduled(plan.skippedScheduled.length),
+                    l10n.ynabSkippedScheduled(plan.skippedScheduled.length),
                     Ynab.skippedScheduledText(plan.skippedScheduled),
                   ),
               ],
@@ -1601,11 +1612,11 @@ class _CheckStep extends StatelessWidget {
         else
           _Note(
             PcIcons.check,
-            Ynab.allIn(plan.goals, plan.scheduled.length),
+            l10n.ynabAllIn(plan.goals, plan.scheduled.length),
             iconColor: c.ok,
             outlined: true,
           ),
-        if (failed) const WarnNote(Ynab.failed),
+        if (failed) WarnNote(l10n.ynabFailed),
       ],
     );
   }
@@ -1675,7 +1686,7 @@ class _Todo extends StatelessWidget {
                   PcIcon(PcIcons.key, size: 16, color: c.accentText),
                   Expanded(
                     child: Text(
-                      Ynab.useToken,
+                      l10n.ynabUseToken,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -1738,14 +1749,17 @@ class _DoneStep extends StatelessWidget {
               ),
               Semantics(
                 header: true,
-                child: const Text(
-                  Ynab.doneTitle,
+                child: Text(
+                  l10n.ynabDoneTitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               Text(
-                done.match ? Ynab.doneMatch : Ynab.doneText,
+                done.match ? l10n.ynabDoneMatch : l10n.ynabDoneText,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -1758,16 +1772,16 @@ class _DoneStep extends StatelessWidget {
                 large: true,
                 children: [
                   for (final (label, value) in [
-                    (Ynab.doneAccounts, thousands(done.accounts)),
-                    (Ynab.doneCategories, thousands(done.categories)),
+                    (l10n.commonAccounts, thousands(done.accounts)),
+                    (l10n.commonCategories, thousands(done.categories)),
                     (
-                      Ynab.doneOperations,
+                      l10n.commonTransactions,
                       done.operations == 0
-                          ? Ynab.openingsOnly
+                          ? l10n.ynabOpeningsOnly
                           : thousands(done.operations),
                     ),
                     if (extras != null)
-                      (Ynab.doneExtras, '${extras.$1} · ${extras.$2}'),
+                      (l10n.ynabDoneExtras, '${extras.$1} · ${extras.$2}'),
                   ])
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -1799,7 +1813,7 @@ class _DoneStep extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              PrimaryButton(label: Ynab.openBudget, onTap: onOpenBudget),
+              PrimaryButton(label: l10n.ynabOpenBudget, onTap: onOpenBudget),
               if (onOpenBank != null)
                 Tappable(
                   onTap: onOpenBank,
@@ -1813,14 +1827,14 @@ class _DoneStep extends StatelessWidget {
                         context.metrics.radius,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       spacing: 8,
                       children: [
-                        PcIcon(PcIcons.sync, size: 16),
+                        const PcIcon(PcIcons.sync, size: 16),
                         Text(
-                          Ynab.openBank,
-                          style: TextStyle(
+                          l10n.ynabOpenBank,
+                          style: const TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1836,7 +1850,7 @@ class _DoneStep extends StatelessWidget {
                     height: 44,
                     alignment: Alignment.center,
                     child: Text(
-                      Ynab.openDevices,
+                      l10n.ynabOpenDevices,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,

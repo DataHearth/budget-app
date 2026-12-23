@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/preferences.dart';
 import '../../app/sealed_backup.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
-import '../labels.dart';
 import '../panel.dart';
 import 'lock.dart';
 
@@ -38,11 +38,11 @@ class _SetPasswordState extends ConsumerState<_SetPassword> {
   Future<void> _save() async {
     if (_busy) return;
     if (_password.text.length < 8) {
-      setState(() => _error = Prefs.passwordShort);
+      setState(() => _error = l10n.settingsPasswordShort);
       return;
     }
     if (_password.text != _again.text) {
-      setState(() => _error = Prefs.passwordDiffers);
+      setState(() => _error = l10n.settingsPasswordDiffers);
       return;
     }
     setState(() {
@@ -61,23 +61,27 @@ class _SetPasswordState extends ConsumerState<_SetPassword> {
   @override
   Widget build(BuildContext context) {
     return _Panel(
-      title: Prefs.setPassword,
-      text: Prefs.setPasswordText,
+      title: l10n.settingsSetPassword,
+      text: l10n.settingsSetPasswordText,
       children: [
         SecretField(
-          label: Prefs.password,
+          label: l10n.settingsPassword,
           controller: _password,
           autofocus: true,
           digits: false,
         ),
         SecretField(
-          label: Prefs.passwordAgain,
+          label: l10n.settingsPasswordAgain,
           controller: _again,
           error: _error,
           onSubmitted: (_) => _save(),
           digits: false,
         ),
-        PrimaryButton(label: Prefs.passwordSave, onTap: _save, busy: _busy),
+        PrimaryButton(
+          label: l10n.settingsPasswordSave,
+          onTap: _save,
+          busy: _busy,
+        ),
       ],
     );
   }
@@ -125,7 +129,7 @@ class _AskPasswordState extends State<_AskPassword> {
     if (!mounted) return;
     if (backup != null) return Navigator.of(context).pop(backup);
     setState(() {
-      _error = Prefs.wrongPassword;
+      _error = l10n.settingsWrongPassword;
       _busy = false;
     });
   }
@@ -133,18 +137,22 @@ class _AskPasswordState extends State<_AskPassword> {
   @override
   Widget build(BuildContext context) {
     return _Panel(
-      title: Prefs.restoreSealed,
-      text: Prefs.restoreSealedText,
+      title: l10n.settingsRestoreSealed,
+      text: l10n.settingsRestoreSealedText,
       children: [
         SecretField(
-          label: Prefs.password,
+          label: l10n.settingsPassword,
           controller: _password,
           autofocus: true,
           error: _error,
           onSubmitted: (_) => _open(),
           digits: false,
         ),
-        PrimaryButton(label: Prefs.restoreOpen, onTap: _open, busy: _busy),
+        PrimaryButton(
+          label: l10n.settingsRestoreOpen,
+          onTap: _open,
+          busy: _busy,
+        ),
       ],
     );
   }

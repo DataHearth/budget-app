@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -20,7 +21,7 @@ TransactionRow? categoryPart(TransactionRow t, String category) {
 /// The category a register shows for [t]: its own, or how many it is split
 /// between.
 String? splitCategoryLabel(TransactionRow t) =>
-    t.isSplit ? TxnLabels.splitShort(t.splitShares.length) : null;
+    t.isSplit ? l10n.transactionSplitShort(t.splitShares.length) : null;
 
 /// Says a transaction of a register is split between categories.
 class SplitMark extends StatelessWidget {
@@ -29,7 +30,7 @@ class SplitMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: TxnLabels.splitMark,
+      label: l10n.transactionSplitMark,
       child: PcIcon(
         PcIcons.split,
         size: 16,
@@ -54,7 +55,7 @@ class SplitDetail extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 2,
       children: [
-        const CapsLabel(TxnLabels.split),
+        CapsLabel(l10n.transactionSplit),
         for (final share in t.splitShares)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8),

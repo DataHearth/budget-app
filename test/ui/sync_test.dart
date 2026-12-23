@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/device_sync.dart';
 import 'package:pecule/app/preferences.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/sync/address.dart';
 import 'package:pecule/sync/pairing.dart';
 import 'package:pecule/sync/problem.dart';
@@ -49,14 +50,14 @@ void main() {
     overrides: [fakeSync(() => start(syncState()))],
     (tester) async {
       await tapOn(tester, find.text('Plus'));
-      expect(find.text(Prefs.onlyHere), findsOneWidget);
+      expect(find.text(l10n.settingsOnlyHere), findsOneWidget);
       expect(find.text('Aucun autre appareil · sauvegardes'), findsOneWidget);
-      await tapOn(tester, find.text(Prefs.devices));
-      expect(find.text(SyncLabels.stateAlone), findsOneWidget);
+      await tapOn(tester, find.text(l10n.settingsDevices));
+      expect(find.text(l10n.syncStateAlone), findsOneWidget);
       expect(find.text(SyncLabels.state(SyncStanding.alone)), findsOneWidget);
-      expect(_button(tester, SyncLabels.syncCta).onTap, isNull);
-      expect(_label(SyncLabels.add), findsOneWidget);
-      expect(find.text(Prefs.backupNow), findsOneWidget);
+      expect(_button(tester, l10n.commonSync).onTap, isNull);
+      expect(_label(l10n.syncAdd), findsOneWidget);
+      expect(find.text(l10n.settingsBackupNow), findsOneWidget);
     },
   );
 
@@ -68,7 +69,7 @@ void main() {
       await tapOn(tester, find.text('Plus'));
       expect(find.text('Appareils à jour · il y a 2\u00A0min'), findsOneWidget);
       expect(find.text('2 appareils appairés · sauvegardes'), findsOneWidget);
-      await tapOn(tester, find.text(Prefs.devices));
+      await tapOn(tester, find.text(l10n.settingsDevices));
       expect(
         find.text('Sur ce Wi-Fi · synchronisé il y a 2\u00A0min'),
         findsOneWidget,
@@ -89,20 +90,20 @@ void main() {
       );
       expect(find.text('À jour'), findsOneWidget);
 
-      await tapOn(tester, find.text(SyncLabels.syncCta));
+      await tapOn(tester, find.text(l10n.commonSync));
       expect(sync.asked, ['syncNow']);
       sync.show(
         syncState(devices: [deviceStatus(phone, syncing: true), _devices[1]]),
       );
       await settle(tester);
-      expect(find.text(SyncLabels.exchanging), findsOneWidget);
+      expect(find.text(l10n.syncExchanging), findsOneWidget);
       expect(find.text('En cours'), findsOneWidget);
-      expect(_button(tester, SyncLabels.syncing).onTap, isNull);
+      expect(_button(tester, l10n.syncSyncing).onTap, isNull);
 
       sync.show(syncState(devices: [_devices[1]]));
       await settle(tester);
       expect(find.text('En attente'), findsOneWidget);
-      expect(find.textContaining(SyncLabels.stateAway), findsOneWidget);
+      expect(find.textContaining(l10n.syncStateAway), findsOneWidget);
     },
   );
 
@@ -126,7 +127,7 @@ void main() {
       ),
     ],
     (tester) async {
-      await _open(tester, Prefs.devices);
+      await _open(tester, l10n.settingsDevices);
       expect(
         find.text(
           'Sur ce Wi-Fi, sans réponse · synchronisé il y a 3 jours · '
@@ -177,8 +178,8 @@ void main() {
     ],
     (tester) async {
       await tapOn(tester, find.text('Plus'));
-      expect(find.text(SyncLabels.elsewhere), findsOneWidget);
-      await tapOn(tester, find.text(Prefs.devices));
+      expect(find.text(l10n.syncElsewhere), findsOneWidget);
+      await tapOn(tester, find.text(l10n.settingsDevices));
       expect(
         find.text(
           'Un autre budget y est ouvert · synchronisé il y a 2\u00A0min · '
@@ -186,7 +187,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining(SyncLabels.stateElsewhere), findsOneWidget);
+      expect(find.textContaining(l10n.syncStateElsewhere), findsOneWidget);
       expect(find.text('En attente'), findsOneWidget);
     },
   );
@@ -196,7 +197,7 @@ void main() {
     _phone,
     overrides: [fakeSync(() => start(syncState(devices: _devices)))],
     (tester) async {
-      await _open(tester, Prefs.devices);
+      await _open(tester, l10n.settingsDevices);
       for (final problem in SyncProblem.values) {
         sync.show(
           syncState(
@@ -234,12 +235,12 @@ void main() {
         syncState(devices: [_devices[1]], problem: SyncProblem.unreachable),
       );
       await settle(tester);
-      expect(find.text(SyncLabels.nobody), findsOneWidget);
+      expect(find.text(l10n.syncNobody), findsOneWidget);
       sync.show(
         syncState(devices: _devices, problem: SyncProblem.cannotListen),
       );
       await settle(tester);
-      expect(find.text(SyncLabels.cannotListen), findsOneWidget);
+      expect(find.text(l10n.syncCannotListen), findsOneWidget);
     },
   );
 
@@ -248,7 +249,7 @@ void main() {
     _phone,
     overrides: [fakeSync(() => start(syncState(devices: _devices)))],
     (tester) async {
-      await _open(tester, Prefs.devices);
+      await _open(tester, l10n.settingsDevices);
       final field = find.widgetWithText(TextField, 'Portable du bureau');
       await tester.enterText(field, 'Portable');
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -260,9 +261,9 @@ void main() {
       expect(sync.asked, ['rename Portable', 'rename ']);
       expect(field, findsOneWidget);
 
-      await tapOn(tester, find.text(SyncLabels.visible));
+      await tapOn(tester, find.text(l10n.syncVisible));
       expect(_prefs(tester).syncVisible, isFalse);
-      await tapOn(tester, find.text(SyncLabels.auto));
+      await tapOn(tester, find.text(l10n.syncAuto));
       expect(_prefs(tester).syncAuto, isFalse);
     },
   );
@@ -272,15 +273,15 @@ void main() {
     _phone,
     overrides: [fakeSync(() => start(syncState(devices: _devices)))],
     (tester) async {
-      await _open(tester, Prefs.devices);
-      final remove = _label(SyncLabels.removeDevice(phone.name));
+      await _open(tester, l10n.settingsDevices);
+      final remove = _label(l10n.onboardingRemoveGroup(phone.name));
       await tapOn(tester, remove);
-      expect(find.text(SyncLabels.removeTitle(phone.name)), findsOneWidget);
+      expect(find.text(l10n.syncRemoveTitle(phone.name)), findsOneWidget);
       expect(find.text(SyncLabels.removeText(others: true)), findsOneWidget);
-      await tapOn(tester, find.text(Prefs.cancel));
+      await tapOn(tester, find.text(l10n.commonCancel));
       expect(sync.asked, isEmpty);
       await tapOn(tester, remove);
-      await tapOn(tester, find.text(SyncLabels.removeConfirm));
+      await tapOn(tester, find.text(l10n.syncRemoveConfirm));
       expect(sync.asked, ['remove tel']);
     },
   );
@@ -290,27 +291,27 @@ void main() {
     _phone,
     overrides: [fakeSync(() => start(syncState()))],
     (tester) async {
-      await _open(tester, Prefs.devices);
-      await tapOn(tester, _label(SyncLabels.add));
+      await _open(tester, l10n.settingsDevices);
+      await tapOn(tester, _label(l10n.syncAdd));
       expect(sync.asked, ['host']);
-      expect(find.text(SyncLabels.preparing), findsOneWidget);
+      expect(find.text(l10n.syncPreparing), findsOneWidget);
 
       sync.showHosting(offer(const PairingWaiting()));
       await settle(tester);
       expect(find.byType(QrCodeView), findsOneWidget);
-      expect(_label(SyncLabels.qr), findsOneWidget);
+      expect(_label(l10n.syncQr), findsOneWidget);
       expect(find.text('192.168.1.24:47800'), findsOneWidget);
       expect(find.textContaining('4827-9153', findRichText: true), findsOne);
-      expect(find.text(SyncLabels.waiting), findsOneWidget);
+      expect(find.text(l10n.syncWaiting), findsOneWidget);
 
       sync.showHosting(offer(const PairingCompare(tablet, '482917')));
       await settle(tester);
-      expect(find.text(SyncLabels.asks(tablet.name)), findsOneWidget);
+      expect(find.text(l10n.syncAsks(tablet.name)), findsOneWidget);
       expect(find.text('482\u00A0917'), findsOneWidget);
       expect(_label('4 8 2 9 1 7'), findsOneWidget);
-      await tapOn(tester, find.text(SyncLabels.refuse));
+      await tapOn(tester, find.text(l10n.syncRefuse));
       expect(sync.asked.last, 'refuse');
-      expect(_button(tester, SyncLabels.accept).onTap, isNull);
+      expect(_button(tester, l10n.syncAccept).onTap, isNull);
 
       sync.showHosting(
         offer(
@@ -323,15 +324,15 @@ void main() {
 
       sync.showHosting(offer(const PairingCompare(tablet, '103002')));
       await settle(tester);
-      await tapOn(tester, find.text(SyncLabels.accept));
+      await tapOn(tester, find.text(l10n.syncAccept));
       expect(sync.asked.last, 'accept 103002');
-      expect(_button(tester, SyncLabels.accept).onTap, isNull);
+      expect(_button(tester, l10n.syncAccept).onTap, isNull);
       sync.showHosting(
         offer(const PairingCompare(tablet, '103002', asked: false)),
       );
       await settle(tester);
-      expect(find.text(SyncLabels.accept), findsNothing);
-      expect(find.text(SyncLabels.confirmThere(tablet.name)), findsOneWidget);
+      expect(find.text(l10n.syncAccept), findsNothing);
+      expect(find.text(l10n.syncConfirmThere(tablet.name)), findsOneWidget);
 
       // It left before the end: nothing else shows until the user says so.
       sync.showHosting(
@@ -344,20 +345,20 @@ void main() {
         ),
       );
       await settle(tester);
-      expect(find.text(SyncLabels.held), findsOneWidget);
-      expect(find.text(SyncLabels.waiting), findsNothing);
-      await reveal(tester, find.text(SyncLabels.reopen));
-      await tapOn(tester, find.text(SyncLabels.reopen));
+      expect(find.text(l10n.syncHeld), findsOneWidget);
+      expect(find.text(l10n.syncWaiting), findsNothing);
+      await reveal(tester, find.text(l10n.syncReopen));
+      await tapOn(tester, find.text(l10n.syncReopen));
       expect(sync.asked.last, 'reopen');
       sync.showHosting(offer(PairingAccepted(pairedWith(tablet))));
       await settle(tester);
       expect(find.byType(PairPanel), findsNothing);
-      expect(find.text(SyncLabels.joined(tablet.name)), findsOneWidget);
+      expect(find.text(l10n.syncJoined(tablet.name)), findsOneWidget);
       expect(sync.asked.last, 'stopHosting');
       // The end of the exchange must not close anything else.
       sync.showHosting(offer(PairingDone(pairedWith(tablet))));
       await settle(tester);
-      expect(find.text(SyncLabels.thisDevice.toUpperCase()), findsOneWidget);
+      expect(find.text(l10n.syncThisDevice.toUpperCase()), findsOneWidget);
       // The confirmation goes away on its own.
       await tester.pump(const Duration(seconds: 3));
     },
@@ -369,29 +370,29 @@ void main() {
     prefs: const {'sync_visible': 'false'},
     overrides: [fakeSync(() => start(syncState()))],
     (tester) async {
-      await _open(tester, Prefs.devices);
-      await tapOn(tester, _label(SyncLabels.add));
-      expect(find.text(SyncLabels.hidden), findsOneWidget);
+      await _open(tester, l10n.settingsDevices);
+      await tapOn(tester, _label(l10n.syncAdd));
+      expect(find.text(l10n.syncHidden), findsOneWidget);
       sync.showHosting(offer(const PairingWaiting(), addresses: const []));
       await settle(tester);
-      expect(find.text(SyncLabels.noNetwork), findsOneWidget);
-      await tapOn(tester, find.text(SyncLabels.retry));
+      expect(find.text(l10n.syncNoNetwork), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonRetry));
       sync.showHosting(
         offer(const PairingWaiting(), addresses: const []),
         problem: SyncProblem.cannotListen,
       );
       await settle(tester);
-      expect(find.text(SyncLabels.cannotListen), findsOneWidget);
+      expect(find.text(l10n.syncCannotListen), findsOneWidget);
 
       for (final problem in SyncProblem.values) {
         sync.showHosting(offer(PairingFailed(problem)));
         await settle(tester);
         expect(find.text(SyncLabels.hostProblem(problem)), findsOneWidget);
       }
-      await tapOn(tester, find.text(SyncLabels.newCode));
+      await tapOn(tester, find.text(l10n.syncNewCode));
       expect(sync.asked, ['host', 'host', 'host']);
 
-      await tapOn(tester, _label(CommonLabels.close));
+      await tapOn(tester, _label(l10n.commonClose));
       expect(sync.asked.last, 'stopHosting');
       expect(find.byType(PairPanel), findsNothing);
     },
@@ -404,14 +405,14 @@ void main() {
       _phone,
       overrides: [fakeSync(() => start(syncState()))],
       (tester) async {
-        await _open(tester, Prefs.devices);
+        await _open(tester, l10n.settingsDevices);
         if (locks) {
           final prefs = ProviderScope.containerOf(
             tester.element(find.byType(Scaffold).first),
           ).read(preferencesProvider.notifier);
           await tester.runAsync(() => prefs.set('lock_hash', 'x'));
         }
-        await tapOn(tester, _label(SyncLabels.add));
+        await tapOn(tester, _label(l10n.syncAdd));
         for (final state in [
           AppLifecycleState.inactive,
           AppLifecycleState.hidden,
@@ -430,9 +431,9 @@ void main() {
   testApp('the security section says how the exchanges are encrypted', _phone, (
     tester,
   ) async {
-    await _open(tester, Prefs.security);
-    expect(find.text(SyncLabels.encryptedDesc), findsOneWidget);
-    expect(find.text(SyncLabels.encryptedTag), findsOneWidget);
+    await _open(tester, l10n.settingsSecurity);
+    expect(find.text(l10n.syncEncryptedDesc), findsOneWidget);
+    expect(find.text(l10n.syncEncryptedTag), findsOneWidget);
   });
 
   testApp(
@@ -440,12 +441,15 @@ void main() {
     _phone,
     overrides: [fakeSync(() => start(syncState(devices: _devices)))],
     (tester) async {
-      await _open(tester, Prefs.devices);
-      expect(find.textContaining(Prefs.restoreDevices), findsOneWidget);
-      await tapOn(tester, _label(Prefs.backHome));
-      await tapOn(tester, find.text(Prefs.data));
-      await tapOn(tester, find.text(Prefs.deleteBudgetCta));
-      expect(find.textContaining(Prefs.deleteBudgetDevices), findsOneWidget);
+      await _open(tester, l10n.settingsDevices);
+      expect(find.textContaining(l10n.settingsRestoreDevices), findsOneWidget);
+      await tapOn(tester, _label(l10n.settingsBackHome));
+      await tapOn(tester, find.text(l10n.settingsData));
+      await tapOn(tester, find.text(l10n.settingsDeleteBudgetCta));
+      expect(
+        find.textContaining(l10n.settingsDeleteBudgetDevices),
+        findsOneWidget,
+      );
     },
   );
 
@@ -460,25 +464,27 @@ void main() {
         await settle(tester);
         expect(find.text(line), findsOneWidget);
         expect(
-          tester.getSemantics(_label(Prefs.switchBudget('Budget perso'))),
+          tester.getSemantics(
+            _label(l10n.settingsSwitchBudget('Budget perso')),
+          ),
           isSemantics(value: line),
         );
       }
 
-      await expectLine(Prefs.onlyHere, const []);
-      await expectLine(SyncLabels.running, [
+      await expectLine(l10n.settingsOnlyHere, const []);
+      await expectLine(l10n.syncRunning, [
         deviceStatus(phone, syncing: true, problem: SyncProblem.timeout),
       ]);
       await expectLine(SyncLabels.upToDate(null), _devices);
-      await expectLine(SyncLabels.away, [_devices[1]]);
-      await expectLine(SyncLabels.away, [
+      await expectLine(l10n.syncAway, [_devices[1]]);
+      await expectLine(l10n.syncAway, [
         deviceStatus(phone, problem: SyncProblem.unreachable),
       ]);
-      await expectLine(SyncLabels.failing, [
+      await expectLine(l10n.syncFailing, [
         _devices[0],
         deviceStatus(tablet, near: false, problem: SyncProblem.wrongKey),
       ]);
-      await expectLine(SyncLabels.behind, [deviceStatus(phone, waiting: 1)]);
+      await expectLine(l10n.syncBehind, [deviceStatus(phone, waiting: 1)]);
     },
   );
 
@@ -500,7 +506,7 @@ void main() {
           tester,
           find.text(size.width < 600 ? 'Plus' : 'Réglages').last,
         );
-        await tapOn(tester, find.text(Prefs.devices).last);
+        await tapOn(tester, find.text(l10n.settingsDevices).last);
         sync.show(
           syncState(
             devices: [
@@ -516,9 +522,9 @@ void main() {
           ),
         );
         await settle(tester);
-        await reveal(tester, find.text(SyncLabels.auto));
+        await reveal(tester, find.text(l10n.syncAuto));
         await settle(tester);
-        await tapOn(tester, _label(SyncLabels.add).last);
+        await tapOn(tester, _label(l10n.syncAdd).last);
         const two = [
           SyncAddress('192.168.100.124'),
           SyncAddress('172.31.255.254', 50123),
@@ -530,7 +536,7 @@ void main() {
         );
         await settle(tester);
         // In sight without scrolling: nothing else says that it came.
-        expect(find.text(SyncLabels.accept).hitTestable(), findsOneWidget);
+        expect(find.text(l10n.syncAccept).hitTestable(), findsOneWidget);
         sync.showHosting(
           offer(
             const PairingCompare(tablet, '482917', asked: false),

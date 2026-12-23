@@ -7,6 +7,7 @@ import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -103,7 +104,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: CommonLabels.undo(undoable),
+            label: l10n.commonUndo(undoable),
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
@@ -142,9 +143,9 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
             children: [
               Semantics(
                 header: true,
-                child: const Text(
-                  AccountLabels.title,
-                  style: TextStyle(
+                child: Text(
+                  l10n.commonAccounts,
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
@@ -163,18 +164,18 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                       spacing: 16,
                       children: [
                         _Figure(
-                          AccountLabels.netWorth,
+                          l10n.commonNetWorth,
                           assets - debts,
                           size: 16,
                           bold: true,
                         ),
                         if (allFigures) ...[
                           _Figure(
-                            AccountLabels.assets,
+                            l10n.commonAssets,
                             assets,
                             color: c.textSecondary,
                           ),
-                          _Figure(AccountLabels.debts, debts, color: c.bad),
+                          _Figure(l10n.commonDebts, debts, color: c.bad),
                         ],
                       ],
                     ),
@@ -183,13 +184,13 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
               ),
               ?undo,
               ToolButton(
-                label: AccountLabels.importFile,
+                label: l10n.commonImportFile,
                 icon: PcIcons.upload,
                 iconOnly: !labelled,
                 onTap: () => widget.onImport(selected?.account.id),
               ),
               ToolButton(
-                label: AccountLabels.add,
+                label: l10n.commonAddAccount,
                 icon: PcIcons.plus,
                 kind: ToolKind.primary,
                 iconOnly: !labelled,
@@ -250,7 +251,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           ),
           if (preview != null)
             Semantics(
-              label: AccountLabels.selected,
+              label: l10n.accountsSelected,
               container: true,
               child: Container(
                 width: 272,
@@ -315,7 +316,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 child: preview == null
                     ? const SizedBox()
                     : Semantics(
-                        label: AccountLabels.selected,
+                        label: l10n.accountsSelected,
                         container: true,
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.all(28),
@@ -376,9 +377,9 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: const Text(
-                      AccountLabels.title,
-                      style: TextStyle(
+                    child: Text(
+                      l10n.commonAccounts,
+                      style: const TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
@@ -389,7 +390,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 ?undo,
                 IconAction(
                   icon: const PcIcon(PcIcons.plus, size: 24),
-                  label: AccountLabels.add,
+                  label: l10n.commonAddAccount,
                   onTap: add,
                 ),
               ],
@@ -408,7 +409,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                     children: [
                       Expanded(
                         child: _Figure(
-                          AccountLabels.netWorth,
+                          l10n.commonNetWorth,
                           assets - debts,
                           size: 26,
                           bold: true,
@@ -418,8 +419,8 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         spacing: 3,
                         children: [
-                          _Inline(AccountLabels.assets, assets, c.text),
-                          _Inline(AccountLabels.debts, debts, c.bad),
+                          _Inline(l10n.commonAssets, assets, c.text),
+                          _Inline(l10n.commonDebts, debts, c.bad),
                         ],
                       ),
                     ],
@@ -433,29 +434,29 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                     children: [
                       _Shortcut(
                         icon: PcIcons.inbox,
-                        label: AccountLabels.review,
-                        sub: AccountLabels.reviewSub(toReview),
+                        label: l10n.commonToReview,
+                        sub: l10n.accountsReviewSub(toReview),
                         badge: toReview,
                         onTap: () =>
                             widget.onShowAcross(RegisterFilter.toReview),
                       ),
                       _Shortcut(
                         icon: PcIcons.repeat,
-                        label: Planned.tab,
+                        label: l10n.commonScheduled,
                         sub: next == null
-                            ? Planned.none
-                            : Planned.nextOne(
+                            ? l10n.scheduledNone
+                            : l10n.scheduledNextOne(
                                 next.payee.isEmpty
-                                    ? Planned.noPayee
+                                    ? l10n.commonNoPayee
                                     : next.payee,
-                                parseDay(next.date!),
+                                dayMonth(parseDay(next.date!)),
                               ),
                         onTap: widget.onOpenScheduled,
                       ),
                       _Shortcut(
                         icon: PcIcons.upload,
-                        label: AccountLabels.importFile,
-                        sub: AccountLabels.importSub,
+                        label: l10n.commonImportFile,
+                        sub: l10n.accountsImportSub,
                         last: true,
                         onTap: () => widget.onImport(null),
                       ),
@@ -500,7 +501,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                   const SizedBox(height: 16),
                 ],
                 ToolButton(
-                  label: AccountLabels.add,
+                  label: l10n.commonAddAccount,
                   icon: PcIcons.plus,
                   height: 48,
                   onTap: add,
@@ -598,8 +599,8 @@ Future<bool> deleteAccount(
 ) async {
   final confirmed = await confirmPanel(
     context,
-    title: AccountLabels.deleteTitle(account.name),
-    text: AccountLabels.deleteText,
+    title: l10n.accountsDeleteTitle(account.name),
+    text: l10n.accountsDeleteText,
   );
   if (!confirmed) return false;
   await (await ref.read(repositoryProvider.future)).deleteAccount(account);
@@ -932,7 +933,7 @@ class _ClosedFold extends StatelessWidget {
                   ),
                   Expanded(
                     child: CapsLabel(
-                      AccountLabels.closedFold,
+                      l10n.accountsClosedFold,
                       color: c.textSecondary,
                     ),
                   ),
@@ -984,9 +985,9 @@ class _ClosedFold extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              AccountLabels.closedLine(
+                              l10n.accountsClosedLine(
                                 accountType(f.account),
-                                f.account.closedOn!,
+                                monthYear(Month.parse(f.account.closedOn!)),
                               ),
                               style: TextStyle(
                                 fontSize: 12,
@@ -1018,14 +1019,14 @@ class _Reopen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tappable(
       onTap: () => onReopen(account),
-      semanticLabel: '${AccountLabels.reopen} ${account.name}',
+      semanticLabel: '${l10n.accountsReopen} ${account.name}',
       child: Container(
         constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
         padding: const EdgeInsets.symmetric(horizontal: 4),
         alignment: Alignment.center,
         child: ExcludeSemantics(
           child: Text(
-            AccountLabels.reopen,
+            l10n.accountsReopen,
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
@@ -1122,18 +1123,17 @@ class _Tables extends StatelessWidget {
     );
     Widget head(String text) =>
         FittedBox(fit: BoxFit.scaleDown, child: CapsLabel(text));
-    const columns = AccountLabels.columns;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
       children: [
         line(height: 38, [
-          head(columns.account),
-          head(columns.type),
-          head(columns.sync),
-          head(columns.cleared),
-          head(columns.uncleared),
-          head(columns.balance),
-          head(columns.reconciled),
+          head(l10n.commonAccount),
+          head(l10n.commonType),
+          head(l10n.accountsColumnSync),
+          head(l10n.registerCleared),
+          head(l10n.commonUncleared),
+          head(l10n.commonBalance),
+          head(l10n.accountsColumnReconciled),
         ]),
         for (final (label, list) in families) ...[
           const SizedBox(height: 14),
@@ -1188,7 +1188,7 @@ class _Tables extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  f.bank ?? AccountLabels.noBank,
+                                  f.bank ?? l10n.accountsNoBank,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -1256,7 +1256,7 @@ class _Tables extends StatelessWidget {
               spacing: 8,
               children: [
                 Text(
-                  AccountLabels.hiddenClosed(closed.length),
+                  l10n.accountsHiddenClosed(closed.length),
                   style: TextStyle(fontSize: 12, color: c.textTertiary),
                 ),
                 Tappable(
@@ -1266,7 +1266,7 @@ class _Tables extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
                     child: Text(
-                      closedOpen ? AccountLabels.hide : AccountLabels.show,
+                      closedOpen ? l10n.accountsHide : l10n.commonShow,
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
@@ -1307,9 +1307,9 @@ class _Tables extends StatelessWidget {
                           child: Text(
                             [
                               ?f.bank,
-                              AccountLabels.closedLine(
+                              l10n.accountsClosedLine(
                                 accountType(f.account),
-                                f.account.closedOn!,
+                                monthYear(Month.parse(f.account.closedOn!)),
                               ),
                             ].join(' · '),
                             maxLines: 1,
@@ -1420,7 +1420,7 @@ class _Preview extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                linked ? AccountLabels.synced : AccountLabels.manual,
+                linked ? l10n.accountsSynced : l10n.accountsManual,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -1435,7 +1435,7 @@ class _Preview extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              const CapsLabel(AccountLabels.balance),
+              CapsLabel(l10n.commonCurrentBalance),
               Amount(
                 facts.balance,
                 style: TextStyle(
@@ -1450,19 +1450,19 @@ class _Preview extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FactRow(AccountLabels.cleared, '', amount: facts.cleared),
-            FactRow(AccountLabels.uncleared, '', amount: facts.uncleared),
+            FactRow(l10n.accountsCleared, '', amount: facts.cleared),
+            FactRow(l10n.commonUncleared, '', amount: facts.uncleared),
             FactRow(
-              AccountLabels.lastSync,
-              linked ? facts.syncShort(now) : AccountLabels.manualAccount,
+              l10n.accountsLastSync,
+              linked ? facts.syncShort(now) : l10n.commonManualAccount,
             ),
             FactRow(
-              AccountLabels.lastReconcile,
+              l10n.accountsLastReconcile,
               AccountLabels.reconciledDay(account.reconciledOn, now),
             ),
             FactRow(
-              AccountLabels.inBudget,
-              tracked ? AccountLabels.trackedOnly : AccountLabels.counted,
+              l10n.accountsInBudget,
+              tracked ? l10n.accountsTrackedOnly : l10n.accountsCounted,
             ),
           ],
         ),
@@ -1471,7 +1471,7 @@ class _Preview extends StatelessWidget {
           spacing: 8,
           children: [
             ToolButton(
-              label: AccountLabels.open,
+              label: l10n.accountsOpen,
               icon: PcIcons.chevR,
               trailing: true,
               kind: ToolKind.primary,
@@ -1483,7 +1483,7 @@ class _Preview extends StatelessWidget {
               children: [
                 Expanded(
                   child: ToolButton(
-                    label: AccountLabels.reconcile,
+                    label: l10n.commonReconcile,
                     icon: PcIcons.lock,
                     padding: 8,
                     onTap: onReconcile,
@@ -1493,7 +1493,7 @@ class _Preview extends StatelessWidget {
                 if (!tracked)
                   Expanded(
                     child: ToolButton(
-                      label: AccountLabels.importShort,
+                      label: l10n.commonImport,
                       icon: PcIcons.upload,
                       padding: 8,
                       onTap: onImport,
@@ -1507,7 +1507,7 @@ class _Preview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 4,
           children: [
-            const CapsLabel(AccountLabels.recent),
+            CapsLabel(l10n.accountsRecent),
             for (final t in recent.take(6))
               MergeSemantics(
                 child: Container(
@@ -1530,7 +1530,7 @@ class _Preview extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          t.payee.isEmpty ? RegisterLabels.noPayee : t.payee,
+                          t.payee.isEmpty ? l10n.commonNoPayee : t.payee,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13),
@@ -1556,7 +1556,7 @@ class _Preview extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        AccountLabels.noTransaction,
+                        l10n.commonNoTransactions,
                         style: TextStyle(fontSize: 13, color: c.textTertiary),
                       ),
                     ),
@@ -1567,7 +1567,7 @@ class _Preview extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
                         child: Text(
-                          AccountLabels.addOne,
+                          l10n.accountsAddOne,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -1598,12 +1598,12 @@ class _Empty extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 6,
         children: [
-          const Text(
-            AccountLabels.emptyTitle,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          Text(
+            l10n.accountsEmptyTitle,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           Text(
-            AccountLabels.emptyText,
+            l10n.accountsEmptyText,
             style: TextStyle(
               fontSize: 13.5,
               height: 1.45,

@@ -8,6 +8,7 @@ import '../../budget/schedule.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../import/rules.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -20,15 +21,19 @@ import 'register_panels.dart';
 import 'register_rows.dart';
 
 enum RegisterFilter {
-  all(RegisterLabels.filterAll),
-  toReview(RegisterLabels.pending),
-  uncleared(RegisterLabels.filterUncleared),
-  uncategorised(RegisterLabels.noCategory),
-  flagged(RegisterLabels.filterFlagged);
+  all,
+  toReview,
+  uncleared,
+  uncategorised,
+  flagged;
 
-  const RegisterFilter(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    all => l10n.budgetFilterAll,
+    toReview => l10n.commonToReview,
+    uncleared => l10n.registerFilterUncleared,
+    uncategorised => l10n.commonNoCategory,
+    flagged => l10n.registerFilterFlagged,
+  };
 }
 
 /// Widths of the wide register, inside its padding: under [_sumsFrom] the
@@ -125,16 +130,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   String _categoryOf(BudgetData data, TransactionRow t) {
-    if (t.transferId != null) return RegisterLabels.transfer;
+    if (t.transferId != null) return l10n.commonTransfer;
     final account = data.accounts.where((a) => a.id == t.accountId).firstOrNull;
     if (account?.kind == 'tracking') return '';
-    if (t.inflow) return RegisterLabels.inflow;
+    if (t.inflow) return l10n.registerInflow;
     if (splitCategoryLabel(t) case final split?) return split;
     final category = data.categories
         .where((c) => c.id == t.categoryId)
         .firstOrNull;
     if (category != null) return category.name;
-    return t.payee == openingPayee ? '' : RegisterLabels.noCategory;
+    return t.payee == openingPayee ? '' : l10n.commonNoCategory;
   }
 
   void _setFilter(RegisterFilter filter) => setState(() {
@@ -153,7 +158,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         .where((a) => a.id == widget.accountId && !a.deleted)
         .firstOrNull;
     if (data == null || (account == null && widget.accountId != null)) {
-      return const PendingScreen(RegisterLabels.missing);
+      return PendingScreen(l10n.registerMissing);
     }
     final now = ref.read(clockProvider)();
     final today = ref.watch(todayProvider);
@@ -215,7 +220,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       for (final t in all)
         if (t.pending &&
             !entered.containsKey(t.id) &&
-            _categoryOf(data, t) != RegisterLabels.noCategory)
+            _categoryOf(data, t) != l10n.commonNoCategory)
           t,
     ];
     final toReview = all.where((t) => t.pending).length;
@@ -264,7 +269,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: CommonLabels.undo(undoable),
+            label: l10n.commonUndo(undoable),
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
@@ -272,7 +277,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.more, stroke: 2.6),
-            label: AccountLabels.manage,
+            label: l10n.accountsManage,
             onTap: () => showAccountOptions(
               context,
               ref,
@@ -285,22 +290,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.back, size: 24),
-            label: RegisterLabels.back,
+            label: l10n.commonBackToAccounts,
             onTap: widget.onBack,
           );
 
     final syncText = account == null
-        ? RegisterLabels.allMeta
+        ? l10n.registerAllMeta
         : linked?.lastSync != null || (linked?.linked ?? false)
         ? linked!.line(now)
-        : RegisterLabels.manualMeta;
+        : l10n.commonManualAccount;
     final reconcileText = account == null
         ? null
         : account.reconciledOn == null
-        ? RegisterLabels.neverReconciled
+        ? l10n.registerNeverReconciled
         : RegisterLabels.reconciledOn(account.reconciledOn!, today);
     final identity = account == null
-        ? RegisterLabels.allSub
+        ? l10n.registerAllSub
         : [?linked?.bank, accountType(account)].join(' · ');
     Widget meta(String text, double size) => Row(
       spacing: 6,
@@ -318,7 +323,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
 
     final chips = Semantics(
-      label: RegisterLabels.filters,
+      label: l10n.registerFilters,
       container: true,
       child: Row(
         spacing: wide ? 6 : 8,
@@ -342,13 +347,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ),
     );
     final search = Semantics(
-      label: RegisterLabels.search,
+      label: l10n.registerSearch,
       child: TextField(
         controller: _search,
         autofocus: widget.focusSearch,
         onChanged: (_) => setState(() {}),
         style: TextStyle(fontSize: wide ? 13.5 : 14.5),
-        decoration: fieldDecoration(context, hint: RegisterLabels.searchHint)
+        decoration: fieldDecoration(context, hint: l10n.registerSearchHint)
             .copyWith(
               prefixIcon: Padding(
                 padding: EdgeInsets.only(left: wide ? 10 : 12, right: 8),
@@ -375,7 +380,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ? Padding(
             padding: EdgeInsets.only(bottom: wide ? 10 : 14),
             child: SecondaryButton(
-              label: reviewReady(ready.length),
+              label: l10n.reviewApproveReady(ready.length),
               onTap: () => actions.approve(ready),
             ),
           )
@@ -383,10 +388,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final empty = shown.isEmpty
         ? _Empty(
             text: all.isEmpty
-                ? RegisterLabels.empty
+                ? l10n.commonNoTransactions
                 : _filter == RegisterFilter.toReview && query.isEmpty
-                ? RegisterLabels.allReviewed
-                : RegisterLabels.noMatch,
+                ? l10n.registerAllReviewed
+                : l10n.registerNoMatch,
             onOpenBank: _filter == RegisterFilter.toReview && query.isEmpty
                 ? widget.onOpenBank
                 : null,
@@ -444,7 +449,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         Semantics(
                           header: true,
                           child: Text(
-                            account?.name ?? RegisterLabels.allTitle,
+                            account?.name ?? l10n.commonAllAccounts,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -470,12 +475,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     children: [
                       if (box.maxWidth >= _sumsFrom) ...[
                         sumOf(
-                          RegisterLabels.cleared,
+                          l10n.registerCleared,
                           Amount(cleared, style: figure),
                         ),
                         op,
                         sumOf(
-                          RegisterLabels.uncleared,
+                          l10n.commonUncleared,
                           Amount(balance - cleared, style: figure),
                         ),
                         Text(
@@ -484,7 +489,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ),
                       ],
                       sumOf(
-                        RegisterLabels.balance,
+                        l10n.commonCurrentBalance,
                         Amount(
                           balance,
                           style: TextStyle(
@@ -518,7 +523,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       spacing: 8,
                       children: [
                         ToolButton(
-                          label: RegisterLabels.newOne,
+                          label: l10n.commonNewTransaction,
                           icon: PcIcons.plus,
                           kind: ToolKind.primary,
                           iconOnly: box.maxWidth < _labelledNew,
@@ -526,21 +531,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         ),
                         if (onImport != null)
                           ToolButton(
-                            label: RegisterLabels.importFile,
+                            label: l10n.commonImportFile,
                             icon: PcIcons.upload,
                             iconOnly: !labelled,
                             onTap: onImport,
                           ),
                         if (onReconcile != null)
                           ToolButton(
-                            label: RegisterLabels.reconcile,
+                            label: l10n.commonReconcile,
                             icon: PcIcons.lock,
                             iconOnly: !labelled,
                             onTap: onReconcile,
                           ),
                         if (toReview > 0 && _filter != RegisterFilter.toReview)
                           ToolButton(
-                            label: RegisterLabels.reviewShort(toReview),
+                            label: l10n.registerReviewShort(toReview),
                             icon: PcIcons.inbox,
                             kind: ToolKind.warn,
                             iconOnly: !labelled,
@@ -599,7 +604,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                       : c.textSecondary,
                                 ),
                                 Text(
-                                  RegisterLabels.running,
+                                  l10n.registerRunning,
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
@@ -720,7 +725,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         Semantics(
                           header: true,
                           child: Text(
-                            account?.name ?? RegisterLabels.allTitle,
+                            account?.name ?? l10n.commonAllAccounts,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -760,7 +765,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 3,
                             children: [
-                              const CapsLabel(RegisterLabels.balance),
+                              CapsLabel(l10n.commonCurrentBalance),
                               Amount(
                                 balance,
                                 style: TextStyle(
@@ -778,13 +783,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             spacing: 8,
                             runSpacing: 4,
                             children: [
-                              Text(RegisterLabels.cleared, style: small),
+                              Text(l10n.registerCleared, style: small),
                               Amount(
                                 cleared,
                                 style: small.copyWith(color: c.text),
                               ),
                               Text('+', style: small),
-                              Text(RegisterLabels.uncleared, style: small),
+                              Text(l10n.commonUncleared, style: small),
                               Amount(
                                 balance - cleared,
                                 style: small.copyWith(color: c.text),
@@ -803,7 +808,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       Expanded(
                         flex: 12,
                         child: ToolButton(
-                          label: RegisterLabels.add,
+                          label: l10n.commonAdd,
                           icon: PcIcons.plus,
                           kind: ToolKind.primary,
                           height: 44,
@@ -815,7 +820,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         Expanded(
                           flex: 10,
                           child: ToolButton(
-                            label: RegisterLabels.reconcile,
+                            label: l10n.commonReconcile,
                             icon: PcIcons.lock,
                             height: 44,
                             padding: 8,
@@ -826,7 +831,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         Expanded(
                           flex: 10,
                           child: ToolButton(
-                            label: RegisterLabels.importShort,
+                            label: l10n.commonImport,
                             icon: PcIcons.upload,
                             height: 44,
                             padding: 8,
@@ -856,7 +861,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               PcIcon(PcIcons.inbox, color: c.warn),
                               Expanded(
                                 child: Text(
-                                  RegisterLabels.reviewLines(toReview),
+                                  l10n.registerReviewLines(toReview),
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
@@ -900,7 +905,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
                       child: CapsLabel(
                         day.isEmpty
-                            ? RegisterLabels.noDate
+                            ? l10n.registerNoDate
                             : day.startsWith(thisYear)
                             ? shortDate(day)
                             : '${shortDate(day)} ${Month.parse(day).year}',
@@ -995,7 +1000,7 @@ class _BulkBar extends StatelessWidget {
     );
     return Semantics(
       container: true,
-      label: RegisterLabels.selected(checked.length),
+      label: l10n.commonSelected(checked.length),
       child: Container(
         margin: const EdgeInsets.fromLTRB(20, 0, 20, 10),
         padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
@@ -1008,7 +1013,7 @@ class _BulkBar extends StatelessWidget {
           children: [
             ExcludeSemantics(
               child: Text(
-                RegisterLabels.selected(checked.length),
+                l10n.commonSelected(checked.length),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -1018,27 +1023,27 @@ class _BulkBar extends StatelessWidget {
             ),
             const Spacer(),
             button(
-              RegisterLabels.categorize,
+              l10n.registerCategorize,
               PcIcons.chevD,
               () => actions.categorizeMany(checked, month),
             ),
             button(
-              RegisterLabels.flag,
+              l10n.registerFlag,
               PcIcons.flag,
               () => actions.flagMany(checked),
             ),
             button(
-              RegisterLabels.clear,
+              l10n.registerClear,
               PcIcons.check,
               () => actions.clearMany(checked),
             ),
-            button(RegisterLabels.delete, PcIcons.trash, () {
+            button(l10n.commonDelete, PcIcons.trash, () {
               onClear();
               actions.delete(checked);
             }, color: c.bad),
             IconAction(
               icon: PcIcon(PcIcons.x, size: 16, color: c.background),
-              label: RegisterLabels.unselectAll,
+              label: l10n.registerUnselectAll,
               size: m.controlHeight,
               onTap: onClear,
             ),
@@ -1067,7 +1072,7 @@ class _Empty extends StatelessWidget {
           Text(text, style: TextStyle(fontSize: 14, color: c.textSecondary)),
           if (onOpenBank != null)
             ToolButton(
-              label: BankLabels.title,
+              label: l10n.commonBankSync,
               icon: PcIcons.sync,
               onTap: onOpenBank,
             ),
@@ -1079,7 +1084,7 @@ class _Empty extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 alignment: Alignment.center,
                 child: Text(
-                  RegisterLabels.clearFilters,
+                  l10n.registerClearFilters,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -1112,7 +1117,8 @@ class _Upcoming extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
-    String payee(ScheduledRow s) => s.payee.isEmpty ? Planned.noPayee : s.payee;
+    String payee(ScheduledRow s) =>
+        s.payee.isEmpty ? l10n.commonNoPayee : s.payee;
     final first = scheduled.first;
     final chevron = AnimatedRotation(
       turns: open ? 0 : -0.25,
@@ -1139,9 +1145,9 @@ class _Upcoming extends StatelessWidget {
             children: wide
                 ? [
                     chevron,
-                    const Text(
-                      Planned.upcoming,
-                      style: TextStyle(
+                    Text(
+                      l10n.scheduledUpcoming,
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1151,7 +1157,10 @@ class _Upcoming extends StatelessWidget {
                     Flexible(
                       flex: 3,
                       child: Text(
-                        Planned.nextOne(payee(first), parseDay(first.date!)),
+                        l10n.scheduledNextOne(
+                          payee(first),
+                          dayMonth(parseDay(first.date!)),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12.5, color: c.textTertiary),
@@ -1160,10 +1169,10 @@ class _Upcoming extends StatelessWidget {
                   ]
                 : [
                     PcIcon(PcIcons.repeat, size: 16, color: c.textTertiary),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        Planned.upcoming,
-                        style: TextStyle(
+                        l10n.scheduledUpcoming,
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),

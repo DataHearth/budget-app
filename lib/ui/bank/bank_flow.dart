@@ -9,6 +9,7 @@ import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../import/bank_api.dart';
 import '../../import/bank_sync.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/accounts_screen.dart' show accountType;
 import '../flow.dart';
@@ -155,11 +156,11 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     final back = readBankReturn(_pasted.text, state: _state!);
     switch (back) {
       case null:
-        return setState(() => _returnError = BankLabels.returnInvalid);
+        return setState(() => _returnError = l10n.bankReturnInvalid);
       case BankForeign():
-        return setState(() => _returnError = BankLabels.returnForeign);
+        return setState(() => _returnError = l10n.bankReturnForeign);
       case BankDenied(:final reason):
-        return setState(() => _returnError = BankLabels.denied(reason));
+        return setState(() => _returnError = l10n.bankDenied(reason));
       case BankCode(:final code):
         setState(() => _returnError = null);
         await _run((api) async {
@@ -262,7 +263,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   void _pickCountry() {
     showPicker<String>(
       context,
-      title: BankLabels.countryLabel,
+      title: l10n.bankCountryLabel,
       options: [
         for (final (code, name) in BankLabels.countries) PickOption(code, name),
       ],
@@ -281,16 +282,16 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   void _pickTarget(BankLinkPlan plan, List<AccountRow> accounts) {
     showPicker<BankTarget>(
       context,
-      title: BankLabels.destination(plan.account.name),
+      title: l10n.bankDestination(plan.account.name),
       options: [
-        const PickOption(NewAccount(), BankLabels.newAccount),
+        PickOption(const NewAccount(), l10n.bankNewAccount),
         for (final a in accounts)
           PickOption(
             IntoAccount(a.id),
-            BankLabels.existing(a.name),
+            l10n.bankExisting(a.name),
             subtitle: accountType(a),
           ),
-        const PickOption(SkipAccount(), BankLabels.skip),
+        PickOption(const SkipAccount(), l10n.bankSkip),
       ],
       selected: plan.target,
       onPick: (target) => setState(() {
@@ -328,16 +329,16 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     final linkedCount = _plans.where((p) => p.target is! SkipAccount).length;
 
     final title = switch (_step) {
-      _Step.pick => BankLabels.pickTitle,
-      _Step.consent when _waiting => BankLabels.waitingTitle,
-      _Step.consent => BankLabels.consentTitle,
-      _Step.map => BankLabels.mapTitle,
-      _Step.done => BankLabels.doneTitle,
+      _Step.pick => l10n.bankPickTitle,
+      _Step.consent when _waiting => l10n.bankWaitingTitle,
+      _Step.consent => l10n.bankConsentTitle,
+      _Step.map => l10n.bankMapTitle,
+      _Step.done => l10n.bankDoneTitle,
     };
 
     final (String primary, VoidCallback? onPrimary) = switch (_step) {
       _Step.pick => (
-        BankLabels.next,
+        l10n.commonContinue,
         _bank == null
             ? null
             : () {
@@ -345,20 +346,20 @@ class _BankFlowState extends ConsumerState<BankFlow> {
               },
       ),
       _Step.consent when _waiting => (
-        BankLabels.finished,
+        l10n.bankFinished,
         _pasted.text.trim().isEmpty ? null : _finish,
       ),
-      _Step.consent => (BankLabels.continueTo(bankName), _startAuth),
+      _Step.consent => (l10n.bankContinueTo(bankName), _startAuth),
       _Step.map => (
-        _busy ? BankLabels.connecting : BankLabels.connectAccounts(linkedCount),
+        _busy ? l10n.bankConnecting : l10n.bankConnectAccounts(linkedCount),
         linkedCount == 0 ? null : _connect,
       ),
-      _Step.done => (BankLabels.openReview, widget.onOpenReview),
+      _Step.done => (l10n.commonOpenReview, widget.onOpenReview),
     };
     final secondary = _waiting
-        ? (BankLabels.cancel, () => setState(() => _waiting = false))
+        ? (l10n.commonCancel, () => setState(() => _waiting = false))
         : _step == _Step.done
-        ? (BankLabels.close, widget.onClose)
+        ? (l10n.commonClose, widget.onClose)
         : null;
 
     final Widget content = switch (_step) {
@@ -376,7 +377,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
         children: [
           IconAction(
             icon: PcIcon(closes ? PcIcons.x : PcIcons.back, size: 24),
-            label: closes ? BankLabels.close : BankLabels.back,
+            label: closes ? l10n.commonClose : l10n.commonBack,
             onTap: _back,
           ),
           Expanded(
@@ -396,7 +397,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                   ),
                 ),
                 Text(
-                  BankLabels.stepLine(index),
+                  l10n.bankStepLine(index + 1, _Step.values.length),
                   style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                 ),
               ],
@@ -493,7 +494,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
-      label: BankLabels.flowLabel,
+      label: l10n.commonConnectBank,
       child: body,
     );
 
@@ -545,22 +546,22 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       spacing: 16,
       children: [
         LabeledBlock(
-          BankLabels.country,
+          l10n.bankCountry,
           SelectBox(
             value: countryName,
-            label: BankLabels.countryLabel,
+            label: l10n.bankCountryLabel,
             width: null,
             fontSize: 15,
             onTap: _pickCountry,
           ),
         ),
         LabeledBlock(
-          BankLabels.bank,
+          l10n.commonBank,
           Semantics(
-            label: BankLabels.search,
+            label: l10n.bankSearch,
             child: TextField(
               onChanged: (text) => setState(() => _query = text),
-              decoration: fieldDecoration(context, hint: BankLabels.search)
+              decoration: fieldDecoration(context, hint: l10n.bankSearch)
                   .copyWith(
                     prefixIcon: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -581,10 +582,10 @@ class _BankFlowState extends ConsumerState<BankFlow> {
             spacing: 4,
             children: [
               WarnNote(
-                '${BankLabels.banksFailed} '
+                '${l10n.bankBanksFailed} '
                 '${BankLabels.flowProblem(_banksError!)}',
               ),
-              TextAction(label: BankLabels.retry, onTap: _loadBanks),
+              TextAction(label: l10n.commonRetry, onTap: _loadBanks),
             ],
           )
         else
@@ -599,7 +600,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                     children: [
                       SyncSpinner(color: c.textTertiary),
                       Text(
-                        BankLabels.loadingBanks,
+                        l10n.bankLoadingBanks,
                         style: TextStyle(fontSize: 13.5, color: c.textTertiary),
                       ),
                     ],
@@ -609,7 +610,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    BankLabels.noBanks,
+                    l10n.bankNoBanks,
                     style: TextStyle(fontSize: 13.5, color: c.textTertiary),
                   ),
                 )
@@ -665,7 +666,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       children: [
         Text.rich(
           TextSpan(
-            text: BankLabels.consentIntro,
+            text: l10n.bankConsentIntro,
             children: [
               TextSpan(
                 text: bankName,
@@ -746,7 +747,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                 ),
               ),
               Text(
-                BankLabels.waitingHead,
+                l10n.bankWaitingHead,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 18,
@@ -756,8 +757,8 @@ class _BankFlowState extends ConsumerState<BankFlow> {
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Text(
-                  '${BankLabels.waitingText(bankName, opened: _opened)} '
-                  '${BankLabels.returnText}',
+                  '${(_opened ? l10n.bankWaitingOpened : l10n.bankWaitingLink)(bankName)} '
+                  '${l10n.bankReturnText}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.5,
@@ -783,7 +784,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextAction(
-                  label: BankLabels.copyLink,
+                  label: l10n.bankCopyLink,
                   icon: PcIcons.note,
                   onTap: () =>
                       Clipboard.setData(ClipboardData(text: '$_authUrl')),
@@ -797,7 +798,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
           children: [
             ExcludeSemantics(
               child: Text(
-                BankLabels.returnField,
+                l10n.bankReturnField,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -806,7 +807,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
               ),
             ),
             Semantics(
-              label: BankLabels.returnField,
+              label: l10n.bankReturnField,
               child: TextField(
                 controller: _pasted,
                 onChanged: (_) => setState(() => _returnError = null),
@@ -837,8 +838,8 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       children: [
         Text(
           _plans.isEmpty
-              ? BankLabels.sharedNone
-              : BankLabels.shared(bankName, _plans.length),
+              ? l10n.bankSharedNone
+              : l10n.bankShared(bankName, _plans.length),
           style: TextStyle(fontSize: 14.5, height: 1.5, color: c.textSecondary),
         ),
         for (final plan in _plans)
@@ -884,11 +885,11 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                   SelectBox(
                     width: double.infinity,
                     fontSize: 14,
-                    label: BankLabels.destination(plan.account.name),
+                    label: l10n.bankDestination(plan.account.name),
                     value: switch (plan.target) {
-                      NewAccount() => BankLabels.newAccount,
-                      SkipAccount() => BankLabels.skip,
-                      IntoAccount(:final accountId) => BankLabels.existing(
+                      NewAccount() => l10n.bankNewAccount,
+                      SkipAccount() => l10n.bankSkip,
+                      IntoAccount(:final accountId) => l10n.bankExisting(
                         names[accountId] ?? '',
                       ),
                     },
@@ -898,9 +899,9 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                   if (plan.target is! SkipAccount)
                     Tappable(
                       onTap: () => _pickSince(plan),
-                      semanticLabel: BankLabels.sinceOf(
+                      semanticLabel: l10n.bankSinceOf(
                         plan.account.name,
-                        plan.since,
+                        dayMonthYear(parseDay(plan.since)),
                       ),
                       child: ExcludeSemantics(
                         child: Container(
@@ -923,7 +924,9 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                                 color: c.textTertiary,
                               ),
                               Text(
-                                BankLabels.since(plan.since),
+                                l10n.bankSince(
+                                  dayMonthYear(parseDay(plan.since)),
+                                ),
                                 style: const TextStyle(fontSize: 14),
                               ),
                             ],
@@ -936,7 +939,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
             ],
           ),
         BankNote(
-          BankLabels.duplicatesNote,
+          l10n.bankDuplicatesNote,
           icon: PcIcons.info,
           fg: c.info,
           bg: c.infoBackground,
@@ -950,11 +953,11 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     final frequency = frequencyOf(widget.renew?.frequency);
     final rows = [
       (
-        BankLabels.linkedCount,
+        l10n.bankLinked,
         '${_plans.where((p) => p.target is! SkipAccount).length}',
       ),
-      (BankLabels.waitingLines, '$waiting'),
-      (BankLabels.nextAuto, BankLabels.nextIn(frequency)),
+      (l10n.bankWaitingLines, '$waiting'),
+      (l10n.bankNextAuto, BankLabels.nextIn(frequency)),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -975,8 +978,8 @@ class _BankFlowState extends ConsumerState<BankFlow> {
               ),
               Text(
                 widget.renew == null
-                    ? BankLabels.connected(bankName)
-                    : BankLabels.renewed(bankName),
+                    ? l10n.bankConnected(bankName)
+                    : l10n.bankRenewed(bankName),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 20,
@@ -986,7 +989,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
               ),
               if (_result case final result?)
                 Text(
-                  BankLabels.added(result.added),
+                  l10n.bankAdded(result.added),
                   style: TextStyle(fontSize: 13.5, color: c.textSecondary),
                 ),
             ],

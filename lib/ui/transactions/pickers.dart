@@ -9,6 +9,7 @@ import '../../budget/schedule.dart';
 import '../../budget/settings.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/account_widgets.dart';
 import '../icons.dart';
@@ -118,7 +119,7 @@ class PickerFrame extends StatelessWidget {
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.x),
-                label: TxnLabels.close,
+                label: l10n.commonClose,
                 onTap: onClose,
               ),
             ],
@@ -151,8 +152,8 @@ String? payeeHint(BudgetData data, PayeeEntry payee) {
   final rule = data.categories
       .where((c) => c.id == payee.categoryId)
       .firstOrNull;
-  if (rule != null) return TxnLabels.payeeRule(rule.name);
-  return payee.count == 0 ? null : TxnLabels.payeeCount(payee.count);
+  if (rule != null) return l10n.transactionPayeeRule(rule.name);
+  return payee.count == 0 ? null : l10n.settingsOps(payee.count);
 }
 
 /// Whether [name] is one of [payees], whatever the case.
@@ -209,7 +210,7 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Semantics(
-            label: TxnLabels.searchPayeeLabel,
+            label: l10n.commonSearchPayee,
             child: TextField(
               controller: _query,
               autofocus: true,
@@ -220,8 +221,11 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
               textCapitalization: TextCapitalization.sentences,
               inputFormatters: [LengthLimitingTextInputFormatter(60)],
               style: const TextStyle(fontSize: 15),
-              decoration: fieldDecoration(context, hint: TxnLabels.searchPayee)
-                  .copyWith(
+              decoration:
+                  fieldDecoration(
+                    context,
+                    hint: l10n.transactionSearchPayee,
+                  ).copyWith(
                     fillColor: c.background,
                     prefixIcon: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -249,7 +253,7 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
                   PcIcon(PcIcons.plus, color: c.accentText),
                   Expanded(
                     child: Text(
-                      TxnLabels.createPayee(typed),
+                      l10n.transactionCreatePayee(typed),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -280,7 +284,7 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
                     vertical: 12,
                   ),
                   child: Text(
-                    TxnLabels.noPayeeMatch,
+                    l10n.transactionNoPayeeMatch,
                     style: TextStyle(fontSize: 13.5, color: c.textTertiary),
                   ),
                 ),
@@ -379,8 +383,8 @@ class CategoryChooser extends ConsumerWidget {
         if (onInflow case final pick?)
           special(
             PcIcons.download,
-            TxnLabels.toAssign,
-            TxnLabels.toAssignHint,
+            l10n.commonLeftToAssign,
+            l10n.transactionToAssignHint,
             pick,
             amount: budget.toAssign,
             selected: inflow,
@@ -388,8 +392,8 @@ class CategoryChooser extends ConsumerWidget {
         if (onSplit case final split?)
           special(
             PcIcons.split,
-            TxnLabels.splitOption,
-            TxnLabels.splitHint,
+            l10n.transactionSplitOption,
+            l10n.transactionSplitHint,
             split,
           ),
         for (final group in budget.groups)
@@ -438,7 +442,7 @@ class AccountChooser extends ConsumerWidget {
           if (f.account.id != except && (!f.closed || f.account.id == selected))
             OptionRow(
               title: f.account.name,
-              subtitle: TxnLabels.accountHint(f.bank, accountType(f.account)),
+              subtitle: [?f.bank, accountType(f.account)].join(' · '),
               selected: f.account.id == selected,
               trailing: Amount(
                 f.balance,
@@ -474,7 +478,7 @@ class RepeatChooser extends StatelessWidget {
         for (final every in [null, ...Repeat.values])
           OptionRow(
             title: repeatChoice(every),
-            subtitle: every == null ? null : Planned.repeatHint,
+            subtitle: every == null ? null : l10n.scheduledRepeatHint,
             selected: every == selected,
             onTap: () => onPick(every),
           ),
@@ -536,7 +540,7 @@ class DateChooser extends StatelessWidget {
                 PcIcon(PcIcons.clock, size: 16, color: c.info),
                 Expanded(
                   child: Text(
-                    Planned.future,
+                    l10n.scheduledFuture,
                     style: TextStyle(fontSize: 12.5, color: c.info),
                   ),
                 ),
@@ -660,7 +664,7 @@ class _FlagChooserState extends ConsumerState<FlagChooser> {
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Text(
-            TxnLabels.flagHint,
+            l10n.transactionFlagHint,
             style: TextStyle(fontSize: 12.5, color: c.textTertiary),
           ),
         ),
@@ -708,7 +712,7 @@ class _FlagChooserState extends ConsumerState<FlagChooser> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.centerLeft,
             child: Text(
-              TxnLabels.noFlag,
+              l10n.transactionNoFlag,
               style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
@@ -745,7 +749,7 @@ class _FlagButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(m.radius),
         ),
         child: Text(
-          selected ? TxnLabels.chosen : TxnLabels.choose,
+          selected ? l10n.transactionChosen : l10n.transactionChoose,
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,

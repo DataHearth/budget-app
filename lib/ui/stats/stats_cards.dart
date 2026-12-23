@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../widgets.dart';
 import 'charts.dart';
 import 'stats_export.dart';
@@ -268,7 +268,7 @@ class StatCardView extends StatelessWidget {
     final footer = <Widget>[
       if (card.table != null && !card.tableOnly)
         _LinkButton(
-          label: table ? Stats.showChart : Stats.showTable,
+          label: table ? l10n.statsShowChart : l10n.statsShowTable,
           icon: table ? PcIcons.reports : PcIcons.menu,
           leading: true,
           selected: table,
@@ -276,7 +276,7 @@ class StatCardView extends StatelessWidget {
         ),
       if (card.onMore != null)
         _LinkButton(
-          label: Stats.more,
+          label: l10n.statsMore,
           icon: PcIcons.chevR,
           onTap: card.onMore!,
         ),
@@ -508,7 +508,7 @@ class _Hypotheses extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 4,
         children: [
-          const CapsLabel(Stats.hypotheses),
+          CapsLabel(l10n.statsHypotheses),
           for (final h in items)
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 36),
@@ -527,7 +527,7 @@ class _Hypotheses extends StatelessWidget {
                     ),
                   ),
                   if (h.value != null) ...[
-                    step(PcIcons.minus, Stats.decrease(h.what!), h.minus),
+                    step(PcIcons.minus, l10n.statsDecrease(h.what!), h.minus),
                     SizedBox(
                       width: 74,
                       child: Center(
@@ -540,7 +540,7 @@ class _Hypotheses extends StatelessWidget {
                         ),
                       ),
                     ),
-                    step(PcIcons.plus, Stats.increase(h.what!), h.plus),
+                    step(PcIcons.plus, l10n.statsIncrease(h.what!), h.plus),
                   ],
                 ],
               ),

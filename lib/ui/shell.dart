@@ -10,6 +10,7 @@ import '../app/budgets.dart';
 import '../app/device_sync.dart';
 import '../app/preferences.dart';
 import '../app/providers.dart';
+import '../l10n/l10n.dart';
 import '../theme/pecule_theme.dart';
 import '../budget/budget_math.dart';
 import '../budget/settings.dart';
@@ -35,19 +36,37 @@ import 'widgets.dart';
 import 'ynab/ynab_screen.dart';
 
 enum Destination {
-  budget(NavLabels.budget, NavLabels.budget, PcIcons.budget),
-  accounts(NavLabels.accounts, NavLabels.allAccounts, PcIcons.accounts),
-  review(NavLabels.review, NavLabels.review, PcIcons.inbox),
-  scheduled(NavLabels.scheduled, NavLabels.scheduled, PcIcons.repeat),
-  reports(NavLabels.statsShort, NavLabels.stats, PcIcons.reports),
-  bank(NavLabels.bankShort, NavLabels.bank, PcIcons.sync),
-  settings(NavLabels.settings, NavLabels.settings, PcIcons.settings);
+  budget(PcIcons.budget),
+  accounts(PcIcons.accounts),
+  review(PcIcons.inbox),
+  scheduled(PcIcons.repeat),
+  reports(PcIcons.reports),
+  bank(PcIcons.sync),
+  settings(PcIcons.settings);
 
-  const Destination(this.short, this.title, this.icon);
+  const Destination(this.icon);
 
-  final String short;
-  final String title;
   final String icon;
+
+  String get short => switch (this) {
+    budget => l10n.commonBudget,
+    accounts => l10n.commonAccounts,
+    review => l10n.commonToReview,
+    scheduled => l10n.commonScheduled,
+    reports => l10n.navStatsShort,
+    bank => l10n.commonBank,
+    settings => l10n.commonSettings,
+  };
+
+  String get title => switch (this) {
+    budget => l10n.commonBudget,
+    accounts => l10n.commonAllAccounts,
+    review => l10n.commonToReview,
+    scheduled => l10n.commonScheduled,
+    reports => l10n.commonStatistics,
+    bank => l10n.commonBankSync,
+    settings => l10n.commonSettings,
+  };
 }
 
 /// Below this width the app is laid out for a phone, with a bottom bar.
@@ -778,7 +797,7 @@ class _BottomBar extends StatelessWidget {
                             ),
                             _NavLabel(
                               tab == Destination.settings
-                                  ? NavLabels.more
+                                  ? l10n.commonMore
                                   : tab.short,
                               selected: tab == _lit,
                             ),
@@ -816,7 +835,7 @@ class _AddButton extends StatelessWidget {
     final c = context.colors;
     return Semantics(
       button: true,
-      label: RegisterLabels.newOne,
+      label: l10n.commonNewTransaction,
       child: Material(
         color: c.accent,
         borderRadius: BorderRadius.circular(radius),
@@ -974,12 +993,12 @@ class _Rail extends ConsumerWidget {
               const Spacer(),
               _entry(
                 context,
-                label: Prefs.amounts,
+                label: l10n.importAmounts,
                 icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
                 selected: false,
                 semanticLabel: hidden
-                    ? NavLabels.showAmounts
-                    : NavLabels.hideAmounts,
+                    ? l10n.navShowAmounts
+                    : l10n.navHideAmounts,
                 onTap: ref.read(hideAmountsProvider.notifier).toggle,
               ),
               _item(context, Destination.bank),
@@ -1125,7 +1144,7 @@ class _Sidebar extends ConsumerWidget {
             _BudgetSwitcher(
               name:
                   (data == null ? null : readSettings(data.settings).name) ??
-                  Prefs.untitled,
+                  l10n.settingsUntitled,
               onOpenSettings: onOpenSettings,
             ),
             Expanded(
@@ -1155,7 +1174,7 @@ class _Sidebar extends ConsumerWidget {
                             children: [
                               PcIcon(PcIcons.plus, size: 16, color: c.onAccent),
                               Text(
-                                RegisterLabels.newOne,
+                                l10n.commonNewTransaction,
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -1190,7 +1209,7 @@ class _Sidebar extends ConsumerWidget {
                               color: c.textTertiary,
                             ),
                             Text(
-                              Prefs.searchShort,
+                              l10n.settingsSearchShort,
                               style: TextStyle(
                                 fontSize: 13,
                                 color: c.textTertiary,
@@ -1222,10 +1241,10 @@ class _Sidebar extends ConsumerWidget {
                         onTap: () => onGo(destination),
                       ),
                     ),
-                  for (final (kind, label) in const [
-                    ('cash', AccountLabels.cashFamily),
-                    ('credit', AccountLabels.creditFamily),
-                    ('tracking', AccountLabels.trackingFamily),
+                  for (final (kind, label) in [
+                    ('cash', l10n.accountsCashFamily),
+                    ('credit', l10n.accountsCreditFamily),
+                    ('tracking', l10n.commonTracking),
                   ])
                     if (accounts.any((a) => a.kind == kind)) ...[
                       Padding(
@@ -1319,7 +1338,7 @@ class _Sidebar extends ConsumerWidget {
                           children: [
                             PcIcon(PcIcons.plus, size: 16, color: c.accentText),
                             Text(
-                              AccountLabels.add,
+                              l10n.commonAddAccount,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
@@ -1344,9 +1363,7 @@ class _Sidebar extends ConsumerWidget {
                 children: [
                   _item(
                     context,
-                    label: hidden
-                        ? NavLabels.showAmounts
-                        : NavLabels.hideAmounts,
+                    label: hidden ? l10n.navShowAmounts : l10n.navHideAmounts,
                     icon: hidden ? PcIcons.eyeOff : PcIcons.eye,
                     selected: false,
                     height: 44,
@@ -1433,7 +1450,7 @@ class _BudgetSwitcher extends ConsumerWidget {
       menuChildren: [
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-          child: const CapsLabel(Prefs.budgetsHere),
+          child: CapsLabel(l10n.settingsBudgetsHere),
         ),
         for (final b in ref.watch(budgetEntriesProvider))
           Semantics(
@@ -1466,7 +1483,8 @@ class _BudgetSwitcher extends ConsumerWidget {
                         color: b.open ? c.accentText : c.text,
                       ),
                     ),
-                    if (b.open ? Prefs.budgetOpen : b.closed case final note?)
+                    if (b.open ? l10n.settingsBudgetOpen : b.closed
+                        case final note?)
                       Text(
                         note,
                         style: TextStyle(
@@ -1480,7 +1498,7 @@ class _BudgetSwitcher extends ConsumerWidget {
               ),
             ),
           ),
-        action(PcIcons.plus, BudgetsLabels.create, budgets.create),
+        action(PcIcons.plus, l10n.commonNewBudget, budgets.create),
         Container(
           height: 1,
           width: 224,
@@ -1489,12 +1507,12 @@ class _BudgetSwitcher extends ConsumerWidget {
         ),
         action(
           PcIcons.devices,
-          Prefs.devices,
+          l10n.settingsDevices,
           () => onOpenSettings(SettingsSection.devices),
         ),
         action(
           PcIcons.settings,
-          Prefs.budgetSettings,
+          l10n.settingsBudgetSettings,
           () => onOpenSettings(SettingsSection.budget),
         ),
       ],
@@ -1507,7 +1525,7 @@ class _BudgetSwitcher extends ConsumerWidget {
           value: sync,
           child: Tappable(
             radius: 0,
-            semanticLabel: Prefs.switchBudget(name),
+            semanticLabel: l10n.settingsSwitchBudget(name),
             onTap: () => menu.isOpen ? menu.close() : menu.open(),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),

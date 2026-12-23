@@ -10,6 +10,7 @@ import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
@@ -116,14 +117,14 @@ void main() {
 
       await typeKeys(tester, '+3');
       expect(
-        tester.getSemantics(_label(TxnLabels.keypadPlus)),
+        tester.getSemantics(_label(l10n.commonAdd)),
         isSemantics(isSelected: true),
       );
       expect(find.text('12,50 + 3 = ${formatCents(1550)}'), findsOneWidget);
       await typeKeys(tester, '-1');
       expect(find.text('15,50 − 1 = ${formatCents(1450)}'), findsOneWidget);
 
-      await tapOn(tester, _label(TxnLabels.keypadDone));
+      await tapOn(tester, _label(l10n.commonDone));
       expect(find.textContaining(' = '), findsNothing);
       expect(find.text('−14,50\u00A0€'), findsOneWidget);
       expect(find.byType(FormKeypad), findsNothing);
@@ -162,10 +163,10 @@ void main() {
       await tapOn(tester, find.text('Entrée'));
       expect(_row('Reste à attribuer'), findsOneWidget);
       await openField(tester, 'Catégorie');
-      expect(find.text(TxnLabels.toAssignHint), findsOneWidget);
+      expect(find.text(l10n.transactionToAssignHint), findsOneWidget);
       expect(
         find.descendant(
-          of: _special(TxnLabels.toAssignHint),
+          of: _special(l10n.transactionToAssignHint),
           matching: find.text(formatCents(18400)),
         ),
         findsOneWidget,
@@ -194,22 +195,25 @@ void main() {
       await tapOn(tester, find.text('Biocoop'));
       // What it held before this one was spent, then what is left.
       expect(
-        find.text(TxnLabels.change(courses + 5412, courses)),
+        find.text('${formatCents(courses + 5412)} → ${formatCents(courses)}'),
         findsOneWidget,
       );
-      expect(find.text(TxnLabels.available), findsOneWidget);
+      expect(find.text(l10n.commonAvailable), findsOneWidget);
 
       await typeAmount(tester, '300');
       final over = 30000 - courses - 5412;
-      expect(find.text(TxnLabels.overspend(over)), findsOneWidget);
       expect(
-        find.text(TxnLabels.change(courses + 5412, -over)),
+        find.text(l10n.transactionOverspend(formatCents(over))),
+        findsOneWidget,
+      );
+      expect(
+        find.text('${formatCents(courses + 5412)} → ${formatCents(-over)}'),
         findsOneWidget,
       );
 
       await tapOn(tester, find.text('Supprimer l’opération'));
       expect(
-        find.text(TxnLabels.deleteText('Biocoop', -5412, transfer: false)),
+        find.text(l10n.transactionDeleteText('Biocoop', formatCents(-5412))),
         findsOneWidget,
       );
       expect(
@@ -257,7 +261,7 @@ void main() {
   ) async {
     await _openForm(tester);
     await openField(tester, 'Tiers');
-    expect(find.text(TxnLabels.payeeRule('Électricité')), findsOneWidget);
+    expect(find.text(l10n.transactionPayeeRule('Électricité')), findsOneWidget);
     final bakery = payeeList(await _data(tester))
         .singleWhere((p) => p.name == 'Boulangerie');
     expect(bakery.count, greaterThan(0));
@@ -267,7 +271,7 @@ void main() {
           of: find.text('Boulangerie'),
           matching: find.byType(OptionRow),
         ),
-        matching: find.text(TxnLabels.payeeCount(bakery.count)),
+        matching: find.text(l10n.settingsOps(bakery.count)),
       ),
       findsOneWidget,
     );
@@ -278,7 +282,7 @@ void main() {
     await tester.enterText(search, 'zzz');
     await settle(tester);
     expect(find.text('Créer « zzz »'), findsOneWidget);
-    expect(find.text(TxnLabels.noPayeeMatch), findsOneWidget);
+    expect(find.text(l10n.transactionNoPayeeMatch), findsOneWidget);
     await tester.enterText(search, 'EDF');
     await settle(tester);
     expect(find.text('Créer « EDF »'), findsNothing);
@@ -286,7 +290,7 @@ void main() {
 
     expect(_row('EDF'), findsOneWidget);
     expect(_row('Électricité'), findsOneWidget);
-    expect(find.text(TxnLabels.fromRule), findsOneWidget);
+    expect(find.text(l10n.transactionFromRule), findsOneWidget);
     await openField(tester, 'Tiers');
     expect(
       tester
@@ -299,7 +303,7 @@ void main() {
     await tapOn(tester, _label('Fermer'));
 
     await _pickCategory(tester, 'Courses');
-    expect(find.text(TxnLabels.fromRule), findsNothing);
+    expect(find.text(l10n.transactionFromRule), findsNothing);
   }, prepare: _keep);
 
   testApp(
@@ -311,24 +315,24 @@ void main() {
       await pickPayee(tester, 'Hypermarché');
       await _pickCategory(tester, 'Courses');
       await _pickCategory(tester, 'Ventiler…');
-      expect(_row(TxnLabels.splitValue(2)), findsOneWidget);
+      expect(_row(l10n.transactionSplitValue(2)), findsOneWidget);
       expect(find.text('VENTILATION'), findsOneWidget);
-      expect(_label(TxnLabels.lineAmountOf('Courses')), findsOneWidget);
+      expect(_label(l10n.transactionLineAmountOf('Courses')), findsOneWidget);
 
-      await tapOn(tester, find.text(TxnLabels.addLine));
-      expect(_label(TxnLabels.removeLine), findsNWidgets(3));
-      await tapOn(tester, _label(TxnLabels.removeLine).last);
-      expect(_label(TxnLabels.removeLine), findsNWidgets(2));
+      await tapOn(tester, find.text(l10n.commonAddLine));
+      expect(_label(l10n.transactionRemoveLine), findsNWidgets(3));
+      await tapOn(tester, _label(l10n.transactionRemoveLine).last);
+      expect(_label(l10n.transactionRemoveLine), findsNWidgets(2));
 
       // Typed on the keypad, into the line.
-      await tapOn(tester, _label(TxnLabels.lineAmountOf('Courses')));
+      await tapOn(tester, _label(l10n.transactionLineAmountOf('Courses')));
       for (var i = 0; i < 5; i++) {
-        await tester.tap(_label(TxnLabels.keypadErase));
+        await tester.tap(_label(l10n.commonEraseDigit));
       }
       await typeKeys(tester, '52,1');
       expect(find.text('−62,50\u00A0€'), findsOneWidget);
       expect(
-        tester.getSemantics(_label(TxnLabels.fillRest)),
+        tester.getSemantics(_label(l10n.transactionFillRest)),
         isSemantics(value: 'Reste ${formatCents(1040)}'),
       );
 
@@ -336,14 +340,14 @@ void main() {
       await tapOn(tester, find.text('Enregistrer'));
       expect(find.text('Nouvelle opération'), findsOneWidget);
       await tapOn(tester, find.text('Choisir une catégorie'));
-      expect(find.text(TxnLabels.lineCategory), findsOneWidget);
+      expect(find.text(l10n.transactionLineCategory), findsOneWidget);
       await tapOn(tester, _option('Maison'));
       await tapOn(tester, find.text('Enregistrer'));
       expect(find.text('Nouvelle opération'), findsOneWidget);
 
-      await tapOn(tester, _label(TxnLabels.fillRest));
+      await tapOn(tester, _label(l10n.transactionFillRest));
       expect(
-        tester.getSemantics(_label(TxnLabels.fillRest)),
+        tester.getSemantics(_label(l10n.transactionFillRest)),
         isSemantics(value: 'Reste ${formatCents(0)}'),
       );
       await tapOn(tester, find.text('Enregistrer'));
@@ -372,15 +376,15 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(
-        find.textContaining(TxnLabels.splitShort(2), findRichText: true),
+        find.textContaining(l10n.transactionSplitShort(2), findRichText: true),
         findsOneWidget,
       );
       expect(find.byType(SplitMark), findsOneWidget);
-      expect(_label(RegExp(TxnLabels.splitMark)), findsOneWidget);
+      expect(_label(RegExp(l10n.transactionSplitMark)), findsOneWidget);
       await tapOn(tester, find.text('Carrefour'));
-      expect(_row(TxnLabels.splitValue(2)), findsOneWidget);
+      expect(_row(l10n.transactionSplitValue(2)), findsOneWidget);
       expect(
-        tester.getSemantics(_label(TxnLabels.lineAmountOf('Maison'))),
+        tester.getSemantics(_label(l10n.transactionLineAmountOf('Maison'))),
         isSemantics(value: '10,40 €'),
       );
       await tapOn(tester, _label('Annuler'));
@@ -402,15 +406,15 @@ void main() {
 
   testApp('a marker is chosen, and named once for all', _phone, (tester) async {
     await _openForm(tester);
-    expect(_row(TxnLabels.noFlag), findsOneWidget);
+    expect(_row(l10n.transactionNoFlag), findsOneWidget);
     await openField(tester, 'Marqueur');
-    expect(find.text(TxnLabels.flagHint), findsOneWidget);
-    expect(find.text(TxnLabels.choose), findsNWidgets(6));
+    expect(find.text(l10n.transactionFlagHint), findsOneWidget);
+    expect(find.text(l10n.transactionChoose), findsNWidgets(6));
     await tester.enterText(
       find.widgetWithText(TextField, 'Rouge'),
       'À rembourser',
     );
-    await tapOn(tester, find.text(TxnLabels.choose).first);
+    await tapOn(tester, find.text(l10n.transactionChoose).first);
     expect(_row('À rembourser'), findsOneWidget);
 
     await typeAmount(tester, '8');
@@ -450,9 +454,9 @@ void main() {
   testApp('pointing is a switch on a touch screen', _phone, (tester) async {
     await _openForm(tester);
     expect(find.byType(TrackSwitch), findsOneWidget);
-    expect(find.text(TxnLabels.clearedOff), findsOneWidget);
-    await tapOn(tester, find.text(TxnLabels.cleared));
-    expect(find.text(TxnLabels.clearedOn), findsOneWidget);
+    expect(find.text(l10n.transactionClearedOff), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonCleared));
+    expect(find.text(l10n.transactionClearedOn), findsOneWidget);
     expect(tester.widget<TrackSwitch>(find.byType(TrackSwitch)).on, isTrue);
   });
 
@@ -489,7 +493,7 @@ void main() {
       expect(tester.getSize(form.first), const Size(640, 640));
       final keypad = tester.getRect(find.byType(FormKeypad));
       expect(keypad.left, greaterThan(tester.getRect(_row('Tiers')).right));
-      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+      expect(find.text(l10n.transactionSaveAndNew), findsNothing);
 
       await openField(tester, 'Tiers');
       final search = find.widgetWithText(
@@ -529,7 +533,11 @@ void main() {
       );
       Finder inDialog(String text) =>
           find.descendant(of: find.byType(Dialog), matching: find.text(text));
-      for (final button in ['Annuler', TxnLabels.saveAndNew, 'Enregistrer']) {
+      for (final button in [
+        'Annuler',
+        l10n.transactionSaveAndNew,
+        'Enregistrer',
+      ]) {
         expect(inDialog(button), findsOneWidget);
       }
       expect(inDialog('Supprimer'), findsNothing);
@@ -558,7 +566,7 @@ void main() {
       expect(payee.evaluate().isEmpty, isFalse);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle(tester);
-      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+      expect(find.text(l10n.transactionSaveAndNew), findsNothing);
 
       await tapOn(tester, find.text('Nouvelle opération').first);
       await tester.enterText(find.widgetWithText(TextField, '0,00'), '12');
@@ -569,19 +577,19 @@ void main() {
       );
       await settle(tester);
       await tapOn(tester, find.text('EDF').last);
-      expect(find.text(TxnLabels.fromRule), findsOneWidget);
+      expect(find.text(l10n.transactionFromRule), findsOneWidget);
       expect(
         tester.getSemantics(_label('Catégorie')),
         isSemantics(value: 'Électricité'),
       );
       await tapOn(tester, _label(TxnLabels.flagColorName('red')));
       await tester.enterText(
-        find.widgetWithText(TextField, TxnLabels.noteHint),
+        find.widgetWithText(TextField, l10n.transactionNoteHint),
         'Régularisation',
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await settle(tester);
-      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+      expect(find.text(l10n.transactionSaveAndNew), findsNothing);
 
       final data = await _data(tester);
       final saved = data.transactions.singleWhere(
@@ -605,19 +613,20 @@ void main() {
       await tapOn(tester, _label('Catégorie'));
       await tapOn(tester, _special('Ventiler…'));
       final lines = find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.label == TxnLabels.lineAmount,
+        (w) =>
+            w is Semantics && w.properties.label == l10n.transactionLineAmount,
       );
       expect(lines, findsNWidgets(2));
       await tester.enterText(
         find.descendant(of: lines.first, matching: find.byType(TextField)),
         '30',
       );
-      await tapOn(tester, _label(TxnLabels.lineCategory).first);
+      await tapOn(tester, _label(l10n.transactionLineCategory).first);
       await tapOn(tester, _option('Courses'));
-      await tapOn(tester, _label(TxnLabels.removeLine).last);
+      await tapOn(tester, _label(l10n.transactionRemoveLine).last);
       expect(lines, findsOneWidget);
       await tapOn(tester, find.text('Enregistrer'));
-      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+      expect(find.text(l10n.transactionSaveAndNew), findsNothing);
       final data = await _data(tester);
       // A single line left is a plain category.
       final saved = data.transactions.singleWhere(
@@ -636,7 +645,7 @@ void main() {
       expect(find.text('Modifier l’opération'), findsOneWidget);
       expect(
         tester.getSemantics(_label('Catégorie')),
-        isSemantics(value: TxnLabels.splitValue(2)),
+        isSemantics(value: l10n.transactionSplitValue(2)),
       );
       expect(find.widgetWithText(TextField, '10,40'), findsOneWidget);
       expect(find.widgetWithText(TextField, '62,50'), findsOneWidget);
@@ -645,7 +654,7 @@ void main() {
         find.descendant(of: dialog, matching: find.text('Supprimer')),
         findsOneWidget,
       );
-      expect(find.text(TxnLabels.saveAndNew), findsNothing);
+      expect(find.text(l10n.transactionSaveAndNew), findsNothing);
     },
     prepare: _keep,
   );

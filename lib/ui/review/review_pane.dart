@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/account_widgets.dart';
 import '../icons.dart';
@@ -151,7 +152,7 @@ class ReviewPane extends StatelessWidget {
         child: CapsLabel(name),
       );
       categoryList = [
-        if (income) option(null, RegisterLabels.inflow, null),
+        if (income) option(null, l10n.registerInflow, null),
         for (final g in budget.groups)
           if (g.categories.any((x) => !x.isCard)) ...[
             group(g.group.name),
@@ -203,20 +204,20 @@ class ReviewPane extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 4),
-            child: CapsLabel(ReviewLabels.bankData),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: CapsLabel(l10n.reviewBankData),
           ),
           if (t.bankLabel.isNotEmpty)
-            fact(ReviewLabels.label, t.bankLabel, mono: true),
+            fact(l10n.reviewLabel, t.bankLabel, mono: true),
           if (t.date != null)
             fact(
-              ReviewLabels.date,
+              l10n.reviewDate,
               '${shortDate(t.date!)} ${t.date!.substring(0, 4)}',
             ),
-          fact(ReviewLabels.account, [?line.account?.name, ?iban].join(' · ')),
+          fact(l10n.commonAccount, [?line.account?.name, ?iban].join(' · ')),
           if (t.bankReference case final reference?)
-            fact(ReviewLabels.reference, reference, mono: true),
+            fact(l10n.reviewReference, reference, mono: true),
         ],
       ),
       SuggestionBlock(line: line, data: data, phone: false),
@@ -225,7 +226,7 @@ class ReviewPane extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 4,
           children: [
-            const CapsLabel(ReviewLabels.yourEntry),
+            CapsLabel(l10n.reviewYourEntry),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
@@ -258,7 +259,7 @@ class ReviewPane extends StatelessWidget {
                               ? entered.memo
                               : names[entered.categoryId] ??
                                     splitCategoryLabel(entered) ??
-                                    RegisterLabels.noCategory,
+                                    l10n.commonNoCategory,
                           style: TextStyle(
                             fontSize: 12,
                             color: c.textSecondary,
@@ -272,7 +273,7 @@ class ReviewPane extends StatelessWidget {
               ),
             ),
             Text(
-              ReviewLabels.mergeKeeps,
+              l10n.reviewMergeKeeps,
               style: TextStyle(
                 fontSize: 12,
                 height: 1.4,
@@ -286,7 +287,7 @@ class ReviewPane extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
-            const CapsLabel(TxnLabels.split),
+            CapsLabel(l10n.transactionSplit),
             Container(
               decoration: BoxDecoration(
                 color: c.surface,
@@ -341,7 +342,7 @@ class ReviewPane extends StatelessWidget {
                         PcIcon(PcIcons.link, size: 16, color: c.textSecondary),
                         Expanded(
                           child: Text(
-                            ReviewLabels.oneBankLine,
+                            l10n.reviewOneBankLine,
                             style: TextStyle(
                               fontSize: 12.5,
                               color: c.textSecondary,
@@ -365,12 +366,12 @@ class ReviewPane extends StatelessWidget {
               spacing: 8,
               children: [
                 outlined(
-                  ReviewLabels.editSplit,
+                  l10n.reviewEditSplit,
                   () => handlers.split(line),
                   icon: PcIcons.split,
                 ),
                 outlined(
-                  ReviewLabels.removeSplit,
+                  l10n.commonRemove,
                   () => handlers.unsplit(line),
                   grow: false,
                 ),
@@ -383,7 +384,7 @@ class ReviewPane extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 6,
           children: [
-            const CapsLabel(ReviewLabels.category),
+            CapsLabel(l10n.commonCategory),
             Container(
               constraints: const BoxConstraints(maxHeight: 220),
               decoration: BoxDecoration(
@@ -401,14 +402,14 @@ class ReviewPane extends StatelessWidget {
             ),
             if (line.splittable)
               ToolButton(
-                label: ReviewLabels.splitAmount,
+                label: l10n.reviewSplitAmount,
                 icon: PcIcons.split,
                 padding: 12,
                 onTap: () => handlers.split(line),
               ),
             if (t.payee.isNotEmpty)
               RuleToggle(
-                text: ReviewLabels.rule(line.payee),
+                text: l10n.reviewRule(line.payee),
                 on: handlers.ruleOn(line),
                 onTap: () => handlers.toggleRule(line),
               ),
@@ -418,7 +419,7 @@ class ReviewPane extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 4,
         children: [
-          const CapsLabel(ReviewLabels.previous),
+          CapsLabel(l10n.reviewPrevious),
           for (final p in previous)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -440,8 +441,8 @@ class ReviewPane extends StatelessWidget {
                       names[p.categoryId] ??
                           splitCategoryLabel(p) ??
                           (p.inflow
-                              ? RegisterLabels.inflow
-                              : RegisterLabels.noCategory),
+                              ? l10n.registerInflow
+                              : l10n.commonNoCategory),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13),
@@ -455,7 +456,7 @@ class ReviewPane extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                ReviewLabels.firstOne,
+                l10n.reviewFirstOne,
                 style: TextStyle(fontSize: 13, color: c.textTertiary),
               ),
             ),
@@ -464,7 +465,7 @@ class ReviewPane extends StatelessWidget {
     ];
 
     return Semantics(
-      label: ReviewLabels.selected,
+      label: l10n.reviewSelected,
       container: true,
       child: Container(
         width: width,

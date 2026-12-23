@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/pecule_theme.dart';
 import 'icons.dart';
-import 'labels.dart';
 import 'widgets.dart';
 
 /// One step in the header of the wide layout: its number in a disc, then
@@ -91,9 +91,9 @@ class FlowSummary extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              FlowLabels.summary,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            Text(
+              l10n.flowSummary,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
             for (final (label, value) in rows)
@@ -136,7 +136,7 @@ class FlowSummary extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 6,
                 children: [
-                  const CapsLabel(FlowLabels.next),
+                  CapsLabel(l10n.flowNext),
                   Text(
                     next,
                     style: TextStyle(
@@ -308,7 +308,7 @@ class SelectBox extends StatelessWidget {
       width: width,
       child: Tappable(
         onTap: onTap,
-        semanticLabel: FlowLabels.select(label, value),
+        semanticLabel: l10n.flowSelect(label, value),
         child: Container(
           height: m.controlHeight,
           padding: const EdgeInsets.only(left: 12, right: 8),

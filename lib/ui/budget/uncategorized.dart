@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../budget/budget_math.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../widgets.dart';
 
 /// Tells that transactions wait for a category, and leads to them.
@@ -44,7 +44,7 @@ class UncategorizedNotice extends StatelessWidget {
                     spacing: 2,
                     children: [
                       Text(
-                        uncategorizedLabel(count),
+                        l10n.commonUncategorized(count),
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
@@ -52,7 +52,7 @@ class UncategorizedNotice extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        BudgetLabels.alreadyTaken(count),
+                        l10n.budgetAlreadyTaken(count),
                         style: TextStyle(fontSize: 12.5, color: c.warn),
                       ),
                     ],

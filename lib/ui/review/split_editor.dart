@@ -7,10 +7,10 @@ import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 
@@ -134,8 +134,8 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
         ?.name;
     widget.onDone(
       categories.length > 1
-          ? ReviewLabels.splitToast(categories.length)
-          : ReviewLabels.filedToast(name ?? ''),
+          ? l10n.transactionSplitValue(categories.length)
+          : l10n.reviewFiledToast(name ?? ''),
     );
     if (mounted) Navigator.of(context).pop();
   }
@@ -147,7 +147,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
       widget.t,
       category: widget.data.categories.where((c) => c.id == first).firstOrNull,
     );
-    widget.onDone(ReviewLabels.unsplitToast);
+    widget.onDone(l10n.reviewUnsplitToast);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -209,14 +209,14 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                   SelectBox(
                     width: null,
                     fontSize: size,
-                    label: ReviewLabels.lineCategory(i + 1),
+                    label: l10n.reviewLineCategory(i + 1),
                     value: category == null
-                        ? ReviewLabels.pickCategory
+                        ? l10n.commonChooseCategory
                         : names[category] ?? '—',
                     muted: category == null,
                     onTap: () => showPicker<String?>(
                       context,
-                      title: ReviewLabels.lineCategory(i + 1),
+                      title: l10n.reviewLineCategory(i + 1),
                       selected: category,
                       options: [
                         for (final (index, l) in lines.indexed)
@@ -237,7 +237,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                     Padding(
                       padding: const EdgeInsets.only(left: 2),
                       child: Amount.text(
-                        ReviewLabels.afterwards(after),
+                        l10n.reviewAfterwards(formatCents(after)),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: after < 0 ? c.bad : c.textTertiary,
@@ -251,7 +251,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
               width: 116,
               height: m.controlHeight,
               child: Semantics(
-                label: ReviewLabels.lineAmount(i + 1),
+                label: l10n.reviewLineAmount(i + 1),
                 child: TextField(
                   controller: line.amount,
                   textAlign: TextAlign.right,
@@ -289,7 +289,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
               maintainState: true,
               child: IconAction(
                 icon: PcIcon(PcIcons.x, size: 16, color: c.textTertiary),
-                label: ReviewLabels.removeLine(i + 1),
+                label: l10n.reviewRemoveLine(i + 1),
                 size: m.controlHeight,
                 onTap: _lines.length > 2
                     ? () => setState(() => _lines.removeAt(i).amount.dispose())
@@ -325,23 +325,23 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
     );
 
     final cancel = SecondaryButton(
-      label: ReviewLabels.cancel,
+      label: l10n.commonCancel,
       onTap: () => Navigator.of(context).pop(),
     );
     final apply = PrimaryButton(
-      label: ReviewLabels.apply,
+      label: l10n.reviewApply,
       onTap: _complete ? _apply : null,
     );
 
     return Semantics(
-      label: ReviewLabels.splitTitle,
+      label: l10n.reviewSplitTitle,
       container: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PanelHeader(
-            title: ReviewLabels.splitTitle,
+            title: l10n.reviewSplitTitle,
             detail: Amount.text(widget.facts),
           ),
           Container(
@@ -357,7 +357,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                 PcIcon(PcIcons.link, size: 16, color: c.textSecondary),
                 Expanded(
                   child: Amount.text(
-                    ReviewLabels.bankText(_total),
+                    l10n.reviewBankText(formatCents(_total)),
                     wrap: true,
                     style: TextStyle(
                       fontSize: 12.5,
@@ -386,21 +386,21 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                           children: [
                             if (_lines.length < _maxLines)
                               link(
-                                ReviewLabels.addLine,
+                                l10n.commonAddLine,
                                 icon: PcIcons.plus,
                                 () =>
                                     setState(() => _lines.add(_Line(null, ''))),
                               ),
                             const Spacer(),
-                            link(ReviewLabels.equalParts, _equal),
+                            link(l10n.reviewEqualParts, _equal),
                           ],
                         ),
                         Padding(
                           padding: const EdgeInsets.only(left: 8),
                           child: Semantics(
                             label: rest == 0
-                                ? ReviewLabels.sharedAria
-                                : ReviewLabels.moveRest(target + 1),
+                                ? l10n.reviewSharedAria
+                                : l10n.reviewMoveRest(target + 1),
                             button: true,
                             excludeSemantics: true,
                             child: Material(
@@ -428,10 +428,10 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                                         Expanded(
                                           child: Text(
                                             rest == 0
-                                                ? ReviewLabels.allShared
+                                                ? l10n.reviewAllShared
                                                 : rest > 0
-                                                ? ReviewLabels.restToShare
-                                                : ReviewLabels.overBy,
+                                                ? l10n.reviewRestToShare
+                                                : l10n.reviewOverBy,
                                           ),
                                         ),
                                         Amount(rest == 0 ? _total : rest.abs()),
@@ -447,8 +447,8 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                                             ),
                                             child: Text(
                                               rest > 0
-                                                  ? ReviewLabels.complete
-                                                  : ReviewLabels.adjust,
+                                                  ? l10n.reviewComplete
+                                                  : l10n.reviewAdjust,
                                               style: const TextStyle(
                                                 fontSize: 12.5,
                                               ),
@@ -487,7 +487,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       alignment: Alignment.center,
                       child: Text(
-                        ReviewLabels.removeSplit,
+                        l10n.commonRemove,
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,

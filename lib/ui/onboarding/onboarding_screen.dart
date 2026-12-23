@@ -9,6 +9,7 @@ import '../../app/sealed_backup.dart';
 import '../../budget/settings.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
+import '../../l10n/l10n.dart';
 import '../../sync/pairing.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
@@ -170,9 +171,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (ref.read(deviceSyncProvider).joining is PairingAccepted) {
       final sure = await askPanel(
         context,
-        title: SyncLabels.stopTitle,
-        text: SyncLabels.stopText,
-        confirm: SyncLabels.stopConfirm,
+        title: l10n.syncStopTitle,
+        text: l10n.syncStopText,
+        confirm: l10n.syncStopConfirm,
         danger: true,
       );
       // Everything may have arrived meanwhile.
@@ -264,7 +265,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _backup = (
           file: picked.name,
           content: content,
-          holds: Onboard.backupHolds(live('accounts'), live('categories')),
+          holds: l10n.onboardingBackupHolds(
+            live('accounts'),
+            live('categories'),
+          ),
         );
       });
     } on BackupException catch (e) {
@@ -340,21 +344,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _Step.welcome => null,
       _Step.join => _busy ? null : joinFooter(_form, joining, _sync),
       _Step.budget => PrimaryButton(
-        label: Onboard.next,
+        label: l10n.commonContinue,
         onTap: () => _go(_Step.start),
       ),
       _Step.start => PrimaryButton(
-        label: Onboard.next,
+        label: l10n.commonContinue,
         onTap: _start == _Start.restore && _backup == null
             ? null
             : () => _go(_Step.bank),
       ),
       _Step.bank => SecondaryButton(
-        label: Onboard.later,
+        label: l10n.commonLater,
         onTap: _busy ? null : () => _finish(null),
       ),
       _Step.done => PrimaryButton(
-        label: Onboard.open,
+        label: l10n.onboardingOpen,
         onTap: () => widget.onDone(const SetupOpening()),
       ),
     };
@@ -374,7 +378,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               if (_canBack)
                 IconAction(
                   icon: PcIcon(apple ? PcIcons.chevL : PcIcons.back, size: 24),
-                  label: Onboard.back,
+                  label: l10n.commonBack,
                   onTap: _back,
                 )
               else
@@ -402,7 +406,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: 52),
                 child: Text(
-                  Onboard.stepOf(_steps.indexOf(_step) + 1, _steps.length),
+                  l10n.onboardingStepOf(
+                    _steps.indexOf(_step) + 1,
+                    _steps.length,
+                  ),
                   textAlign: TextAlign.right,
                   style: TextStyle(fontSize: 12, color: c.textTertiary).amount,
                 ),
@@ -521,23 +528,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 18,
       children: [
-        const StepTitle(Onboard.budgetTitle, text: Onboard.budgetText),
+        StepTitle(l10n.onboardingBudgetTitle, text: l10n.onboardingBudgetText),
         LabeledField(
-          label: Onboard.name,
+          label: l10n.commonName,
           controller: _name,
-          hint: Onboard.nameHint,
+          hint: l10n.onboardingNameHint,
         ),
         _Labeled(
-          label: Onboard.currency,
+          label: l10n.commonCurrency,
           children: [
             SelectBox(
               value: currencyLabel(_currency),
-              label: Onboard.currencyLabel,
+              label: l10n.onboardingCurrencyLabel,
               width: double.infinity,
               fontSize: 15,
               onTap: () => showPicker<Currency>(
                 context,
-                title: Onboard.currency,
+                title: l10n.commonCurrency,
                 options: [
                   for (final x in Currency.values)
                     PickOption(x, currencyLabel(x)),
@@ -549,10 +556,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ],
         ),
         _Labeled(
-          label: Onboard.numbers,
+          label: l10n.commonNumberFormat,
           children: [
             Segments<NumberStyle>(
-              label: Onboard.numbers,
+              label: l10n.commonNumberFormat,
               fill: true,
               options: [
                 for (final x in _numberStyles) (x, numberStyleLabel(x)),
@@ -562,7 +569,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             Text.rich(
               TextSpan(
-                text: Onboard.sample,
+                text: l10n.onboardingSample,
                 children: [
                   amountSpan(
                     formatCents(
@@ -581,10 +588,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ],
         ),
         _Labeled(
-          label: Onboard.weekStart,
+          label: l10n.commonWeekStart,
           children: [
             Segments<WeekStart>(
-              label: Onboard.weekStart,
+              label: l10n.commonWeekStart,
               fill: true,
               options: [
                 for (final x in WeekStart.values) (x, weekStartLabel(x)),
@@ -595,10 +602,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ],
         ),
         _Labeled(
-          label: Onboard.monthStart,
+          label: l10n.commonMonthStart,
           children: [
             Segments<MonthStartKind>(
-              label: Onboard.monthStart,
+              label: l10n.commonMonthStart,
               fill: true,
               options: [
                 for (final x in MonthStartKind.values) (x, monthStartLabel(x)),
@@ -607,7 +614,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               onPick: (x) => setState(() => _monthKind = x),
             ),
             Text(
-              Onboard.monthStartHint,
+              l10n.onboardingMonthStartHint,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
@@ -663,18 +670,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 18,
       children: [
-        const StepTitle(Onboard.startTitle),
+        StepTitle(l10n.onboardingStartTitle),
         Semantics(
           container: true,
-          label: Onboard.startTitle,
+          label: l10n.onboardingStartTitle,
           explicitChildNodes: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 10,
             children: [
               _Choice(
-                title: Onboard.scratch,
-                text: Onboard.scratchText,
+                title: l10n.onboardingScratch,
+                text: l10n.onboardingScratchText,
                 selected: _start == _Start.scratch,
                 onPick: () => pick(_Start.scratch),
                 child: _Groups(
@@ -684,8 +691,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
               ),
               _Choice(
-                title: Onboard.import,
-                text: Onboard.importText,
+                title: l10n.onboardingImport,
+                text: l10n.onboardingImportText,
                 selected: _start == _Start.import,
                 onPick: () => pick(_Start.import),
                 child: Column(
@@ -693,17 +700,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   spacing: 12,
                   children: [
                     YnabEntry(
-                      title: Ynab.fromSetup,
-                      text: Ynab.fromSetupText,
+                      title: l10n.commonYnabBudget,
+                      text: l10n.ynabFromSetupText,
                       onTap: () => setState(() => _ynab = true),
                     ),
-                    Text(Onboard.importOther, style: hint),
+                    Text(l10n.onboardingImportOther, style: hint),
                   ],
                 ),
               ),
               _Choice(
-                title: Onboard.restore,
-                text: Onboard.restoreText,
+                title: l10n.onboardingRestore,
+                text: l10n.onboardingRestoreText,
                 selected: _start == _Start.restore,
                 onPick: () => pick(_Start.restore),
                 child: Column(
@@ -712,8 +719,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   children: [
                     _DashedButton(
                       label: _backup == null
-                          ? Onboard.pickBackup
-                          : Onboard.pickOther,
+                          ? l10n.onboardingPickBackup
+                          : l10n.onboardingPickOther,
                       onTap: _pickBackup,
                     ),
                     if (_backup case final backup?) ...[
@@ -738,7 +745,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ],
                         ),
                       ),
-                      Text(Onboard.backupWins, style: hint),
+                      Text(l10n.onboardingBackupWins, style: hint),
                     ],
                     if (_backupProblem case final problem?)
                       WarnNote(Prefs.backupProblem(problem)),
@@ -899,7 +906,7 @@ class _Welcome extends StatelessWidget {
         Semantics(
           header: true,
           child: const Text(
-            Onboard.appName,
+            appName,
             style: TextStyle(
               fontSize: 34,
               height: 1,
@@ -909,7 +916,7 @@ class _Welcome extends StatelessWidget {
           ),
         ),
         Text(
-          Onboard.intro,
+          l10n.onboardingIntro,
           style: TextStyle(
             fontSize: 15.5,
             height: 1.45,
@@ -918,7 +925,7 @@ class _Welcome extends StatelessWidget {
         ),
         Semantics(
           container: true,
-          label: Onboard.ways,
+          label: l10n.onboardingWays,
           explicitChildNodes: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -926,15 +933,19 @@ class _Welcome extends StatelessWidget {
             children: [
               _WayIn(
                 icon: PcIcons.plus,
-                title: Onboard.create,
-                text: first ? Onboard.createText : Onboard.createAnotherText,
+                title: l10n.onboardingCreate,
+                text: first
+                    ? l10n.onboardingCreateText
+                    : l10n.onboardingCreateAnotherText,
                 lead: true,
                 onTap: onCreate,
               ),
               _WayIn(
                 icon: PcIcons.devices,
-                title: Onboard.join,
-                text: Onboard.joinText(camera: canReadQrCodes),
+                title: l10n.onboardingJoin,
+                text: (canReadQrCodes
+                    ? l10n.onboardingJoinCamera
+                    : l10n.onboardingJoinAddress),
                 onTap: onJoin,
               ),
             ],
@@ -950,7 +961,7 @@ class _Welcome extends StatelessWidget {
             ),
             Expanded(
               child: Text(
-                Onboard.private,
+                l10n.onboardingPrivate,
                 style: TextStyle(
                   fontSize: 12.5,
                   height: 1.45,
@@ -1211,7 +1222,7 @@ class _Groups extends StatelessWidget {
                       ),
                       IconAction(
                         icon: const PcIcon(PcIcons.x, size: 16),
-                        label: Onboard.removeGroup(group),
+                        label: l10n.onboardingRemoveGroup(group),
                         size: 36,
                         onTap: () => onRemove(group),
                       ),
@@ -1231,7 +1242,7 @@ class _Groups extends StatelessWidget {
                 children: [
                   PcIcon(PcIcons.undo, size: 16, color: c.accentText),
                   Text(
-                    Onboard.restoreGroups,
+                    l10n.onboardingRestoreGroups,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -1394,24 +1405,29 @@ class _Bank extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 18,
       children: [
-        const StepTitle(Onboard.bankTitle, text: Onboard.bankText),
+        StepTitle(l10n.onboardingBankTitle, text: l10n.onboardingBankText),
         LinedCard(
           large: true,
           children: [
             way(
               PcIcons.link,
-              Onboard.connect,
-              Onboard.connectText,
+              l10n.commonConnectBank,
+              l10n.onboardingConnectText,
               onConnect,
               lead: true,
             ),
             way(
               PcIcons.upload,
-              Onboard.importFile,
-              Onboard.importFileText,
+              l10n.commonImportFile,
+              l10n.commonBankFileText,
               onImport,
             ),
-            way(PcIcons.edit, Onboard.manual, Onboard.manualText, onManual),
+            way(
+              PcIcons.edit,
+              l10n.onboardingManual,
+              l10n.onboardingManualText,
+              onManual,
+            ),
           ],
         ),
       ],
@@ -1511,20 +1527,26 @@ class _Done extends ConsumerWidget {
           ),
           child: PcIcon(PcIcons.check, size: 24, color: c.ok),
         ),
-        const StepTitle(Onboard.doneTitle, text: Onboard.doneText),
+        StepTitle(l10n.onboardingDoneTitle, text: l10n.onboardingDoneText),
         _Numbered(
           accounts
               ? [
                   toAssign > 0
-                      ? Onboard.assign(formatCents(toAssign))
-                      : Onboard.assignLater,
-                  Onboard.review,
-                  Onboard.goals,
+                      ? (
+                          l10n.onboardingAssign,
+                          l10n.onboardingAssignText(formatCents(toAssign)),
+                        )
+                      : (l10n.onboardingAssign, l10n.onboardingAssignLaterText),
+                  (l10n.onboardingReview, l10n.onboardingReviewText),
+                  (l10n.onboardingGoals, l10n.onboardingGoalsText),
                 ]
-              : const [
-                  Onboard.addAccounts,
-                  Onboard.createCategories,
-                  Onboard.assignLater,
+              : [
+                  (l10n.onboardingAddAccounts, l10n.onboardingAddAccountsText),
+                  (
+                    l10n.onboardingCreateCategories,
+                    l10n.onboardingCreateCategoriesText,
+                  ),
+                  (l10n.onboardingAssign, l10n.onboardingAssignLaterText),
                 ],
         ),
       ],
@@ -1564,20 +1586,23 @@ class _Joined extends ConsumerWidget {
           ),
         ),
         if (problem == null)
-          StepTitle(SyncLabels.doneTitle, text: SyncLabels.doneText(name))
+          StepTitle(l10n.syncDoneTitle, text: l10n.syncDoneText(name))
         else ...[
-          StepTitle(SyncLabels.cutTitle, text: SyncLabels.cutText(name)),
+          StepTitle(l10n.commonPairedDevices, text: l10n.syncCutText(name)),
           WarnNote(SyncLabels.exchangeProblem(problem)),
         ],
         _Numbered([
           if (problem == null)
-            SyncLabels.arrived(
-              data?.accounts.where((a) => !a.deleted).length ?? 0,
-              data?.categories.where((c) => !c.deleted).length ?? 0,
-              name,
+            (
+              l10n.syncArrived,
+              l10n.syncArrivedText(
+                data?.accounts.where((a) => !a.deleted).length ?? 0,
+                data?.categories.where((c) => !c.deleted).length ?? 0,
+                name,
+              ),
             ),
-          SyncLabels.byItself,
-          SyncLabels.anywhere,
+          (l10n.syncByItself, l10n.syncByItselfText),
+          (l10n.syncAnywhere, l10n.syncAnywhereText),
         ]),
       ],
     );
@@ -1592,7 +1617,7 @@ class _Method extends StatelessWidget {
     final c = context.colors;
     return Semantics(
       container: true,
-      label: Onboard.method,
+      label: l10n.onboardingMethod,
       explicitChildNodes: true,
       child: Center(
         child: SingleChildScrollView(
@@ -1607,12 +1632,12 @@ class _Method extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 8,
                   children: [
-                    const CapsLabel(Onboard.method),
+                    CapsLabel(l10n.onboardingMethod),
                     Semantics(
                       header: true,
-                      child: const Text(
-                        Onboard.methodTitle,
-                        style: TextStyle(
+                      child: Text(
+                        l10n.onboardingMethodTitle,
+                        style: const TextStyle(
                           fontSize: 26,
                           height: 1.2,
                           fontWeight: FontWeight.w600,
@@ -1641,7 +1666,7 @@ class _Method extends StatelessWidget {
                             SizedBox(
                               width: 28,
                               child: Text(
-                                Onboard.methodNumber(index),
+                                '${index + 1}'.padLeft(2, '0'),
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
@@ -1683,7 +1708,7 @@ class _Method extends StatelessWidget {
                     PcIcon(PcIcons.devices, size: 16, color: c.textTertiary),
                     Expanded(
                       child: Text(
-                        Onboard.free,
+                        l10n.onboardingFree,
                         style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                       ),
                     ),

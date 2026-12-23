@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/accounts/account_widgets.dart';
-import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
 
 import 'harness.dart';
@@ -28,13 +28,13 @@ void main() {
             find.byWidgetPredicate((w) => w is FactRow && w.label == label),
           )
           .amount;
-      await tapOn(tester, find.text(NavLabels.accounts).first);
-      expect(find.text(AccountLabels.open), findsOneWidget);
-      expect(fact(AccountLabels.cleared), opening, reason: 'the demo');
+      await tapOn(tester, find.text(l10n.commonAccounts).first);
+      expect(find.text(l10n.accountsOpen), findsOneWidget);
+      expect(fact(l10n.accountsCleared), opening, reason: 'the demo');
 
       await tapOn(tester, find.text('Livret Bleu'));
-      expect(fact(AccountLabels.cleared), 100000 - 4250);
-      expect(fact(AccountLabels.uncleared), 0);
+      expect(fact(l10n.accountsCleared), 100000 - 4250);
+      expect(fact(l10n.commonUncleared), 0);
     },
     prepare: (repo) async {
       opening = await demoOpening(repo);
@@ -60,13 +60,13 @@ void main() {
     'an opening balance an earlier version left uncleared is cleared',
     _tablet,
     (tester) async {
-      await tapOn(tester, find.text(NavLabels.accounts).first);
+      await tapOn(tester, find.text(l10n.commonAccounts).first);
       await tapOn(tester, find.text('Livret Bleu'));
       expect(
         tester
             .widget<FactRow>(
               find.byWidgetPredicate(
-                (w) => w is FactRow && w.label == AccountLabels.cleared,
+                (w) => w is FactRow && w.label == l10n.accountsCleared,
               ),
             )
             .amount,
@@ -285,10 +285,10 @@ void main() {
       await tapOn(tester, find.bySemanticsLabel('Ajouter un compte').first);
       await tapOn(tester, find.text('Compte manuel'));
       double buttonsTop() => tester
-          .getRect(find.widgetWithText(SecondaryButton, AccountLabels.cancel))
+          .getRect(find.widgetWithText(SecondaryButton, l10n.commonCancel))
           .top;
       expect(
-        buttonsTop() - tester.getRect(find.text(AccountLabels.cashHint)).bottom,
+        buttonsTop() - tester.getRect(find.text(l10n.accountsCashHint)).bottom,
         greaterThanOrEqualTo(16),
       );
 

@@ -9,6 +9,7 @@ import '../../core/money.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
 import '../../import/rules.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -69,8 +70,8 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
     ];
     final keep = await _choosePayee(
       context,
-      title: Prefs.mergeManyTitle(checked.length),
-      text: Prefs.mergeManyText,
+      title: l10n.settingsMergeCount(checked.length),
+      text: l10n.settingsMergeManyText,
       options: checked,
     );
     if (keep == null) return;
@@ -102,11 +103,11 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
     Widget row(PayeeEntry p, bool last) {
       final category = names[p.categoryId];
       final rules = switch (p.rules) {
-        [] => Prefs.noRule,
+        [] => l10n.settingsNoRule,
         [final only] => ruleSummary(only, data.accounts),
-        final all => Prefs.rulesCount(all.length),
+        final all => l10n.settingsRulesCount(all.length),
       };
-      final sub = '${category ?? Prefs.noDefault} · $rules';
+      final sub = '${category ?? l10n.settingsNoDefault} · $rules';
       return Container(
         decoration: BoxDecoration(
           color: _open == p.name ? c.accentSoft : null,
@@ -118,7 +119,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
               Padding(
                 padding: const EdgeInsets.only(left: 6),
                 child: Semantics(
-                  label: Prefs.selectPayee(p.name),
+                  label: l10n.commonSelect(p.name),
                   child: Checkbox(
                     value: _checked.contains(p.name),
                     activeColor: c.accent,
@@ -171,7 +172,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
                         ),
                       ),
                       Text(
-                        Prefs.opsShort(p.count),
+                        l10n.settingsOpsShort(p.count),
                         style: TextStyle(
                           fontSize: 12.5,
                           color: c.textSecondary,
@@ -201,7 +202,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
               children: [
                 Expanded(
                   child: Semantics(
-                    label: Prefs.searchPayee,
+                    label: l10n.commonSearchPayee,
                     child: TextField(
                       controller: _search,
                       onChanged: (_) => setState(() {}),
@@ -209,7 +210,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
                       decoration:
                           fieldDecoration(
                             context,
-                            hint: Prefs.searchPayee,
+                            hint: l10n.commonSearchPayee,
                           ).copyWith(
                             prefixIcon: Padding(
                               padding: const EdgeInsets.only(
@@ -229,7 +230,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
                 ),
                 if (widget.desktop && _checked.length >= 2)
                   RowButton(
-                    label: Prefs.mergeCount(_checked.length),
+                    label: l10n.settingsMergeCount(_checked.length),
                     tone: ButtonTone.accent,
                     onTap: () => _mergeChecked(all),
                   ),
@@ -255,7 +256,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
                         children: [
                           Expanded(
                             child: Text(
-                              Prefs.noMatch,
+                              l10n.settingsNoMatch,
                               style: TextStyle(
                                 fontSize: 13.5,
                                 color: c.textSecondary,
@@ -271,7 +272,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
                               ),
                               alignment: Alignment.center,
                               child: Text(
-                                Prefs.clearSearch,
+                                l10n.settingsClearSearch,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: c.accentText,
@@ -286,7 +287,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Text(
-                        Prefs.noPayees,
+                        l10n.settingsNoPayees,
                         style: TextStyle(
                           fontSize: 13.5,
                           color: c.textSecondary,
@@ -297,7 +298,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
               ),
             ),
             Text(
-              Prefs.rulesNote,
+              l10n.settingsRulesNote,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.45,
@@ -447,7 +448,7 @@ Future<PayeeEntry?> _choosePayee(
                                     ),
                                   ),
                                   Text(
-                                    Prefs.ops(p.count),
+                                    l10n.settingsOps(p.count),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: c.textTertiary,
@@ -520,14 +521,14 @@ class PayeeDetail extends ConsumerWidget {
             ),
             IconAction(
               icon: const PcIcon(PcIcons.x),
-              label: Prefs.close,
+              label: l10n.commonClose,
               onTap: onClose,
             ),
           ],
         ),
         SavedField(
           key: ValueKey('name-${payee.name}'),
-          label: Prefs.name,
+          label: l10n.commonName,
           value: payee.name,
           onSave: (text) async {
             await act((r) => r.renamePayee(payee, text));
@@ -544,10 +545,10 @@ class PayeeDetail extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 10,
             children: [
-              const CapsLabel(Prefs.autoCategory),
+              CapsLabel(l10n.settingsAutoCategory),
               if (payee.rules.isEmpty)
                 Text(
-                  Prefs.noRules,
+                  l10n.settingsNoRules,
                   style: TextStyle(fontSize: 13.5, color: c.textSecondary),
                 ),
               for (final rule in payee.rules)
@@ -561,16 +562,16 @@ class PayeeDetail extends ConsumerWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: RowButton(
-                  label: Prefs.addRule,
+                  label: l10n.settingsAddRule,
                   icon: PcIcons.plus,
                   onTap: () =>
                       showPanel(context, (_) => RuleEditor(payee: payee)),
                 ),
               ),
               PickField<String?>(
-                label: Prefs.fileUnder,
+                label: l10n.settingsFileUnder,
                 options: [
-                  const PickOption(null, Prefs.noDefault),
+                  PickOption(null, l10n.settingsNoDefault),
                   for (final g in groups)
                     for (final (i, line) in g.categories.indexed)
                       PickOption(
@@ -586,8 +587,8 @@ class PayeeDetail extends ConsumerWidget {
           ),
         ),
         ToggleRow(
-          label: Prefs.suggest,
-          description: Prefs.suggestDesc,
+          label: l10n.settingsSuggest,
+          description: l10n.settingsSuggestDesc,
           padding: EdgeInsets.zero,
           value: payee.suggest,
           onChanged: (on) => act((r) => r.setPayeeSuggested(payee, on)),
@@ -597,15 +598,15 @@ class PayeeDetail extends ConsumerWidget {
           runSpacing: 8,
           children: [
             RowButton(
-              label: Prefs.mergeWith,
+              label: l10n.settingsMergeWith,
               icon: PcIcons.swap,
               onTap: all.length < 2
                   ? null
                   : () async {
                       final into = await _choosePayee(
                         context,
-                        title: Prefs.mergeTitle(payee.name),
-                        text: Prefs.mergeText,
+                        title: l10n.settingsMergeTitle(payee.name),
+                        text: l10n.settingsMergeText,
                         options: [
                           for (final p in all)
                             if (p.name != payee.name) p,
@@ -617,15 +618,15 @@ class PayeeDetail extends ConsumerWidget {
                     },
             ),
             RowButton(
-              label: Prefs.delete,
+              label: l10n.commonDelete,
               icon: PcIcons.trash,
               tone: ButtonTone.danger,
               onTap: () async {
                 final sure = await askPanel(
                   context,
-                  title: Prefs.deletePayeeTitle(payee.name),
-                  text: Prefs.deletePayeeText(payee.count),
-                  confirm: Prefs.delete,
+                  title: l10n.settingsDeletePayeeTitle(payee.name),
+                  text: l10n.settingsDeletePayeeText(payee.count),
+                  confirm: l10n.commonDelete,
                   danger: true,
                 );
                 if (!sure) return;
@@ -646,7 +647,7 @@ String ruleSummary(PayeeRuleRow rule, List<AccountRow> accounts) {
   String? money(int? cents) => cents == null ? null : formatCents(cents);
   return [
     Prefs.ruleText(RuleKind.of(rule.kind), rule.pattern),
-    if (account != null) Prefs.ruleOn(account.name),
+    if (account != null) l10n.settingsRuleOn(account.name),
     if (rule.amountMin != null || rule.amountMax != null)
       Prefs.ruleAmount(money(rule.amountMin), money(rule.amountMax)),
   ].join(' · ');
@@ -663,7 +664,7 @@ class _RuleTile extends StatelessWidget {
     final c = context.colors;
     final m = context.metrics;
     return Tappable(
-      semanticLabel: Prefs.editRule(summary),
+      semanticLabel: l10n.settingsEditRule(summary),
       onTap: onTap,
       child: ExcludeSemantics(
         child: Container(
@@ -858,7 +859,9 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PanelHeader(
-          title: widget.held == null ? Prefs.newRule : Prefs.changeRule,
+          title: widget.held == null
+              ? l10n.settingsNewRule
+              : l10n.settingsChangeRule,
           subtitle: widget.payee.name,
         ),
         Flexible(
@@ -869,7 +872,7 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
               spacing: 14,
               children: [
                 PickField<RuleKind>(
-                  label: Prefs.ruleWhen,
+                  label: l10n.settingsRuleWhen,
                   options: [
                     for (final k in RuleKind.values)
                       PickOption(k, Prefs.ruleKind(k)),
@@ -878,15 +881,19 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
                   onPick: (k) => setState(() => _kind = k),
                 ),
                 _field(
-                  regex ? Prefs.ruleExpression : Prefs.rulePattern,
+                  regex
+                      ? l10n.settingsRuleExpression
+                      : l10n.settingsRulePattern,
                   _pattern,
-                  hint: regex ? Prefs.expressionHint : Prefs.patternHint,
-                  error: badPattern ? Prefs.badExpression : null,
+                  hint: regex
+                      ? l10n.settingsExpressionHint
+                      : l10n.settingsPatternHint,
+                  error: badPattern ? l10n.settingsBadExpression : null,
                 ),
                 PickField<String?>(
-                  label: Prefs.ruleAccount,
+                  label: l10n.settingsRuleAccount,
                   options: [
-                    const PickOption(null, Prefs.anyAccount),
+                    PickOption(null, l10n.commonAllAccounts),
                     for (final a in accounts) PickOption(a.id, a.name),
                   ],
                   selected: _account,
@@ -898,30 +905,30 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
                   children: [
                     Expanded(
                       child: _field(
-                        Prefs.ruleMin,
+                        l10n.settingsRuleMin,
                         _min,
-                        hint: Prefs.optional,
+                        hint: l10n.settingsOptional,
                         amount: true,
                         error: _unread(_min)
-                            ? Prefs.badAmount
+                            ? l10n.settingsBadAmount
                             : _badBounds
-                            ? Prefs.badBounds
+                            ? l10n.settingsBadBounds
                             : null,
                       ),
                     ),
                     Expanded(
                       child: _field(
-                        Prefs.ruleMax,
+                        l10n.settingsRuleMax,
                         _max,
-                        hint: Prefs.optional,
+                        hint: l10n.settingsOptional,
                         amount: true,
-                        error: _unread(_max) ? Prefs.badAmount : null,
+                        error: _unread(_max) ? l10n.settingsBadAmount : null,
                       ),
                     ),
                   ],
                 ),
                 Text(
-                  Prefs.amountNote,
+                  l10n.settingsAmountNote,
                   style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                 ),
                 if (_valid)
@@ -930,17 +937,20 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
                     spacing: 4,
                     children: [
                       Text(
-                        Prefs.ruleCatches(caught.length),
+                        l10n.settingsRuleCatches(caught.length),
                         style: TextStyle(fontSize: 13, color: c.textSecondary),
                       ),
                       for (final label in caught.toSet().take(3))
                         BankLabelText(label, size: 12),
                     ],
                   ),
-                PrimaryButton(label: Prefs.save, onTap: _valid ? _save : null),
+                PrimaryButton(
+                  label: l10n.commonSave,
+                  onTap: _valid ? _save : null,
+                ),
                 if (widget.held != null)
                   RowButton(
-                    label: Prefs.deleteRule,
+                    label: l10n.settingsDeleteRule,
                     icon: PcIcons.trash,
                     tone: ButtonTone.danger,
                     onTap: _delete,

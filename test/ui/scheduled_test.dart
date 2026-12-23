@@ -5,6 +5,7 @@ import 'package:pecule/budget/schedule.dart';
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/widgets.dart';
 
@@ -128,14 +129,14 @@ void main() {
                       )
                       .first,
           );
-          final delete = tester.getRect(find.text(Planned.delete).last);
+          final delete = tester.getRect(find.text(l10n.commonDelete).last);
           await tester.tapAt(const Offset(10, 300));
           await settle(tester);
           return (panel, delete.bottom);
         }
 
         if (sheet) await _openPhoneList(tester);
-        await tapOn(tester, find.text(Planned.tab).first);
+        await tapOn(tester, find.text(l10n.commonScheduled).first);
         final (bare, bareButton) = await detail(0);
         final (barred, barredButton) = await detail(34);
         if (sheet) {
@@ -226,7 +227,7 @@ void main() {
   testApp('a new one starts tomorrow, every month', _tallPhone, (tester) async {
     await _openPhoneList(tester);
     await tapOn(tester, _label('Nouvelle opération planifiée').first);
-    expect(_title(Planned.add), findsOneWidget);
+    expect(_title(l10n.scheduledAdd), findsOneWidget);
     expect(find.text('21 déc.'), findsOneWidget);
     expect(find.text('Chaque mois'), findsOneWidget);
     await openField(tester, 'Date');
@@ -251,7 +252,7 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, _label('Nouvelle opération'));
-    expect(_title(TxnLabels.newTitle), findsOneWidget);
+    expect(_title(l10n.commonNewTransaction), findsOneWidget);
     expect(find.text('Pointée'), findsOneWidget);
     await typeAmount(tester, '40');
     await pickPayee(tester, 'Garage');
@@ -263,10 +264,10 @@ void main() {
     await tapOn(tester, _label(longDate(DateTime(2026, 12, 22))));
     expect(find.text('22 déc.'), findsOneWidget);
     expect(find.text('Pointée'), findsNothing);
-    expect(_title(Planned.add), findsOneWidget);
+    expect(_title(l10n.scheduledAdd), findsOneWidget);
     await tapOn(tester, find.text('Jamais'));
     await tapOn(tester, find.text('Chaque mois'));
-    expect(_title(Planned.add), findsOneWidget);
+    expect(_title(l10n.scheduledAdd), findsOneWidget);
     await tapOn(tester, find.text('Chaque mois'));
     await tapOn(tester, find.text('Jamais'));
     await tapOn(tester, find.text('Enregistrer'));

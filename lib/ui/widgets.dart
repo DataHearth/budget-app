@@ -6,9 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../app/providers.dart';
 import '../budget/budget_math.dart';
 import '../core/money.dart';
+import '../l10n/l10n.dart';
 import '../theme/pecule_theme.dart';
 import 'icons.dart';
-import 'labels.dart';
 
 const peculeCurve = Cubic(0.2, 0.8, 0.2, 1);
 
@@ -447,7 +447,7 @@ class PendingScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
             Text(
-              CommonLabels.notYet,
+              l10n.commonNotYet,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5, color: c.textSecondary),
             ),

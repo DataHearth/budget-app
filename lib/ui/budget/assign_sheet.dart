@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/money.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -17,16 +18,28 @@ Future<void> showAssign(BuildContext context, {String? categoryId}) {
 }
 
 enum _Op {
-  add('+', BudgetLabels.opAdd, BudgetLabels.opAddHint),
-  take('−', BudgetLabels.opTake, BudgetLabels.opTakeHint),
-  times('×', BudgetLabels.opTimes, BudgetLabels.opTimesHint),
-  divide('÷', BudgetLabels.opDivide, BudgetLabels.opDivideHint);
+  add('+'),
+  take('−'),
+  times('×'),
+  divide('÷');
 
-  const _Op(this.sign, this.verb, this.fieldLabel);
+  const _Op(this.sign);
 
   final String sign;
-  final String verb;
-  final String fieldLabel;
+
+  String get verb => switch (this) {
+    add => l10n.commonAdd,
+    take => l10n.budgetOpTake,
+    times => l10n.budgetOpTimes,
+    divide => l10n.budgetOpDivide,
+  };
+
+  String get fieldLabel => switch (this) {
+    add => l10n.budgetOpAddHint,
+    take => l10n.budgetOpTakeHint,
+    times => l10n.budgetOpTimesHint,
+    divide => l10n.budgetOpDivideHint,
+  };
 
   bool get isFactor => this == times || this == divide;
 
@@ -143,9 +156,9 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
     final last = past.isEmpty ? null : lineOf(past.first, id)?.assigned ?? 0;
     final average = averageSpent(past, id);
     final quick = [
-      (BudgetLabels.fillGoal, line.missing),
-      if (last != null) (BudgetLabels.likeLastMonth, last - line.assigned),
-      if (average != null) (BudgetLabels.averageSpent, average - line.assigned),
+      (l10n.budgetFillGoal, line.missing),
+      if (last != null) (l10n.budgetLikeLastMonth, last - line.assigned),
+      if (average != null) (l10n.budgetAverageSpent, average - line.assigned),
     ].where((q) => q.$2 > 0).toList();
     final entry = _entry.text.isEmpty ? '0' : _entry.text;
     final unit = _op.isFactor ? '' : ' ${moneyFormat.currency.symbol}';
@@ -158,7 +171,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
       ),
     );
     final calcLabel = Text(
-      BudgetLabels.assignedCalc,
+      l10n.budgetAssignedCalc,
       style: TextStyle(fontSize: m.touch ? 13 : 12.5, color: c.textSecondary),
     );
 
@@ -166,7 +179,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: BudgetLabels.assignTo(line.category.name)),
+        PanelHeader(title: l10n.budgetAssignTo(line.category.name)),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
@@ -191,7 +204,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: 2,
                           children: [
-                            const CapsLabel(BudgetLabels.available),
+                            CapsLabel(l10n.commonAvailable),
                             Amount(
                               line.available,
                               style: TextStyle(
@@ -312,7 +325,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                       calcLabel,
                       calc,
                       Text(
-                        BudgetLabels.typeOperator,
+                        l10n.budgetTypeOperator,
                         style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                       ),
                     ],
@@ -347,12 +360,12 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                 Column(
                   children: [
                     EffectRow(
-                      label: BudgetLabels.toAssign,
+                      label: l10n.commonLeftToAssign,
                       before: budget.toAssign,
                       after: budget.toAssign - delta,
                     ),
                     EffectRow(
-                      label: BudgetLabels.availableIn(line.category.name),
+                      label: l10n.budgetAvailableIn(line.category.name),
                       before: line.available,
                       after: line.available + delta,
                     ),
@@ -366,7 +379,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: PrimaryButton(
             label: delta == 0
-                ? BudgetLabels.enterAmount
+                ? l10n.budgetEnterAmount
                 : BudgetLabels.assignOrTake(delta),
             onTap: delta == 0 ? null : () => _apply(line),
           ),
@@ -535,9 +548,9 @@ class _CategoryPicker extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(
-          title: BudgetLabels.assign,
-          subtitle: BudgetLabels.chooseCategory,
+        PanelHeader(
+          title: l10n.budgetAssign,
+          subtitle: l10n.commonChooseCategory,
         ),
         Flexible(
           child: ListView(

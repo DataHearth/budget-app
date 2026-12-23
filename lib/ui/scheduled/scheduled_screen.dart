@@ -7,6 +7,7 @@ import '../../budget/schedule.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -53,20 +54,20 @@ class _Line {
   late final bool withYear;
 
   String get id => row.id;
-  String get payee => row.payee.isEmpty ? Planned.noPayee : row.payee;
+  String get payee => row.payee.isEmpty ? l10n.commonNoPayee : row.payee;
   int get amount => row.amount;
   String get when => withYear ? dayMonthYear(date) : dayMonth(date);
 
   static String _categoryOf(BudgetData data, ScheduledRow s) {
-    if (s.transferAccountId != null) return Planned.transfer;
+    if (s.transferAccountId != null) return l10n.commonTransfer;
     final account = data.accounts.where((a) => a.id == s.accountId).firstOrNull;
     if (account?.kind == 'tracking') return '';
-    if (s.inflow) return Planned.toAssign;
+    if (s.inflow) return l10n.commonToAssign;
     return data.categories
             .where((c) => c.id == s.categoryId && !c.deleted)
             .firstOrNull
             ?.name ??
-        Planned.noCategory;
+        l10n.commonNoCategory;
   }
 }
 
@@ -188,7 +189,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: Planned.undo(undoable),
+            label: l10n.commonUndo(undoable),
             onTap: () async {
               // What was entered or skipped may be what is undone.
               setState(_done.clear);
@@ -224,12 +225,12 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
       final d = line.date;
       final week = startOfWeek(d);
       final (key, label) = line.days > _farOff
-          ? ('later', Planned.farOff)
+          ? ('later', l10n.commonLater)
           : (
               dayKey(week),
               line.days < 7 && !week.isAfter(today)
-                  ? Planned.thisWeek
-                  : Planned.weekOf(week),
+                  ? l10n.scheduledThisWeek
+                  : l10n.scheduledWeekOf(dayMonth(week)),
             );
       weeks.putIfAbsent(key, () => (label, [])).$2.add(line);
     }
@@ -251,17 +252,17 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
                 if (widget.onBack != null)
                   IconAction(
                     icon: const PcIcon(PcIcons.back, size: 24),
-                    label: Planned.back,
+                    label: l10n.commonBackToAccounts,
                     onTap: widget.onBack,
                   ),
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: Text(
-                        Planned.tab,
-                        style: TextStyle(
+                        l10n.commonScheduled,
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.2,
@@ -273,7 +274,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
                 ?undo,
                 IconAction(
                   icon: PcIcon(PcIcons.plus, size: 24, color: c.accentText),
-                  label: Planned.add,
+                  label: l10n.scheduledAdd,
                   onTap: _add,
                 ),
               ],
@@ -289,7 +290,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
                     child: Text(
-                      Planned.empty,
+                      l10n.scheduledEmpty,
                       style: TextStyle(fontSize: 14, color: c.textSecondary),
                     ),
                   ),
@@ -335,7 +336,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
                   ),
                 ],
                 _OutlineButton(
-                  label: Planned.add,
+                  label: l10n.scheduledAdd,
                   icon: PcIcons.plus,
                   onTap: _add,
                 ),
@@ -374,9 +375,9 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
         children: [
           Semantics(
             header: true,
-            child: const Text(
-              Planned.title,
-              style: TextStyle(
+            child: Text(
+              l10n.commonScheduledTransactions,
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
@@ -397,7 +398,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
               spacing: 6,
               children: [
                 Text(
-                  Planned.selected(checked.length),
+                  l10n.commonSelected(checked.length),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -405,18 +406,18 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
                   ),
                 ),
                 _OutlineButton(
-                  label: Planned.enter,
+                  label: l10n.scheduledEnter,
                   compact: true,
                   onTap: () => _enter(checked),
                 ),
                 _OutlineButton(
-                  label: Planned.skipShort,
+                  label: l10n.scheduledSkipShort,
                   compact: true,
                   onTap: () => _skip(checked),
                 ),
                 IconAction(
                   icon: const PcIcon(PcIcons.x, size: 16),
-                  label: Planned.clear,
+                  label: l10n.scheduledClear,
                   size: context.metrics.controlHeight,
                   onTap: () => setState(_checked.clear),
                 ),
@@ -426,7 +427,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
             spacing: 4,
             children: [
               ?undo,
-              _FilledButton(label: Planned.plan, onTap: _add),
+              _FilledButton(label: l10n.scheduledPlan, onTap: _add),
             ],
           ),
         ],
@@ -445,7 +446,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
       check: desktop
           ? _Check(
               value: allChecked,
-              label: Planned.selectAll,
+              label: l10n.commonSelectAll,
               onChanged: (_) => setState(() {
                 if (allChecked) {
                   _checked.clear();
@@ -455,11 +456,11 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
               }),
             )
           : null,
-      date: headCell(desktop ? Planned.due : Planned.next),
-      payee: headCell(Planned.payee),
-      category: headCell(Planned.category),
-      repeat: headCell(Planned.repeat),
-      amount: headCell(Planned.amount, end: true),
+      date: headCell(desktop ? l10n.commonDue : l10n.scheduledNext),
+      payee: headCell(l10n.commonPayee),
+      category: headCell(l10n.commonCategory),
+      repeat: headCell(l10n.scheduledRepeat),
+      amount: headCell(l10n.commonAmount, end: true),
     );
 
     final list = LayoutBuilder(
@@ -526,7 +527,7 @@ class _ScheduledScreenState extends ConsumerState<ScheduledScreen> {
             children: [
               Expanded(child: list),
               Semantics(
-                label: Planned.detail,
+                label: l10n.scheduledDetail,
                 container: true,
                 child: Container(
                   width: 360,
@@ -593,7 +594,7 @@ class _WindowCard extends StatelessWidget {
       ),
     );
     return Semantics(
-      label: Planned.windowName,
+      label: l10n.scheduledWindowName,
       container: true,
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -610,7 +611,7 @@ class _WindowCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 3,
                 children: [
-                  const CapsLabel(Planned.window),
+                  CapsLabel(l10n.scheduledWindow),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -626,7 +627,7 @@ class _WindowCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    Planned.count(soon.count, soon.until),
+                    l10n.scheduledCount(soon.count, dayMonth(soon.until)),
                     style: TextStyle(fontSize: 12.5, color: c.textSecondary),
                   ),
                 ],
@@ -635,8 +636,8 @@ class _WindowCard extends StatelessWidget {
             Column(
               spacing: 8,
               children: [
-                side(Planned.inflow, soon.inflow, c.ok),
-                side(Planned.outflow, soon.outflow, c.text),
+                side(l10n.commonInflows, soon.inflow, c.ok),
+                side(l10n.commonOutflows, soon.outflow, c.text),
               ],
             ),
           ],
@@ -680,7 +681,7 @@ class _WindowStrip extends StatelessWidget {
           ),
         );
     return Semantics(
-      label: Planned.windowName,
+      label: l10n.scheduledWindowName,
       container: true,
       child: Container(
         padding: const EdgeInsets.only(left: 20),
@@ -693,10 +694,15 @@ class _WindowStrip extends StatelessWidget {
           child: Row(
             spacing: 18,
             children: [
-              const CapsLabel(Planned.windowShort),
-              figure(Planned.inflow, soon.inflow, c.ok),
-              figure(Planned.outflow, soon.outflow, c.text),
-              figure(Planned.net, net, net < 0 ? c.bad : c.text, bold: true),
+              CapsLabel(l10n.scheduledWindowShort),
+              figure(l10n.commonInflows, soon.inflow, c.ok),
+              figure(l10n.commonOutflows, soon.outflow, c.text),
+              figure(
+                l10n.scheduledNet,
+                net,
+                net < 0 ? c.bad : c.text,
+                bold: true,
+              ),
             ],
           ),
         ),
@@ -712,10 +718,15 @@ class _WindowStrip extends StatelessWidget {
   _Line line,
   _Done? done,
 ) => switch (done) {
-  _Done.entered => (PcIcons.check, Planned.entered, c.ok, FontWeight.w600),
+  _Done.entered => (
+    PcIcons.check,
+    l10n.scheduledEntered,
+    c.ok,
+    FontWeight.w600,
+  ),
   _Done.skipped => (
     PcIcons.check,
-    Planned.skipped,
+    l10n.scheduledSkipped,
     c.textTertiary,
     FontWeight.w600,
   ),
@@ -1009,7 +1020,7 @@ class _WideRow extends StatelessWidget {
         check: desktop
             ? _Check(
                 value: checked,
-                label: Planned.select(line.payee),
+                label: l10n.commonSelect(line.payee),
                 onChanged: onCheck,
               )
             : null,
@@ -1194,20 +1205,20 @@ class _Detail extends StatelessWidget {
     );
     final facts = Column(
       children: [
-        pair(Planned.next, Planned.nextOn(line.date, line.days)),
-        pair(Planned.account, line.account),
-        if (line.category.isNotEmpty) pair(Planned.category, line.category),
-        pair(Planned.onDue, Planned.onDueValue),
+        pair(l10n.scheduledNext, Planned.nextOn(line.date, line.days)),
+        pair(l10n.commonAccount, line.account),
+        if (line.category.isNotEmpty) pair(l10n.commonCategory, line.category),
+        pair(l10n.scheduledOnDue, l10n.scheduledOnDueValue),
       ],
     );
     final enter = _FilledButton(
-      label: Planned.enter,
+      label: l10n.scheduledEnter,
       icon: sheet ? PcIcons.check : null,
       height: m.controlHeight + 4,
       onTap: onEnter,
     );
     final skip = _OutlineButton(
-      label: Planned.skip,
+      label: l10n.scheduledSkip,
       height: m.controlHeight + 4,
       onTap: onSkip,
     );
@@ -1232,7 +1243,7 @@ class _Detail extends StatelessWidget {
       children: [
         Expanded(
           child: _TextButton(
-            label: Planned.edit,
+            label: l10n.commonEdit,
             icon: PcIcons.edit,
             color: c.accentText,
             onTap: onEdit,
@@ -1240,7 +1251,7 @@ class _Detail extends StatelessWidget {
         ),
         Expanded(
           child: _TextButton(
-            label: Planned.delete,
+            label: l10n.commonDelete,
             icon: PcIcons.trash,
             color: c.bad,
             onTap: onDelete,
@@ -1295,8 +1306,11 @@ class _Detail extends StatelessWidget {
     }
 
     final state = switch (done) {
-      _Done.entered => Planned.enteredOn(line.account, line.date),
-      _Done.skipped => Planned.skippedTo(line.date),
+      _Done.entered => l10n.scheduledEnteredOn(
+        line.account,
+        dayMonth(line.date),
+      ),
+      _Done.skipped => l10n.scheduledSkippedTo(dayMonth(line.date)),
       null => null,
     };
     return Column(
@@ -1315,7 +1329,7 @@ class _Detail extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 2,
                     children: [
-                      const CapsLabel(Planned.amount),
+                      CapsLabel(l10n.commonAmount),
                       Amount(
                         line.amount,
                         plus: true,
@@ -1370,7 +1384,7 @@ class _Detail extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     spacing: 4,
                     children: [
-                      const CapsLabel(Planned.later),
+                      CapsLabel(l10n.scheduledLater),
                       for (final d in later)
                         Container(
                           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1424,11 +1438,11 @@ class _NoLine extends StatelessWidget {
         spacing: 12,
         children: [
           Text(
-            Planned.empty,
+            l10n.scheduledEmpty,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
           ),
-          _FilledButton(label: Planned.plan, onTap: onAdd),
+          _FilledButton(label: l10n.scheduledPlan, onTap: onAdd),
         ],
       ),
     );
@@ -1560,15 +1574,15 @@ class _Calendar extends StatelessWidget {
                 onTap: () => onOpenDay(opened ? null : key),
                 radius: 4,
                 semanticLabel: opened
-                    ? Planned.foldLabel(d)
-                    : Planned.moreLabel(extra, d),
+                    ? l10n.scheduledFoldLabel(dayMonth(d))
+                    : l10n.scheduledMoreLabel(extra, dayMonth(d)),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 20),
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   alignment: Alignment.centerLeft,
                   child: ExcludeSemantics(
                     child: Text(
-                      opened ? Planned.fold : Planned.more(extra),
+                      opened ? l10n.scheduledFold : l10n.scheduledMore(extra),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -1612,7 +1626,10 @@ class _Calendar extends StatelessWidget {
                             color: c.textSecondary,
                           ),
                         ),
-                        CapsLabel(Planned.calendar, color: c.textSecondary),
+                        CapsLabel(
+                          l10n.scheduledCalendar,
+                          color: c.textSecondary,
+                        ),
                       ],
                     ),
                   ),
@@ -1624,7 +1641,7 @@ class _Calendar extends StatelessWidget {
                   size: 16,
                   color: month == 0 ? c.line : null,
                 ),
-                label: Planned.previousMonth,
+                label: l10n.scheduledPreviousMonth,
                 size: m.controlHeight,
                 onTap: month == 0 ? null : () => onMonth(previous),
               ),
@@ -1644,7 +1661,7 @@ class _Calendar extends StatelessWidget {
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevR, size: 16),
-                label: Planned.goTo(Month.of(_first(next))),
+                label: l10n.scheduledGoTo(monthYear(Month.of(_first(next)))),
                 size: m.controlHeight,
                 onTap: () => onMonth(next),
               ),
@@ -1657,7 +1674,7 @@ class _Calendar extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     alignment: Alignment.center,
                     child: Text(
-                      Planned.currentMonth,
+                      l10n.scheduledCurrentMonth,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,

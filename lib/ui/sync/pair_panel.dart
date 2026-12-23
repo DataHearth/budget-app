@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/device_sync.dart';
 import '../../app/preferences.dart';
+import '../../l10n/l10n.dart';
 import '../../sync/pairing.dart';
 import '../../sync/problem.dart';
 import '../../theme/pecule_theme.dart';
@@ -104,7 +105,7 @@ class _PairPanelState extends ConsumerState<PairPanel>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: SyncLabels.add),
+        PanelHeader(title: l10n.syncAdd),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -114,12 +115,12 @@ class _PairPanelState extends ConsumerState<PairPanel>
               children: [
                 if (state case PairingFailed(:final problem)) ...[
                   WarnNote(SyncLabels.hostProblem(problem)),
-                  PrimaryButton(label: SyncLabels.newCode, onTap: _host),
+                  PrimaryButton(label: l10n.syncNewCode, onTap: _host),
                 ] else ...[
-                  Text(SyncLabels.pairText, style: note),
+                  Text(l10n.syncPairText, style: note),
                   if (!visible)
                     Text(
-                      SyncLabels.hidden,
+                      l10n.syncHidden,
                       style: note.copyWith(fontSize: 13, color: c.textTertiary),
                     ),
                   ..._offer(hosting),
@@ -136,12 +137,10 @@ class _PairPanelState extends ConsumerState<PairPanel>
   List<Widget> _offer(HostedPairing? hosting) {
     final addresses = hosting?.addresses;
     if (hosting == null || addresses == null) {
-      return const [
+      return [
         SizedBox(
           height: 196,
-          child: Center(
-            child: PendingLine(SyncLabels.preparing, centered: true),
-          ),
+          child: Center(child: PendingLine(l10n.syncPreparing, centered: true)),
         ),
       ];
     }
@@ -151,8 +150,8 @@ class _PairPanelState extends ConsumerState<PairPanel>
         deviceSyncProvider.select((s) => s.problem == SyncProblem.cannotListen),
       );
       return [
-        WarnNote(closed ? SyncLabels.cannotListen : SyncLabels.noNetwork),
-        SecondaryButton(label: SyncLabels.retry, onTap: _host),
+        WarnNote(closed ? l10n.syncCannotListen : l10n.syncNoNetwork),
+        SecondaryButton(label: l10n.commonRetry, onTap: _host),
       ];
     }
     final state = hosting.state;
@@ -166,23 +165,23 @@ class _PairPanelState extends ConsumerState<PairPanel>
       if (state case PairingWaiting(lastProblem: final problem?))
         WarnNote(
           '${SyncLabels.hostProblem(problem)} '
-          '${SyncLabels.attempts(hosting.attemptsLeft)}',
+          '${l10n.syncAttempts(hosting.attemptsLeft)}',
           key: _news,
         ),
       if (state case PairingWaiting(held: true)) ...[
         Text(
-          SyncLabels.held,
+          l10n.syncHeld,
           style: TextStyle(
             fontSize: 13,
             height: 1.45,
             color: context.colors.textSecondary,
           ),
         ),
-        SecondaryButton(label: SyncLabels.reopen, onTap: _sync.reopenOffer),
+        SecondaryButton(label: l10n.syncReopen, onTap: _sync.reopenOffer),
       ] else if (state is PairingWaiting)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: PendingLine(SyncLabels.waiting, centered: true),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: PendingLine(l10n.syncWaiting, centered: true),
         ),
     ];
   }
@@ -206,14 +205,14 @@ class _PairPanelState extends ConsumerState<PairPanel>
           spacing: 10,
           children: [
             Text(
-              SyncLabels.asks(SyncLabels.name(state.device)),
+              l10n.syncAsks(SyncLabels.name(state.device)),
               style: const TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
             Text(
-              SyncLabels.compare,
+              l10n.syncCompare,
               style: TextStyle(
                 fontSize: 13,
                 height: 1.45,
@@ -222,9 +221,7 @@ class _PairPanelState extends ConsumerState<PairPanel>
             ),
             ComparisonDigits(state.code, fontSize: 24),
             if (!state.asked)
-              PendingLine(
-                SyncLabels.confirmThere(SyncLabels.name(state.device)),
-              )
+              PendingLine(l10n.syncConfirmThere(SyncLabels.name(state.device)))
             else
               Wrap(
                 alignment: WrapAlignment.end,
@@ -240,14 +237,14 @@ class _PairPanelState extends ConsumerState<PairPanel>
                       ),
                     ),
                     child: RowButton(
-                      label: SyncLabels.refuse,
+                      label: l10n.syncRefuse,
                       onTap: answered
                           ? null
                           : () => _answer(state, _sync.refusePairing),
                     ),
                   ),
                   RowButton(
-                    label: SyncLabels.accept,
+                    label: l10n.syncAccept,
                     tone: ButtonTone.accent,
                     onTap: answered
                         ? null
@@ -295,12 +292,12 @@ class _Offer extends StatelessWidget {
             border: Border.all(color: c.line),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: QrCodeView(invite, semanticsLabel: SyncLabels.qr),
+          child: QrCodeView(invite, semanticsLabel: l10n.syncQr),
         ),
         Column(
           spacing: 3,
           children: [
-            const CapsLabel(SyncLabels.noCamera),
+            CapsLabel(l10n.syncNoCamera),
             for (final address in addresses)
               Text(
                 address,
@@ -309,7 +306,7 @@ class _Offer extends StatelessWidget {
               ),
             Text.rich(
               TextSpan(
-                text: '${SyncLabels.code} ',
+                text: '${l10n.syncCode} ',
                 children: [
                   TextSpan(
                     text: code,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/budgets.dart';
 import '../../app/providers.dart';
 import '../../budget/settings.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -32,7 +33,8 @@ final budgetEntriesProvider = Provider.autoDispose<List<BudgetEntry>>((ref) {
     for (final b in ref.watch(deviceBudgetsProvider).value ?? const [])
       (
         id: b.id,
-        name: (b.id == open.id ? name : null) ?? b.name ?? Prefs.untitled,
+        name:
+            (b.id == open.id ? name : null) ?? b.name ?? l10n.settingsUntitled,
         open: b.id == open.id,
         closed: b.lastOpen == null
             ? null
@@ -44,12 +46,12 @@ final budgetEntriesProvider = Provider.autoDispose<List<BudgetEntry>>((ref) {
 /// Opens the list of budgets, to open another one or create one.
 Future<void> showBudgets(BuildContext context) => showPanel(
   context,
-  (context) => const Column(
+  (context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      PanelHeader(title: BudgetsLabels.title),
-      Flexible(
+      PanelHeader(title: l10n.budgetsTitle),
+      const Flexible(
         child: SingleChildScrollView(
           padding: EdgeInsets.only(bottom: 12),
           child: _BudgetList(withOpen: true),
@@ -76,7 +78,7 @@ class _BudgetList extends ConsumerWidget {
             _BudgetRow(
               icon: b.open ? PcIcons.check : PcIcons.budget,
               title: b.name,
-              text: b.open ? BudgetsLabels.open : b.closed,
+              text: b.open ? l10n.budgetsOpen : b.closed,
               selected: b.open,
               // Opening another one takes the panel away with this one.
               onTap: b.open
@@ -85,8 +87,8 @@ class _BudgetList extends ConsumerWidget {
             ),
         _BudgetRow(
           icon: PcIcons.plus,
-          title: BudgetsLabels.create,
-          text: BudgetsLabels.createText,
+          title: l10n.commonNewBudget,
+          text: l10n.budgetsCreateText,
           onTap: () => unawaited(budgets.create()),
         ),
       ],
@@ -177,7 +179,7 @@ class BrokenBudgetScreen extends ConsumerWidget {
                   Semantics(
                     header: true,
                     child: Text(
-                      BudgetsLabels.broken(broken?.name ?? Prefs.untitled),
+                      l10n.budgetsBroken(broken?.name ?? l10n.settingsUntitled),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 21,
@@ -186,7 +188,7 @@ class BrokenBudgetScreen extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    BudgetsLabels.brokenText,
+                    l10n.budgetsBrokenText,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: c.textSecondary),
                   ),

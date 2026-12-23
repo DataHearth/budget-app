@@ -13,6 +13,7 @@ import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/account_widgets.dart';
 import '../accounts/add_account.dart';
@@ -24,13 +25,15 @@ import 'form_parts.dart';
 import 'pickers.dart';
 
 enum _Kind {
-  out(TxnLabels.out),
-  income(TxnLabels.income),
-  transfer(TxnLabels.transfer);
+  out,
+  income,
+  transfer;
 
-  const _Kind(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    out => l10n.transactionOut,
+    income => l10n.transactionIncome,
+    transfer => l10n.commonTransfer,
+  };
 }
 
 /// Full screen with the keypad under it, a dialog with the keypad beside
@@ -131,11 +134,11 @@ Future<void> _askForAccount(BuildContext context) {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: TxnLabels.noAccountTitle),
+        PanelHeader(title: l10n.transactionNoAccountTitle),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
           child: Text(
-            TxnLabels.noAccountText,
+            l10n.transactionNoAccountText,
             style: TextStyle(
               fontSize: 14,
               height: 1.45,
@@ -146,7 +149,7 @@ Future<void> _askForAccount(BuildContext context) {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: PrimaryButton(
-            label: AccountLabels.add,
+            label: l10n.commonAddAccount,
             onTap: () {
               Navigator.of(panel).pop();
               showAddAccount(context);
@@ -430,7 +433,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     }
     setState(() {
       _calc = _calc.press(key);
-      if (_error == TxnLabels.needAmount) _error = null;
+      if (_error == l10n.transactionNeedAmount) _error = null;
     });
   }
 
@@ -446,15 +449,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   // Pickers.
 
   String _sheetTitle(_Sheet sheet, int line) => switch (sheet) {
-    _Sheet.payee => TxnLabels.payee,
-    _Sheet.category when line >= 0 => TxnLabels.lineCategory,
-    _Sheet.category => TxnLabels.category,
-    _Sheet.account when _kind == _Kind.transfer => TxnLabels.fromAccount,
-    _Sheet.account => TxnLabels.account,
-    _Sheet.to => TxnLabels.toAccount,
-    _Sheet.date => TxnLabels.date,
-    _Sheet.repeat => Planned.repeat,
-    _Sheet.flag => TxnLabels.flag,
+    _Sheet.payee => l10n.commonPayee,
+    _Sheet.category when line >= 0 => l10n.transactionLineCategory,
+    _Sheet.category => l10n.commonCategory,
+    _Sheet.account when _kind == _Kind.transfer => l10n.transactionFromAccount,
+    _Sheet.account => l10n.commonAccount,
+    _Sheet.to => l10n.transactionToAccount,
+    _Sheet.date => l10n.commonDate,
+    _Sheet.repeat => l10n.scheduledRepeat,
+    _Sheet.flag => l10n.commonFlag,
   };
 
   Future<void> _open(_Sheet sheet, {int line = -1}) async {
@@ -621,9 +624,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final cents = _total;
     final transfer = _kind == _Kind.transfer;
     final error = cents == 0
-        ? TxnLabels.needAmount
+        ? l10n.transactionNeedAmount
         : transfer && (_to == null || _to == _account)
-        ? TxnLabels.twoAccounts
+        ? l10n.transactionTwoAccounts
         : null;
     setState(() {
       _error = error;
@@ -644,7 +647,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           if (l.cents != 0) (categoryId: l.category!, amount: sign * l.cents),
     ];
     final payee = transfer
-        ? TxnLabels.transferLine(name(_account), name(_to))
+        ? transferPayee(name(_account), name(_to))
         : _payee.text.trim();
     final amount = sign * cents;
     final repo = await ref.read(repositoryProvider.future);
@@ -710,12 +713,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     if (_planned case final planned?) {
       final confirmed = await confirmPanel(
         context,
-        title: Planned.deleteTitle,
-        text: Planned.deleteText(
-          planned.payee.isEmpty ? Planned.noPayee : planned.payee,
-          planned.amount,
+        title: l10n.commonDeleteTransaction,
+        text: l10n.scheduledDeleteText(
+          planned.payee.isEmpty ? l10n.commonNoPayee : planned.payee,
+          formatCents(planned.amount),
         ),
-        keep: TxnLabels.keep,
+        keep: l10n.transactionKeep,
         danger: true,
       );
       if (!confirmed) return;
@@ -727,13 +730,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final editing = _editing!;
     final confirmed = await confirmPanel(
       context,
-      title: TxnLabels.deleteTitle,
-      text: TxnLabels.deleteText(
-        editing.payee.isEmpty ? Planned.noPayee : editing.payee,
-        editing.amount,
-        transfer: _kind == _Kind.transfer,
-      ),
-      keep: TxnLabels.keep,
+      title: l10n.commonDeleteTransaction,
+      text:
+          (_kind == _Kind.transfer
+          ? l10n.transactionDeleteTransferText
+          : l10n.transactionDeleteText)(
+            editing.payee.isEmpty ? l10n.commonNoPayee : editing.payee,
+            formatCents(editing.amount),
+          ),
+      keep: l10n.transactionKeep,
       danger: true,
     );
     if (!confirmed) return;
@@ -770,8 +775,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   String? _categoryValue(BudgetData data) {
-    if (_isSplit) return TxnLabels.splitValue(_lines.length);
-    if (_kind == _Kind.income && _category == null) return TxnLabels.toAssign;
+    if (_isSplit) return l10n.transactionSplitValue(_lines.length);
+    if (_kind == _Kind.income && _category == null) {
+      return l10n.commonLeftToAssign;
+    }
     return data.categories.where((c) => c.id == _category).firstOrNull?.name;
   }
 
@@ -779,17 +786,17 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       data.accounts.where((a) => a.id == id).firstOrNull?.name;
 
   String get _title => _planned != null
-      ? Planned.formTitle
+      ? l10n.scheduledFormTitle
       : _schedules
-      ? Planned.add
+      ? l10n.scheduledAdd
       : _editing == null
-      ? TxnLabels.newTitle
-      : TxnLabels.editTitle;
+      ? l10n.commonNewTransaction
+      : l10n.transactionEditTitle;
 
   String get _amountLabel => switch (_kind) {
-    _Kind.out => TxnLabels.out,
-    _Kind.income => TxnLabels.income,
-    _Kind.transfer => TxnLabels.transferAmount,
+    _Kind.out => l10n.transactionOut,
+    _Kind.income => l10n.transactionIncome,
+    _Kind.transfer => l10n.transactionTransferAmount,
   };
 
   String get _sign => switch (_kind) {
@@ -864,11 +871,11 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         spacing: 4,
         children: [
           if (ios)
-            textButton(TxnLabels.cancel, () => Navigator.of(context).pop())
+            textButton(l10n.commonCancel, () => Navigator.of(context).pop())
           else
             IconAction(
               icon: const PcIcon(PcIcons.x, size: 24),
-              label: TxnLabels.cancel,
+              label: l10n.commonCancel,
               onTap: () => Navigator.of(context).pop(),
             ),
           Expanded(
@@ -878,7 +885,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             ),
           ),
           if (ios)
-            textButton(TxnLabels.save, _saveAndClose, bold: true)
+            textButton(l10n.commonSave, _saveAndClose, bold: true)
           else
             Semantics(
               button: true,
@@ -893,7 +900,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     alignment: Alignment.center,
                     child: Text(
-                      TxnLabels.save,
+                      l10n.commonSave,
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -923,7 +930,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       spacing: 12,
       children: [
         Segmented(
-          label: TxnLabels.kindGroup,
+          label: l10n.transactionKindGroup,
           choices: [for (final k in _Kind.values) k.label],
           selected: _kind.index,
           onPick: (i) => _setKind(_Kind.values[i]),
@@ -943,19 +950,19 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             if (!transfer)
               FieldRow(
                 icon: PcIcons.user,
-                label: TxnLabels.payee,
+                label: l10n.commonPayee,
                 value: _payee.text.trim().isEmpty ? null : _payee.text.trim(),
-                placeholder: TxnLabels.choosePayee,
+                placeholder: l10n.transactionChoosePayee,
                 active: active(_Sheet.payee),
                 onTap: () => _open(_Sheet.payee),
               ),
             if (categorised)
               FieldRow(
                 icon: PcIcons.tag,
-                label: TxnLabels.category,
+                label: l10n.commonCategory,
                 value: _categoryValue(data),
-                placeholder: TxnLabels.chooseCategory,
-                tag: _fromRule && !_isSplit ? TxnLabels.fromRule : null,
+                placeholder: l10n.commonChooseCategory,
+                tag: _fromRule && !_isSplit ? l10n.transactionFromRule : null,
                 below: impact == null
                     ? null
                     : ImpactLine(before: impact.before, after: impact.after),
@@ -964,24 +971,26 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
               ),
             FieldRow(
               icon: PcIcons.accounts,
-              label: transfer ? TxnLabels.fromAccount : TxnLabels.account,
+              label: transfer
+                  ? l10n.transactionFromAccount
+                  : l10n.commonAccount,
               value: _accountName(data, _account),
-              placeholder: TxnLabels.chooseAccount,
+              placeholder: l10n.transactionChooseAccount,
               active: active(_Sheet.account),
               onTap: () => _open(_Sheet.account),
             ),
             if (transfer)
               FieldRow(
                 icon: PcIcons.swap,
-                label: TxnLabels.toAccount,
+                label: l10n.transactionToAccount,
                 value: _accountName(data, _to),
-                placeholder: TxnLabels.chooseAccount,
+                placeholder: l10n.transactionChooseAccount,
                 active: active(_Sheet.to),
                 onTap: () => _open(_Sheet.to),
               ),
             FieldRow(
               icon: PcIcons.calendar,
-              label: TxnLabels.date,
+              label: l10n.commonDate,
               value: TxnLabels.dateValue(_date, _today),
               placeholder: '',
               active: active(_Sheet.date),
@@ -990,7 +999,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             if (_editing == null)
               FieldRow(
                 icon: PcIcons.repeat,
-                label: Planned.repeat,
+                label: l10n.scheduledRepeat,
                 value: repeatChoice(_repeat),
                 placeholder: '',
                 active: active(_Sheet.repeat),
@@ -998,9 +1007,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
               ),
             FieldRow(
               icon: PcIcons.flag,
-              label: TxnLabels.flag,
+              label: l10n.commonFlag,
               value: _flag == null ? null : flagLabel(data, _flag!),
-              placeholder: TxnLabels.noFlag,
+              placeholder: l10n.transactionNoFlag,
               dot: flagColorOf,
               active: active(_Sheet.flag),
               onTap: () => _open(_Sheet.flag),
@@ -1024,7 +1033,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                       children: [
                         ExcludeSemantics(
                           child: Text(
-                            TxnLabels.note,
+                            l10n.commonNote,
                             style: TextStyle(
                               fontSize: 12,
                               color: c.textTertiary,
@@ -1032,7 +1041,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                           ),
                         ),
                         Semantics(
-                          label: TxnLabels.note,
+                          label: l10n.commonNote,
                           child: TextField(
                             controller: _memo,
                             focusNode: _memoFocus,
@@ -1042,7 +1051,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                             ],
                             style: const TextStyle(fontSize: 15),
                             decoration: InputDecoration.collapsed(
-                              hintText: TxnLabels.noteHint,
+                              hintText: l10n.transactionNoteHint,
                               hintStyle: TextStyle(color: c.textTertiary),
                             ),
                           ),
@@ -1074,17 +1083,17 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 2,
                             children: [
-                              const Text(
-                                TxnLabels.cleared,
-                                style: TextStyle(
+                              Text(
+                                l10n.commonCleared,
+                                style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
                               Text(
                                 _cleared
-                                    ? TxnLabels.clearedOn
-                                    : TxnLabels.clearedOff,
+                                    ? l10n.transactionClearedOn
+                                    : l10n.transactionClearedOff,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: c.textTertiary,
@@ -1114,7 +1123,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   children: [
                     PcIcon(PcIcons.trash, size: 18, color: c.bad),
                     Text(
-                      TxnLabels.deleteTransaction,
+                      l10n.transactionDeleteTransaction,
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -1151,7 +1160,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
               spacing: 8,
               children: [
                 PcIcon(PcIcons.split, size: 16, color: c.textTertiary),
-                const CapsLabel(TxnLabels.split),
+                CapsLabel(l10n.transactionSplit),
               ],
             ),
           ),
@@ -1175,7 +1184,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                         constraints: const BoxConstraints(minHeight: 44),
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          names[line.category] ?? TxnLabels.chooseCategory,
+                          names[line.category] ?? l10n.commonChooseCategory,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1190,7 +1199,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                     ),
                   ),
                   Semantics(
-                    label: TxnLabels.lineAmountOf(names[line.category]),
+                    label: l10n.transactionLineAmountOf(
+                      names[line.category] ?? l10n.transactionThisLine,
+                    ),
                     value: '${line.amount.text} ${moneyFormat.currency.symbol}',
                     button: true,
                     excludeSemantics: true,
@@ -1224,7 +1235,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   ),
                   IconAction(
                     icon: PcIcon(PcIcons.x, size: 16, color: c.textTertiary),
-                    label: TxnLabels.removeLine,
+                    label: l10n.transactionRemoveLine,
                     onTap: () => _removeLine(i),
                   ),
                 ],
@@ -1390,7 +1401,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           decoration: BoxDecoration(
             color: c.surface,
             border: Border.all(
-              color: _error == TxnLabels.needAmount ? c.bad : c.line,
+              color: _error == l10n.transactionNeedAmount ? c.bad : c.line,
             ),
             borderRadius: BorderRadius.circular(m.radius),
           ),
@@ -1415,7 +1426,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                     focusNode: _amountFocus,
                     autofocus: !editing,
                     onChanged: (_) => setState(() {
-                      if (_error == TxnLabels.needAmount) _error = null;
+                      if (_error == l10n.transactionNeedAmount) _error = null;
                     }),
                     inputFormatters: [_AmountFormatter()],
                     keyboardType: const TextInputType.numberWithOptions(
@@ -1455,7 +1466,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final shown = matchingPayees(payees, typed, 6);
     final canCreate = typed.isNotEmpty && !isKnownPayee(payees, typed);
     final payee = _DeskField(
-      label: TxnLabels.payee,
+      label: l10n.commonPayee,
       child: LayoutBuilder(
         builder: (context, box) {
           _payeeWidth = box.maxWidth;
@@ -1466,7 +1477,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             child: CompositedTransformTarget(
               link: _payeeLink,
               child: Semantics(
-                label: TxnLabels.payee,
+                label: l10n.commonPayee,
                 child: TextField(
                   controller: _payee,
                   focusNode: _payeeFocus,
@@ -1478,7 +1489,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   inputFormatters: [LengthLimitingTextInputFormatter(60)],
                   style: _deskText,
                   textAlignVertical: TextAlignVertical.center,
-                  decoration: _deskDecoration(context, TxnLabels.payeeHint),
+                  decoration: _deskDecoration(
+                    context,
+                    l10n.transactionPayeeHint,
+                  ),
                 ),
               ),
             ),
@@ -1488,15 +1502,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
 
     final category = _DeskField(
-      label: TxnLabels.category,
-      tag: _fromRule && !_isSplit ? TxnLabels.fromRule : null,
+      label: l10n.commonCategory,
+      tag: _fromRule && !_isSplit ? l10n.transactionFromRule : null,
       below: impact == null
           ? null
           : ImpactLine(before: impact.before, after: impact.after),
       child: _SelectBox(
-        label: TxnLabels.category,
+        label: l10n.commonCategory,
         value: _categoryValue(data),
-        placeholder: TxnLabels.chooseCategory,
+        placeholder: l10n.commonChooseCategory,
         focusNode: _categoryFocus,
         onTap: () => _open(_Sheet.category),
       ),
@@ -1507,20 +1521,20 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       child: _SelectBox(
         label: label,
         value: value,
-        placeholder: TxnLabels.chooseAccount,
+        placeholder: l10n.transactionChooseAccount,
         onTap: () => _open(sheet),
       ),
     );
     final account = select(
       _Sheet.account,
-      transfer ? TxnLabels.fromAccount : TxnLabels.account,
+      transfer ? l10n.transactionFromAccount : l10n.commonAccount,
       _accountName(data, _account),
     );
     final repeat = _editing == null
-        ? select(_Sheet.repeat, Planned.repeat, repeatChoice(_repeat))
+        ? select(_Sheet.repeat, l10n.scheduledRepeat, repeatChoice(_repeat))
         : null;
     final second = transfer
-        ? select(_Sheet.to, TxnLabels.toAccount, _accountName(data, _to))
+        ? select(_Sheet.to, l10n.transactionToAccount, _accountName(data, _to))
         : repeat;
 
     final today = _today;
@@ -1545,7 +1559,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       ),
     );
     final date = _DeskField(
-      label: TxnLabels.date,
+      label: l10n.commonDate,
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -1553,14 +1567,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         children: [
           arrow(
             PcIcons.chevL,
-            TxnLabels.previousDay,
+            l10n.transactionPreviousDay,
             () => setState(
               () => _date = DateTime(_date.year, _date.month, _date.day - 1),
             ),
           ),
           Tappable(
             onTap: () => _open(_Sheet.date),
-            semanticLabel: '${TxnLabels.date}, ${longDate(_date)}',
+            semanticLabel: '${l10n.commonDate}, ${longDate(_date)}',
             child: Container(
               height: m.controlHeight,
               constraints: const BoxConstraints(minWidth: 132),
@@ -1587,7 +1601,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           ),
           arrow(
             PcIcons.chevR,
-            TxnLabels.nextDay,
+            l10n.transactionNextDay,
             _futureAllowed || _date.isBefore(today)
                 ? () => setState(
                     () => _date = DateTime(
@@ -1599,8 +1613,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 : null,
           ),
           for (final (day, label) in [
-            (today, TxnLabels.today),
-            (yesterday, TxnLabels.yesterday),
+            (today, l10n.commonToday),
+            (yesterday, l10n.transactionYesterday),
           ])
             DayChip(
               label: label,
@@ -1610,7 +1624,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             ),
           if (_date.isAfter(today))
             Text(
-              Planned.future,
+              l10n.scheduledFuture,
               style: TextStyle(fontSize: 12.5, color: c.info),
             ),
         ],
@@ -1618,7 +1632,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
 
     final flag = _DeskField(
-      label: TxnLabels.flag,
+      label: l10n.commonFlag,
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -1657,7 +1671,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
             padding: const EdgeInsets.only(left: 4),
             child: ExcludeSemantics(
               child: Text(
-                _flag == null ? TxnLabels.noFlag : flagLabel(data, _flag!),
+                _flag == null
+                    ? l10n.transactionNoFlag
+                    : flagLabel(data, _flag!),
                 style: TextStyle(fontSize: 13, color: c.textSecondary),
               ),
             ),
@@ -1667,9 +1683,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
 
     final note = _DeskField(
-      label: TxnLabels.note,
+      label: l10n.commonNote,
       child: Semantics(
-        label: TxnLabels.note,
+        label: l10n.commonNote,
         child: TextField(
           controller: _memo,
           focusNode: _memoFocus,
@@ -1677,7 +1693,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           inputFormatters: [LengthLimitingTextInputFormatter(60)],
           style: _deskText,
           textAlignVertical: TextAlignVertical.center,
-          decoration: _deskDecoration(context, TxnLabels.noteHint),
+          decoration: _deskDecoration(context, l10n.transactionNoteHint),
         ),
       ),
     );
@@ -1686,7 +1702,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         ? null
         : Semantics(
             checked: _cleared,
-            label: TxnLabels.cleared,
+            label: l10n.commonCleared,
             excludeSemantics: true,
             child: Tappable(
               onTap: () => setState(() => _cleared = !_cleared),
@@ -1705,13 +1721,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                         visualDensity: VisualDensity.compact,
                       ),
                     ),
-                    const Text(
-                      TxnLabels.cleared,
-                      style: TextStyle(fontSize: 13.5),
+                    Text(
+                      l10n.commonCleared,
+                      style: const TextStyle(fontSize: 13.5),
                     ),
                     Flexible(
                       child: Text(
-                        _cleared ? TxnLabels.clearedOn : TxnLabels.clearedOff,
+                        _cleared
+                            ? l10n.transactionClearedOn
+                            : l10n.transactionClearedOff,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12.5, color: c.textTertiary),
@@ -1779,7 +1797,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 SizedBox(
                   width: 264,
                   child: Segmented(
-                    label: TxnLabels.kindGroup,
+                    label: l10n.transactionKindGroup,
                     dense: true,
                     choices: [for (final k in _Kind.values) k.label],
                     selected: _kind.index,
@@ -1788,7 +1806,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 ),
                 IconAction(
                   icon: const PcIcon(PcIcons.x),
-                  label: TxnLabels.close,
+                  label: l10n.commonClose,
                   size: m.controlHeight,
                   onTap: () => Navigator.of(context).pop(),
                 ),
@@ -1855,18 +1873,21 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 ),
                 if (editing)
                   _DeskButton(
-                    label: TxnLabels.delete,
+                    label: l10n.commonDelete,
                     style: _DeskStyle.danger,
                     onTap: _delete,
                   ),
                 _DeskButton(
-                  label: TxnLabels.cancel,
+                  label: l10n.commonCancel,
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 if (!editing)
-                  _DeskButton(label: TxnLabels.saveAndNew, onTap: _saveAndNew),
+                  _DeskButton(
+                    label: l10n.transactionSaveAndNew,
+                    onTap: _saveAndNew,
+                  ),
                 _DeskButton(
-                  label: TxnLabels.save,
+                  label: l10n.commonSave,
                   style: _DeskStyle.primary,
                   onTap: _saveAndClose,
                 ),
@@ -1974,7 +1995,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                             PcIcon(PcIcons.plus, size: 16, color: c.accentText),
                             Expanded(
                               child: Text(
-                                TxnLabels.createPayee(create),
+                                l10n.transactionCreatePayee(create),
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -2019,16 +2040,16 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 children: [
                   Expanded(
                     child: _SelectBox(
-                      label: TxnLabels.lineCategory,
+                      label: l10n.transactionLineCategory,
                       value: names[line.category],
-                      placeholder: TxnLabels.chooseCategory,
+                      placeholder: l10n.commonChooseCategory,
                       onTap: () => _open(_Sheet.category, line: i),
                     ),
                   ),
                   SizedBox(
                     width: 120,
                     child: Semantics(
-                      label: TxnLabels.lineAmount,
+                      label: l10n.transactionLineAmount,
                       child: TextField(
                         controller: line.amount,
                         onChanged: (_) => setState(() {}),
@@ -2048,7 +2069,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   ),
                   IconAction(
                     icon: PcIcon(PcIcons.x, size: 16, color: c.textTertiary),
-                    label: TxnLabels.removeLine,
+                    label: l10n.transactionRemoveLine,
                     size: m.controlHeight,
                     onTap: () => _removeLine(i),
                   ),

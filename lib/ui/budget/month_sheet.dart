@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/month.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -40,7 +41,7 @@ class _MonthPanel extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PanelHeader(title: BudgetLabels.pickMonth),
+        PanelHeader(title: l10n.budgetPickMonth),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
@@ -77,7 +78,7 @@ class _MonthPanel extends ConsumerWidget {
                           await repo.copyAssignments(
                             shown,
                             shown.next,
-                            label: BudgetLabels.copyBatch(shown.next),
+                            label: l10n.budgetCopyBatch(monthYear(shown.next)),
                           );
                           ref.read(monthProvider.notifier).show(shown.next);
                           if (context.mounted) Navigator.of(context).pop();
@@ -101,7 +102,7 @@ class _MonthPanel extends ConsumerWidget {
                               const PcIcon(PcIcons.repeat, size: 16),
                               Flexible(
                                 child: Text(
-                                  BudgetLabels.copyTo(shown.next),
+                                  l10n.budgetCopyTo(monthYear(shown.next)),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontSize: 14,
@@ -116,20 +117,20 @@ class _MonthPanel extends ConsumerWidget {
                       NoteField(
                         key: ValueKey(shown),
                         label: Text(
-                          BudgetLabels.monthNote(shown),
+                          l10n.budgetMonthNote(monthYear(shown)),
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: c.textSecondary,
                           ),
                         ),
-                        name: BudgetLabels.monthNote(shown),
-                        hint: BudgetLabels.monthNoteHint,
+                        name: l10n.budgetMonthNote(monthYear(shown)),
+                        hint: l10n.budgetMonthNoteHint,
                         initial: note,
                         onSave: (repo, text) => repo.setMonthNote(
                           shown,
                           text,
-                          label: BudgetLabels.monthNote(shown),
+                          label: l10n.budgetMonthNote(monthYear(shown)),
                         ),
                       ),
                     ],
@@ -142,7 +143,7 @@ class _MonthPanel extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: PrimaryButton(
-            label: BudgetLabels.done,
+            label: l10n.commonDone,
             onTap: () => Navigator.of(context).pop(),
           ),
         ),
@@ -193,7 +194,7 @@ class _MonthRow extends StatelessWidget {
                 spacing: 2,
                 children: [
                   Text(
-                    '${monthTitle(month)}${isToday ? BudgetLabels.currentMonthSuffix : ''}',
+                    '${monthTitle(month)}${isToday ? l10n.budgetCurrentMonthSuffix : ''}',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,

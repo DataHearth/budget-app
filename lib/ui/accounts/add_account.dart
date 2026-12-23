@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/account_types.dart';
 import '../../core/money.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 
@@ -147,7 +147,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeader(title: AccountLabels.add),
+          PanelHeader(title: l10n.commonAddAccount),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             child: Column(
@@ -157,8 +157,8 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                 _choice(
                   context,
                   icon: PcIcons.link,
-                  title: BankLabels.connectChoice,
-                  text: BankLabels.connectChoiceText,
+                  title: l10n.commonConnectBank,
+                  text: l10n.bankConnectChoiceText,
                   onTap: () {
                     Navigator.of(context).pop();
                     widget.onConnectBank!();
@@ -167,8 +167,8 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                 _choice(
                   context,
                   icon: PcIcons.edit,
-                  title: BankLabels.manualChoice,
-                  text: BankLabels.manualChoiceText,
+                  title: l10n.commonManualAccount,
+                  text: l10n.bankManualChoiceText,
                   onTap: () => setState(() => _choosing = false),
                 ),
               ],
@@ -178,16 +178,16 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
       );
     }
     final hint = switch (_type.$2) {
-      'cash' => AccountLabels.cashHint,
-      'credit' => AccountLabels.creditHint,
-      _ => AccountLabels.trackingHint,
+      'cash' => l10n.accountsCashHint,
+      'credit' => l10n.accountsCreditHint,
+      _ => l10n.accountsTrackingHint,
     };
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.onConnectBank == null)
-          const PanelHeader(title: AccountLabels.add)
+          PanelHeader(title: l10n.commonAddAccount)
         else
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
@@ -196,14 +196,14 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
               children: [
                 IconAction(
                   icon: const PcIcon(PcIcons.back),
-                  label: AccountLabels.back,
+                  label: l10n.commonBack,
                   onTap: () => setState(() => _choosing = true),
                 ),
                 Expanded(
                   child: Semantics(
                     header: true,
                     child: Text(
-                      BankLabels.manualChoice,
+                      l10n.commonManualAccount,
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -223,11 +223,11 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
               spacing: 14,
               children: [
                 LabeledField(
-                  label: AccountLabels.name,
+                  label: l10n.commonName,
                   controller: _name,
-                  hint: AccountLabels.nameHint,
+                  hint: l10n.accountsNameHint,
                   autofocus: true,
-                  error: _nameMissing ? AccountLabels.nameMissing : null,
+                  error: _nameMissing ? l10n.accountsNameMissing : null,
                   onChanged: (_) {
                     if (_nameMissing) setState(() => _nameMissing = false);
                   },
@@ -237,7 +237,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                   spacing: 6,
                   children: [
                     Text(
-                      AccountLabels.type,
+                      l10n.commonType,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -259,11 +259,11 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                   ],
                 ),
                 LabeledField(
-                  label: AccountLabels.balanceToday,
+                  label: l10n.accountsBalanceToday,
                   controller: _balance,
                   hint: '0,00',
                   amount: true,
-                  error: _balanceInvalid ? AccountLabels.notAmount : null,
+                  error: _balanceInvalid ? l10n.commonNotAnAmount : null,
                   onChanged: (_) {
                     if (_balanceInvalid) {
                       setState(() => _balanceInvalid = false);
@@ -309,14 +309,14 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
               Expanded(
                 flex: 5,
                 child: SecondaryButton(
-                  label: AccountLabels.cancel,
+                  label: l10n.commonCancel,
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ),
               Expanded(
                 flex: 7,
                 child: PrimaryButton(
-                  label: AccountLabels.create,
+                  label: l10n.accountsCreate,
                   onTap: _create,
                 ),
               ),

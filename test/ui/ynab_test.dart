@@ -10,6 +10,7 @@ import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/import/import_screen.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
@@ -75,9 +76,9 @@ bool _enabled(WidgetTester tester, String label) =>
     tester.widget<PrimaryButton>(_button(label)).onTap != null;
 
 Future<void> _fromSettings(WidgetTester tester) async {
-  await tapOn(tester, find.text(Prefs.more));
-  await tapOn(tester, find.text(Prefs.data));
-  await tapOn(tester, find.text(Prefs.ynabCta));
+  await tapOn(tester, find.text(l10n.commonMore));
+  await tapOn(tester, find.text(l10n.settingsData));
+  await tapOn(tester, find.text(l10n.settingsYnabCta));
 }
 
 void main() {
@@ -89,66 +90,66 @@ void main() {
     ],
     (tester) async {
       await _fromSettings(tester);
-      expect(find.text(Ynab.title), findsOneWidget);
+      expect(find.text(l10n.ynabTitle), findsOneWidget);
       expect(find.text(Ynab.stepLine(0)), findsOneWidget);
-      expect(_enabled(tester, Ynab.readContent), isFalse);
-      expect(find.text(Ynab.compareTitle.toUpperCase()), findsOneWidget);
+      expect(_enabled(tester, l10n.ynabReadContent), isFalse);
+      expect(find.text(l10n.ynabCompareTitle.toUpperCase()), findsOneWidget);
 
-      await tapOn(tester, find.text(Ynab.pickFile));
+      await tapOn(tester, find.text(l10n.ynabPickFile));
       expect(find.text('$_eur.zip'), findsOneWidget);
-      expect(find.text(Ynab.planFound(3, 3)), findsOneWidget);
-      expect(find.text(Ynab.registerFound(16, 4)), findsOneWidget);
+      expect(find.text(l10n.ynabPlanFound(3, 3)), findsOneWidget);
+      expect(find.text(l10n.ynabRegisterFound(16, 4)), findsOneWidget);
       expect(
         find.text(
           Ynab.detected(tabs: true, decimalComma: true, dates: 'JJ/MM/AAAA'),
         ),
         findsOneWidget,
       );
-      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(tester, _button(l10n.ynabReadContent));
 
       expect(find.text(Ynab.stepLine(1)), findsOneWidget);
-      expect(find.text(Ynab.contentFromFile), findsOneWidget);
-      expect(find.text(Ynab.accountsKept(4, 4)), findsOneWidget);
-      expect(find.text(Ynab.cardPaymentsTo), findsOneWidget);
+      expect(find.text(l10n.ynabContentFromFile), findsOneWidget);
+      expect(find.text(l10n.ynabAccountsKept(4, 4)), findsOneWidget);
+      expect(find.text(l10n.ynabCardPaymentsTo), findsOneWidget);
       // The file cannot say which categories are hidden.
       expect(find.textContaining('masquée'), findsNothing);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.take('Livret A')));
-      expect(find.text(Ynab.accountsKept(3, 4)), findsOneWidget);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.take('Livret A')));
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabTake('Livret A')));
+      expect(find.text(l10n.ynabAccountsKept(3, 4)), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabTake('Livret A')));
       await tapOn(
         tester,
         find.bySemanticsLabel(
-          RegExp('^${Ynab.typeOf('Assurance vie')}\u00A0: '),
+          RegExp('^${l10n.ynabTypeOf('Assurance vie')}\u00A0: '),
         ),
       );
       await tapOn(tester, find.text('Épargne').last);
-      await tapOn(tester, _button(Ynab.next));
+      await tapOn(tester, _button(l10n.commonContinue));
 
       expect(find.text(Ynab.stepLine(2)), findsOneWidget);
       expect(find.text(Ynab.allMatch(4, toAssign: false)), findsOneWidget);
-      expect(find.text(Ynab.toAssignNotGiven), findsOneWidget);
-      expect(find.text(Ynab.todoGoals), findsOneWidget);
-      expect(find.text(Ynab.todoScheduled), findsOneWidget);
+      expect(find.text(l10n.ynabToAssignNotGiven), findsOneWidget);
+      expect(find.text(l10n.commonGoals), findsOneWidget);
+      expect(find.text(l10n.commonScheduledTransactions), findsOneWidget);
       // All of the history is from this year.
-      expect(find.text(Ynab.operationsShort(16)), findsNWidgets(2));
-      expect(find.text(Ynab.operationsShort(1)), findsOneWidget);
-      expect(find.text(Ynab.replaceNote), findsOneWidget);
+      expect(find.text(l10n.ynabOperationsShort(16)), findsNWidgets(2));
+      expect(find.text(l10n.ynabOperationsShort(1)), findsOneWidget);
+      expect(find.text(l10n.ynabReplaceNote), findsOneWidget);
 
-      final name = find.bySemanticsLabel(Ynab.name);
+      final name = find.bySemanticsLabel(l10n.commonBudgetName);
       await tester.enterText(find.byType(TextField).first, ' ');
       await settle(tester);
-      expect(find.text(Ynab.nameMissing), findsOneWidget);
-      expect(_enabled(tester, Ynab.takeOver), isFalse);
+      expect(find.text(l10n.ynabNameMissing), findsOneWidget);
+      expect(_enabled(tester, l10n.ynabTakeOver), isFalse);
       expect(name, findsOneWidget);
       await tester.enterText(find.byType(TextField).first, 'Mon budget');
       await settle(tester);
-      await tapOn(tester, find.text(Ynab.balancesOnly));
-      await tapOn(tester, _button(Ynab.takeOver));
+      await tapOn(tester, find.text(l10n.ynabBalancesOnly));
+      await tapOn(tester, _button(l10n.ynabTakeOver));
 
-      expect(find.text(Ynab.doneTitle), findsOneWidget);
-      expect(find.text(Ynab.doneMatch), findsOneWidget);
-      expect(find.text(Ynab.openingsOnly), findsNothing);
-      await tapOn(tester, _button(Ynab.openBudget));
+      expect(find.text(l10n.ynabDoneTitle), findsOneWidget);
+      expect(find.text(l10n.ynabDoneMatch), findsOneWidget);
+      expect(find.text(l10n.ynabOpeningsOnly), findsNothing);
+      await tapOn(tester, _button(l10n.ynabOpenBudget));
 
       expect(find.text('Courses'), findsWidgets);
       await tapOn(tester, find.text('Comptes'));
@@ -175,9 +176,9 @@ void main() {
     ],
     (tester) async {
       await _fromSettings(tester);
-      await tapOn(tester, find.text(Ynab.pickFile));
-      await tapOn(tester, _button(Ynab.readContent));
-      await tapOn(tester, _button(Ynab.next));
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
+      await tapOn(tester, _button(l10n.commonContinue));
       await tester.ensureVisible(find.text('Compte courant'));
       await settle(tester);
       // On one line, below the name of its column.
@@ -187,10 +188,10 @@ void main() {
         lessThan(tester.getTopLeft(find.text('5\u202F008,50\u00A0€').first).dy),
       );
 
-      await tapOn(tester, find.text(Ynab.useToken));
+      await tapOn(tester, find.text(l10n.ynabUseToken));
       expect(find.text(Ynab.stepLine(0)), findsOneWidget);
-      expect(find.text(Ynab.tokenNote), findsOneWidget);
-      expect(_enabled(tester, Ynab.readContent), isFalse);
+      expect(find.text(l10n.ynabTokenNote), findsOneWidget);
+      expect(_enabled(tester, l10n.ynabReadContent), isFalse);
     },
   );
 
@@ -202,21 +203,21 @@ void main() {
     ],
     (tester) async {
       await tapOn(tester, find.bySemanticsLabel(RegExp('^Réglages')).first);
-      await tapOn(tester, find.text(Prefs.data));
-      await tapOn(tester, find.text(Prefs.ynabCta));
-      expect(find.text(Ynab.wideTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.settingsData));
+      await tapOn(tester, find.text(l10n.settingsYnabCta));
+      expect(find.text(l10n.commonYnabBudget), findsOneWidget);
       expect(find.text(Ynab.stepLine(0)), findsOneWidget);
-      expect(find.text(FlowLabels.summary), findsNothing);
-      await tapOn(tester, find.text(Ynab.pickFile));
-      await tapOn(tester, _button(Ynab.readContent));
+      expect(find.text(l10n.flowSummary), findsNothing);
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
       // Each account on one line: its type beside its name.
       final name = tester.getRect(find.text('Compte courant').first);
       final type = tester.getRect(find.text('Compte courant').last);
       expect(type.left, greaterThan(name.right));
       expect((type.center.dy - name.center.dy).abs(), lessThan(20));
-      await tapOn(tester, _button(Ynab.next));
-      await tapOn(tester, _button(Ynab.takeOver));
-      expect(find.text(Ynab.doneTitle), findsOneWidget);
+      await tapOn(tester, _button(l10n.commonContinue));
+      await tapOn(tester, _button(l10n.ynabTakeOver));
+      expect(find.text(l10n.ynabDoneTitle), findsOneWidget);
     },
   );
 
@@ -228,10 +229,10 @@ void main() {
     ],
     (tester) async {
       await tapOn(tester, find.bySemanticsLabel(RegExp('^Réglages')).first);
-      await tapOn(tester, find.text(Prefs.data));
-      await tapOn(tester, find.text(Prefs.ynabCta));
-      await tapOn(tester, find.text(Ynab.pickFile));
-      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(tester, find.text(l10n.settingsData));
+      await tapOn(tester, find.text(l10n.settingsYnabCta));
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
       final name = tester.getRect(find.text('Compte courant').first);
       final type = tester.getRect(find.text('Compte courant').last);
       expect(type.top, greaterThan(name.bottom));
@@ -250,13 +251,13 @@ void main() {
     ],
     (tester) async {
       await _fromSettings(tester);
-      await tapOn(tester, find.text(Ynab.pickFile));
-      await tapOn(tester, _button(Ynab.readContent));
-      await tapOn(tester, _button(Ynab.next));
-      await tapOn(tester, _button(Ynab.takeOver));
-      expect(find.text(Ynab.failed), findsOneWidget);
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
+      await tapOn(tester, _button(l10n.commonContinue));
+      await tapOn(tester, _button(l10n.ynabTakeOver));
+      expect(find.text(l10n.ynabFailed), findsOneWidget);
       expect(find.text(Ynab.stepLine(2)), findsOneWidget);
-      expect(_enabled(tester, Ynab.takeOver), isTrue);
+      expect(_enabled(tester, l10n.ynabTakeOver), isTrue);
     },
   );
 
@@ -269,77 +270,83 @@ void main() {
       _asked.clear();
       await tapOn(tester, find.text('Compte courant'));
       await tapOn(tester, find.text('Importer un fichier'));
-      await tapOn(tester, find.text(Ynab.fromImport));
-      expect(find.text(Ynab.wideTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.ynabFromImport));
+      expect(find.text(l10n.commonYnabBudget), findsOneWidget);
       expect(find.text(Ynab.steps[2]), findsOneWidget);
-      expect(find.text(FlowLabels.summary), findsOneWidget);
-      expect(find.text(Ynab.nextSource), findsOneWidget);
-      expect(find.text(Ynab.replacesBudget), findsOneWidget);
+      expect(find.text(l10n.flowSummary), findsOneWidget);
+      expect(find.text(l10n.ynabNextSource), findsOneWidget);
+      expect(find.text(l10n.ynabReplacesBudget), findsOneWidget);
 
-      await tapOn(tester, find.text(Ynab.apiSource));
-      expect(find.text(Ynab.tokenNote), findsOneWidget);
+      await tapOn(tester, find.text(l10n.ynabApiSource));
+      expect(find.text(l10n.ynabTokenNote), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'wrong');
       await settle(tester);
-      await tapOn(tester, find.text(Ynab.readPlans));
-      expect(find.text(Ynab.badToken), findsOneWidget);
-      expect(_enabled(tester, Ynab.readContent), isFalse);
+      await tapOn(tester, find.text(l10n.ynabReadPlans));
+      expect(find.text(l10n.ynabBadToken), findsOneWidget);
+      expect(_enabled(tester, l10n.ynabReadContent), isFalse);
 
       await tester.enterText(find.byType(TextField), ' secret ');
       await settle(tester);
-      expect(find.text(Ynab.badToken), findsNothing);
-      await tapOn(tester, find.text(Ynab.readPlans));
-      expect(find.text(Ynab.plansFound(2)), findsOneWidget);
+      expect(find.text(l10n.ynabBadToken), findsNothing);
+      await tapOn(tester, find.text(l10n.ynabReadPlans));
+      expect(find.text(l10n.ynabPlansFound(2)), findsOneWidget);
       expect(
         find.bySemanticsLabel(
-          RegExp('^${Ynab.planToTake}\u00A0: Budget familial'),
+          RegExp('^${l10n.ynabPlanToTake}\u00A0: Budget familial'),
         ),
         findsOneWidget,
       );
       await tapOn(
         tester,
-        find.bySemanticsLabel(RegExp('^${Ynab.planToTake}\u00A0: ')),
+        find.bySemanticsLabel(RegExp('^${l10n.ynabPlanToTake}\u00A0: ')),
       );
-      expect(find.text(Ynab.modified(DateTime(2024, 1, 2))), findsOneWidget);
+      expect(
+        find.text(l10n.ynabModified(dayMonthYear(DateTime(2024, 1, 2)))),
+        findsOneWidget,
+      );
       await tapOn(tester, find.text('Budget familial').last);
       _slow = Completer();
-      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(tester, _button(l10n.ynabReadContent));
       // While the plan is read, the button turns and cannot be pressed.
-      final reading = tester.widget<PrimaryButton>(_button(Ynab.reading));
+      final reading = tester.widget<PrimaryButton>(_button(l10n.ynabReading));
       expect(reading.busy, isTrue);
       expect(reading.onTap, isNull);
       expect(find.byType(SyncSpinner), findsOneWidget);
-      expect(find.text(Ynab.readingContent), findsOneWidget);
+      expect(find.text(l10n.ynabReadingContent), findsOneWidget);
       _slow!.complete();
       _slow = null;
       await settle(tester);
       expect(_asked, ['/v1/plans', '/v1/plans', '/v1/plans/plan-1']);
       // Going back and forth does not ask YNAB again.
-      await tapOn(tester, find.widgetWithText(SecondaryButton, Ynab.back));
-      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(
+        tester,
+        find.widgetWithText(SecondaryButton, l10n.commonBack),
+      );
+      await tapOn(tester, _button(l10n.ynabReadContent));
       expect(_asked, hasLength(3));
 
-      expect(find.text(Ynab.contentFromPlan('Budget familial')), findsOne);
-      expect(find.text(Ynab.closed), findsOneWidget);
-      expect(find.text(Ynab.takeHidden(2)), findsOneWidget);
-      expect(find.text(Ynab.hiddenText(2)), findsOneWidget);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.takeHidden(2)));
-      expect(find.text(Ynab.categoriesHint(2, 4)), findsOneWidget);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.takeHidden(2)));
-      await tapOn(tester, _button(Ynab.next));
+      expect(find.text(l10n.ynabContentFromPlan('Budget familial')), findsOne);
+      expect(find.text(l10n.ynabClosed), findsOneWidget);
+      expect(find.text(l10n.ynabTakeHidden(2)), findsOneWidget);
+      expect(find.text(l10n.ynabHiddenText(2)), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabTakeHidden(2)));
+      expect(find.text(l10n.ynabCategoriesHint(2, 4)), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabTakeHidden(2)));
+      await tapOn(tester, _button(l10n.commonContinue));
 
       // What YNAB assigned to the card's payment is free again in Pécule.
-      expect(find.text(Ynab.mismatch(1)), findsOneWidget);
-      expect(find.text(Ynab.skippedGoals(1)), findsOneWidget);
-      expect(find.text(Ynab.skippedScheduled(1)), findsOneWidget);
-      expect(find.text(Ynab.toAssignCards), findsOneWidget);
-      expect(find.text(Ynab.useToken), findsNothing);
-      await tapOn(tester, _button(Ynab.takeOver));
+      expect(find.text(l10n.ynabMismatch(1)), findsOneWidget);
+      expect(find.text(l10n.ynabSkippedGoals(1)), findsOneWidget);
+      expect(find.text(l10n.ynabSkippedScheduled(1)), findsOneWidget);
+      expect(find.text(l10n.ynabToAssignCards), findsOneWidget);
+      expect(find.text(l10n.ynabUseToken), findsNothing);
+      await tapOn(tester, _button(l10n.ynabTakeOver));
 
-      expect(find.text(Ynab.doneTitle), findsOneWidget);
-      expect(find.text(Ynab.doneText), findsOneWidget);
+      expect(find.text(l10n.ynabDoneTitle), findsOneWidget);
+      expect(find.text(l10n.ynabDoneText), findsOneWidget);
       expect(find.text('2 · 1'), findsOneWidget);
-      await tapOn(tester, find.text(Ynab.openDevices));
-      expect(find.text(SyncLabels.pairedNote), findsOneWidget);
+      await tapOn(tester, find.text(l10n.ynabOpenDevices));
+      expect(find.text(l10n.syncPairedNote), findsOneWidget);
     },
   );
 
@@ -353,7 +360,7 @@ void main() {
     ],
     (tester) async {
       Future<void> back() =>
-          tapOn(tester, find.widgetWithText(SecondaryButton, Ynab.back));
+          tapOn(tester, find.widgetWithText(SecondaryButton, l10n.commonBack));
       String name() => tester
           .widget<TextField>(find.byType(TextField).first)
           .controller!
@@ -361,23 +368,23 @@ void main() {
 
       await tapOn(tester, find.text('Compte courant'));
       await tapOn(tester, find.text('Importer un fichier'));
-      await tapOn(tester, find.text(Ynab.fromImport));
-      await tapOn(tester, find.text(Ynab.pickFile));
-      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(tester, find.text(l10n.ynabFromImport));
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
       await back();
-      await tapOn(tester, find.text(Ynab.apiSource));
+      await tapOn(tester, find.text(l10n.ynabApiSource));
       await tester.enterText(find.byType(TextField), 'secret');
       await settle(tester);
-      await tapOn(tester, find.text(Ynab.readPlans));
-      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(tester, find.text(l10n.ynabReadPlans));
+      await tapOn(tester, _button(l10n.ynabReadContent));
       await back();
-      await tapOn(tester, find.text(Ynab.fileSource));
-      await tapOn(tester, _button(Ynab.readContent));
+      await tapOn(tester, find.text(l10n.ynabFileSource));
+      await tapOn(tester, _button(l10n.ynabReadContent));
       await back();
-      await tapOn(tester, find.text(Ynab.apiSource));
-      await tapOn(tester, _button(Ynab.readContent));
-      expect(find.text(Ynab.contentFromPlan('Budget familial')), findsOne);
-      await tapOn(tester, _button(Ynab.next));
+      await tapOn(tester, find.text(l10n.ynabApiSource));
+      await tapOn(tester, _button(l10n.ynabReadContent));
+      expect(find.text(l10n.ynabContentFromPlan('Budget familial')), findsOne);
+      await tapOn(tester, _button(l10n.commonContinue));
       expect(name(), 'Budget familial');
     },
   );
@@ -391,24 +398,27 @@ void main() {
     (tester) async {
       await tapOn(tester, find.text('Comptes'));
       await tapOn(tester, find.text('Importer un fichier'));
-      await tapOn(tester, find.text(Ynab.fromImport));
-      await tapOn(tester, find.text(Ynab.pickFile));
-      expect(find.text(Ynab.noPlan), findsOneWidget);
-      expect(_enabled(tester, Ynab.readContent), isFalse);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.removeFile));
-      expect(find.text(Ynab.noPlan), findsNothing);
+      await tapOn(tester, find.text(l10n.ynabFromImport));
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      expect(find.text(l10n.ynabNoPlan), findsOneWidget);
+      expect(_enabled(tester, l10n.ynabReadContent), isFalse);
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabRemoveFile));
+      expect(find.text(l10n.ynabNoPlan), findsNothing);
 
-      await tapOn(tester, find.widgetWithText(SecondaryButton, Ynab.cancel));
-      expect(find.text(Ynab.fromImport), findsOneWidget);
-      await tapOn(tester, find.text(Ynab.fromImport));
-      await tapOn(tester, find.bySemanticsLabel(Ynab.exit));
-      expect(find.text(Ynab.fromImport), findsOneWidget);
+      await tapOn(
+        tester,
+        find.widgetWithText(SecondaryButton, l10n.commonCancel),
+      );
+      expect(find.text(l10n.ynabFromImport), findsOneWidget);
+      await tapOn(tester, find.text(l10n.ynabFromImport));
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabExit));
+      expect(find.text(l10n.ynabFromImport), findsOneWidget);
 
-      await tapOn(tester, find.text(Prefs.more));
-      await tapOn(tester, find.text(Prefs.data));
-      await tapOn(tester, find.text(Prefs.ynabCta));
-      await tapOn(tester, find.bySemanticsLabel(Ynab.exit));
-      expect(find.text(Prefs.ynabDesc), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonMore));
+      await tapOn(tester, find.text(l10n.settingsData));
+      await tapOn(tester, find.text(l10n.settingsYnabCta));
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabExit));
+      expect(find.text(l10n.settingsYnabDesc), findsOneWidget);
     },
   );
 
@@ -420,26 +430,26 @@ void main() {
       _files(['$_eur.zip']),
     ],
     (tester) async {
-      await tapOn(tester, find.text(Onboard.create));
+      await tapOn(tester, find.text(l10n.onboardingCreate));
       await tapOn(tester, find.text('1,234.56'));
-      await tapOn(tester, find.text(Onboard.next));
-      expect(find.text(Ynab.fromSetup), findsNothing);
-      await tapOn(tester, find.text(Onboard.import));
-      await tapOn(tester, find.text(Ynab.fromSetup));
-      expect(find.text(Ynab.title), findsOneWidget);
-      expect(find.text(Prefs.more), findsNothing);
-      await tapOn(tester, find.bySemanticsLabel(Ynab.exit));
-      expect(find.text(Onboard.startTitle), findsWidgets);
+      await tapOn(tester, find.text(l10n.commonContinue));
+      expect(find.text(l10n.commonYnabBudget), findsNothing);
+      await tapOn(tester, find.text(l10n.onboardingImport));
+      await tapOn(tester, find.text(l10n.commonYnabBudget));
+      expect(find.text(l10n.ynabTitle), findsOneWidget);
+      expect(find.text(l10n.commonMore), findsNothing);
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabExit));
+      expect(find.text(l10n.onboardingStartTitle), findsWidgets);
 
-      await tapOn(tester, find.text(Ynab.fromSetup));
-      await tapOn(tester, find.text(Ynab.pickFile));
-      await tapOn(tester, _button(Ynab.readContent));
-      await tapOn(tester, _button(Ynab.next));
-      expect(find.text(Ynab.replaceNote), findsNothing);
-      await tapOn(tester, _button(Ynab.takeOver));
-      await tapOn(tester, _button(Ynab.openBudget));
+      await tapOn(tester, find.text(l10n.commonYnabBudget));
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
+      await tapOn(tester, _button(l10n.commonContinue));
+      expect(find.text(l10n.ynabReplaceNote), findsNothing);
+      await tapOn(tester, _button(l10n.ynabTakeOver));
+      await tapOn(tester, _button(l10n.ynabOpenBudget));
 
-      expect(find.text(Prefs.more), findsOneWidget);
+      expect(find.text(l10n.commonMore), findsOneWidget);
       expect(find.text('Courses'), findsWidgets);
       // The formats chosen before the takeover apply to the budget taken.
       expect(moneyFormat.style, NumberStyle.english);
@@ -454,18 +464,18 @@ void main() {
       _files(['$_eur.zip']),
     ],
     (tester) async {
-      await tapOn(tester, find.text(Onboard.create));
-      await tapOn(tester, find.text(Onboard.next));
-      await tapOn(tester, find.text(Onboard.import));
-      await tapOn(tester, find.text(Ynab.fromSetup));
-      await tapOn(tester, find.text(Ynab.pickFile));
-      await tapOn(tester, _button(Ynab.readContent));
-      await tapOn(tester, _button(Ynab.next));
-      await tapOn(tester, _button(Ynab.takeOver));
-      await tapOn(tester, find.bySemanticsLabel(Ynab.exit));
+      await tapOn(tester, find.text(l10n.onboardingCreate));
+      await tapOn(tester, find.text(l10n.commonContinue));
+      await tapOn(tester, find.text(l10n.onboardingImport));
+      await tapOn(tester, find.text(l10n.commonYnabBudget));
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
+      await tapOn(tester, _button(l10n.commonContinue));
+      await tapOn(tester, _button(l10n.ynabTakeOver));
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabExit));
 
-      expect(find.text(Onboard.startTitle), findsNothing);
-      expect(find.text(Prefs.more), findsOneWidget);
+      expect(find.text(l10n.onboardingStartTitle), findsNothing);
+      expect(find.text(l10n.commonMore), findsOneWidget);
       expect(find.text('Courses'), findsWidgets);
     },
   );

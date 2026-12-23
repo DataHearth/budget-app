@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/database.dart';
 import '../../import/classify.dart';
 import '../../import/statement.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
 import '../icons.dart';
@@ -301,7 +302,7 @@ class PickedFileCard extends StatelessWidget {
             ),
             IconAction(
               icon: const PcIcon(PcIcons.x),
-              label: ImportLabels.removeFile,
+              label: l10n.importRemoveFile,
               onTap: onRemove,
             ),
           ],
@@ -387,7 +388,7 @@ class ImportFileStep extends StatelessWidget {
                   color: dragging ? c.accentText : c.textTertiary,
                 ),
                 Text(
-                  dropping ? ImportLabels.dropTitle : ImportLabels.pickTitle,
+                  dropping ? l10n.importDropTitle : l10n.importPickTitle,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 16,
@@ -395,7 +396,7 @@ class ImportFileStep extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  ImportLabels.dropText,
+                  l10n.importDropText,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -407,8 +408,8 @@ class ImportFileStep extends StatelessWidget {
                   width: 140,
                   child: SecondaryButton(
                     label: dropping
-                        ? ImportLabels.browseDesktop
-                        : ImportLabels.browse,
+                        ? l10n.importBrowseDesktop
+                        : l10n.importBrowse,
                     onTap: onBrowse,
                   ),
                 ),
@@ -420,7 +421,7 @@ class ImportFileStep extends StatelessWidget {
           PickedFileCard(name: name, meta: fileMeta, onRemove: onRemove),
         if (problem case final problem?) WarnNote(problem),
         LabeledBlock(
-          ImportLabels.fileType,
+          l10n.importFileType,
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
@@ -439,19 +440,15 @@ class ImportFileStep extends StatelessWidget {
                 color: Colors.transparent,
                 children: [
                   for (final (title, text, current) in [
-                    (
-                      ImportLabels.structuredFormats,
-                      ImportLabels.structuredHelp,
-                      structured,
-                    ),
+                    ('OFX · QFX', l10n.importStructuredHelp, structured),
                     (
                       StatementFormat.qif.name.toUpperCase(),
-                      ImportLabels.qifHelp,
+                      l10n.importQifHelp,
                       format == StatementFormat.qif,
                     ),
                     (
                       StatementFormat.csv.name.toUpperCase(),
-                      ImportLabels.csvHelp,
+                      l10n.importCsvHelp,
                       format == StatementFormat.csv,
                     ),
                   ])
@@ -491,7 +488,7 @@ class ImportFileStep extends StatelessWidget {
           ),
         ),
         LabeledBlock(
-          ImportLabels.importInto,
+          l10n.importImportInto,
           LinedCard(
             children: [
               for (final (a, source, balance) in accounts)
@@ -597,11 +594,11 @@ class ImportMapStep extends StatelessWidget {
   void _pickField(BuildContext context, CsvSettings csv, int column) {
     showPicker<CsvField>(
       context,
-      title: ImportLabels.columnContent,
+      title: l10n.importColumnContent,
       selected: csv.columns[column],
       options: [
         for (final field in CsvField.values)
-          PickOption(field, ImportLabels.fields[field]!),
+          PickOption(field, ImportLabels.field(field)),
       ],
       onPick: (field) => onCsv(
         csv.copyWith(
@@ -654,24 +651,22 @@ class ImportMapStep extends StatelessWidget {
     final read = lines.where((l) => l.date != null).firstOrNull;
     bool titled(int i) => csv!.header && i < titles.length;
     String columnName(int i) =>
-        titled(i) ? titles[i] : ImportLabels.column(i + 1);
+        titled(i) ? titles[i] : l10n.importColumn('${i + 1}');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: phone ? 18 : 20,
       children: [
         if (csv != null) ...[
           LabeledBlock(
-            ImportLabels.detected,
+            l10n.importDetected,
             Wrap(
               spacing: 6,
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 for (final text in [
-                  ImportLabels.separator(
-                    ImportLabels.separators[csv.separator]!,
-                  ),
-                  ImportLabels.encoding(ImportLabels.encodings[encoding]!),
+                  l10n.importSeparator(ImportLabels.separator(csv.separator)),
+                  l10n.importEncoding(ImportLabels.encodings[encoding]!),
                 ])
                   Container(
                     constraints: const BoxConstraints(minHeight: 28),
@@ -708,7 +703,7 @@ class ImportMapStep extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          ImportLabels.change,
+                          l10n.commonEdit,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -723,28 +718,25 @@ class ImportMapStep extends StatelessWidget {
             ),
           ),
           _Toggle(
-            label: ImportLabels.headerRow,
+            label: l10n.importHeaderRow,
             fontSize: fontSize,
             value: csv.header,
             onTap: () => onCsv(csv.copyWith(header: !csv.header)),
           ),
           LabeledBlock(
-            ImportLabels.amounts,
+            l10n.importAmounts,
             _Segments(
               phone: phone,
               options: [
-                (
-                  true,
-                  phone ? ImportLabels.splitPhone : ImportLabels.splitWide,
-                ),
-                (false, ImportLabels.single),
+                (true, phone ? l10n.importSplitPhone : l10n.importSplitWide),
+                (false, l10n.importSingle),
               ],
               value: csv.split,
               onPick: (split) => _setSplit(csv, split),
             ),
           ),
           LabeledBlock(
-            ImportLabels.fileColumns,
+            l10n.importFileColumns,
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
@@ -775,7 +767,7 @@ class ImportMapStep extends StatelessWidget {
                                   Text(
                                     i < example.length && example[i].isNotEmpty
                                         ? example[i]
-                                        : ImportLabels.emptyCell,
+                                        : l10n.importEmptyCell,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -794,10 +786,10 @@ class ImportMapStep extends StatelessWidget {
                             SelectBox(
                               width: selectWidth,
                               fontSize: selectFont,
-                              label: ImportLabels.column(
-                                titled(i) ? titles[i] : i + 1,
+                              label: l10n.importColumn(
+                                '${titled(i) ? titles[i] : i + 1}',
                               ),
-                              value: ImportLabels.fields[field]!,
+                              value: ImportLabels.field(field),
                               muted: field == CsvField.ignore,
                               onTap: () => _pickField(context, csv, i),
                             ),
@@ -809,7 +801,7 @@ class ImportMapStep extends StatelessWidget {
                 if (missing.isNotEmpty)
                   _Shake(
                     count: refusals,
-                    child: WarnNote(ImportLabels.missing(missing)),
+                    child: WarnNote(l10n.importMissing(missing.join(', '))),
                   ),
               ],
             ),
@@ -824,7 +816,7 @@ class ImportMapStep extends StatelessWidget {
                 spacing: 1,
                 children: [
                   Text(
-                    ImportLabels.dateFormat,
+                    l10n.importDateFormat,
                     style: TextStyle(
                       fontSize: fontSize,
                       fontWeight: FontWeight.w600,
@@ -832,12 +824,15 @@ class ImportMapStep extends StatelessWidget {
                   ),
                   if (unread)
                     Text(
-                      ImportLabels.datesUnread,
+                      l10n.importDatesUnread,
                       style: TextStyle(fontSize: 12.5, color: c.warn),
                     )
                   else if (read != null)
                     Text(
-                      ImportLabels.dateExample(read.dateText, read.date!),
+                      l10n.importDateExample(
+                        read.dateText,
+                        shortDate(read.date!),
+                      ),
                       style: TextStyle(fontSize: 12.5, color: c.textSecondary),
                     ),
                 ],
@@ -846,15 +841,15 @@ class ImportMapStep extends StatelessWidget {
             SelectBox(
               width: selectWidth,
               fontSize: selectFont,
-              label: ImportLabels.dateFormatOf,
-              value: ImportLabels.dateOrders[dateOrder]!,
+              label: l10n.importDateFormatOf,
+              value: ImportLabels.dateOrder(dateOrder),
               onTap: () => showPicker<DateOrder>(
                 context,
-                title: ImportLabels.dateFormat,
+                title: l10n.importDateFormat,
                 selected: dateOrder,
                 options: [
                   for (final o in DateOrder.values)
-                    PickOption(o, ImportLabels.dateOrders[o]!),
+                    PickOption(o, ImportLabels.dateOrder(o)),
                 ],
                 onPick: onDateOrder,
               ),
@@ -863,26 +858,26 @@ class ImportMapStep extends StatelessWidget {
         ),
         if (csv != null) ...[
           LabeledBlock(
-            ImportLabels.decimal,
+            l10n.importDecimal,
             _Segments(
               phone: phone,
-              options: const [
-                (true, ImportLabels.decimalComma),
-                (false, ImportLabels.decimalPoint),
+              options: [
+                (true, l10n.importDecimalComma),
+                (false, l10n.importDecimalPoint),
               ],
               value: csv.decimalComma,
               onPick: (comma) => onCsv(csv.copyWith(decimalComma: comma)),
             ),
           ),
           _Toggle(
-            label: ImportLabels.invert,
-            hint: ImportLabels.invertHint,
+            label: l10n.importInvert,
+            hint: l10n.importInvertHint,
             fontSize: fontSize,
             value: csv.invert,
             onTap: () => onCsv(csv.copyWith(invert: !csv.invert)),
           ),
           _CheckRow(
-            label: ImportLabels.savePreset(presetFor),
+            label: l10n.importSavePreset(presetFor),
             fontSize: fontSize,
             value: savePreset,
             onTap: onSavePreset,
@@ -890,7 +885,7 @@ class ImportMapStep extends StatelessWidget {
         ],
         if (sample.isNotEmpty)
           LabeledBlock(
-            ImportLabels.sample(sample.length),
+            l10n.importSample(sample.length),
             LinedCard(
               children: [
                 for (final row in sample)
@@ -940,7 +935,7 @@ Future<void> _showReading(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeader(title: ImportLabels.readingTitle),
+          PanelHeader(title: l10n.importReadingTitle),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             child: Column(
@@ -948,14 +943,14 @@ Future<void> _showReading(
               spacing: 18,
               children: [
                 LabeledBlock(
-                  ImportLabels.separatorTitle,
+                  l10n.importSeparatorTitle,
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       for (final s in csvSeparators)
                         ChoicePill(
-                          label: ImportLabels.separators[s]!,
+                          label: ImportLabels.separator(s),
                           selected: s == separator,
                           onTap: () {
                             setState(() => separator = s);
@@ -966,7 +961,7 @@ Future<void> _showReading(
                   ),
                 ),
                 LabeledBlock(
-                  ImportLabels.encodingTitle,
+                  l10n.importEncodingTitle,
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -1006,7 +1001,7 @@ class _LineDate extends StatelessWidget {
     final c = context.colors;
     final date = line.date;
     return Text(
-      date == null ? ImportLabels.dateUnread : shortDate(date),
+      date == null ? l10n.importDateUnread : shortDate(date),
       maxLines: lines,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
@@ -1031,7 +1026,7 @@ class _LineAmount extends StatelessWidget {
     final weight = bold ? FontWeight.w600 : FontWeight.w400;
     if (amount == null) {
       return Text(
-        ImportLabels.amountUnread,
+        l10n.importAmountUnread,
         maxLines: 2,
         textAlign: TextAlign.end,
         overflow: TextOverflow.ellipsis,
@@ -1201,9 +1196,9 @@ class ImportPreviewStep extends StatelessWidget {
     );
     final shown = rows.take(limit).toList();
     final targets = [
-      for (final (review, title, text) in const [
-        (true, ImportLabels.toReview, ImportLabels.toReviewText),
-        (false, ImportLabels.direct, ImportLabels.directText),
+      for (final (review, title, text) in [
+        (true, l10n.importToReview, l10n.importToReviewText),
+        (false, l10n.importDirect, l10n.importDirectText),
       ])
         Tappable(
           selected: review == toReview,
@@ -1310,8 +1305,8 @@ class ImportPreviewStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: phone ? 18 : 20,
       children: [
-        if (failed) const WarnNote(ImportLabels.importFailed),
-        if (misread) const WarnNote(ImportLabels.misread),
+        if (failed) WarnNote(l10n.importImportFailed),
+        if (misread) WarnNote(l10n.importMisread),
         Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -1370,7 +1365,7 @@ class ImportPreviewStep extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 4,
                   children: [
-                    const Text(ImportLabels.outflows),
+                    Text(l10n.commonOutflows),
                     Amount(-total(false), style: TextStyle(color: c.text)),
                   ],
                 ),
@@ -1378,7 +1373,7 @@ class ImportPreviewStep extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 4,
                   children: [
-                    const Text(ImportLabels.inflows),
+                    Text(l10n.commonInflows),
                     Amount(
                       total(true),
                       plus: true,
@@ -1399,11 +1394,11 @@ class ImportPreviewStep extends StatelessWidget {
               final split = box.maxWidth >= _labelColumnFrom;
               return _Table(
                 columns: [
-                  _fixed(ImportLabels.date, 100),
-                  if (split) _flex(ImportLabels.bankLabel, 3),
-                  _flex(ImportLabels.payee, 2),
-                  _fixed(ImportLabels.amount, 124, end: true),
-                  _fixed(ImportLabels.state, 176),
+                  _fixed(l10n.commonDate, 100),
+                  if (split) _flex(l10n.commonBankLabel, 3),
+                  _flex(l10n.commonPayee, 2),
+                  _fixed(l10n.commonAmount, 124, end: true),
+                  _fixed(l10n.commonStatus, 176),
                 ],
                 rows: [
                   for (final row in shown)
@@ -1437,7 +1432,7 @@ class ImportPreviewStep extends StatelessWidget {
           style: TextStyle(fontSize: 12.5, color: c.textTertiary),
         ),
         LabeledBlock(
-          ImportLabels.afterImport,
+          l10n.importAfterImport,
           phone
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1469,7 +1464,7 @@ class ImportLivePreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
-      label: ImportLabels.live,
+      label: l10n.importLive,
       container: true,
       explicitChildNodes: true,
       child: Container(
@@ -1492,9 +1487,9 @@ class ImportLivePreview extends StatelessWidget {
                     Expanded(
                       child: Semantics(
                         header: true,
-                        child: const Text(
-                          ImportLabels.live,
-                          style: TextStyle(
+                        child: Text(
+                          l10n.importLive,
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1502,7 +1497,7 @@ class ImportLivePreview extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      ImportLabels.liveText(rows.length),
+                      l10n.importLiveText(rows.length),
                       style: TextStyle(fontSize: 12.5, color: c.textSecondary),
                     ),
                   ],
@@ -1510,10 +1505,10 @@ class ImportLivePreview extends StatelessWidget {
               ),
               _Table(
                 columns: [
-                  _flex(ImportLabels.number, 9),
-                  _flex(ImportLabels.date, 20),
-                  _flex(ImportLabels.payee, 43),
-                  _flex(ImportLabels.amount, 28, end: true),
+                  _flex(l10n.importNumber, 9),
+                  _flex(l10n.commonDate, 20),
+                  _flex(l10n.commonPayee, 43),
+                  _flex(l10n.commonAmount, 28, end: true),
                 ],
                 rows: [
                   for (final (i, row) in rows.take(limit).indexed)
@@ -1624,7 +1619,7 @@ class ImportDoneStep extends StatelessWidget {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  ImportLabels.doneTitle(counts.added),
+                  l10n.importDoneTitle(counts.added),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 20,
@@ -1649,16 +1644,16 @@ class ImportDoneStep extends StatelessWidget {
               const SizedBox(height: 8),
               PrimaryButton(
                 label: toReview
-                    ? ImportLabels.openReview
+                    ? l10n.commonOpenReview
                     : phone
-                    ? ImportLabels.seeBudget
-                    : ImportLabels.backToBudget,
+                    ? l10n.importSeeBudget
+                    : l10n.commonBackToBudget,
                 onTap: onMain,
               ),
               SecondaryButton(
                 label: phone
-                    ? ImportLabels.seeAccount
-                    : ImportLabels.seeAccountWide,
+                    ? l10n.importSeeAccount
+                    : l10n.importSeeAccountWide,
                 onTap: onAccount,
               ),
               Tappable(
@@ -1667,7 +1662,7 @@ class ImportDoneStep extends StatelessWidget {
                   height: 44,
                   alignment: Alignment.center,
                   child: Text(
-                    ImportLabels.another,
+                    l10n.importAnother,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -1711,13 +1706,16 @@ class ImportNoAccount extends StatelessWidget {
                   color: c.textTertiary,
                 ),
               ),
-              const Text(
-                ImportLabels.noAccount,
+              Text(
+                l10n.importNoAccount,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               Text(
-                ImportLabels.noAccountText,
+                l10n.importNoAccountText,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -1726,7 +1724,7 @@ class ImportNoAccount extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              PrimaryButton(label: ImportLabels.addAccount, onTap: onAdd),
+              PrimaryButton(label: l10n.commonAddAccount, onTap: onAdd),
             ],
           ),
         ),

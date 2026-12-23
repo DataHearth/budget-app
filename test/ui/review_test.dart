@@ -8,8 +8,8 @@ import 'package:pecule/budget/split.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/import/classify.dart';
 import 'package:pecule/import/statement.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/main.dart';
-import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/review/review_parts.dart';
 import 'package:pecule/ui/widgets.dart';
 
@@ -61,15 +61,15 @@ void main() {
 
     // Each line says where its category comes from.
     expect(
-      _inCard('Free Mobile', find.text(ReviewLabels.reasonScheduled)),
+      _inCard('Free Mobile', find.text(l10n.reviewReasonScheduled)),
       findsOneWidget,
     );
     expect(
-      _inCard('Carrefour City', find.text(ReviewLabels.reasonRule)),
+      _inCard('Carrefour City', find.text(l10n.settingsRuleReason)),
       findsOneWidget,
     );
     expect(
-      _inCard('La Table du Canal', find.text(ReviewLabels.reasonChosen)),
+      _inCard('La Table du Canal', find.text(l10n.reviewReasonChosen)),
       findsOneWidget,
     );
 
@@ -80,7 +80,7 @@ void main() {
     expect(find.widgetWithText(CountBadge, '2'), findsNothing);
 
     expect(
-      _inCard('SNCF Connect', find.text(ReviewLabels.chooseCategory)),
+      _inCard('SNCF Connect', find.text(l10n.reviewChooseCategory)),
       findsOneWidget,
     );
     expect(find.bySemanticsLabel('Valider SNCF Connect'), findsNothing);
@@ -99,12 +99,12 @@ void main() {
     );
     await tapOn(tester, find.text('Transport et carburant'));
     expect(
-      _inCard('SNCF Connect', find.text(ReviewLabels.reasonChosen)),
+      _inCard('SNCF Connect', find.text(l10n.reviewReasonChosen)),
       findsOneWidget,
     );
     await tapOn(tester, find.bySemanticsLabel('Valider SNCF Connect'));
     expect(
-      find.text('SNCF Connect validée${ReviewLabels.ruleSaved}'),
+      find.text('SNCF Connect validée${l10n.reviewRuleSaved}'),
       findsOneWidget,
     );
     final data = await _load(tester);
@@ -119,15 +119,15 @@ void main() {
     );
 
     expect(
-      _inCard('Boulangerie', find.text(ReviewLabels.duplicateTitle)),
+      _inCard('Boulangerie', find.text(l10n.reviewDuplicateTitle)),
       findsOneWidget,
     );
     await tapOn(tester, find.bySemanticsLabel('Fusionner Boulangerie'));
-    expect(find.text(ReviewLabels.mergedToast), findsOneWidget);
-    expect(find.text(ReviewLabels.allDone), findsOneWidget);
+    expect(find.text(l10n.reviewMergedToast), findsOneWidget);
+    expect(find.text(l10n.reviewAllDone), findsOneWidget);
 
     // Back where the review was opened from.
-    await tapOn(tester, find.bySemanticsLabel(BankLabels.back));
+    await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
     await tapOn(tester, find.text('Compte courant'));
     expect(find.text('Boulangerie'), findsOneWidget);
     expect(find.bySemanticsLabel('Dépointer Boulangerie'), findsOneWidget);
@@ -160,7 +160,7 @@ void main() {
     (tester) async {
       await _openReview(tester);
       await tapOn(tester, find.bySemanticsLabel('Tout garder Boulangerie'));
-      expect(find.text(ReviewLabels.keptToast), findsOneWidget);
+      expect(find.text(l10n.reviewKeptToast), findsOneWidget);
       expect(find.text('4 opérations en attente'), findsOneWidget);
 
       await tapOn(tester, find.bySemanticsLabel('Rejeter SNCF Connect'));
@@ -180,14 +180,14 @@ void main() {
     await _openReview(tester);
     await tapOn(tester, find.bySemanticsLabel('Catégoriser SNCF Connect'));
     await tapOn(tester, find.text('Ventiler…'));
-    expect(find.text(ReviewLabels.splitTitle), findsOneWidget);
-    expect(find.text(ReviewLabels.bankText(6400)), findsOneWidget);
-    expect(find.text(ReviewLabels.apply), findsOneWidget);
+    expect(find.text(l10n.reviewSplitTitle), findsOneWidget);
+    expect(find.text(l10n.reviewBankText(formatCents(6400))), findsOneWidget);
+    expect(find.text(l10n.reviewApply), findsOneWidget);
 
     Future<void> pick(int line, String category) async {
       await tapOn(
         tester,
-        find.bySemanticsLabel(RegExp('^${ReviewLabels.lineCategory(line)}')),
+        find.bySemanticsLabel(RegExp('^${l10n.reviewLineCategory(line)}')),
       );
       await tapOn(tester, find.text(category).last);
     }
@@ -196,22 +196,22 @@ void main() {
     await pick(2, 'Restaurants');
     await tester.enterText(
       find.descendant(
-        of: find.bySemanticsLabel(ReviewLabels.lineAmount(1)),
+        of: find.bySemanticsLabel(l10n.reviewLineAmount(1)),
         matching: find.byType(TextField),
       ),
       '50',
     );
     await settle(tester);
-    expect(find.text(ReviewLabels.restToShare), findsOneWidget);
+    expect(find.text(l10n.reviewRestToShare), findsOneWidget);
     expect(find.text(formatCents(1400)), findsOneWidget);
-    await tapOn(tester, find.text(ReviewLabels.complete));
-    expect(find.text(ReviewLabels.allShared), findsOneWidget);
-    await tapOn(tester, find.text(ReviewLabels.apply));
+    await tapOn(tester, find.text(l10n.reviewComplete));
+    expect(find.text(l10n.reviewAllShared), findsOneWidget);
+    await tapOn(tester, find.text(l10n.reviewApply));
 
     expect(
       find.descendant(
         of: find.byType(ToastPill),
-        matching: find.text(ReviewLabels.splitToast(2)),
+        matching: find.text(l10n.transactionSplitValue(2)),
       ),
       findsOneWidget,
     );
@@ -240,8 +240,8 @@ void main() {
         find.bySemanticsLabel('Modifier Ventilée sur 2 catégories'),
       ),
     );
-    await tapOn(tester, find.text(ReviewLabels.removeSplit));
-    expect(find.text(ReviewLabels.unsplitToast), findsOneWidget);
+    await tapOn(tester, find.text(l10n.commonRemove));
+    expect(find.text(l10n.reviewUnsplitToast), findsOneWidget);
     sncf = (await _load(tester)).transactions
         .singleWhere((t) => t.payee == 'SNCF Connect');
     expect(sncf.isSplit, isFalse);
@@ -261,7 +261,7 @@ void main() {
           200,
           scrollable: find
               .descendant(
-                of: find.bySemanticsLabel(ReviewLabels.selected),
+                of: find.bySemanticsLabel(l10n.reviewSelected),
                 matching: find.byType(Scrollable),
               )
               .first,
@@ -270,26 +270,26 @@ void main() {
       }
 
       await tapOn(tester, find.bySemanticsLabel(RegExp('^À valider, 6')));
-      expect(find.text(ReviewLabels.bankData.toUpperCase()), findsOneWidget);
-      expect(find.text(ReviewLabels.label), findsOneWidget);
+      expect(find.text(l10n.reviewBankData.toUpperCase()), findsOneWidget);
+      expect(find.text(l10n.reviewLabel), findsOneWidget);
 
       await tapOn(tester, find.text('CB EDF 16/12').first);
       expect(find.text('CB EDF 16/12'), findsNWidgets(2));
       expect(find.text('16 déc. 2026'), findsOneWidget);
-      expect(find.text(ReviewLabels.reference), findsOneWidget);
+      expect(find.text(l10n.reviewReference), findsOneWidget);
       expect(find.text('FR-FIT-42'), findsOneWidget);
-      await reach(find.text(ReviewLabels.previous.toUpperCase()));
+      await reach(find.text(l10n.reviewPrevious.toUpperCase()));
       expect(find.text('12 déc.'), findsOneWidget);
 
       await tapOn(tester, find.text('Free Mobile').first);
-      expect(find.text(ReviewLabels.reference), findsNothing);
-      await reach(find.text(ReviewLabels.firstOne));
+      expect(find.text(l10n.reviewReference), findsNothing);
+      await reach(find.text(l10n.reviewFirstOne));
 
       await tapOn(tester, find.text('Boulangerie').first);
-      expect(find.text(ReviewLabels.yourEntry.toUpperCase()), findsOneWidget);
-      expect(find.text(ReviewLabels.mergeKeeps), findsOneWidget);
+      expect(find.text(l10n.reviewYourEntry.toUpperCase()), findsOneWidget);
+      expect(find.text(l10n.reviewMergeKeeps), findsOneWidget);
       await tapOn(tester, find.bySemanticsLabel('Garder les deux Boulangerie'));
-      expect(find.text(ReviewLabels.keptToast), findsOneWidget);
+      expect(find.text(l10n.reviewKeptToast), findsOneWidget);
       expect(find.text('5 opérations en attente'), findsOneWidget);
 
       // The category list of the pane files the line in place.
@@ -334,7 +334,7 @@ void main() {
     platform: TargetPlatform.linux,
     (tester) async {
       await tapOn(tester, find.bySemanticsLabel(RegExp('^À valider, 5')));
-      expect(find.text(ReviewLabels.checkHint), findsOneWidget);
+      expect(find.text(l10n.reviewCheckHint), findsOneWidget);
       for (final head in ['Date', 'Tiers', 'Catégorie', 'Montant', 'État']) {
         expect(find.text(head.toUpperCase()), findsWidgets);
       }
@@ -343,16 +343,16 @@ void main() {
       await tapOn(tester, find.bySemanticsLabel('Sélectionner SNCF Connect'));
       expect(find.text('2 sélectionnées'), findsOneWidget);
       // Only what is ready is approved.
-      await tapOn(tester, find.text(ReviewLabels.approveChecked));
+      await tapOn(tester, find.text(l10n.reviewApproveChecked));
       expect(find.text('1 opération validée'), findsOneWidget);
       expect(find.textContaining('4 opérations en attente'), findsOneWidget);
       expect(find.widgetWithText(CountBadge, '4'), findsWidgets);
 
       await tapOn(tester, find.bySemanticsLabel('Tout sélectionner'));
       expect(find.text('4 sélectionnées'), findsOneWidget);
-      await tapOn(tester, find.text(ReviewLabels.rejectChecked));
+      await tapOn(tester, find.text(l10n.reviewRejectChecked));
       expect(find.text('4 opérations rejetées'), findsOneWidget);
-      expect(find.text(ReviewLabels.allDone), findsOneWidget);
+      expect(find.text(l10n.reviewAllDone), findsOneWidget);
     },
   );
 
@@ -384,7 +384,7 @@ void main() {
     await tapOn(tester, find.text('À valider'));
     expect(find.text('5 opérations en attente'), findsOneWidget);
 
-    await tapOn(tester, find.bySemanticsLabel(BankLabels.back));
+    await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
     await tapOn(tester, find.text('Visa Premier'));
     await tapOn(tester, find.text('1 ligne bancaire à valider'));
     expect(find.text('1 ligne bancaire à valider'), findsNothing);
@@ -397,7 +397,7 @@ void main() {
   ) async {
     await tapOn(tester, find.bySemanticsLabel('Opérations à valider'));
     expect(find.text('5 opérations en attente'), findsOneWidget);
-    await tapOn(tester, find.bySemanticsLabel(BankLabels.back));
+    await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
     expect(find.text('Décembre 2026'), findsOneWidget);
   });
 
@@ -430,7 +430,7 @@ void main() {
       await _openReview(tester);
       const payee = 'VIR SEPA MUTUELLE REMBT';
       expect(
-        _inCard(payee, find.text(ReviewLabels.chooseCategory)),
+        _inCard(payee, find.text(l10n.reviewChooseCategory)),
         findsOneWidget,
       );
       // The label is the payee: the card does not say it twice.
@@ -443,7 +443,7 @@ void main() {
       );
       final toAssign = tester.widget<Tappable>(
         find.ancestor(
-          of: find.text(RegisterLabels.toAssign),
+          of: find.text(l10n.commonToAssign),
           matching: find.byType(Tappable),
         ),
       );
@@ -460,17 +460,17 @@ void main() {
         isEmpty,
       );
 
-      await tapOn(tester, find.text(RegisterLabels.toAssign));
-      expect(_inCard(payee, find.text(RegisterLabels.inflow)), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonToAssign));
+      expect(_inCard(payee, find.text(l10n.registerInflow)), findsOneWidget);
       await tapOn(
         tester,
-        find.bySemanticsLabel('Modifier ${RegisterLabels.inflow}'),
+        find.bySemanticsLabel('Modifier ${l10n.registerInflow}'),
       );
       expect(
         tester
             .widget<Tappable>(
               find.ancestor(
-                of: find.text(RegisterLabels.toAssign),
+                of: find.text(l10n.commonToAssign),
                 matching: find.byType(Tappable),
               ),
             )
@@ -537,7 +537,7 @@ void main() {
       await tapOn(tester, find.text('Boulangerie').first);
       final entry = find
           .ancestor(
-            of: find.text(ReviewLabels.yourEntry.toUpperCase()),
+            of: find.text(l10n.reviewYourEntry.toUpperCase()),
             matching: find.byType(Column),
           )
           .first;

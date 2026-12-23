@@ -12,6 +12,7 @@ import '../../app/providers.dart';
 import '../../import/bank_api.dart';
 import '../../import/bank_sync.dart';
 import '../../import/rsa.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../import/import_screen.dart' show PickedStatement;
@@ -29,7 +30,7 @@ Future<PickedStatement?> _pickKey() async {
     acceptedTypeGroups: [
       // Phones pick by MIME type, and PEM files have none they agree on.
       if (desktop)
-        const XTypeGroup(label: BankLabels.keyTypes, extensions: ['pem']),
+        XTypeGroup(label: l10n.bankKeyTypes, extensions: const ['pem']),
     ],
   );
   if (file == null) return null;
@@ -127,12 +128,12 @@ class _EditPanelState extends State<_EditPanel> {
             children: [
               Expanded(
                 child: SecondaryButton(
-                  label: BankLabels.cancel,
+                  label: l10n.commonCancel,
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ),
               Expanded(
-                child: PrimaryButton(label: BankLabels.save, onTap: _save),
+                child: PrimaryButton(label: l10n.commonSave, onTap: _save),
               ),
             ],
           ),
@@ -145,7 +146,7 @@ class _EditPanelState extends State<_EditPanel> {
 String? validateRedirect(String text) {
   final uri = Uri.tryParse(text);
   return uri == null || uri.scheme != 'https' || uri.host.isEmpty
-      ? BankLabels.badRedirect
+      ? l10n.bankBadRedirect
       : null;
 }
 
@@ -182,7 +183,7 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
   Future<void> _editId(BankAppSettings app) async {
     final id = await editTextPanel(
       context,
-      title: BankLabels.appId,
+      title: l10n.bankAppId,
       initial: app.id,
       hint: BankLabels.appIdHint,
     );
@@ -193,9 +194,9 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
   Future<void> _editRedirect(BankAppSettings app) async {
     final url = await editTextPanel(
       context,
-      title: BankLabels.redirect,
+      title: l10n.bankRedirect,
       initial: app.redirectUrl,
-      hint: BankLabels.redirectHint,
+      hint: l10n.bankRedirectHint,
       validate: validateRedirect,
     );
     if (url == null || url == app.redirectUrl) return;
@@ -301,13 +302,13 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
 
     final (testText, testColor) = switch (_test) {
       null => (null, c.ok),
-      _Test.ok => (BankLabels.accepted, c.ok),
-      _Test.refused => (BankLabels.testRefused, c.bad),
-      _Test.inactive => (BankLabels.testInactive, c.bad),
-      _Test.redirect => (BankLabels.testRedirect, c.warn),
-      _Test.unreachable => (BankLabels.testUnreachable, c.warn),
-      _Test.tooMany => (BankLabels.testTooMany, c.warn),
-      _Test.incomplete => (BankLabels.incomplete, c.warn),
+      _Test.ok => (l10n.bankAccepted, c.ok),
+      _Test.refused => (l10n.bankTestRefused, c.bad),
+      _Test.inactive => (l10n.bankTestInactive, c.bad),
+      _Test.redirect => (l10n.bankTestRedirect, c.warn),
+      _Test.unreachable => (l10n.bankTestUnreachable, c.warn),
+      _Test.tooMany => (l10n.bankTestTooMany, c.warn),
+      _Test.incomplete => (l10n.bankIncomplete, c.warn),
     };
 
     return Column(
@@ -317,9 +318,9 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
         if (widget.wide)
           Semantics(
             header: true,
-            child: const Text(
-              BankLabels.appTitle,
-              style: TextStyle(
+            child: Text(
+              l10n.bankAppTitle,
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
@@ -327,7 +328,7 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
             ),
           ),
         Text(
-          BankLabels.appIntro,
+          l10n.bankAppIntro,
           style: TextStyle(fontSize: 13.5, height: 1.5, color: c.textSecondary),
         ),
         BankSection(
@@ -335,22 +336,23 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           children: [
             row(
-              label: BankLabels.appId,
+              label: l10n.bankAppId,
               value: app.id.isEmpty
-                  ? mono(BankLabels.notSet, muted: true)
+                  ? mono(l10n.bankNotSet, muted: true)
                   : mono(app.id),
               actions: [
                 TextAction(
-                  label: app.id.isEmpty ? BankLabels.fill : BankLabels.edit,
-                  semanticLabel:
-                      '${app.id.isEmpty ? BankLabels.fill : BankLabels.edit} : '
-                      '${BankLabels.appId}',
+                  label: app.id.isEmpty ? l10n.bankFill : l10n.commonEdit,
+                  semanticLabel: l10n.commonLabelValue(
+                    app.id.isEmpty ? l10n.bankFill : l10n.commonEdit,
+                    l10n.bankAppId,
+                  ),
                   onTap: () => _editId(app),
                 ),
               ],
             ),
             row(
-              label: BankLabels.key,
+              label: l10n.bankKey,
               value: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 4,
@@ -362,10 +364,10 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
                     children: [
                       hasKey
                           ? mono(app.keyName)
-                          : mono(BankLabels.noKey, muted: true),
+                          : mono(l10n.bankNoKey, muted: true),
                       if (hasKey)
                         BankTag(
-                          BankLabels.keyLoaded,
+                          l10n.bankKeyLoaded,
                           icon: PcIcons.check,
                           fg: c.ok,
                           bg: c.okBackground,
@@ -374,17 +376,18 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
                   ),
                   if (_keyError)
                     Text(
-                      BankLabels.badKey,
+                      l10n.bankBadKey,
                       style: TextStyle(fontSize: 12.5, color: c.bad),
                     ),
                 ],
               ),
               actions: [
                 TextAction(
-                  label: hasKey ? BankLabels.replace : BankLabels.load,
-                  semanticLabel:
-                      '${hasKey ? BankLabels.replace : BankLabels.load} : '
-                      '${BankLabels.key}',
+                  label: hasKey ? l10n.bankReplace : l10n.bankLoad,
+                  semanticLabel: l10n.commonLabelValue(
+                    hasKey ? l10n.bankReplace : l10n.bankLoad,
+                    l10n.bankKey,
+                  ),
                   icon: PcIcons.upload,
                   onTap: _loadKey,
                 ),
@@ -392,13 +395,13 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
             ),
             row(
               last: true,
-              label: BankLabels.redirect,
+              label: l10n.bankRedirect,
               value: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 3,
                 children: [
                   app.redirectUrl.isEmpty
-                      ? mono(BankLabels.notSet, muted: true)
+                      ? mono(l10n.bankNotSet, muted: true)
                       : Text(
                           app.redirectUrl,
                           maxLines: 2,
@@ -406,7 +409,7 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
                           style: const TextStyle(fontSize: 13).amount,
                         ),
                   Text(
-                    BankLabels.redirectText,
+                    l10n.bankRedirectText,
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.4,
@@ -421,16 +424,19 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
                   children: [
                     TextAction(
                       label: app.redirectUrl.isEmpty
-                          ? BankLabels.fill
-                          : BankLabels.edit,
-                      semanticLabel:
-                          '${app.redirectUrl.isEmpty ? BankLabels.fill : BankLabels.edit}'
-                          ' : ${BankLabels.redirect}',
+                          ? l10n.bankFill
+                          : l10n.commonEdit,
+                      semanticLabel: l10n.commonLabelValue(
+                        app.redirectUrl.isEmpty
+                            ? l10n.bankFill
+                            : l10n.commonEdit,
+                        l10n.bankRedirect,
+                      ),
                       onTap: () => _editRedirect(app),
                     ),
                     if (app.redirectUrl.isNotEmpty)
                       TextAction(
-                        label: _copied ? BankLabels.copied : BankLabels.copy,
+                        label: _copied ? l10n.bankCopied : l10n.bankCopy,
                         icon: _copied ? PcIcons.check : PcIcons.note,
                         onTap: () => _copy(app.redirectUrl),
                       ),
@@ -443,25 +449,22 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
         BankSection(
           spacing: 10,
           children: [
-            const BankHeading(
-              BankLabels.environment,
-              text: BankLabels.environmentText,
-            ),
+            BankHeading(l10n.bankEnvironment, text: l10n.bankEnvironmentText),
             Row(
               children: [
                 switch (app.environment) {
                   BankEnvironment.production => BankTag(
-                    BankLabels.production,
+                    l10n.bankProduction,
                     fg: c.ok,
                     bg: c.okBackground,
                   ),
                   BankEnvironment.sandbox => BankTag(
-                    BankLabels.sandbox,
+                    l10n.bankSandbox,
                     fg: c.info,
                     bg: c.infoBackground,
                   ),
                   null => BankTag(
-                    BankLabels.environmentUnknown,
+                    l10n.bankEnvironmentUnknown,
                     fg: c.textSecondary,
                     bg: c.surfaceMuted,
                   ),
@@ -476,7 +479,7 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             SyncButton(
-              label: _testing ? BankLabels.testing : BankLabels.test,
+              label: _testing ? l10n.bankTesting : l10n.bankTest,
               busy: _testing,
               expand: false,
               onTap: () => _runTest(app),

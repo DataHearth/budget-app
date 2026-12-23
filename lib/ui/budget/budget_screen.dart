@@ -7,6 +7,7 @@ import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -72,7 +73,7 @@ class BudgetScreen extends ConsumerWidget {
       error: (error, _) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(BudgetLabels.readError(error)),
+          child: Text(l10n.budgetReadError('$error')),
         ),
       ),
       data: (budget) {
@@ -132,7 +133,7 @@ class _HideAmountsAction extends ConsumerWidget {
     final hidden = ref.watch(hideAmountsProvider);
     return IconAction(
       icon: PcIcon(hidden ? PcIcons.eyeOff : PcIcons.eye, size: 24),
-      label: hidden ? NavLabels.showAmounts : NavLabels.hideAmounts,
+      label: hidden ? l10n.navShowAmounts : l10n.navHideAmounts,
       selected: hidden,
       onTap: ref.read(hideAmountsProvider.notifier).toggle,
     );
@@ -180,7 +181,7 @@ class _PhoneBudget extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: Tappable(
                       onTap: () => showMonthPicker(context),
-                      semanticLabel: BudgetLabels.pickMonth,
+                      semanticLabel: l10n.budgetPickMonth,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: SizedBox(
@@ -210,7 +211,7 @@ class _PhoneBudget extends ConsumerWidget {
                   children: [
                     IconAction(
                       icon: const PcIcon(PcIcons.inbox, size: 24),
-                      label: BudgetLabels.reviewOps,
+                      label: l10n.budgetReviewOps,
                       onTap: onOpenReview,
                     ),
                     if (waiting > 0)
@@ -223,7 +224,7 @@ class _PhoneBudget extends ConsumerWidget {
                 ),
                 IconAction(
                   icon: const PcIcon(PcIcons.bolt, size: 24),
-                  label: BudgetLabels.autoAssign,
+                  label: l10n.budgetAutoAssign,
                   onTap: () => showAutoAssign(context),
                 ),
               ],
@@ -251,8 +252,8 @@ class _PhoneBudget extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 32),
                     child: Text(
                       budget.categories.isEmpty
-                          ? BudgetLabels.noCategories
-                          : BudgetLabels.noMatch,
+                          ? l10n.budgetNoCategories
+                          : l10n.budgetNoMatch,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 14, color: c.textSecondary),
                     ),
@@ -271,7 +272,7 @@ class _PhoneBudget extends ConsumerWidget {
                           PcIcon(PcIcons.plus, size: 16, color: c.accentText),
                           Flexible(
                             child: Text(
-                              manageCategories,
+                              l10n.settingsManageCategories,
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -356,7 +357,7 @@ class _BannerButton extends StatelessWidget {
           child: Center(
             widthFactor: 1,
             child: Text(
-              toAssign < 0 ? BudgetLabels.fix : BudgetLabels.assign,
+              toAssign < 0 ? l10n.budgetFix : l10n.budgetAssign,
               style: TextStyle(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w600,
@@ -382,7 +383,7 @@ class _Banner extends StatelessWidget {
     final tone = _tone(c, budget.toAssign);
     return Semantics(
       container: true,
-      label: BudgetLabels.toAssign,
+      label: l10n.commonLeftToAssign,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -460,14 +461,14 @@ class _Filters extends ConsumerWidget {
     final c = context.colors;
     final current = ref.watch(budgetFilterProvider);
     final chips = [
-      (BudgetFilter.all, BudgetLabels.filterAll, 0),
-      (BudgetFilter.under, BudgetLabels.filterUnder, budget.underfunded.length),
-      (BudgetFilter.over, BudgetLabels.filterOver, budget.overspent.length),
-      (BudgetFilter.withBalance, BudgetLabels.filterBalance, 0),
+      (BudgetFilter.all, l10n.budgetFilterAll, 0),
+      (BudgetFilter.under, l10n.budgetFilterUnder, budget.underfunded.length),
+      (BudgetFilter.over, l10n.budgetFilterOver, budget.overspent.length),
+      (BudgetFilter.withBalance, l10n.budgetFilterBalance, 0),
     ];
     return Semantics(
       container: true,
-      label: BudgetLabels.filter,
+      label: l10n.budgetFilter,
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -564,7 +565,7 @@ class _AddCategory extends StatelessWidget {
             PcIcon(PcIcons.plus, size: 16, color: c.accentText),
             Expanded(
               child: Text(
-                BudgetLabels.addCategory,
+                l10n.budgetAddCategory,
                 style: TextStyle(
                   fontSize: fontSize,
                   fontWeight: FontWeight.w500,
@@ -727,7 +728,7 @@ class _PhoneRow extends ConsumerWidget {
           Tappable(
             onTap: () => showAssign(context, categoryId: line.category.id),
             radius: 0,
-            semanticLabel: BudgetLabels.assignMoneyTo(line.category.name),
+            semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
             child: Container(
               constraints: const BoxConstraints(minHeight: 62),
               padding: const EdgeInsets.only(left: 8, right: 12),
@@ -787,14 +788,14 @@ class _WideBudget extends ConsumerWidget {
             children: [
               IconAction(
                 icon: const PcIcon(PcIcons.chevL),
-                label: BudgetLabels.previousMonth,
+                label: l10n.commonPreviousMonth,
                 size: m.controlHeight,
                 onTap: () =>
                     ref.read(monthProvider.notifier).show(month.previous),
               ),
               Tappable(
                 onTap: () => showMonthPicker(context),
-                semanticLabel: BudgetLabels.pickMonth,
+                semanticLabel: l10n.budgetPickMonth,
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 36),
                   padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -811,7 +812,7 @@ class _WideBudget extends ConsumerWidget {
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevR),
-                label: BudgetLabels.nextMonth,
+                label: l10n.commonNextMonth,
                 size: m.controlHeight,
                 onTap: () => ref.read(monthProvider.notifier).show(month.next),
               ),
@@ -890,7 +891,7 @@ class _WideBudget extends ConsumerWidget {
                       children: [
                         Tappable(
                           onTap: onManageCategories,
-                          semanticLabel: manageCategories,
+                          semanticLabel: l10n.settingsManageCategories,
                           child: Container(
                             constraints: BoxConstraints(
                               minHeight: m.controlHeight,
@@ -907,7 +908,7 @@ class _WideBudget extends ConsumerWidget {
                                     color: c.textSecondary,
                                   ),
                                   Text(
-                                    Prefs.addGroup,
+                                    l10n.commonGroup,
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
@@ -921,10 +922,10 @@ class _WideBudget extends ConsumerWidget {
                         ),
                         _Tool(
                           icon: PcIcons.undo,
-                          label: BudgetLabels.cancel,
+                          label: l10n.budgetUndoTool,
                           semanticLabel: undoable == null
-                              ? BudgetLabels.nothingToUndo
-                              : BudgetLabels.undo(undoable),
+                              ? l10n.budgetNothingToUndo
+                              : l10n.budgetUndo(undoable),
                           onTap: undoable == null
                               ? null
                               : () async {
@@ -936,12 +937,12 @@ class _WideBudget extends ConsumerWidget {
                         ),
                         _Tool(
                           icon: PcIcons.clock,
-                          label: BudgetLabels.movesTool,
+                          label: l10n.budgetMovesTool,
                           onTap: () => showMoves(context),
                         ),
                         _Tool(
                           icon: PcIcons.bolt,
-                          label: BudgetLabels.autoTool,
+                          label: l10n.budgetAutoTool,
                           onTap: () => showAutoAssign(context),
                         ),
                       ],
@@ -953,11 +954,11 @@ class _WideBudget extends ConsumerWidget {
                     _TableRow(
                       height: 38,
                       cells: [
-                        for (final label in const [
-                          BudgetLabels.category,
-                          BudgetLabels.assigned,
-                          BudgetLabels.activity,
-                          BudgetLabels.available,
+                        for (final label in [
+                          l10n.commonCategory,
+                          l10n.budgetAssigned,
+                          l10n.budgetActivity,
+                          l10n.commonAvailable,
                         ])
                           CapsLabel(label),
                       ],
@@ -1223,7 +1224,7 @@ class _WideRow extends ConsumerWidget {
           Tappable(
             onTap: () => showAssign(context, categoryId: line.category.id),
             radius: 6,
-            semanticLabel: BudgetLabels.assignMoneyTo(line.category.name),
+            semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
             child: Container(
               height: m.controlHeight - 4,
               constraints: const BoxConstraints(minWidth: 104),
@@ -1319,7 +1320,7 @@ class _MonthSummary extends ConsumerWidget {
               ),
             ),
             Text(
-              BudgetLabels.selectHint,
+              l10n.budgetSelectHint,
               style: TextStyle(
                 fontSize: 13,
                 color: context.colors.textSecondary,
@@ -1329,12 +1330,12 @@ class _MonthSummary extends ConsumerWidget {
         ),
         Column(
           children: [
-            _KeyValue(BudgetLabels.carryFrom(previous), budget.carry),
-            _KeyValue(BudgetLabels.monthIncome, budget.income),
-            _KeyValue(BudgetLabels.assigned, budget.assigned),
-            _KeyValue(BudgetLabels.activity, budget.activity),
+            _KeyValue(l10n.budgetCarryFrom(previous), budget.carry),
+            _KeyValue(l10n.budgetMonthIncome, budget.income),
+            _KeyValue(l10n.budgetAssigned, budget.assigned),
+            _KeyValue(l10n.budgetActivity, budget.activity),
             _KeyValue(
-              BudgetLabels.availableInCategories,
+              l10n.budgetAvailableInCategories,
               budget.available,
               strong: true,
             ),
@@ -1347,7 +1348,7 @@ class _MonthSummary extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Expanded(child: CapsLabel(Planned.upcoming)),
+                Expanded(child: CapsLabel(l10n.scheduledUpcoming)),
                 Tappable(
                   onTap: onOpenScheduled,
                   child: Container(
@@ -1355,7 +1356,7 @@ class _MonthSummary extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
                     child: Text(
-                      Planned.seeAll,
+                      l10n.commonSeeAll,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1370,7 +1371,7 @@ class _MonthSummary extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  Planned.none,
+                  l10n.scheduledNone,
                   style: TextStyle(fontSize: 13, color: c.textTertiary),
                 ),
               ),
@@ -1392,7 +1393,7 @@ class _MonthSummary extends ConsumerWidget {
                     ),
                     Expanded(
                       child: Text(
-                        s.payee.isEmpty ? Planned.noPayee : s.payee,
+                        s.payee.isEmpty ? l10n.commonNoPayee : s.payee,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13),
@@ -1479,7 +1480,7 @@ class _AutoBlock extends ConsumerWidget {
           spacing: 8,
           children: [
             PcIcon(PcIcons.bolt, size: 16, color: c.textTertiary),
-            const CapsLabel(BudgetLabels.autoAssign),
+            CapsLabel(l10n.budgetAutoAssign),
           ],
         ),
         button(AutoAssign.goals),
@@ -1539,7 +1540,7 @@ class _CategoryInspector extends ConsumerWidget {
             ),
             IconAction(
               icon: const PcIcon(PcIcons.x),
-              label: BudgetLabels.closeDetail,
+              label: l10n.budgetCloseDetail,
               size: 36,
               onTap: () =>
                   ref.read(selectedCategoryProvider.notifier).pick(null),
@@ -1550,7 +1551,7 @@ class _CategoryInspector extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
           children: [
-            const CapsLabel(BudgetLabels.available),
+            CapsLabel(l10n.commonAvailable),
             Amount(
               line.available,
               style: TextStyle(
@@ -1564,11 +1565,11 @@ class _CategoryInspector extends ConsumerWidget {
         Column(
           children: [
             _KeyValue(
-              BudgetLabels.carryFrom(monthName(month.previous)),
+              l10n.budgetCarryFrom(monthName(month.previous)),
               line.carry,
             ),
-            _KeyValue(BudgetLabels.assignedThisMonth, line.assigned),
-            _KeyValue(BudgetLabels.activity, line.activity),
+            _KeyValue(l10n.budgetAssignedThisMonth, line.assigned),
+            _KeyValue(l10n.budgetActivity, line.activity),
           ],
         ),
         CategoryActions(line),
@@ -1586,7 +1587,7 @@ class _CategoryInspector extends ConsumerWidget {
                 spacing: 8,
                 children: [
                   PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
-                  const Expanded(child: CapsLabel(BudgetLabels.goal)),
+                  Expanded(child: CapsLabel(l10n.commonGoal)),
                   GoalLink(line),
                 ],
               ),
@@ -1608,14 +1609,14 @@ class _CategoryInspector extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Expanded(child: CapsLabel(BudgetLabels.monthActivity)),
+                Expanded(child: CapsLabel(l10n.budgetMonthActivity)),
                 Tappable(
                   onTap: () => onOpenCategory(line.category.id),
                   child: SizedBox(
                     height: 28,
                     child: Center(
                       child: Text(
-                        BudgetLabels.seeAll,
+                        l10n.commonSeeAll,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1659,7 +1660,7 @@ class _CategoryInspector extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
-                  BudgetLabels.noSpending,
+                  l10n.commonNoSpending,
                   style: TextStyle(fontSize: 13, color: c.textTertiary),
                 ),
               ),

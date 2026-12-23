@@ -2,7 +2,7 @@ import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
 import '../../data/database.dart';
 import '../../import/rules.dart';
-import '../labels.dart';
+import '../../l10n/l10n.dart';
 
 /// Where the category of a bank line waiting for a review comes from, or
 /// why it has none.
@@ -44,7 +44,7 @@ class ReviewLine {
   /// The name of its category; null when it has none.
   final String? category;
 
-  String get payee => t.payee.isEmpty ? RegisterLabels.noPayee : t.payee;
+  String get payee => t.payee.isEmpty ? l10n.commonNoPayee : t.payee;
   bool get duplicate => entered != null;
   bool get split => reason == ReviewReason.split;
 
@@ -69,7 +69,7 @@ List<ReviewLine> reviewLines(BudgetData data) {
         reason: ReviewReason.duplicate,
         entered: match,
         account: account,
-        category: ReviewLabels.duplicateTitle,
+        category: l10n.reviewDuplicateTitle,
       );
     }
     if (t.isSplit) {
@@ -77,13 +77,13 @@ List<ReviewLine> reviewLines(BudgetData data) {
         t: t,
         reason: ReviewReason.split,
         account: account,
-        category: TxnLabels.splitValue(t.splitShares.length),
+        category: l10n.transactionSplitValue(t.splitShares.length),
       );
     }
     final name = t.transferId != null
-        ? RegisterLabels.transfer
+        ? l10n.commonTransfer
         : t.inflow
-        ? RegisterLabels.inflow
+        ? l10n.registerInflow
         : categories[t.categoryId];
     // An account out of the budget files nothing.
     final tracked = account?.kind == 'tracking';

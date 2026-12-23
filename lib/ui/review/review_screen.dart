@@ -10,6 +10,7 @@ import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/account_widgets.dart';
 import '../accounts/register_rows.dart' show RegisterActions;
@@ -119,8 +120,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     _leave(
       [l],
       (repo) => rule ? repo.approveWithRule(l.t) : repo.approve([l.t]),
-      ReviewLabels.approvedToast(l.payee) +
-          (rule ? ReviewLabels.ruleSaved : ''),
+      l10n.reviewApprovedToast(l.payee) + (rule ? l10n.reviewRuleSaved : ''),
     );
   }
 
@@ -129,14 +129,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     _leave(
       ready,
       (repo) => repo.approve([for (final l in ready) l.t]),
-      ReviewLabels.approvedMany(ready.length),
+      l10n.reviewApprovedMany(ready.length),
     );
   }
 
   void _rejectMany(List<ReviewLine> lines) => _leave(
     lines,
     (repo) => repo.reject([for (final l in lines) l.t]),
-    ReviewLabels.rejectedMany(lines.length),
+    l10n.reviewRejectedMany(lines.length),
   );
 
   String _facts(ReviewLine l) =>
@@ -155,18 +155,18 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           ? _leave(
               [l],
               (repo) => repo.mergeDuplicate(l.t, l.entered!),
-              ReviewLabels.mergedToast,
+              l10n.reviewMergedToast,
             )
           : l.ready
           ? _approve(l)
           : _choose(l, actions, split),
       second: (l) => l.duplicate
-          ? _leave([l], (repo) => repo.approve([l.t]), ReviewLabels.keptToast)
+          ? _leave([l], (repo) => repo.approve([l.t]), l10n.reviewKeptToast)
           : showTransactionForm(context, ref, transaction: l.t),
       reject: (l) => _leave(
         [l],
         (repo) => repo.reject([l.t]),
-        ReviewLabels.rejectedToast(l.payee),
+        l10n.reviewRejectedToast(l.payee),
       ),
       choose: (l) => l.split ? split(l) : _choose(l, actions, split),
       split: split,
@@ -177,7 +177,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           l.t,
           category: data.categories.where((c) => c.id == first).firstOrNull,
         );
-        _say(ReviewLabels.unsplitToast);
+        _say(l10n.reviewUnsplitToast);
       },
       pick: (l, category) async {
         final repo = await ref.read(repositoryProvider.future);
@@ -215,7 +215,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   border: Border(top: BorderSide(color: panel.colors.line)),
                 ),
                 child: RuleToggle(
-                  text: ReviewLabels.ruleChooser(l.payee),
+                  text: l10n.reviewRuleChooser(l.payee),
                   on: _ruleOn(l),
                   fontSize: 13.5,
                   minHeight: 60,
@@ -274,8 +274,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     }
     final now = ref.read(clockProvider)();
     final ago = last == null ? null : BankLabels.ago(last, now);
-    final syncText = ago == null ? null : ReviewLabels.lastSync(ago);
-    final count = reviewCount(waiting.length);
+    final syncText = ago == null ? null : l10n.reviewLastSync(ago);
+    final count = l10n.commonWaiting(waiting.length);
     final empty = waiting.isEmpty && ghosts.isEmpty;
 
     Widget faded(String id, Widget child) => AnimatedOpacity(
@@ -290,14 +290,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: CommonLabels.undo(undoable),
+            label: l10n.commonUndo(undoable),
             onTap: () async =>
                 (await ref.read(repositoryProvider.future)).undo(),
           );
     final approveReady = ready.isEmpty
         ? null
         : ToolButton(
-            label: reviewReady(ready.length),
+            label: l10n.reviewApproveReady(ready.length),
             icon: PcIcons.check,
             kind: ToolKind.primary,
             height: wide ? null : 44,
@@ -321,9 +321,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         ),
         Semantics(
           header: true,
-          child: const Text(
-            ReviewLabels.allDone,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          child: Text(
+            l10n.reviewAllDone,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
           ),
         ),
         ConstrainedBox(
@@ -340,7 +340,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         ),
         if (widget.onOpenBank != null)
           ToolButton(
-            label: BankLabels.title,
+            label: l10n.commonBankSync,
             icon: PcIcons.sync,
             height: wide ? null : 44,
             padding: wide ? 16 : 18,
@@ -354,7 +354,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
         ? null
         : IconAction(
             icon: PcIcon(m.ios ? PcIcons.chevL : PcIcons.back, size: 24),
-            label: BankLabels.back,
+            label: l10n.commonBack,
             onTap: widget.onBack,
           );
 
@@ -376,9 +376,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: const Text(
-                        ReviewLabels.title,
-                        style: TextStyle(
+                      child: Text(
+                        l10n.commonToReview,
+                        style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.3,
@@ -394,7 +394,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                         size: 24,
                         color: c.textSecondary,
                       ),
-                      label: ReviewLabels.importBank,
+                      label: l10n.reviewImportBank,
                       onTap: widget.onImport,
                     ),
                 ],
@@ -477,8 +477,8 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       Expanded(
                         child: Text(
                           checked.isEmpty
-                              ? ReviewLabels.checkHint
-                              : RegisterLabels.selected(checked.length),
+                              ? l10n.reviewCheckHint
+                              : l10n.commonSelected(checked.length),
                           style: TextStyle(
                             fontSize: 13,
                             color: c.textSecondary,
@@ -487,14 +487,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       ),
                       if (checked.isNotEmpty) ...[
                         ToolButton(
-                          label: ReviewLabels.approveChecked,
+                          label: l10n.reviewApproveChecked,
                           kind: ToolKind.primary,
                           padding: 12,
                           fontSize: 13,
                           onTap: () => _approveMany(checked),
                         ),
                         ToolButton(
-                          label: ReviewLabels.rejectChecked,
+                          label: l10n.reviewRejectChecked,
                           kind: ToolKind.danger,
                           padding: 12,
                           fontSize: 13,
@@ -572,9 +572,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     children: [
                       Semantics(
                         header: true,
-                        child: const Text(
-                          ReviewLabels.title,
-                          style: TextStyle(
+                        child: Text(
+                          l10n.commonToReview,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -0.2,
@@ -599,7 +599,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     ?undo,
                     if (widget.onImport != null)
                       ToolButton(
-                        label: ReviewLabels.importFile,
+                        label: l10n.commonImportFile,
                         icon: PcIcons.upload,
                         padding: 12,
                         onTap: widget.onImport,

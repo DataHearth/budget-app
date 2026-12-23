@@ -6,6 +6,7 @@ import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -55,7 +56,7 @@ Future<void> showLineMenu(
       ),
     );
     return Semantics(
-      label: RegisterLabels.actions(line.payee),
+      label: l10n.registerActions(line.payee),
       container: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -118,28 +119,26 @@ Future<void> showLineMenu(
                 ],
               ),
             ),
-            item(PcIcons.edit, RegisterLabels.edit, () => actions.open(t)),
+            item(PcIcons.edit, l10n.commonEdit, () => actions.open(t)),
             item(
               PcIcons.plus,
-              RegisterLabels.duplicate,
+              l10n.registerDuplicate,
               () => actions.duplicate(t),
             ),
             item(
               PcIcons.flag,
-              t.flag == null
-                  ? RegisterLabels.addFlag
-                  : RegisterLabels.removeFlag,
+              t.flag == null ? l10n.registerAddFlag : l10n.registerRemoveFlag,
               () => actions.toggleFlag(t),
             ),
             if (!t.reconciled)
               item(
                 PcIcons.check,
-                t.cleared ? RegisterLabels.unclear : RegisterLabels.clear,
+                t.cleared ? l10n.registerUnclear : l10n.registerClear,
                 () => actions.toggle(t),
               ),
             item(
               PcIcons.trash,
-              RegisterLabels.delete,
+              l10n.commonDelete,
               () => actions.delete([t]),
               color: c.bad,
             ),
@@ -171,14 +170,14 @@ class LineDetail extends StatelessWidget {
     final c = context.colors;
     final t = line.t;
     final state = t.pending
-        ? RegisterLabels.pending
+        ? l10n.commonToReview
         : t.reconciled
-        ? RegisterLabels.isReconciled
+        ? l10n.registerIsReconciled
         : t.cleared
-        ? RegisterLabels.isCleared
-        : RegisterLabels.isUncleared;
+        ? l10n.commonCleared
+        : l10n.registerIsUncleared;
     return Semantics(
-      label: RegisterLabels.detail,
+      label: l10n.registerDetail,
       container: true,
       child: Container(
         width: 320,
@@ -227,7 +226,7 @@ class LineDetail extends StatelessWidget {
                     offset: const Offset(10, -8),
                     child: IconAction(
                       icon: const PcIcon(PcIcons.x),
-                      label: RegisterLabels.closeDetail,
+                      label: l10n.registerCloseDetail,
                       onTap: onClose,
                     ),
                   ),
@@ -246,28 +245,26 @@ class LineDetail extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             FactRow(
-              RegisterLabels.category,
+              l10n.commonCategory,
               line.category.isEmpty ? '—' : line.category,
               fontSize: 13.5,
               color: line.unfiled ? c.warn : null,
             ),
             FactRow(
-              RegisterLabels.memo,
-              t.memo.isEmpty ? RegisterLabels.none : t.memo,
+              l10n.commonNote,
+              t.memo.isEmpty ? l10n.registerNone : t.memo,
               fontSize: 13.5,
               color: t.memo.isEmpty ? c.textTertiary : null,
             ),
             FactRow(
-              RegisterLabels.state,
+              l10n.commonStatus,
               state,
               fontSize: 13.5,
               color: t.pending ? c.warn : null,
             ),
             FactRow(
-              RegisterLabels.origin,
-              t.bankLabel.isEmpty
-                  ? RegisterLabels.byHand
-                  : RegisterLabels.fromBank,
+              l10n.registerOrigin,
+              t.bankLabel.isEmpty ? l10n.registerByHand : l10n.registerFromBank,
               fontSize: 13.5,
             ),
             if (t.isSplit) ...[
@@ -276,7 +273,7 @@ class LineDetail extends StatelessWidget {
             ],
             if (t.bankLabel.isNotEmpty) ...[
               const SizedBox(height: 18),
-              const CapsLabel(RegisterLabels.bankLabel),
+              CapsLabel(l10n.commonBankLabel),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -304,7 +301,7 @@ class LineDetail extends StatelessWidget {
             ],
             const SizedBox(height: 18),
             ToolButton(
-              label: RegisterLabels.edit,
+              label: l10n.commonEdit,
               icon: PcIcons.edit,
               kind: ToolKind.primary,
               onTap: () => actions.open(t),
@@ -317,16 +314,16 @@ class LineDetail extends StatelessWidget {
                   Expanded(
                     child: ToolButton(
                       label: t.cleared
-                          ? RegisterLabels.unclear
-                          : RegisterLabels.clear,
+                          ? l10n.registerUnclear
+                          : l10n.registerClear,
                       onTap: () => actions.toggle(t),
                     ),
                   ),
                 Expanded(
                   child: ToolButton(
                     label: t.flag == null
-                        ? RegisterLabels.flag
-                        : RegisterLabels.unflag,
+                        ? l10n.registerFlag
+                        : l10n.registerUnflag,
                     icon: PcIcons.flag,
                     onTap: () => actions.toggleFlag(t),
                   ),
@@ -335,7 +332,7 @@ class LineDetail extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ToolButton(
-              label: RegisterLabels.delete,
+              label: l10n.commonDelete,
               icon: PcIcons.trash,
               kind: ToolKind.danger,
               onTap: () {
@@ -413,14 +410,14 @@ Future<void> showAccountOptions(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: account.name, subtitle: AccountLabels.manage),
+        PanelHeader(title: account.name, subtitle: l10n.accountsManage),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               option(
-                closed ? AccountLabels.reopenAccount : AccountLabels.close,
+                closed ? l10n.accountsReopenAccount : l10n.accountsClose,
                 PcIcons.lock,
                 canClose
                     ? () async {
@@ -440,10 +437,10 @@ Future<void> showAccountOptions(
                 sub: closed
                     ? null
                     : canClose
-                    ? AccountLabels.closeText
-                    : AccountLabels.closeBlocked,
+                    ? l10n.accountsCloseText
+                    : l10n.accountsCloseBlocked,
               ),
-              option(AccountLabels.delete, PcIcons.trash, () async {
+              option(l10n.accountsDelete, PcIcons.trash, () async {
                 Navigator.of(panel).pop();
                 if (await deleteAccount(context, ref, account)) {
                   onGone?.call();
@@ -547,7 +544,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
           spacing: 14,
           children: [
             Text(
-              RegisterLabels.question,
+              l10n.registerQuestion,
               style: TextStyle(
                 fontSize: 14,
                 height: 1.45,
@@ -563,7 +560,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
               ),
             ),
             Text(
-              RegisterLabels.questionHelp,
+              l10n.registerQuestionHelp,
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
@@ -572,12 +569,12 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
             ),
             pair(
               ToolButton(
-                label: RegisterLabels.differs,
+                label: l10n.registerDiffers,
                 height: tall,
                 onTap: () => setState(() => _step = _Step.enter),
               ),
               ToolButton(
-                label: RegisterLabels.same,
+                label: l10n.registerSame,
                 kind: ToolKind.primary,
                 height: tall,
                 onTap: _busy ? null : () => _reconcile(),
@@ -595,7 +592,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
                     children: [
                       PcIcon(PcIcons.back, size: 16, color: c.textSecondary),
                       Text(
-                        RegisterLabels.backToList,
+                        l10n.registerBackToList,
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
@@ -620,13 +617,13 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
           spacing: 14,
           children: [
             LabeledField(
-              label: RegisterLabels.bankBalance,
+              label: l10n.registerBankBalance,
               controller: _typed,
               hint: entryCents(cleared),
               amount: true,
               autofocus: true,
               error: text.isNotEmpty && typed == null
-                  ? RegisterLabels.notAmount
+                  ? l10n.commonNotAnAmount
                   : null,
               onChanged: (_) => setState(() {}),
             ),
@@ -642,10 +639,10 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
                 children: [
                   Amount.text(
                     gap == null
-                        ? RegisterLabels.gapPending
+                        ? l10n.registerGapPending
                         : gap == 0
-                        ? RegisterLabels.noGap
-                        : RegisterLabels.gap(gap),
+                        ? l10n.registerNoGap
+                        : l10n.registerGap(formatCents(gap, plus: true)),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -658,10 +655,10 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
                   ),
                   Text(
                     canAdjust
-                        ? RegisterLabels.gapHelp
+                        ? l10n.registerGapHelp
                         : gap != null
-                        ? RegisterLabels.noGapHelp
-                        : RegisterLabels.enterHelp,
+                        ? l10n.registerNoGapHelp
+                        : l10n.registerEnterHelp,
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
@@ -673,13 +670,13 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
             ),
             pair(
               ToolButton(
-                label: RegisterLabels.stepBack,
+                label: l10n.commonBack,
                 icon: PcIcons.back,
                 height: tall,
                 onTap: () => setState(() => _step = _Step.ask),
               ),
               ToolButton(
-                label: RegisterLabels.adjust,
+                label: l10n.registerAdjust,
                 kind: ToolKind.primary,
                 height: tall,
                 onTap: canAdjust && !_busy
@@ -711,14 +708,14 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
                 ),
               ),
             ),
-            const Text(
-              RegisterLabels.reconciled,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            Text(
+              l10n.registerReconciled,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),
               child: Amount.text(
-                RegisterLabels.reconciledText(cleared, locked),
+                l10n.registerReconciledText(formatCents(cleared), locked),
                 wrap: true,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -733,7 +730,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
             SizedBox(
               width: double.infinity,
               child: ToolButton(
-                label: RegisterLabels.finish,
+                label: l10n.registerFinish,
                 kind: ToolKind.primary,
                 height: tall,
                 onTap: () => Navigator.of(context).pop(),
@@ -742,7 +739,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
             SizedBox(
               width: double.infinity,
               child: ToolButton(
-                label: RegisterLabels.undoReconcile,
+                label: l10n.registerUndoReconcile,
                 icon: PcIcons.undo,
                 height: tall,
                 onTap: _undo,
@@ -755,7 +752,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: RegisterLabels.reconcileTitle(widget.account.name)),
+        PanelHeader(title: l10n.registerReconcileTitle(widget.account.name)),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),

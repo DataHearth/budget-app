@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/pecule_theme.dart';
 import 'icons.dart';
 import 'widgets.dart';
-import 'labels.dart';
 
 /// Opens a panel as a bottom sheet on a phone and as a dialog on wider
 /// layouts, over the view it was opened from.
@@ -106,7 +106,7 @@ class PanelHeader extends StatelessWidget {
           ),
           IconAction(
             icon: const PcIcon(PcIcons.x),
-            label: CommonLabels.close,
+            label: l10n.commonClose,
             onTap: () => Navigator.of(context).pop(),
           ),
         ],
@@ -378,7 +378,7 @@ Future<bool> confirmPanel(
   BuildContext context, {
   required String title,
   required String text,
-  String keep = CommonLabels.keep,
+  String? keep,
   bool danger = false,
 }) async {
   var confirmed = false;
@@ -407,13 +407,13 @@ Future<bool> confirmPanel(
             children: [
               Expanded(
                 child: SecondaryButton(
-                  label: keep,
+                  label: keep ?? l10n.commonKeep,
                   onTap: () => Navigator.of(context).pop(),
                 ),
               ),
               Expanded(
                 child: PrimaryButton(
-                  label: CommonLabels.delete,
+                  label: l10n.commonDelete,
                   danger: danger,
                   onTap: () {
                     confirmed = true;

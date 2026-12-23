@@ -2,9 +2,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
 
@@ -590,7 +590,7 @@ class PickField<T> extends StatelessWidget {
           ),
         ),
         Tappable(
-          semanticLabel: Prefs.editValue(label, value),
+          semanticLabel: l10n.settingsEditValue(label, value),
           onTap: () => showPicker<T>(
             context,
             title: label,
@@ -807,7 +807,7 @@ Future<bool> askPanel(
             runSpacing: 8,
             children: [
               RowButton(
-                label: Prefs.cancel,
+                label: l10n.commonCancel,
                 onTap: () => Navigator.of(context).pop(),
               ),
               RowButton(

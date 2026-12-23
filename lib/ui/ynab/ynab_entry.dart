@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../widgets.dart';
 
 /// The way into the takeover of a YNAB budget from another screen.
@@ -15,9 +15,9 @@ class YnabEntry extends StatelessWidget {
   });
 
   /// Offered where a bank file is imported, one account at a time.
-  const YnabEntry.fromImport({super.key, required this.onTap})
-    : title = Ynab.fromImport,
-      text = Ynab.fromImportText;
+  YnabEntry.fromImport({super.key, required this.onTap})
+    : title = l10n.ynabFromImport,
+      text = l10n.ynabFromImportText;
 
   final String title;
   final String text;

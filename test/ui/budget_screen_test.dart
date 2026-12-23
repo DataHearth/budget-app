@@ -5,8 +5,8 @@ import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/budget/keypad.dart';
-import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
@@ -53,13 +53,13 @@ void main() {
       platform: platform,
       (tester) async {
         expect(find.text('VACANCES'), findsOneWidget);
-        final add = find.text(BudgetLabels.addCategory);
+        final add = find.text(l10n.budgetAddCategory);
         expect(add, findsOneWidget);
         // Its categories are hidden, not missing.
         expect(find.text('CACHÉ'), findsNothing);
 
         await tapOn(tester, add);
-        expect(find.text(Prefs.addGroup), findsWidgets);
+        expect(find.text(l10n.commonGroup), findsWidgets);
         expect(find.widgetWithText(TextField, 'Vacances'), findsOneWidget);
       },
       prepare: (repo) async {
@@ -82,8 +82,8 @@ void main() {
   testApp('a filter leaves out the groups without a category', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text(BudgetLabels.filterUnder));
-    expect(find.text(BudgetLabels.addCategory), findsNothing);
+    await tapOn(tester, find.text(l10n.budgetFilterUnder));
+    expect(find.text(l10n.budgetAddCategory), findsNothing);
   }, prepare: (repo) => repo.createGroup('Vacances', position: -1));
 
   testApp('assigning money updates the category and what is left', _phone, (
@@ -237,7 +237,7 @@ void main() {
         find.descendant(of: inspector.first, matching: find.byType(Meter)),
       );
       expect(meter.percent, 0);
-      expect(find.text(BudgetLabels.noGoalHint), findsOneWidget);
+      expect(find.text(l10n.budgetNoGoalHint), findsOneWidget);
     },
   );
 
@@ -474,7 +474,7 @@ void main() {
     'the banner claims funded goals only when there are goals',
     _phone,
     (tester) async {
-      expect(find.text(toAssignNoGoal), findsOneWidget);
+      expect(find.text(l10n.budgetToShareOut), findsOneWidget);
       expect(find.textContaining('objectifs'), findsNothing);
     },
     prepare: (repo) async {
@@ -521,7 +521,7 @@ void main() {
       );
       expect(
         tester.getRect(find.text(formatCents(18400))).right,
-        lessThan(tester.getRect(find.text(BudgetLabels.assign).first).left),
+        lessThan(tester.getRect(find.text(l10n.budgetAssign).first).left),
         reason: 'the amount stops short of the button',
       );
       expect(tester.takeException(), isNull);
@@ -535,7 +535,10 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await settle(tester);
-      await tester.scrollUntilVisible(find.text(manageCategories), 300);
+      await tester.scrollUntilVisible(
+        find.text(l10n.settingsManageCategories),
+        300,
+      );
       await settle(tester);
       expect(tester.takeException(), isNull);
     },

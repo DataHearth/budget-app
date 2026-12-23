@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -32,7 +33,7 @@ class _BrokenDeviceAppState extends State<BrokenDeviceApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: Onboard.appName,
+    title: appName,
     debugShowCheckedModeBanner: false,
     theme: peculeTheme(brightness: Brightness.light),
     darkTheme: peculeTheme(brightness: Brightness.dark),
@@ -55,17 +56,17 @@ class _BrokenDeviceAppState extends State<BrokenDeviceApp> {
                       ),
                       Semantics(
                         header: true,
-                        child: const Text(
-                          BudgetsLabels.deviceBroken,
+                        child: Text(
+                          l10n.budgetsDeviceBroken,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                       Text(
-                        BudgetsLabels.deviceBrokenText,
+                        l10n.budgetsDeviceBrokenText,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14,
@@ -74,7 +75,7 @@ class _BrokenDeviceAppState extends State<BrokenDeviceApp> {
                         ),
                       ),
                       PrimaryButton(
-                        label: BudgetsLabels.deviceReset,
+                        label: l10n.budgetsDeviceReset,
                         onTap: _reset,
                         busy: _busy,
                       ),

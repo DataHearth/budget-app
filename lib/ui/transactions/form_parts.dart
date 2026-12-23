@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/calc.dart';
 import '../../core/money.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../widgets.dart';
 
 /// Moves its child from side to side once each time [count] goes up: a
@@ -311,12 +311,14 @@ class ImpactLine extends StatelessWidget {
       spacing: 6,
       children: [
         Amount.text(
-          after < 0 ? TxnLabels.overspend(-after) : TxnLabels.available,
+          after < 0
+              ? l10n.transactionOverspend(formatCents(-after))
+              : l10n.commonAvailable,
           wrap: true,
           style: TextStyle(fontSize: 12, color: color),
         ),
         Amount.text(
-          TxnLabels.change(before, after),
+          '${formatCents(before)} → ${formatCents(after)}',
           style: TextStyle(fontSize: 12, color: color).amount,
         ),
       ],
@@ -421,7 +423,7 @@ class AmountBox extends StatelessWidget {
     return Shake(
       count: shake,
       child: Semantics(
-        label: TxnLabels.amount,
+        label: l10n.commonAmount,
         value: '$sign$figure $symbol',
         button: true,
         excludeSemantics: true,
@@ -527,11 +529,11 @@ class FormKeypad extends StatelessWidget {
       final isDone = k == done;
       final on = k == operator;
       final label = switch (k) {
-        CalcKey.erase => TxnLabels.keypadErase,
-        done => TxnLabels.keypadDone,
-        CalcKey.plus => TxnLabels.keypadPlus,
-        CalcKey.minus => TxnLabels.keypadMinus,
-        _ when k == decimal => TxnLabels.keypadComma,
+        CalcKey.erase => l10n.commonEraseDigit,
+        done => l10n.commonDone,
+        CalcKey.plus => l10n.commonAdd,
+        CalcKey.minus => l10n.transactionKeypadMinus,
+        _ when k == decimal => l10n.commonComma,
         _ => k,
       };
       final foreground = isDone ? c.onAccent : c.text;
@@ -632,8 +634,8 @@ class RestChip extends StatelessWidget {
     return Shake(
       count: shake,
       child: Semantics(
-        label: TxnLabels.fillRest,
-        value: '${TxnLabels.rest} ${formatCents(rest)}',
+        label: l10n.transactionFillRest,
+        value: '${l10n.transactionRest} ${formatCents(rest)}',
         button: true,
         excludeSemantics: true,
         child: Tappable(
@@ -650,7 +652,7 @@ class RestChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
               children: [
-                Text(TxnLabels.rest, style: style),
+                Text(l10n.transactionRest, style: style),
                 Amount(rest, style: style),
               ],
             ),
@@ -684,7 +686,7 @@ class AddLineButton extends StatelessWidget {
           children: [
             PcIcon(PcIcons.plus, size: 16, color: c.accentText),
             Text(
-              TxnLabels.addLine,
+              l10n.commonAddLine,
               style: TextStyle(
                 fontSize: dense ? 13 : 14,
                 fontWeight: FontWeight.w600,

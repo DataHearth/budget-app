@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -46,7 +47,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
   Future<void> _addGroup(List<GroupRow> groups) async {
     final repo = await ref.read(repositoryProvider.future);
     final id = await repo.createGroup(
-      Prefs.newGroup,
+      l10n.settingsNewGroup,
       position: _after(groups.map((g) => g.position)),
     );
     if (mounted) setState(() => _fresh = id);
@@ -55,7 +56,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
   Future<void> _addCategory(GroupRow group, List<CategoryRow> inGroup) async {
     final repo = await ref.read(repositoryProvider.future);
     final id = await repo.createCategory(
-      Prefs.newCategory,
+      l10n.settingsNewCategory,
       groupId: group.id,
       position: _after(inGroup.map((c) => c.position)),
     );
@@ -65,8 +66,8 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
   Future<void> _deleteCategory(CategoryRow category) async {
     final confirmed = await confirmPanel(
       context,
-      title: Prefs.deleteTitle(category.name),
-      text: Prefs.deleteCategoryText,
+      title: l10n.settingsDeleteTitle(category.name),
+      text: l10n.settingsDeleteCategoryText,
     );
     if (!confirmed) return;
     await (await ref.read(repositoryProvider.future)).deleteCategory(category);
@@ -75,8 +76,8 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
   Future<void> _deleteGroup(GroupRow group, List<CategoryRow> inGroup) async {
     final confirmed = await confirmPanel(
       context,
-      title: Prefs.deleteTitle(group.name),
-      text: Prefs.deleteGroupText(inGroup.length),
+      title: l10n.settingsDeleteTitle(group.name),
+      text: l10n.settingsDeleteGroupText(inGroup.length),
     );
     if (!confirmed) return;
     await (await ref.read(repositoryProvider.future))
@@ -86,7 +87,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
   void _move(CategoryRow category, List<GroupRow> groups) {
     showPicker<String>(
       context,
-      title: Prefs.moveTitle(category.name),
+      title: l10n.settingsMoveTitle(category.name),
       options: [for (final g in groups) PickOption(g.id, g.name)],
       selected: category.groupId ?? '',
       onPick: (id) async {
@@ -111,7 +112,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
     final c = context.colors;
     final handle = Semantics(
       container: true,
-      label: Prefs.reorderAria(what),
+      label: l10n.settingsReorderAria(what),
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: SizedBox(
@@ -162,7 +163,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
               child: _NameField(
                 key: ValueKey('name-${category.id}'),
                 name: category.name,
-                label: Prefs.categoryName,
+                label: l10n.commonCategoryName,
                 fresh: category.id == _fresh,
                 style: const TextStyle(fontSize: 14.5),
                 onRename: (name) async =>
@@ -182,19 +183,19 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
               ),
             IconAction(
               icon: const PcIcon(PcIcons.swap),
-              label: Prefs.moveAria(category.name),
+              label: l10n.settingsMoveAria(category.name),
               size: m.controlHeight,
               onTap: () => _move(category, groups),
             ),
             IconAction(
               icon: const PcIcon(PcIcons.eye),
-              label: Prefs.hideAria(category.name),
+              label: l10n.settingsHideAria(category.name),
               size: m.controlHeight,
               onTap: () => _repo((r) => r.setCategoryHidden(category, true)),
             ),
             IconAction(
               icon: const PcIcon(PcIcons.trash),
-              label: Prefs.deleteAria(category.name),
+              label: l10n.settingsDeleteAria(category.name),
               size: m.controlHeight,
               onTap: () => _deleteCategory(category),
             ),
@@ -230,7 +231,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                       child: _NameField(
                         key: ValueKey('name-${group.id}'),
                         name: group.name,
-                        label: Prefs.groupName,
+                        label: l10n.settingsGroupName,
                         fresh: group.id == _fresh,
                         style: TextStyle(
                           fontSize: 13,
@@ -252,13 +253,13 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                     ),
                     IconAction(
                       icon: const PcIcon(PcIcons.plus),
-                      label: Prefs.addIn(group.name),
+                      label: l10n.settingsAddIn(group.name),
                       size: m.controlHeight,
                       onTap: () => _addCategory(group, inGroup),
                     ),
                     IconAction(
                       icon: const PcIcon(PcIcons.trash),
-                      label: Prefs.deleteGroupAria(group.name),
+                      label: l10n.settingsDeleteGroupAria(group.name),
                       size: m.controlHeight,
                       onTap: () => _deleteGroup(group, inGroup),
                     ),
@@ -269,7 +270,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                 Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(
-                    Prefs.emptyGroup,
+                    l10n.settingsEmptyGroup,
                     style: TextStyle(fontSize: 13, color: c.textTertiary),
                   ),
                 )
@@ -303,23 +304,23 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
             builder: (context, constraints) {
               final buttons = [
                 _AddChip(
-                  label: Prefs.addGroup,
+                  label: l10n.commonGroup,
                   filled: false,
                   onTap: () => _addGroup(groups),
                 ),
                 if (groups.isNotEmpty)
                   _AddChip(
-                    label: Prefs.addCategory,
+                    label: l10n.commonCategory,
                     filled: true,
                     onTap: () => _addCategory(groups.first, of(groups.first)),
                   ),
               ];
               final hint = Text(
                 groups.isEmpty
-                    ? Prefs.firstGroup
+                    ? l10n.settingsFirstGroup
                     : widget.touch
-                    ? Prefs.dragTouch
-                    : Prefs.dragPointer,
+                    ? l10n.settingsDragTouch
+                    : l10n.settingsDragPointer,
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 12.5,
@@ -375,7 +376,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                   ),
                 ),
                 Text(
-                  Prefs.hidden,
+                  l10n.settingsHidden,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -426,7 +427,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                           ),
                         ),
                         Tappable(
-                          semanticLabel: Prefs.showAria(category.name),
+                          semanticLabel: l10n.settingsShowAria(category.name),
                           onTap: () => _repo(
                             (r) => r.setCategoryHidden(category, false),
                           ),
@@ -440,7 +441,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                               ),
                               alignment: Alignment.center,
                               child: Text(
-                                Prefs.show,
+                                l10n.commonShow,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -456,7 +457,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   child: Text(
-                    Prefs.hiddenNote,
+                    l10n.settingsHiddenNote,
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
@@ -602,7 +603,7 @@ class _AddChip extends StatelessWidget {
     final m = context.metrics;
     final fg = filled ? c.onAccent : c.text;
     return Semantics(
-      label: Prefs.addAria(label),
+      label: l10n.settingsAddAria(label),
       button: true,
       child: Material(
         color: filled ? c.accent : c.surface,

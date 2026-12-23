@@ -12,6 +12,7 @@ import '../../budget/stats.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/accounts_screen.dart' show accountType;
 import '../icons.dart';
@@ -144,11 +145,13 @@ class _Figures {
   /// Spending up to today: what is dated later has not happened yet.
   late final past = lines.where((l) => !l.date.isAfter(today)).toList();
 
-  String categoryName(String? id) =>
-      id == null ? Stats.noCategory : categories[id]?.name ?? Stats.noCategory;
+  String categoryName(String? id) => id == null
+      ? l10n.commonNoCategory
+      : categories[id]?.name ?? l10n.commonNoCategory;
 
-  String groupName(String? id) =>
-      id == null ? Stats.noCategory : groups[id]?.name ?? Stats.noCategory;
+  String groupName(String? id) => id == null
+      ? l10n.commonNoCategory
+      : groups[id]?.name ?? l10n.commonNoCategory;
 
   /// [byCategory] with names, or added up per group when [byGroup].
   List<Share> shares(Map<String?, int> byCategory, {required bool byGroup}) {
@@ -271,15 +274,15 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       for (final card in _cards)
         if (card.table ?? card.export case final t?) t.csv(card.title),
     ];
-    final name = Stats.file(Stats.fileSections[tab.index], month);
+    final name = l10n.statsFile(Stats.fileSections[tab.index], month.key);
     try {
       final saved = await ref.read(fileSaverProvider)(
         name,
         csvDocument(tables),
       );
-      if (saved != null && mounted) _show(Stats.fileSaved(saved));
+      if (saved != null && mounted) _show(l10n.statsFileSaved(saved));
     } catch (_) {
-      if (mounted) _show(Stats.exportFailed, ok: false);
+      if (mounted) _show(l10n.commonExportFailed, ok: false);
     }
   }
 
@@ -412,8 +415,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   Widget _header(BuildContext context, _Figures f, StatsView view) {
     final c = context.colors;
     final modes = Segmented(
-      label: Stats.detail,
-      labels: const [Stats.simple, Stats.advanced],
+      label: l10n.statsDetail,
+      labels: [l10n.statsSimple, l10n.statsAdvanced],
       selected: view.advanced ? 1 : 0,
       expand: _phone,
       onPick: (i) => _view.advanced(i == 1),
@@ -421,11 +424,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final export = !view.advanced
         ? null
         : Tooltip(
-            message: Stats.exportView,
+            message: l10n.statsExportView,
             excludeFromSemantics: true,
             child: Tappable(
               onTap: () => _export(view.tab, f.month),
-              semanticLabel: Stats.exportView,
+              semanticLabel: l10n.statsExportView,
               child: ExcludeSemantics(
                 child: Container(
                   height: _desktop ? context.metrics.controlHeight : 44,
@@ -451,9 +454,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         color: _desktop ? c.text : c.textSecondary,
                       ),
                       if (_desktop)
-                        const Text(
-                          Stats.export,
-                          style: TextStyle(
+                        Text(
+                          l10n.statsExport,
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
@@ -467,7 +470,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final title = Semantics(
       header: true,
       child: Text(
-        Stats.title,
+        l10n.commonStatistics,
         style: _phone
             ? const TextStyle(
                 fontSize: 21,
@@ -518,7 +521,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   Widget _chips(BuildContext context, StatsView view) {
     final c = context.colors;
     return Semantics(
-      label: Stats.section,
+      label: l10n.statsSection,
       container: true,
       child: _Swipe(
         padding: _phone
@@ -573,7 +576,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   Widget _sideNav(BuildContext context, StatsView view) {
     final c = context.colors;
     return Semantics(
-      label: Stats.sections,
+      label: l10n.statsSections,
       container: true,
       child: Container(
         width: 208,
@@ -628,8 +631,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
   String _periodLabel(_Figures f, StatsPeriod p) => switch (p) {
     StatsPeriod.month => monthTitle(f.month),
-    StatsPeriod.quarter => Stats.quarter,
-    StatsPeriod.year => Stats.year,
+    StatsPeriod.quarter => l10n.statsQuarter,
+    StatsPeriod.year => l10n.statsYear,
   };
 
   Widget _filters(BuildContext context, _Figures f, StatsView view) {
@@ -639,7 +642,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final account = accounts.where((a) => a.id == view.account).firstOrNull;
     final buttons = [
       _FilterButton<StatsPeriod>(
-        what: Stats.period,
+        what: l10n.commonPeriod,
         label: _periodLabel(f, view.period),
         icon: PcIcons.calendar,
         active: false,
@@ -649,45 +652,45 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         options: [
           PickOption(
             StatsPeriod.month,
-            Stats.thisMonth,
+            l10n.commonThisMonth,
             subtitle: monthTitle(f.month),
           ),
           PickOption(
             StatsPeriod.quarter,
-            Stats.quarter,
+            l10n.statsQuarter,
             subtitle: Stats.fromTo(_plus(f.month, -2), f.month),
           ),
           PickOption(
             StatsPeriod.year,
-            Stats.year,
+            l10n.statsYear,
             subtitle: Stats.yearSince(f.yearStart),
           ),
         ],
       ),
       if (view.tab == StatsTab.spend) ...[
         _FilterButton<String?>(
-          what: Stats.categories,
-          label: group?.name ?? Stats.allCategoriesShort,
+          what: l10n.commonCategories,
+          label: group?.name ?? l10n.statsAllCategoriesShort,
           icon: PcIcons.tag,
           active: group != null,
           sheet: _phone,
           selected: group?.id,
           onPick: _view.group,
           options: [
-            const PickOption(null, Stats.allCategories),
+            PickOption(null, l10n.statsAllCategories),
             for (final g in groups) PickOption(g.id, g.name),
           ],
         ),
         _FilterButton<String?>(
-          what: Stats.accounts,
-          label: account?.name ?? Stats.allAccountsShort,
+          what: l10n.commonAccounts,
+          label: account?.name ?? l10n.statsAllAccountsShort,
           icon: PcIcons.accounts,
           active: account != null,
           sheet: _phone,
           selected: account?.id,
           onPick: _view.account,
           options: [
-            const PickOption(null, Stats.allAccounts),
+            PickOption(null, l10n.commonAllAccounts),
             for (final a in accounts)
               PickOption(a.id, a.name, subtitle: accountType(a)),
           ],
@@ -695,7 +698,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       ],
     ];
     final row = Semantics(
-      label: Stats.filters,
+      label: l10n.statsFilters,
       container: true,
       child: _phone
           ? _Swipe(child: Row(spacing: 8, children: buttons))
@@ -721,18 +724,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final cards = <StatCard>[
       StatCard(
         id: 'now',
-        title: Stats.now,
+        title: l10n.commonThisMonth,
         span: span,
-        say: Stats.nowSay(formatEuros(spent), formatEuros(income)),
+        say: l10n.statsNowSay(formatEuros(spent), formatEuros(income)),
         onMore: () => _view.open(StatsTab.income),
         chart: (w) => Tiles(
           width: w,
           tiles: [
             (
-              label: Stats.spent,
+              label: l10n.commonSpent,
               value: formatEuros(spent),
               sub: prevAt == 0
-                  ? Stats.noComparison(previous)
+                  ? l10n.statsNoComparison(monthName(previous))
                   : Stats.spentVs(
                       100 * (spent - prevAt) / prevAt,
                       prevDay,
@@ -740,10 +743,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     ),
             ),
             (
-              label: Stats.income,
+              label: l10n.statsIncome,
               value: formatEuros(income),
               sub: prevIncome == 0
-                  ? Stats.noComparison(previous)
+                  ? l10n.statsNoComparison(monthName(previous))
                   : Stats.incomeVs(
                       income - prevIncome,
                       formatEuros((income - prevIncome).abs()),
@@ -751,9 +754,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     ),
             ),
             (
-              label: Stats.kept,
+              label: l10n.statsKept,
               value: formatEuros(income - spent),
-              sub: Stats.keptShare(savedShare(income, spent)),
+              sub: l10n.statsKeptShare(percent0(savedShare(income, spent))),
             ),
           ],
         ),
@@ -776,7 +779,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       spentByCategory(f.past, [f.month]),
       byGroup: view.byGroup,
     );
-    final slices = topShares(shares, 5, Stats.others);
+    final slices = topShares(shares, 5, l10n.statsOthers);
     final total = f.now.spent;
     final picked = slices.indexWhere((s) => _sliceKey(s) == view.slice);
     Color colorOf(int i) =>
@@ -841,18 +844,21 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
     return StatCard(
       id: 'where',
-      title: Stats.where,
+      title: l10n.statsWhere,
       say: top == null
-          ? Stats.noSpending
-          : Stats.topShare(top.name, total == 0 ? 0 : 100 * top.amount / total),
+          ? l10n.commonNoSpending
+          : l10n.statsTopShare(
+              top.name,
+              percent0(total == 0 ? 0 : 100 * top.amount / total),
+            ),
       onMore: () => _view.open(StatsTab.spend),
       top: [
         if (slices.isNotEmpty)
           Align(
             alignment: Alignment.centerLeft,
             child: Segmented(
-              label: Stats.groupBy,
-              labels: const [Stats.categories, Stats.groups],
+              label: l10n.statsGroupBy,
+              labels: [l10n.commonCategories, l10n.statsGroups],
               selected: view.byGroup ? 1 : 0,
               onPick: (i) => _view.byGroup(i == 1),
             ),
@@ -868,7 +874,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 ],
                 selected: picked < 0 ? null : picked,
                 onTap: (i) => _view.pick(_sliceKey(slices[i])),
-                label: picked < 0 ? Stats.total : slices[picked].name,
+                label: picked < 0 ? l10n.statsTotal : slices[picked].name,
                 value: formatEuros(picked < 0 ? total : slices[picked].amount),
               );
               // Beside the ring only when the names still fit.
@@ -899,15 +905,15 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final blank = max == 0;
     return StatCard(
       id: 'pace',
-      title: Stats.pace,
+      title: l10n.statsPace,
       say: alone
-          ? Stats.paceAlone(day, formatEuros(now.spent))
+          ? l10n.statsPaceAlone(dayOfMonth(day), formatEuros(now.spent))
           : Stats.paceSay(day, gap, formatEuros(gap.abs()), f.previous),
       onMore: () => _view.open(StatsTab.forecast),
       legend: blank
           ? const []
           : [
-              (LegendKey(c.accent, line: true), Stats.thisMonth),
+              (LegendKey(c.accent, line: true), l10n.commonThisMonth),
               if (!alone)
                 (
                   LegendKey(c.chartOther, line: true),
@@ -922,11 +928,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               spec: LineSpec(
                 n: now.days,
                 max: max == 0 ? 1 : max,
-                semantics: Stats.paceAria(
-                  day,
+                semantics: l10n.statsPaceAria(
+                  dayOfMonth(day),
                   formatEuros(now.spent),
                   formatEuros(cn[prevDay]),
-                  f.previous,
+                  monthName(f.previous),
                 ),
                 solid: [
                   for (var d = 1; d <= day; d++) (d - 1, cd[d].toDouble()),
@@ -947,16 +953,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   (
                     i: day - 1,
                     v: cd[day].toDouble(),
-                    text: Stats.todayMark(formatEuros(now.spent)),
+                    text: l10n.statsTodayMark(formatEuros(now.spent)),
                     color: null,
                   ),
                 ],
-                xs: _dayTicks(day, now.days, '$day'),
-                tip: (i) => ChartTip(Stats.atDay(i + 1), [
+                xs: _dayTicks(day, now.days, dayOfMonth(day)),
+                tip: (i) => ChartTip(l10n.statsAtDay(dayOfMonth(i + 1)), [
                   if (i < day)
                     TipRow(
                       formatCents(cd[i + 1]),
-                      Stats.thisMonthLower,
+                      l10n.statsThisMonthLower,
                       color: c.accent,
                     ),
                   if (!alone && i < before.days)
@@ -1006,7 +1012,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final over = f.budget.overspent.length;
     return StatCard(
       id: 'held',
-      title: Stats.held,
+      title: l10n.statsHeld,
       say: Stats.heldSay(over, count),
       onMore: () => _view.open(StatsTab.spend),
       rows: (w) => Column(
@@ -1016,7 +1022,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             BarRow(
               width: w,
               name: g.name,
-              figure: Stats.spentOf(
+              figure: l10n.statsSpentOf(
                 formatEuros(g.spent),
                 formatEuros(g.assigned),
               ),
@@ -1028,7 +1034,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ),
               note: g.over > 0
                   ? (
-                      text: Stats.overBy(formatCents(g.over), g.who),
+                      text: l10n.statsOverBy(
+                        formatCents(g.over),
+                        g.who.join(', '),
+                      ),
                       color: c.bad,
                       icon: PcIcons.warn,
                     )
@@ -1057,10 +1066,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             a: v.toDouble(),
             colorA: c.accent,
             value: i == best && top > 0 ? formatEuros(v) : null,
-            semantics: Stats.weekdayAria(i, formatCents(v)),
+            semantics: l10n.statsWeekdayAria(Stats.weekday(i), formatCents(v)),
             tip: advanced
                 ? ChartTip(Stats.weekday(i), [
-                    TipRow(formatCents(v), Stats.onAverage),
+                    TipRow(formatCents(v), l10n.statsOnAverage),
                   ])
                 : null,
           ),
@@ -1071,8 +1080,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   String _weekSay(_Figures f) {
     final wd = f.weekdays;
     final top = wd.reduce(math.max);
-    if (top <= 0) return Stats.noWeek;
-    return Stats.weekSay(wd.indexOf(top), formatEuros(top));
+    if (top <= 0) return l10n.statsNoWeek;
+    return l10n.statsWeekSay(
+      l10n.dateWeekday('${wd.indexOf(top) + 1}'),
+      formatEuros(top),
+    );
   }
 
   StatCard _habitsCard(
@@ -1083,7 +1095,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final payees = topPayees(f.lines, firstDay(f.month), f.today, count: 5);
     return StatCard(
       id: 'habits',
-      title: Stats.habits,
+      title: l10n.statsHabits,
       say: _weekSay(f),
       onMore: () => _view.open(StatsTab.habits),
       chart: f.noWeek
@@ -1093,7 +1105,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               height: 96,
               spec: _weekColumns(context, f, advanced),
             ),
-      rowsTitle: payees.isEmpty ? null : Stats.topPayeesNow,
+      rowsTitle: payees.isEmpty ? null : l10n.statsTopPayeesNow,
       rows: payees.isEmpty
           ? null
           : (w) => Column(
@@ -1102,9 +1114,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 for (final p in payees)
                   BarRow(
                     width: w,
-                    name: p.payee.isEmpty ? Stats.noPayee : p.payee,
+                    name: p.payee.isEmpty ? l10n.commonNoPayee : p.payee,
                     figure: formatEuros(p.total),
-                    sub: Stats.payments(p.count),
+                    sub: l10n.settingsOps(p.count),
                   ),
               ],
             ),
@@ -1116,10 +1128,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final perMonth = charges.fold(0, (s, ch) => s + ch.perMonth);
     return StatCard(
       id: 'fixed',
-      title: Stats.fixedCharges,
+      title: l10n.statsFixedCharges,
       say: charges.isEmpty
-          ? Stats.noFixed
-          : Stats.fixedSay(formatCents(perMonth), formatCents(perMonth * 12)),
+          ? l10n.statsNoFixed
+          : l10n.statsFixedSay(
+              formatCents(perMonth),
+              formatCents(perMonth * 12),
+            ),
       onMore: () => _view.open(StatsTab.forecast),
       rows: charges.isEmpty
           ? null
@@ -1129,7 +1144,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 for (final ch in charges)
                   BarRow(
                     width: w,
-                    name: ch.row.payee.isEmpty ? Stats.noPayee : ch.row.payee,
+                    name: ch.row.payee.isEmpty
+                        ? l10n.commonNoPayee
+                        : ch.row.payee,
                     figure: formatCents(-ch.row.amount),
                     sub: Stats.chargeLine(
                       repeatLabel(ch.every),
@@ -1177,10 +1194,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         (0, monthAxis(points.first.$1)),
         if (points.length > 1) (points.length - 1, monthAxis(points.last.$1)),
       ],
-      semantics: Stats.sparkAria(
+      semantics: l10n.statsSparkAria(
+        values.length - 1,
         unit(values.first),
         unit(values.last),
-        values.length - 1,
       ),
       tip: (i) =>
           ChartTip(monthAxis(points[i].$1), [TipRow(unit(values[i]), '')]),
@@ -1193,16 +1210,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     if (now == null || now.$1 != f.month) {
       return StatCard(
         id: 'buffer',
-        title: Stats.buffer,
-        say: Stats.noBuffer,
+        title: l10n.statsBuffer,
+        say: l10n.statsNoBuffer,
         onMore: () => _view.open(StatsTab.forecast),
       );
     }
     final first = points.first;
     return StatCard(
       id: 'buffer',
-      title: Stats.buffer,
-      big: Stats.days(now.$2),
+      title: l10n.statsBuffer,
+      big: l10n.statsDays(now.$2),
       bigIsFigure: false,
       say: Stats.bufferSay(
         now.$2,
@@ -1213,7 +1230,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       chart: (w) => LineChart(
         width: w,
         height: 52,
-        spec: _spark(points, Stats.days, area: false),
+        spec: _spark(points, l10n.statsDays, area: false),
       ),
     );
   }
@@ -1229,7 +1246,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final change = net - points.first.$2;
     return StatCard(
       id: 'worth',
-      title: Stats.worth,
+      title: l10n.statsWorth,
       big: formatEuros(net),
       say: Stats.worthSay(formatCents(change, plus: true), points.length - 1),
       onMore: () => _view.open(StatsTab.worth),
@@ -1247,9 +1264,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final late = goals.where((g) => g.late).length;
     return StatCard(
       id: 'goals',
-      title: Stats.goals,
+      title: l10n.commonGoals,
       span: span,
-      say: goals.isEmpty ? Stats.noGoals : Stats.goalsSay(late, goals.length),
+      say: goals.isEmpty
+          ? l10n.statsNoGoals
+          : Stats.goalsSay(late, goals.length),
       onMore: () => _view.open(StatsTab.forecast),
       rows: goals.isEmpty
           ? null
@@ -1261,7 +1280,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   (w) => BarRow(
                     width: w,
                     name: g.line.category.name,
-                    figure: Stats.spentOf(
+                    figure: l10n.statsSpentOf(
                       formatEuros(g.have),
                       formatEuros(g.target),
                     ),
@@ -1273,15 +1292,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       rest: 100 - g.share.toDouble(),
                     ),
                     sub: g.left == 0
-                        ? Stats.reached
+                        ? l10n.statsReached
                         : g.months == null
-                        ? Stats.noRate
-                        : Stats.reachedIn(_plus(f.month, g.months!)),
+                        ? l10n.statsNoRate
+                        : l10n.statsReachedIn(
+                            monthYear(_plus(f.month, g.months!)),
+                          ),
                     note: g.late && g.months != null
                         ? (
-                            text: Stats.lateBy(
+                            text: l10n.statsLateBy(
                               g.months! - g.dueIn!,
-                              _plus(f.month, g.dueIn!),
+                              monthYear(_plus(f.month, g.dueIn!)),
                             ),
                             color: c.warn,
                             icon: PcIcons.clock,
@@ -1308,8 +1329,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   ];
 
   String _monthTitle(List<Month> months, StatsPeriod period) {
-    if (period == StatsPeriod.year) return Stats.year;
-    return Stats.monthsTitle(months.length);
+    if (period == StatsPeriod.year) return l10n.statsYear;
+    return l10n.statsMonthsTitle('${months.length}');
   }
 
   List<StatCard> _spendCards(BuildContext context, _Figures f, StatsView view) {
@@ -1336,18 +1357,20 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ..sort((a, b) => b.amount.compareTo(a.amount));
     final total = list.fold(0, (s, r) => s + r.amount);
     final top = list.firstOrNull?.amount ?? 1;
-    final period = _periodLabel(f, view.period);
+    final period = view.period == StatsPeriod.month
+        ? monthYear(f.month)
+        : _periodLabel(f, view.period).toLowerCase();
 
     final breakdown = StatCard(
       id: 'breakdown',
-      title: Stats.breakdown,
+      title: l10n.statsBreakdown,
       span: _phone ? 1 : 2,
       rowsAreChart: true,
       say: list.isEmpty
-          ? Stats.noMatch
-          : Stats.breakdownSay(
+          ? l10n.statsNoMatch
+          : l10n.statsBreakdownSay(
               formatCents(total),
-              period.toLowerCase(),
+              period,
               list.first.name,
               percent1(100 * list.first.amount / total),
             ),
@@ -1355,8 +1378,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         Align(
           alignment: Alignment.centerLeft,
           child: Segmented(
-            label: Stats.groupBy,
-            labels: const [Stats.categories, Stats.groups],
+            label: l10n.statsGroupBy,
+            labels: [l10n.commonCategories, l10n.statsGroups],
             selected: view.byGroup ? 1 : 0,
             onPick: (i) => _view.byGroup(i == 1),
           ),
@@ -1385,9 +1408,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             ),
       table: StatTable(
         header: [
-          view.byGroup ? Stats.group : Stats.category,
-          Stats.amount,
-          Stats.share,
+          view.byGroup ? l10n.commonGroup : l10n.commonCategory,
+          l10n.commonAmount,
+          l10n.statsShare,
         ],
         widths: const [38, 31, 31],
         rows: [
@@ -1423,7 +1446,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           initial: series.length - 1,
           reference: (
             value: average.toDouble(),
-            label: Stats.average(formatEuros(average)),
+            label: l10n.statsAverage(formatEuros(average)),
           ),
           items: [
             for (final (i, m) in series.indexed)
@@ -1431,17 +1454,20 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 label: monthAxis(m),
                 a: spent[i].toDouble(),
                 colorA: c.accent,
-                semantics: Stats.monthAria(monthAxis(m), formatCents(spent[i])),
+                semantics: l10n.commonLabelValue(
+                  monthAxis(m),
+                  formatCents(spent[i]),
+                ),
                 tip: ChartTip(Stats.inProgressIf(monthAxis(m), m == f.month), [
-                  TipRow(formatCents(spent[i]), Stats.spentLower),
-                  TipRow(versus(spent[i]), Stats.versusAverage),
+                  TipRow(formatCents(spent[i]), l10n.statsSpentLower),
+                  TipRow(versus(spent[i]), l10n.statsVersusAverage),
                 ]),
               ),
           ],
         ),
       ),
       table: StatTable(
-        header: const [Stats.month, Stats.spent, Stats.versusAverage],
+        header: [l10n.statsMonth, l10n.commonSpent, l10n.statsVersusAverage],
         widths: const [38, 31, 31],
         rows: [
           for (final (i, m) in series.indexed)
@@ -1457,12 +1483,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final moved = shifts(lines, f.month, f.today);
     final changed = StatCard(
       id: 'changed',
-      title: Stats.changed,
+      title: l10n.statsChanged,
       say: moved == null
-          ? Stats.noHistory
+          ? l10n.statsNoHistory
           : moved.isEmpty
-          ? Stats.nothingChanged
-          : Stats.changedSay(f.categoryName(moved.first.categoryId)),
+          ? l10n.statsNothingChanged
+          : l10n.statsChangedSay(f.categoryName(moved.first.categoryId)),
       rows: moved == null || moved.isEmpty
           ? null
           : (w) => Column(
@@ -1479,7 +1505,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       formatCents(s.usual),
                     ),
                     note: (
-                      text: s.now > s.usual ? Stats.up : Stats.down,
+                      text: s.now > s.usual ? l10n.statsUp : l10n.statsDown,
                       color: c.textSecondary,
                       icon: s.now > s.usual ? PcIcons.chevU : PcIcons.chevD,
                     ),
@@ -1487,7 +1513,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ],
             ),
       export: StatTable(
-        header: const [Stats.category, Stats.gap, Stats.usual],
+        header: [l10n.commonCategory, l10n.statsGap, l10n.statsUsual],
         widths: const [38, 31, 31],
         rows: [
           for (final s in moved ?? const <Shift>[])
@@ -1513,9 +1539,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     if ([...income, ...spent, pIncome, pSpent].every((v) => v == 0)) {
       return StatCard(
         id: 'income',
-        title: Stats.incomeTitle,
+        title: l10n.statsIncomeTitle,
         span: _phone ? 1 : 2,
-        say: Stats.noIncome,
+        say: l10n.statsNoIncome,
       );
     }
     final top = [...income, ...spent].reduce(math.max);
@@ -1525,34 +1551,37 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final c2 = c.chartSeries[1];
     return StatCard(
       id: 'income',
-      title: Stats.incomeTitle,
+      title: l10n.statsIncomeTitle,
       span: _phone ? 1 : 2,
-      say: Stats.incomeSay(savedShare(pIncome, pSpent)),
+      say: l10n.statsIncomeSay(percent1(savedShare(pIncome, pSpent))),
       top: [
         LayoutBuilder(
           builder: (context, box) => Tiles(
             width: box.maxWidth,
             tiles: [
               (
-                label: Stats.saved,
+                label: l10n.statsSaved,
                 value: _money(pIncome - pSpent),
                 sub: _periodLabel(f, view.period),
               ),
               (
-                label: Stats.savingRate,
+                label: l10n.statsSavingRate,
                 value: percent1(savedShare(pIncome, pSpent)),
-                sub: Stats.ofIncome,
+                sub: l10n.statsOfIncome,
               ),
               (
-                label: Stats.perMonth,
+                label: l10n.statsPerMonth,
                 value: _money(((pIncome - pSpent) / period.length).round()),
-                sub: Stats.onAverage,
+                sub: l10n.statsOnAverage,
               ),
             ],
           ),
         ),
       ],
-      legend: [(LegendKey(c1), Stats.income), (LegendKey(c2), Stats.expenses)],
+      legend: [
+        (LegendKey(c1), l10n.statsIncome),
+        (LegendKey(c2), l10n.statsExpenses),
+      ],
       chart: (w) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
@@ -1573,7 +1602,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     colorA: c1,
                     b: spent[i].toDouble(),
                     colorB: c2,
-                    semantics: Stats.incomeAria(
+                    semantics: l10n.statsIncomeAria(
                       monthAxis(m),
                       formatCents(income[i]),
                       formatCents(spent[i]),
@@ -1584,19 +1613,21 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       [
                         TipRow(
                           formatCents(income[i]),
-                          Stats.incomeLower,
+                          l10n.statsIncomeLower,
                           color: c1,
                           box: true,
                         ),
                         TipRow(
                           formatCents(spent[i]),
-                          Stats.expensesLower,
+                          l10n.statsExpensesLower,
                           color: c2,
                           box: true,
                         ),
                         TipRow(
                           formatCents(income[i] - spent[i]),
-                          Stats.savedLower(savedShare(income[i], spent[i])),
+                          l10n.statsSavedLower(
+                            percent1(savedShare(income[i], spent[i])),
+                          ),
                         ),
                       ],
                     ),
@@ -1607,7 +1638,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ],
       ),
       table: StatTable(
-        header: const [Stats.month, Stats.income, Stats.expenses, Stats.saved],
+        header: [
+          l10n.statsMonth,
+          l10n.statsIncome,
+          l10n.statsExpenses,
+          l10n.statsSaved,
+        ],
         widths: const [22, 26, 26, 26],
         rows: [
           for (final (i, m) in series.indexed)
@@ -1619,7 +1655,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             ],
         ],
         footer: [
-          const Cell(Stats.total),
+          Cell(l10n.statsTotal),
           _cellMoney(income.fold(0, (a, b) => a + b)),
           _cellMoney(spent.fold(0, (a, b) => a + b)),
           _cellMoney(
@@ -1646,23 +1682,23 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final history = worth.every((w) => w.assets == 0 && w.debts == 0)
         ? StatCard(
             id: 'history',
-            title: Stats.worthTitle,
+            title: l10n.statsWorthTitle,
             span: _phone ? 1 : 2,
-            say: Stats.noWorth,
+            say: l10n.statsNoWorth,
           )
         : StatCard(
             id: 'history',
-            title: Stats.worthTitle,
+            title: l10n.statsWorthTitle,
             span: _phone ? 1 : 2,
-            say: Stats.worthAdvancedSay(
+            say: l10n.statsWorthAdvancedSay(
               formatCents(f.worth.net),
               formatCents(change, plus: true),
-              series.first,
+              monthName(series.first),
             ),
             legend: [
-              (LegendKey(c1), Stats.assets),
-              (LegendKey(c2), Stats.debts),
-              (LegendKey(c.text, line: true), Stats.netWorth),
+              (LegendKey(c1), l10n.commonAssets),
+              (LegendKey(c2), l10n.commonDebts),
+              (LegendKey(c.text, line: true), l10n.commonNetWorth),
             ],
             chart: (w) => ColumnChart(
               width: w,
@@ -1681,7 +1717,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       colorA: c1,
                       b: worth[i].debts.toDouble(),
                       colorB: c2,
-                      semantics: Stats.worthAria(
+                      semantics: l10n.statsWorthAria(
                         monthAxis(m),
                         formatCents(worth[i].assets),
                         formatCents(worth[i].debts),
@@ -1690,19 +1726,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       tip: ChartTip(monthAxis(m), [
                         TipRow(
                           formatCents(worth[i].assets),
-                          Stats.assets.toLowerCase(),
+                          l10n.commonAssets.toLowerCase(),
                           color: c1,
                           box: true,
                         ),
                         TipRow(
                           formatCents(worth[i].debts),
-                          Stats.debts.toLowerCase(),
+                          l10n.commonDebts.toLowerCase(),
                           color: c2,
                           box: true,
                         ),
                         TipRow(
                           formatCents(worth[i].net),
-                          Stats.net.toLowerCase(),
+                          l10n.statsNet.toLowerCase(),
                         ),
                       ]),
                     ),
@@ -1710,7 +1746,12 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ),
             ),
             table: StatTable(
-              header: const [Stats.month, Stats.assets, Stats.debts, Stats.net],
+              header: [
+                l10n.statsMonth,
+                l10n.commonAssets,
+                l10n.commonDebts,
+                l10n.statsNet,
+              ],
               widths: const [31, 23, 23, 23],
               rows: [
                 for (final (i, m) in series.indexed)
@@ -1747,19 +1788,22 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         history,
         StatCard(
           id: 'accounts',
-          title: Stats.accountShares,
+          title: l10n.statsAccountShares,
           span: _phone ? 1 : 2,
-          say: Stats.noWorth,
+          say: l10n.statsNoWorth,
         ),
       ];
     }
     final shares = StatCard(
       id: 'accounts',
-      title: Stats.accountShares,
+      title: l10n.statsAccountShares,
       span: _phone ? 1 : 2,
       rowsAreChart: true,
-      say: Stats.accountsSay(formatCents(assets), formatCents(debts)),
-      legend: [(LegendKey(c1), Stats.assets), (LegendKey(c2), Stats.debts)],
+      say: l10n.statsAccountsSay(formatCents(assets), formatCents(debts)),
+      legend: [
+        (LegendKey(c1), l10n.commonAssets),
+        (LegendKey(c2), l10n.commonDebts),
+      ],
       rows: (w) => RowGrid(
         width: w,
         min: 280,
@@ -1781,7 +1825,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ],
       ),
       table: StatTable(
-        header: const [Stats.account, Stats.balance, Stats.share],
+        header: [l10n.commonAccount, l10n.commonBalance, l10n.statsShare],
         widths: const [38, 31, 31],
         rows: [
           for (final a in [...positive, ...negative])
@@ -1816,9 +1860,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final pace0 = now.pace;
     final pace = math.max(0, pace0 + _paceShift);
     final paceStep = _step(
-      Stats.dailySpending,
+      l10n.statsDailySpending,
       formatCents(pace),
-      Stats.dailySpendingLower,
+      l10n.statsDailySpendingLower,
       minus: () => _paceShift = math.max(-pace0, _paceShift - 500),
       plus: () => _paceShift += 500,
     );
@@ -1844,10 +1888,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       return [
         StatCard(
           id: 'end',
-          title: Stats.endOfMonth,
-          tag: Stats.estimate,
+          title: l10n.statsEndOfMonth,
+          tag: l10n.statsEstimate,
           span: _phone ? 1 : 2,
-          say: Stats.noSpending,
+          say: l10n.commonNoSpending,
         ),
         _cashCard(context, f, pace, paceStep),
         _goalsAheadCard(context, f),
@@ -1856,8 +1900,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     }
     final end = StatCard(
       id: 'end',
-      title: Stats.endOfMonth,
-      tag: Stats.estimate,
+      title: l10n.statsEndOfMonth,
+      tag: l10n.statsEstimate,
       span: _phone ? 1 : 2,
       say: Stats.endSay(
         formatEuros(expected),
@@ -1867,9 +1911,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         formatEuros(gap.abs()),
       ),
       legend: [
-        (LegendKey(c.accent, line: true), Stats.spentSeries),
-        (LegendKey(c.accent, line: true, dashed: true), Stats.estimate),
-        (LegendKey(band), Stats.range),
+        (LegendKey(c.accent, line: true), l10n.commonSpent),
+        (LegendKey(c.accent, line: true, dashed: true), l10n.statsEstimate),
+        (LegendKey(band), l10n.statsRange),
       ],
       chart: (w) => LineChart(
         width: w,
@@ -1878,7 +1922,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           n: days,
           max: top == 0 ? 1 : top * 1.1,
           ticks: _ticks(niceTicks(top)),
-          semantics: Stats.endAria(
+          semantics: l10n.statsEndAria(
             days,
             formatEuros(expected),
             formatEuros(assigned),
@@ -1895,40 +1939,40 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
           reference: (
             value: assigned.toDouble(),
-            label: Stats.assigned(formatEuros(assigned)),
+            label: l10n.statsAssigned(formatEuros(assigned)),
           ),
           marks: [
             (i: day - 1, v: now.spent.toDouble(), text: null, color: null),
             (i: days - 1, v: expected.toDouble(), text: null, color: null),
           ],
-          xs: _dayTicks(day, days, Stats.today),
+          xs: _dayTicks(day, days, l10n.commonToday),
           initial: days - 1,
           tip: (i) => i < day
-              ? ChartTip(Stats.atDay(i + 1), [
+              ? ChartTip(l10n.statsAtDay(dayOfMonth(i + 1)), [
                   TipRow(
                     formatCents(now.running[i + 1]),
-                    Stats.spentSingular,
+                    l10n.statsSpentSingular,
                     color: c.accent,
                   ),
                 ])
-              : ChartTip(Stats.estimateAt(i + 1), [
+              : ChartTip(l10n.statsEstimateAt(i + 1), [
                   TipRow(
                     formatCents(at(i + 1)),
-                    Stats.expectedLower,
+                    l10n.statsExpectedLower,
                     color: c.accent,
                     dashed: true,
                   ),
                   TipRow(
-                    Stats.between(
+                    l10n.statsBetween(
                       formatEuros(at(i + 1, 0.8)),
                       formatEuros(at(i + 1, 1.2)),
                     ),
-                    Stats.rangeLower,
+                    l10n.statsRangeLower,
                   ),
                 ]),
         ),
       ),
-      rowsTitle: atRisk.isEmpty ? null : Stats.atRisk,
+      rowsTitle: atRisk.isEmpty ? null : l10n.statsAtRisk,
       rows: atRisk.isEmpty
           ? null
           : (w) => Column(
@@ -1939,31 +1983,36 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     width: w,
                     name: r.line.category.name,
                     figure: r.day == 0
-                        ? Stats.alreadyOver
-                        : Stats.runsOutOn(r.day),
+                        ? l10n.statsAlreadyOver
+                        : l10n.statsRunsOutOn(r.day),
                     figureIsAmount: false,
                     sub: r.day == 0
-                        ? Stats.overspent(formatCents(-r.line.available))
-                        : Stats.leftAt(
+                        ? l10n.commonOverspentBy(formatCents(-r.line.available))
+                        : l10n.statsLeftAt(
                             formatCents(r.line.available),
                             formatCents(r.perDay),
                           ),
                     note: (
-                      text: r.day == 0 ? Stats.over : Stats.watch,
+                      text: r.day == 0
+                          ? l10n.budgetStatusOver
+                          : l10n.statsWatch,
                       color: r.day == 0 ? c.bad : c.warn,
                       icon: PcIcons.warn,
                     ),
                   ),
               ],
             ),
-      hypotheses: [paceStep, Hypothesis(Stats.endNote(formatCents(now.fixed)))],
+      hypotheses: [
+        paceStep,
+        Hypothesis(l10n.statsEndNote(formatCents(now.fixed))),
+      ],
       table: StatTable(
-        header: const [Stats.day, Stats.spentSeries, Stats.estimateColumn],
+        header: [l10n.statsDay, l10n.commonSpent, l10n.statsEstimate],
         widths: const [38, 31, 31],
         rows: [
           for (final d in {1, 5, 10, 15, 20, 25, days}.where((d) => d <= days))
             [
-              Cell(Stats.atDay(d)),
+              Cell(l10n.statsAtDay(dayOfMonth(d))),
               d <= day ? _cellMoney(now.running[d]) : const Cell('—'),
               d > day ? _cellMoney(at(d)) : const Cell('—'),
             ],
@@ -1989,11 +2038,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final id = mainAccount(f.data, f.today);
     final account = f.data.accounts.where((a) => a.id == id).firstOrNull;
     if (account == null) {
-      return const StatCard(
+      return StatCard(
         id: 'cash',
-        title: Stats.cash,
-        tag: Stats.estimate,
-        say: Stats.noCash,
+        title: l10n.statsCash,
+        tag: l10n.statsEstimate,
+        say: l10n.statsNoCash,
       );
     }
     const days = 90;
@@ -2021,7 +2070,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     }.toList()..sort();
     final payees = {
       for (final day in events)
-        for (final e in day) e.payee.isEmpty ? Stats.noPayee : e.payee,
+        for (final e in day) e.payee.isEmpty ? l10n.commonNoPayee : e.payee,
     }.toList();
     String movement(int sum) => _desktop
         ? formatCents(sum, plus: true)
@@ -2029,13 +2078,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
 
     return StatCard(
       id: 'cash',
-      title: Stats.cash,
-      tag: Stats.estimate,
+      title: l10n.statsCash,
+      tag: l10n.statsEstimate,
       span: _phone ? 1 : 2,
-      say: Stats.cashSay(account.name, formatCents(low), dateAt(lowAt)),
+      say: l10n.statsCashSay(
+        account.name,
+        formatCents(low),
+        longDayMonth(dateAt(lowAt)),
+      ),
       status: under
-          ? (text: Stats.underAlert, color: c.warn, icon: PcIcons.warn)
-          : (text: Stats.aboveAlert, color: c.ok, icon: PcIcons.check),
+          ? (text: l10n.statsUnderAlert, color: c.warn, icon: PcIcons.warn)
+          : (text: l10n.statsAboveAlert, color: c.ok, icon: PcIcons.check),
       chart: (w) => LineChart(
         width: w,
         height: 190,
@@ -2044,38 +2097,38 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           min: bottom.toDouble(),
           max: top <= 0 ? 1 : top * 1.1,
           ticks: _ticks(niceTicks(math.max(0, top))),
-          semantics: Stats.cashAria(
+          semantics: l10n.statsCashAria(
             account.name,
             formatCents(low),
-            dateAt(lowAt),
+            longDayMonth(dateAt(lowAt)),
           ),
           dashed: [for (final (i, v) in balance.indexed) (i, v.toDouble())],
           reference: (
             value: _alert.toDouble(),
-            label: Stats.alertAt(formatEuros(_alert)),
+            label: l10n.statsAlertAt(formatEuros(_alert)),
           ),
           marks: [
             (i: 0, v: balance.first.toDouble(), text: null, color: null),
             (
               i: lowAt,
               v: low.toDouble(),
-              text: Stats.lowPoint,
+              text: l10n.statsLowPoint,
               color: under ? c.warn : c.accent,
             ),
           ],
           xs: [
-            (0, Stats.today),
-            (45, Stats.longDay(dateAt(45)).toLowerCase()),
-            (days, Stats.longDay(dateAt(days)).toLowerCase()),
+            (0, l10n.commonToday),
+            (45, longDayMonth(dateAt(45))),
+            (days, longDayMonth(dateAt(days))),
           ],
           initial: lowAt,
           tip: (i) => ChartTip(
-            '${i == 0 ? Stats.today : Stats.on(dateAt(i))}'
-            '${i == lowAt ? Stats.lowPointLower : ''}',
+            '${i == 0 ? l10n.commonToday : l10n.statsOn(longDayMonth(dateAt(i)))}'
+            '${i == lowAt ? l10n.statsLowPointLower : ''}',
             [
               TipRow(
                 formatCents(balance[i]),
-                i == 0 ? Stats.balanceLower : Stats.expectedBalance,
+                i == 0 ? l10n.statsBalanceLower : l10n.statsExpectedBalance,
                 color: c.accent,
                 dashed: i > 0,
               ),
@@ -2091,9 +2144,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       ),
       hypotheses: [
         _step(
-          Stats.alert,
+          l10n.statsAlert,
           formatEuros(_alert),
-          Stats.alertLower,
+          l10n.statsAlertLower,
           minus: () => _alert = math.max(0, _alert - 10000),
           plus: () => _alert += 10000,
         ),
@@ -2101,14 +2154,18 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         Hypothesis(Stats.cashNote(payees, account.name)),
       ],
       table: StatTable(
-        header: const [Stats.date, Stats.movement, Stats.expectedBalanceTitle],
+        header: [
+          l10n.commonDate,
+          l10n.statsMovement,
+          l10n.statsExpectedBalanceTitle,
+        ],
         widths: const [38, 31, 31],
         rows: [
           for (final i in keyDays)
             [
               Cell(
-                '${i == 0 ? Stats.today : Stats.longDay(dateAt(i))}'
-                '${i == lowAt ? Stats.lowPointLower : ''}',
+                '${i == 0 ? l10n.commonToday : Stats.longDay(dateAt(i))}'
+                '${i == lowAt ? l10n.statsLowPointLower : ''}',
               ),
               events[i].isEmpty
                   ? const Cell('—')
@@ -2132,19 +2189,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final goals = goalForecasts(f.data, f.budget, extra: _extra);
     final late = goals.where((g) => g.late).length;
     String when(GoalForecast g) => g.left == 0
-        ? Stats.goalReached
+        ? l10n.statsGoalReached
         : g.months == null
-        ? Stats.never
+        ? l10n.statsNever
         : _cap(monthYear(_plus(f.month, g.months!)));
     return StatCard(
       id: 'goals-ahead',
-      title: Stats.goals,
-      tag: Stats.estimate,
-      say: goals.isEmpty ? Stats.noGoals : Stats.goalsDateSay,
+      title: l10n.commonGoals,
+      tag: l10n.statsEstimate,
+      say: goals.isEmpty ? l10n.statsNoGoals : l10n.statsGoalsDateSay,
       status: goals.isEmpty
           ? null
           : (
-              text: Stats.goalsStatus(late),
+              text: l10n.statsGoalsStatus(late),
               color: late > 0 ? c.warn : c.ok,
               icon: late > 0 ? PcIcons.clock : PcIcons.check,
             ),
@@ -2187,13 +2244,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         : g.late
                         ? (
                             text: g.months == null
-                                ? Stats.never
-                                : Stats.monthsLate(g.months! - g.dueIn!),
+                                ? l10n.statsNever
+                                : l10n.statsMonthsLate(g.months! - g.dueIn!),
                             color: c.warn,
                             icon: PcIcons.clock,
                           )
                         : (
-                            text: Stats.onTime,
+                            text: l10n.statsOnTime,
                             color: c.ok,
                             icon: PcIcons.check,
                           ),
@@ -2204,16 +2261,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ? const []
           : [
               _step(
-                Stats.whatIf,
+                l10n.statsWhatIf,
                 formatEuros(_extra),
-                Stats.whatIfLower,
+                l10n.statsWhatIfLower,
                 minus: () => _extra = math.max(0, _extra - 1000),
                 plus: () => _extra += 1000,
               ),
-              const Hypothesis(Stats.rateNote),
+              Hypothesis(l10n.statsRateNote),
             ],
       export: StatTable(
-        header: const [Stats.goal, Stats.reachedOn, Stats.left],
+        header: [l10n.commonGoal, l10n.statsReachedOn, l10n.statsLeft],
         widths: const [38, 31, 31],
         rows: [
           for (final g in goals)
@@ -2230,27 +2287,27 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final gain0 = monthlyTrend([for (final n in nets) n.$2]);
     final gain = gain0 + _gainShift;
     final gainStep = _step(
-      Stats.netSaving,
+      l10n.statsNetSaving,
       formatEuros(gain),
-      Stats.netSavingLower,
+      l10n.statsNetSavingLower,
       minus: () => _gainShift = math.max(-gain0 - 100000, _gainShift - 5000),
       plus: () => _gainShift += 5000,
     );
     final band = Color.lerp(c.surface, c.accent, 0.22)!;
     final legend = [
-      (LegendKey(c.accent, line: true), Stats.seen),
-      (LegendKey(c.accent, line: true, dashed: true), Stats.estimate),
-      (LegendKey(band), Stats.range),
+      (LegendKey(c.accent, line: true), l10n.statsSeen),
+      (LegendKey(c.accent, line: true, dashed: true), l10n.statsEstimate),
+      (LegendKey(band), l10n.statsRange),
     ];
 
     final buffers = _buffers(f);
     final StatCard buffer;
     if (buffers.isEmpty || buffers.last.$1 != f.month) {
-      buffer = const StatCard(
+      buffer = StatCard(
         id: 'buffer-ahead',
-        title: Stats.bufferAhead,
-        tag: Stats.estimate,
-        say: Stats.noBuffer,
+        title: l10n.statsBufferAhead,
+        tag: l10n.statsEstimate,
+        say: l10n.statsNoBuffer,
       );
     } else {
       final now = buffers.last.$2;
@@ -2267,18 +2324,21 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       final top = [now, ahead(6), ...buffers.map((b) => b.$2)].reduce(math.max);
       buffer = StatCard(
         id: 'buffer-ahead',
-        title: Stats.bufferAhead,
-        tag: Stats.estimate,
-        big: Stats.days(ahead(6)),
+        title: l10n.statsBufferAhead,
+        tag: l10n.statsEstimate,
+        big: l10n.statsDays(ahead(6)),
         bigIsFigure: false,
-        say: Stats.bufferAheadSay(now),
+        say: l10n.statsBufferAheadSay(l10n.statsDays(now)),
         chart: (w) => LineChart(
           width: w,
           height: 120,
           spec: LineSpec(
             n: n,
             max: top == 0 ? 1 : top * 1.25,
-            semantics: Stats.bufferAria(now, ahead(6)),
+            semantics: l10n.statsBufferAria(
+              l10n.statsDays(now),
+              l10n.statsDays(ahead(6)),
+            ),
             solid: [for (final (i, b) in buffers.indexed) (i, b.$2.toDouble())],
             dashed: [
               for (var k = 0; k <= 6; k++) (last + k, ahead(k).toDouble()),
@@ -2295,8 +2355,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             initial: n - 1,
             tip: (i) => ChartTip(Stats.estimateIf(labels[i], i > last), [
               TipRow(
-                Stats.days(valueAt(i)),
-                i > last ? Stats.expectedPlural : '',
+                l10n.statsDays(valueAt(i)),
+                i > last ? l10n.statsExpectedPlural : '',
                 color: c.accent,
                 dashed: i > last,
               ),
@@ -2305,13 +2365,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ),
         hypotheses: [gainStep, Hypothesis(Stats.bufferNote(slope))],
         table: StatTable(
-          header: const [Stats.month, Stats.buffer],
+          header: [l10n.statsMonth, l10n.statsBuffer],
           widths: const [56, 44],
           rows: [
             for (var i = 0; i < n; i++)
               [
                 Cell(Stats.estimateIf(labels[i], i > last)),
-                Cell(Stats.days(valueAt(i)), csv: '${valueAt(i)}'),
+                Cell(l10n.statsDays(valueAt(i)), csv: '${valueAt(i)}'),
               ],
           ],
         ),
@@ -2343,10 +2403,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         buffer,
         StatCard(
           id: 'worth-ahead',
-          title: Stats.worthAhead,
-          tag: Stats.estimate,
+          title: l10n.statsWorthAhead,
+          tag: l10n.statsEstimate,
           span: _phone ? 1 : 2,
-          say: Stats.noWorth,
+          say: l10n.statsNoWorth,
         ),
       ];
     }
@@ -2356,8 +2416,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final pad = hi == lo ? math.max(100, hi.abs() ~/ 10) : 0;
     final worth = StatCard(
       id: 'worth-ahead',
-      title: Stats.worthAhead,
-      tag: Stats.estimate,
+      title: l10n.statsWorthAhead,
+      tag: l10n.statsEstimate,
       span: _phone ? 1 : 2,
       say: Stats.worthAheadSay(
         formatEuros(at(12)),
@@ -2373,7 +2433,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           n: n,
           min: (lo - (hi - lo) * 0.15 - pad).toDouble(),
           max: (hi + (hi - lo) * 0.12 + pad).toDouble(),
-          semantics: Stats.worthAheadAria(formatEuros(at(12))),
+          semantics: l10n.statsWorthAheadAria(formatEuros(at(12))),
           solid: [for (final (i, p) in nets.indexed) (i, p.$2.toDouble())],
           dashed: [for (var k = 0; k <= 12; k++) (last + k, at(k).toDouble())],
           low: [
@@ -2383,7 +2443,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             for (var k = 0; k <= 12; k++) (last + k, at(k, highF).toDouble()),
           ],
           marks: [
-            (i: last, v: net.toDouble(), text: Stats.today, color: null),
+            (i: last, v: net.toDouble(), text: l10n.commonToday, color: null),
             (
               i: n - 1,
               v: at(12).toDouble(),
@@ -2401,23 +2461,23 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ? ChartTip(labels[i], [
                   TipRow(
                     formatCents(nets[i].$2),
-                    Stats.seenLower,
+                    l10n.statsSeenLower,
                     color: c.accent,
                   ),
                 ])
               : ChartTip(Stats.estimateIf(labels[i], true), [
                   TipRow(
                     formatCents(at(i - last)),
-                    Stats.expectedLower,
+                    l10n.statsExpectedLower,
                     color: c.accent,
                     dashed: true,
                   ),
                   TipRow(
-                    Stats.between(
+                    l10n.statsBetween(
                       formatEuros(at(i - last, lowF)),
                       formatEuros(at(i - last, highF)),
                     ),
-                    Stats.rangeLower,
+                    l10n.statsRangeLower,
                   ),
                 ]),
         ),
@@ -2426,16 +2486,16 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         gainStep,
         if (loans > 0)
           _step(
-            Stats.repay,
+            l10n.statsRepay,
             formatEuros(repay),
-            Stats.repayLower,
+            l10n.statsRepayLower,
             minus: () => _repayShift = math.max(-repay0, _repayShift - 1000),
             plus: () => _repayShift += 1000,
           ),
-        const Hypothesis(Stats.worthNote),
+        Hypothesis(l10n.statsWorthNote),
       ],
       table: StatTable(
-        header: const [Stats.month, Stats.worthColumn, Stats.range],
+        header: [l10n.statsMonth, l10n.statsWorth, l10n.statsRange],
         widths: const [38, 31, 31],
         rows: [
           for (final (i, p) in nets.indexed)
@@ -2445,7 +2505,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               Cell(Stats.estimateIf(labels[last + k], true)),
               _cellMoney(at(k)),
               Cell(
-                Stats.between(
+                l10n.statsBetween(
                   formatEuros(at(k, lowF)),
                   formatEuros(at(k, highF)),
                 ),
@@ -2537,13 +2597,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     return [
       StatCard(
         id: 'heat',
-        title: Stats.heat,
+        title: l10n.statsHeat,
         say: top <= 0
-            ? Stats.heatEmpty
-            : Stats.heatSay(busiest, formatCents(top), empty),
+            ? l10n.statsHeatEmpty
+            : l10n.statsHeatSay(dayOfMonth(busiest), formatCents(top), empty),
         chart: heat,
         table: StatTable(
-          header: const [Stats.day, Stats.spent, Stats.operations],
+          header: [l10n.statsDay, l10n.commonSpent, l10n.commonTransactions],
           widths: const [38, 31, 31],
           rows: [
             for (var d = 1; d <= day; d++)
@@ -2557,7 +2617,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       ),
       StatCard(
         id: 'weekdays',
-        title: Stats.byWeekday,
+        title: l10n.statsByWeekday,
         say: _weekSay(f),
         chart: f.noWeek
             ? null
@@ -2567,7 +2627,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 spec: _weekColumns(context, f, true),
               ),
         table: StatTable(
-          header: const [Stats.day, Stats.averageColumn],
+          header: [l10n.statsDay, l10n.statsAverageColumn],
           widths: const [56, 44],
           rows: [
             for (final i in inWeekOrder([for (var i = 0; i < 7; i++) i]))
@@ -2577,24 +2637,24 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       ),
       StatCard(
         id: 'payees',
-        title: Stats.payeesTitle,
+        title: l10n.statsPayeesTitle,
         span: _phone ? 1 : 2,
         tableOnly: payees.isNotEmpty,
-        say: payees.isEmpty ? Stats.noPayees : Stats.payeesSay,
+        say: payees.isEmpty ? l10n.statsNoPayees : l10n.statsPayeesSay,
         table: payees.isEmpty
             ? null
             : StatTable(
-                header: const [
-                  Stats.payee,
-                  Stats.count,
-                  Stats.total,
-                  Stats.basket,
+                header: [
+                  l10n.commonPayee,
+                  l10n.statsCount,
+                  l10n.statsTotal,
+                  l10n.statsBasket,
                 ],
                 widths: const [31, 23, 23, 23],
                 rows: [
                   for (final p in payees)
                     [
-                      Cell(p.payee.isEmpty ? Stats.noPayee : p.payee),
+                      Cell(p.payee.isEmpty ? l10n.commonNoPayee : p.payee),
                       Cell('${p.count}', figure: true),
                       _cellMoney(p.total),
                       _cellMoney((p.total / p.count).round()),
@@ -2794,7 +2854,7 @@ class _FilterButtonState<T> extends State<_FilterButton<T>> {
           children: [
             Positioned.fill(
               child: Semantics(
-                label: Stats.closeFilter,
+                label: l10n.statsCloseFilter,
                 button: true,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -2823,7 +2883,7 @@ class _FilterButtonState<T> extends State<_FilterButton<T>> {
         ),
         child: Tappable(
           onTap: _open,
-          semanticLabel: Stats.filterLabel(widget.what, widget.label),
+          semanticLabel: l10n.commonLabelValue(widget.what, widget.label),
           child: ExcludeSemantics(
             child: Container(
               height: height,

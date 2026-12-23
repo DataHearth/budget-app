@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/import/classify.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/sync/problem.dart';
 import 'package:pecule/ui/labels.dart';
 
@@ -85,7 +86,7 @@ bool _wording(String text, {required bool raw}) {
     ' ',
   );
   if (!RegExp(r'[A-Za-zÀ-ÿ]{2}').hasMatch(text)) return false;
-  if (RegExp(r'^(package:|dart:|\.\.?/|[\w/]+\.dart$|https?:)')
+  if (RegExp(r'^(package:|dart:|\.{0,2}/|[\w/]+\.dart$|https?:)')
       .hasMatch(text)) {
     return false;
   }
@@ -94,15 +95,31 @@ bool _wording(String text, {required bool raw}) {
   return !key.hasMatch(text) && !code.hasMatch(text);
 }
 
+/// Written the same in every language: names, and the words of YNAB itself.
+const _names = {
+  'Pécule',
+  'UTF-8',
+  'ISO-8859-1',
+  'OFX · QFX',
+  'Wi-Fi',
+  'Inflow: Ready to Assign',
+  'Credit Card Payments',
+  'Ready to Assign',
+  'Payee',
+  'Memo',
+  'Cleared',
+  'Reconciled',
+  'Target',
+};
+
 void main() {
-  test('the screens hold no wording outside the labels', () {
+  test('the screens hold no wording outside the ARB files', () {
     final found = [
       for (final file in Directory('lib/ui').listSync(recursive: true))
-        if (file is File &&
-            file.path.endsWith('.dart') &&
-            !file.path.endsWith('labels.dart'))
+        if (file is File && file.path.endsWith('.dart'))
           for (final (line, text, raw) in _literals(file.readAsStringSync()))
-            if (_wording(text, raw: raw)) '${file.path}:$line: $text',
+            if (_wording(text, raw: raw) && !_names.contains(text))
+              '${file.path}:$line: $text',
     ];
     expect(found, isEmpty);
   });
@@ -139,10 +156,10 @@ final g = '\${n ?? 'à choisir'}';
     ).split('.').first;
     expect(
       [
-        BudgetLabels.alreadyTaken(1),
-        Prefs.reviewDesc(1),
-        Prefs.deletePayeeText(1),
-        Ynab.hiddenText(1),
+        l10n.budgetAlreadyTaken(1),
+        l10n.settingsReviewDesc(1),
+        l10n.settingsDeletePayeeText(1),
+        l10n.ynabHiddenText(1),
         Ynab.skippedScheduledText(['Loyer']),
         done(1),
       ],
@@ -156,9 +173,9 @@ final g = '\${n ?? 'à choisir'}';
         'Dans Compte courant, déjà validée',
       ],
     );
-    expect(BudgetLabels.alreadyTaken(3), 'Déjà retirées du reste à attribuer');
+    expect(l10n.budgetAlreadyTaken(3), 'Déjà retirées du reste à attribuer');
     expect(
-      Prefs.deletePayeeText(0),
+      l10n.settingsDeletePayeeText(0),
       'Aucune opération ne porte ce tiers\u00A0: il disparaît avec ses '
       'réglages.',
     );

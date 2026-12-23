@@ -4,13 +4,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/accounts/accounts_screen.dart';
 import 'package:pecule/ui/accounts/register_screen.dart';
 import 'package:pecule/ui/bank/bank_screen.dart';
 import 'package:pecule/ui/budget/budget_screen.dart';
 import 'package:pecule/ui/import/import_screen.dart';
-import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/review/review_screen.dart';
 import 'package:pecule/ui/scheduled/scheduled_screen.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
@@ -100,7 +100,7 @@ void main() {
   testApp('the rail names the amounts switch and opens the review', _tablet, (
     tester,
   ) async {
-    expect(find.text(Prefs.amounts), findsOneWidget);
+    expect(find.text(l10n.importAmounts), findsOneWidget);
     await tapOn(tester, find.bySemanticsLabel('Masquer les montants'));
     expect(find.bySemanticsLabel('Afficher les montants'), findsOneWidget);
     final amounts = find.descendant(
@@ -119,7 +119,7 @@ void main() {
     );
     expect(find.text('5 opérations en attente'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(BankLabels.back),
+      find.bySemanticsLabel(l10n.commonBack),
       findsNothing,
       reason: 'the rail is the way back',
     );
@@ -131,26 +131,26 @@ void main() {
     platform: TargetPlatform.linux,
     (tester) async {
       expect(find.text('Budget perso'), findsOneWidget);
-      expect(find.text(Prefs.budgetsHere.toUpperCase()), findsNothing);
+      expect(find.text(l10n.settingsBudgetsHere.toUpperCase()), findsNothing);
       await tapOn(
         tester,
-        find.bySemanticsLabel(Prefs.switchBudget('Budget perso')),
+        find.bySemanticsLabel(l10n.settingsSwitchBudget('Budget perso')),
       );
-      expect(find.text(Prefs.budgetsHere.toUpperCase()), findsOneWidget);
-      expect(find.text(Prefs.budgetOpen), findsOneWidget);
+      expect(find.text(l10n.settingsBudgetsHere.toUpperCase()), findsOneWidget);
+      expect(find.text(l10n.settingsBudgetOpen), findsOneWidget);
       expect(find.text('Budget perso'), findsNWidgets(2));
 
-      await tapOn(tester, find.text(Prefs.devices));
-      expect(find.text(Prefs.budgetsHere.toUpperCase()), findsNothing);
-      expect(find.text(Prefs.syncState), findsOneWidget);
+      await tapOn(tester, find.text(l10n.settingsDevices));
+      expect(find.text(l10n.settingsBudgetsHere.toUpperCase()), findsNothing);
+      expect(find.text(l10n.commonStatus), findsOneWidget);
 
       await tapOn(
         tester,
-        find.bySemanticsLabel(Prefs.switchBudget('Budget perso')),
+        find.bySemanticsLabel(l10n.settingsSwitchBudget('Budget perso')),
       );
-      await tapOn(tester, find.text(Prefs.budgetSettings));
-      expect(find.text(Prefs.monthStart), findsOneWidget);
-      expect(find.text(Prefs.syncState), findsNothing);
+      await tapOn(tester, find.text(l10n.settingsBudgetSettings));
+      expect(find.text(l10n.commonMonthStart), findsOneWidget);
+      expect(find.text(l10n.commonStatus), findsNothing);
     },
   );
 
@@ -206,10 +206,10 @@ void main() {
           await below(screen);
         }
         await go(Destination.accounts);
-        await tapOn(tester, find.text(AccountLabels.open));
+        await tapOn(tester, find.text(l10n.accountsOpen));
         await below(RegisterScreen);
         await go(Destination.accounts);
-        await tapOn(tester, find.bySemanticsLabel(AccountLabels.importFile));
+        await tapOn(tester, find.bySemanticsLabel(l10n.commonImportFile));
         await below(ImportScreen);
       },
     );
@@ -278,10 +278,10 @@ void main() {
       final rail = find.byWidgetPredicate(
         (w) => w.runtimeType.toString() == '_Rail',
       );
-      final add = find.bySemanticsLabel(RegisterLabels.newOne);
+      final add = find.bySemanticsLabel(l10n.commonNewTransaction);
       Future<double> titleInset() async {
         await tapOn(tester, find.text(Destination.settings.short).first);
-        return tester.getTopLeft(find.text(NavLabels.settings).last).dx -
+        return tester.getTopLeft(find.text(l10n.commonSettings).last).dx -
             tester.getTopLeft(find.byType(SettingsScreen)).dx;
       }
 
@@ -309,7 +309,7 @@ void main() {
       await tapOn(tester, find.text(Destination.review.short).first);
       await tapOn(tester, find.text('Carrefour City').first);
       expect(
-        tester.getRect(find.text(ReviewLabels.approve).last).bottom,
+        tester.getRect(find.text(l10n.commonApprove).last).bottom,
         lessThanOrEqualTo(768 - 48),
         reason: 'the buttons at the foot of the pane clear the gesture bar',
       );
@@ -319,7 +319,7 @@ void main() {
 
   // A phone keeps insetting each screen on its own.
   testApp('a phone screen stays below the status bar', _phone, (tester) async {
-    await tapOn(tester, find.text(NavLabels.more));
+    await tapOn(tester, find.text(l10n.commonMore));
     double top() => tester
         .widgetList<Text>(
           find.descendant(
@@ -340,7 +340,7 @@ void main() {
     'a tap in the sidebar leaves its list where it was',
     const Size(1280, 800),
     (tester) async {
-      final search = find.text(Prefs.searchShort);
+      final search = find.text(l10n.settingsSearchShort);
       final list = find
           .ancestor(of: search, matching: find.byType(Scrollable))
           .first;
@@ -394,16 +394,16 @@ void main() {
     ) async {
       watch(tester);
       await tapOn(tester, find.text('Plus'));
-      await tapOn(tester, find.text(Prefs.security));
-      expect(find.text(Prefs.lock), findsOneWidget);
+      await tapOn(tester, find.text(l10n.settingsSecurity));
+      expect(find.text(l10n.settingsLock), findsOneWidget);
       await back(tester);
       at(SettingsScreen);
-      expect(find.text(Prefs.security), findsOneWidget);
+      expect(find.text(l10n.settingsSecurity), findsOneWidget);
       await back(tester);
       at(BudgetScreen);
 
       await tapOn(tester, find.text('Plus'));
-      await tapOn(tester, find.text(Prefs.bank));
+      await tapOn(tester, find.text(l10n.commonBankSync));
       at(BankScreen);
       await back(tester);
       at(SettingsScreen);
@@ -418,7 +418,7 @@ void main() {
       await back(tester);
       at(BudgetScreen);
 
-      await tapOn(tester, find.text(NavLabels.statsShort));
+      await tapOn(tester, find.text(l10n.navStatsShort));
       at(StatsScreen);
       await back(tester);
       at(BudgetScreen);
@@ -439,13 +439,13 @@ void main() {
       await back(tester);
       at(BudgetScreen);
 
-      await tapOn(tester, find.text(NavLabels.bankShort));
+      await tapOn(tester, find.text(l10n.commonBank));
       at(BankScreen);
       await back(tester);
       at(BudgetScreen);
 
-      await tapOn(tester, find.text(NavLabels.settings).last);
-      await tapOn(tester, find.text(Prefs.security));
+      await tapOn(tester, find.text(l10n.commonSettings).last);
+      await tapOn(tester, find.text(l10n.settingsSecurity));
       await back(tester);
       at(BudgetScreen);
 
@@ -467,9 +467,9 @@ void main() {
         await tapOn(tester, find.text('Compte courant').first);
         await tapOn(
           tester,
-          find.bySemanticsLabel(Prefs.switchBudget('Budget perso')),
+          find.bySemanticsLabel(l10n.settingsSwitchBudget('Budget perso')),
         );
-        await tapOn(tester, find.text(Prefs.devices));
+        await tapOn(tester, find.text(l10n.settingsDevices));
         at(SettingsScreen);
         await back(tester);
         at(BudgetScreen);
@@ -484,12 +484,12 @@ void main() {
       const Size(768, 1024),
       (tester) async {
         watch(tester);
-        await tapOn(tester, find.text(NavLabels.bankShort));
-        await tapOn(tester, find.text(BankLabels.appTitle));
-        expect(find.text(BankLabels.title), findsNothing);
+        await tapOn(tester, find.text(l10n.commonBank));
+        await tapOn(tester, find.text(l10n.bankAppTitle));
+        expect(find.text(l10n.commonBankSync), findsNothing);
         await back(tester);
         at(BankScreen);
-        expect(find.text(BankLabels.title), findsOneWidget);
+        expect(find.text(l10n.commonBankSync), findsOneWidget);
         await back(tester);
         at(BudgetScreen);
       },

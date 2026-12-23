@@ -24,6 +24,7 @@ import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../import/bank_sync.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../budgets/budgets_panel.dart';
 import '../icons.dart';
@@ -40,20 +41,31 @@ import 'payees_section.dart';
 import 'settings_widgets.dart';
 
 enum SettingsSection {
-  budget(Prefs.budget, PcIcons.budget),
-  devices(Prefs.devices, PcIcons.devices),
-  language(Prefs.language, PcIcons.note),
-  categories(Prefs.categories, PcIcons.menu),
-  payees(Prefs.payees, PcIcons.tag),
-  display(Prefs.display, PcIcons.eye),
-  security(Prefs.security, PcIcons.lock),
-  data(Prefs.data, PcIcons.download),
-  about(Prefs.about, PcIcons.info);
+  budget(PcIcons.budget),
+  devices(PcIcons.devices),
+  language(PcIcons.note),
+  categories(PcIcons.menu),
+  payees(PcIcons.tag),
+  display(PcIcons.eye),
+  security(PcIcons.lock),
+  data(PcIcons.download),
+  about(PcIcons.info);
 
-  const SettingsSection(this.title, this.icon);
+  const SettingsSection(this.icon);
 
-  final String title;
   final String icon;
+
+  String get title => switch (this) {
+    budget => l10n.commonBudget,
+    devices => l10n.settingsDevices,
+    language => l10n.settingsLanguage,
+    categories => l10n.commonCategories,
+    payees => l10n.settingsPayees,
+    display => l10n.settingsDisplay,
+    security => l10n.settingsSecurity,
+    data => l10n.settingsData,
+    about => l10n.settingsAbout,
+  };
 }
 
 typedef PickedFile = ({String name, Uint8List bytes});
@@ -95,8 +107,17 @@ CsvTable transactionsTable(BudgetData data) {
       if (!t.deleted) t,
   ]..sort((a, b) => (b.date ?? '').compareTo(a.date ?? ''));
   return (
-    title: Prefs.csvTitle,
-    header: Prefs.csvHeader,
+    title: l10n.commonTransactions,
+    header: [
+      l10n.commonDate,
+      l10n.commonAccount,
+      l10n.commonPayee,
+      l10n.commonCategory,
+      l10n.commonNote,
+      l10n.commonAmount,
+      l10n.commonCleared,
+      l10n.commonToReview,
+    ],
     rows: [
       for (final t in rows)
         [
@@ -104,9 +125,9 @@ CsvTable transactionsTable(BudgetData data) {
           accounts[t.accountId] ?? '',
           t.payee,
           t.transferId != null
-              ? Prefs.transfer
+              ? l10n.commonTransfer
               : t.inflow
-              ? Prefs.inflow
+              ? l10n.commonToAssign
               : t.isSplit
               ? [
                   for (final share in t.splitShares)
@@ -116,8 +137,8 @@ CsvTable transactionsTable(BudgetData data) {
               : categories[t.categoryId] ?? '',
           t.memo,
           csvCents(t.amount),
-          t.cleared ? Prefs.yes : Prefs.no,
-          t.pending ? Prefs.yes : Prefs.no,
+          t.cleared ? l10n.settingsYes : l10n.settingsNo,
+          t.pending ? l10n.settingsYes : l10n.settingsNo,
         ],
     ],
   );
@@ -205,7 +226,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _setBiometrics(bool on) async {
     // Asked for at once: iOS asks the user to allow Face ID the first time.
     if (on && !await ref.read(biometricPromptProvider)()) {
-      if (mounted) _show(Prefs.biometricsFailed, ok: false);
+      if (mounted) _show(l10n.settingsBiometricsFailed, ok: false);
       return;
     }
     await _pref('biometrics', '$on');
@@ -214,9 +235,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _stopEncrypting() async {
     final sure = await askPanel(
       context,
-      title: Prefs.stopEncrypting,
-      text: Prefs.stopEncryptingText,
-      confirm: Prefs.stopEncryptingConfirm,
+      title: l10n.settingsStopEncrypting,
+      text: l10n.settingsStopEncryptingText,
+      confirm: l10n.settingsStopEncryptingConfirm,
     );
     if (sure) await _pref('backup_key', null);
   }
@@ -229,14 +250,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!mounted) return;
       if (file == null) {
         setState(() => _backing = null);
-        _show(Prefs.backupFailed, ok: false);
+        _show(l10n.settingsBackupFailed, ok: false);
       } else {
         setState(() => _backing = 'done');
       }
     } catch (_) {
       if (!mounted) return;
       setState(() => _backing = null);
-      _show(Prefs.backupFailed, ok: false);
+      _show(l10n.settingsBackupFailed, ok: false);
     }
   }
 
@@ -286,7 +307,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelHeader(title: Prefs.restorePick),
+          PanelHeader(title: l10n.settingsRestorePick),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -296,7 +317,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   if (files.isEmpty)
                     Text(
-                      Prefs.restoreNone,
+                      l10n.settingsRestoreNone,
                       style: TextStyle(fontSize: 13.5, color: c.textSecondary),
                     ),
                   ...files.map(copy),
@@ -317,10 +338,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     ...files.map(copy),
                   ],
-                  item(Prefs.restoreOther, Prefs.restoreOtherDesc, () async {
-                    picked = await ref.read(backupPickerProvider)();
-                    if (context.mounted) Navigator.of(context).pop();
-                  }),
+                  item(
+                    l10n.settingsRestoreOther,
+                    l10n.settingsRestoreOtherDesc,
+                    () async {
+                      picked = await ref.read(backupPickerProvider)();
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                  ),
                 ],
               ),
             ),
@@ -347,30 +372,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (backup == null || !mounted) return;
     final sure = await askPanel(
       context,
-      title: Prefs.restoreTitle(file.name),
-      text: Prefs.restoreText,
-      confirm: Prefs.restoreConfirm,
+      title: l10n.settingsRestoreTitle(file.name),
+      text: l10n.settingsRestoreText,
+      confirm: l10n.commonRestore,
     );
     if (!sure) return;
     try {
       await _act((r) => r.restore(backup!));
-      if (mounted) _show(Prefs.restored);
+      if (mounted) _show(l10n.settingsRestored);
     } on FormatException {
-      if (mounted) _show(Prefs.restoreBad, ok: false);
+      if (mounted) _show(l10n.settingsRestoreBad, ok: false);
     }
   }
 
   Future<void> _save(String name, String content) async {
     try {
       final saved = await ref.read(fileSaverProvider)(name, content);
-      if (saved != null && mounted) _show(Prefs.exported(saved));
+      if (saved != null && mounted) _show(l10n.settingsExported(saved));
     } catch (_) {
-      if (mounted) _show(Prefs.exportFailed, ok: false);
+      if (mounted) _show(l10n.commonExportFailed, ok: false);
     }
   }
 
   Future<void> _exportCsv(BudgetData data) => _save(
-    'pecule-operations-${_day(ref.read(todayProvider))}.csv',
+    l10n.settingsCsvFile(_day(ref.read(todayProvider))),
     csvDocument([transactionsTable(data)]),
   );
 
@@ -378,7 +403,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final key = ref.read(prefsProvider).backupKey;
     final repo = await ref.read(repositoryProvider.future);
     await _save(
-      'pecule-sauvegarde-${_day(ref.read(todayProvider))}.json',
+      l10n.settingsJsonFile(_day(ref.read(todayProvider))),
       await backupText(await repo.snapshot(), key),
     );
   }
@@ -396,7 +421,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _open(String url) async {
     if (await ref.read(linkOpenerProvider)(Uri.parse(url))) return;
     await Clipboard.setData(ClipboardData(text: url));
-    if (mounted) _show(Prefs.linkCopied, ok: false);
+    if (mounted) _show(l10n.settingsLinkCopied, ok: false);
   }
 
   @override
@@ -411,7 +436,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ? null
         : IconAction(
             icon: const PcIcon(PcIcons.undo),
-            label: Prefs.undo(undoable),
+            label: l10n.commonUndo(undoable),
             onTap: () => _act((r) => r.undo()),
           );
 
@@ -431,9 +456,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: const Text(
-                      Prefs.title,
-                      style: TextStyle(
+                    child: Text(
+                      l10n.commonSettings,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.2,
@@ -476,8 +501,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   IconAction(
                     icon: const PcIcon(PcIcons.back, size: 24),
                     label: widget.onBack == null
-                        ? Prefs.backHome
-                        : Prefs.backFrom,
+                        ? l10n.settingsBackHome
+                        : l10n.settingsBackFrom,
                     onTap: widget.onBack ?? () => widget.onSection(null),
                   ),
                   Expanded(
@@ -545,35 +570,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   String _budgetName(BudgetData data) =>
-      readSettings(data.settings).name ?? Prefs.untitled;
+      readSettings(data.settings).name ?? l10n.settingsUntitled;
 
   String _summary(BudgetData data, SettingsSection section) {
     switch (section) {
       case SettingsSection.budget:
-        return Prefs.budgetSummary;
+        return l10n.settingsBudgetSummary;
       case SettingsSection.devices:
         return SyncLabels.summary(ref.watch(_deviceCountProvider));
       case SettingsSection.language:
-        return Prefs.languageSummary;
+        return l10n.settingsLanguageSummary(l10n.settingsFrench);
       case SettingsSection.categories:
-        return Prefs.categoriesSummary(
+        return l10n.settingsCategoriesSummary(
           data.groups.where((g) => !g.deleted).length,
           data.categories.where((c) => !c.deleted && !c.hidden).length,
         );
       case SettingsSection.payees:
         final all = payeeList(data);
-        return Prefs.payeesSummary(
+        return l10n.settingsPayeesSummary(
           all.length,
           all.fold(0, (n, p) => n + p.rules.length),
         );
       case SettingsSection.display:
-        return Prefs.displaySummary;
+        return l10n.settingsDisplaySummary;
       case SettingsSection.security:
-        return Prefs.securitySummary;
+        return l10n.settingsSecuritySummary;
       case SettingsSection.data:
-        return Prefs.dataSummary;
+        return l10n.settingsDataSummary;
       case SettingsSection.about:
-        return Prefs.aboutSummary;
+        return l10n.settingsAboutSummary(appVersion);
     }
   }
 
@@ -677,9 +702,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             alignment: Alignment.centerLeft,
             child: Semantics(
               header: true,
-              child: const Text(
-                Prefs.more,
-                style: TextStyle(
+              child: Text(
+                l10n.commonMore,
+                style: const TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,
@@ -749,7 +774,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                             ),
                             Text(
-                              BudgetsLabels.card,
+                              l10n.budgetsCard,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -768,14 +793,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             card([
               row(
                 icon: PcIcons.inbox,
-                label: Prefs.review,
-                description: Prefs.reviewDesc(review),
+                label: l10n.commonToReview,
+                description: l10n.settingsReviewDesc(review),
                 badge: review,
                 onTap: widget.onOpenReview,
               ),
               row(
                 icon: PcIcons.repeat,
-                label: Prefs.scheduled,
+                label: l10n.commonScheduled,
                 description: Prefs.scheduledDesc(
                   next?.payee,
                   next == null ? null : parseDay(next.date!),
@@ -784,7 +809,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               row(
                 icon: PcIcons.sync,
-                label: Prefs.bank,
+                label: l10n.commonBankSync,
                 description: BankLabels.settingsDesc(
                   banks.firstOrNull,
                   bankLast,
@@ -797,8 +822,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               row(
                 icon: PcIcons.upload,
-                label: Prefs.importFile,
-                description: Prefs.importFileDesc,
+                label: l10n.commonImportFile,
+                description: l10n.settingsImportFileDesc,
                 onTap: widget.onImport,
               ),
             ]),
@@ -813,7 +838,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ]),
             Center(
               child: Text(
-                Prefs.footer,
+                '$appName $appVersion',
                 style: TextStyle(fontSize: 12, color: c.textTertiary),
               ),
             ),
@@ -907,7 +932,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final columns = widget.desktop ? 2 : 1;
 
     final currency = PickField<Currency>(
-      label: Prefs.currency,
+      label: l10n.commonCurrency,
       options: [
         for (final x in Currency.values) PickOption(x, currencyLabel(x)),
       ],
@@ -916,31 +941,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         (r) => r.setSetting(
           SettingKey.currency,
           x.name,
-          label: Prefs.currencyLabel,
+          label: l10n.commonCurrency,
         ),
       ),
     );
     final numbers = PickField<NumberStyle>(
-      label: Prefs.numbers,
+      label: l10n.commonNumberFormat,
       options: [
         for (final x in NumberStyle.values) PickOption(x, numberStyleLabel(x)),
       ],
       selected: settings.format.style,
       onPick: (x) => _act(
-        (r) =>
-            r.setSetting(SettingKey.numbers, x.name, label: Prefs.numbersLabel),
+        (r) => r.setSetting(
+          SettingKey.numbers,
+          x.name,
+          label: l10n.commonNumberFormat,
+        ),
       ),
     );
 
     final weekStart = PickField<WeekStart>(
-      label: Prefs.weekStart,
+      label: l10n.commonWeekStart,
       options: [
         for (final x in WeekStart.values) PickOption(x, weekStartLabel(x)),
       ],
       selected: settings.weekStart,
       onPick: (x) => _act(
-        (r) =>
-            r.setSetting(SettingKey.weekStart, x.name, label: Prefs.weekStart),
+        (r) => r.setSetting(
+          SettingKey.weekStart,
+          x.name,
+          label: l10n.commonWeekStart,
+        ),
       ),
     );
     final monthStart = settings.monthStart;
@@ -948,7 +979,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       (r) => r.setSetting(
         SettingKey.monthStart,
         monthStartValue(start),
-        label: Prefs.monthStart,
+        label: l10n.commonMonthStart,
       ),
     );
 
@@ -956,27 +987,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.budget:
         return [
           SettingsBlock(
-            title: Prefs.budget,
+            title: l10n.commonBudget,
             form: true,
             columns: columns,
             children: [
               SavedField(
-                label: Prefs.name,
+                label: l10n.commonName,
                 value: settings.name ?? '',
-                hint: Prefs.nameHint,
+                hint: l10n.settingsNameHint,
                 allowEmpty: true,
                 onSave: (text) => _act(
                   (r) => r.setSetting(
                     SettingKey.name,
                     text.isEmpty ? null : text,
-                    label: Prefs.nameLabel,
+                    label: l10n.commonBudgetName,
                   ),
                 ),
               ),
               currency,
               numbers,
               PickField<MonthStartKind>(
-                label: Prefs.monthStart,
+                label: l10n.commonMonthStart,
                 options: [
                   for (final x in MonthStartKind.values)
                     PickOption(x, monthStartLabel(x)),
@@ -1004,13 +1035,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsBlock(
-            title: Prefs.upkeep,
+            title: l10n.settingsUpkeep,
             children: [
               SettingRow(
-                label: Prefs.exportBudget,
-                description: Prefs.exportBudgetDesc,
+                label: l10n.settingsExportBudget,
+                description: l10n.settingsExportBudgetDesc,
                 trailing: RowButton(
-                  label: Prefs.exportCta,
+                  label: l10n.commonExport,
                   onTap: () => widget.onSection(SettingsSection.data),
                 ),
               ),
@@ -1023,38 +1054,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         return [
           DevicesSection(onDone: _show),
           SettingsBlock(
-            title: Prefs.backups,
+            title: l10n.settingsBackups,
             children: [
               SettingRow(
-                label: Prefs.lastBackup,
+                label: l10n.settingsLastBackup,
                 trailing: Text(
-                  last == null ? Prefs.never : Prefs.backupWhen(last, today),
+                  last == null
+                      ? l10n.commonNever
+                      : Prefs.backupWhen(last, today),
                   style: TextStyle(fontSize: 13.5, color: c.textSecondary),
                 ),
               ),
               SettingRow(
-                label: Prefs.backupNow,
-                description: Prefs.backupNowDesc,
+                label: l10n.settingsBackupNow,
+                description: l10n.settingsBackupNowDesc,
                 trailing: RowButton(
                   label: switch (_backing) {
-                    'run' => Prefs.backupRunning,
-                    'done' => Prefs.backupDone,
-                    _ => Prefs.backupCta,
+                    'run' => l10n.settingsBackupRunning,
+                    'done' => l10n.settingsBackupDone,
+                    _ => l10n.settingsBackupCta,
                   },
                   onTap: _backing == 'run' ? null : _backupNow,
                 ),
               ),
               ToggleRow(
-                label: Prefs.autoBackup,
-                description: Prefs.autoBackupDesc,
+                label: l10n.settingsAutoBackup,
+                description: l10n.settingsAutoBackupDesc,
                 value: prefs.autoBackup,
                 onChanged: (on) => _pref('auto_backup', '$on'),
               ),
               if (prefs.autoBackup)
                 SettingRow(
-                  label: Prefs.backupEvery,
+                  label: l10n.commonFrequency,
                   trailing: Segments<BackupEvery>(
-                    label: Prefs.backupEvery,
+                    label: l10n.commonFrequency,
                     options: [
                       for (final e in BackupEvery.values)
                         (e, Prefs.backupEveryLabel(e)),
@@ -1064,11 +1097,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
               SettingRow(
-                label: Prefs.restore,
+                label: l10n.settingsRestore,
                 description: ref.watch(_deviceCountProvider) == 0
-                    ? Prefs.restoreDesc
-                    : '${Prefs.restoreDesc} ${Prefs.restoreDevices}',
-                trailing: RowButton(label: Prefs.restoreCta, onTap: _restore),
+                    ? l10n.settingsRestoreDesc
+                    : '${l10n.settingsRestoreDesc} ${l10n.settingsRestoreDevices}',
+                trailing: RowButton(label: l10n.commonRestore, onTap: _restore),
               ),
             ],
           ),
@@ -1076,12 +1109,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.language:
         return [
           SettingsBlock(
-            title: Prefs.appLanguage,
+            title: l10n.settingsAppLanguage,
             children: [
               Semantics(
                 checked: true,
                 inMutuallyExclusiveGroup: true,
-                label: Prefs.french,
+                label: l10n.settingsFrench,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -1106,15 +1139,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           spacing: 2,
                           children: [
-                            const Text(
-                              Prefs.french,
-                              style: TextStyle(
+                            Text(
+                              l10n.settingsFrench,
+                              style: const TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                             Text(
-                              Prefs.frenchDesc,
+                              l10n.settingsFrenchDesc,
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: c.textTertiary,
@@ -1148,7 +1181,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   vertical: 12,
                 ),
                 child: Text(
-                  Prefs.frenchOnly,
+                  l10n.settingsFrenchOnly,
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.4,
@@ -1159,8 +1192,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsBlock(
-            title: Prefs.regional,
-            note: Prefs.regionalNote,
+            title: l10n.settingsRegional,
+            note: l10n.settingsRegionalNote,
             form: true,
             columns: columns,
             children: [numbers, currency, weekStart],
@@ -1169,13 +1202,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.display:
         return [
           SettingsBlock(
-            title: Prefs.appearance,
+            title: l10n.settingsAppearance,
             children: [
               SettingRow(
-                label: Prefs.theme,
-                description: Prefs.themeDesc,
+                label: l10n.settingsTheme,
+                description: l10n.settingsThemeDesc,
                 trailing: Segments<ThemeChoice>(
-                  label: Prefs.theme,
+                  label: l10n.settingsTheme,
                   options: [
                     for (final t in ThemeChoice.values)
                       (t, Prefs.themeLabel(t)),
@@ -1185,19 +1218,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               SettingRow(
-                label: Prefs.accent,
-                description: Prefs.accentDesc,
+                label: l10n.settingsAccent,
+                description: l10n.settingsAccentDesc,
                 trailing: _Swatches(
                   selected: prefs.accent,
                   onPick: (a) => _pref('accent', a.name),
                 ),
               ),
               SettingRow(
-                label: Prefs.textSize,
+                label: l10n.settingsTextSize,
                 trailing: Segments<int>(
-                  label: Prefs.textSize,
+                  label: l10n.settingsTextSize,
                   options: [
-                    for (final (i, t) in Prefs.textSizes.indexed) (i, t),
+                    for (final (i, t) in [
+                      l10n.settingsTextSmall,
+                      l10n.settingsTextNormal,
+                      l10n.settingsTextLarge,
+                    ].indexed)
+                      (i, t),
                   ],
                   selected: prefs.textSize,
                   onPick: (i) => _pref('text', '$i'),
@@ -1205,13 +1243,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               if (widget.desktop)
                 SettingRow(
-                  label: Prefs.density,
-                  description: Prefs.densityDesc,
+                  label: l10n.settingsDensity,
+                  description: l10n.settingsDensityDesc,
                   trailing: Segments<bool>(
-                    label: Prefs.density,
+                    label: l10n.settingsDensity,
                     options: [
-                      (false, Prefs.densities[0]),
-                      (true, Prefs.densities[1]),
+                      (false, l10n.settingsDensityComfortable),
+                      (true, l10n.settingsDensityCompact),
                     ],
                     selected: prefs.compact,
                     onPick: (on) => _pref('compact', '$on'),
@@ -1220,29 +1258,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsBlock(
-            title: Prefs.amounts,
+            title: l10n.importAmounts,
             children: [
               ToggleRow(
-                label: Prefs.hideDefault,
-                description: Prefs.hideDefaultDesc,
+                label: l10n.settingsHideDefault,
+                description: l10n.settingsHideDefaultDesc,
                 value: prefs.hideAmounts,
                 onChanged: (on) => _pref('hide_amounts', '$on'),
               ),
               ToggleRow(
-                label: Prefs.bars,
-                description: Prefs.barsDesc,
+                label: l10n.settingsBars,
+                description: l10n.settingsBarsDesc,
                 value: prefs.bars,
                 onChanged: (on) => _pref('bars', '$on'),
               ),
             ],
           ),
           SettingsBlock(
-            title: Prefs.startup,
+            title: l10n.settingsStartup,
             children: [
               SettingRow(
-                label: Prefs.startScreen,
+                label: l10n.settingsStartScreen,
                 trailing: Segments<StartScreen>(
-                  label: Prefs.startScreen,
+                  label: l10n.settingsStartScreen,
                   options: [
                     for (final x in StartScreen.values)
                       (x, Prefs.startLabel(x)),
@@ -1260,28 +1298,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _touch && (ref.watch(biometricsEnrolledProvider).value ?? false);
         return [
           SettingsBlock(
-            title: Prefs.locking,
+            title: l10n.settingsLocking,
             children: [
               ToggleRow(
-                label: Prefs.lock,
-                description: Prefs.lockDesc,
+                label: l10n.settingsLock,
+                description: l10n.settingsLockDesc,
                 value: locked,
                 onChanged: (on) =>
                     on ? setLockCode(context) : removeLockCode(context),
               ),
               if (locked && biometrics)
                 ToggleRow(
-                  label: Prefs.biometrics,
-                  description: Prefs.biometricsDesc,
+                  label: l10n.settingsBiometrics,
+                  description: l10n.settingsBiometricsDesc,
                   value: prefs.biometrics,
                   onChanged: _setBiometrics,
                 ),
               if (locked)
                 SettingRow(
-                  label: Prefs.lockAfter,
-                  description: Prefs.lockAfterDesc,
+                  label: l10n.settingsLockAfter,
+                  description: l10n.settingsLockAfterDesc,
                   trailing: Segments<LockAfter>(
-                    label: Prefs.lockAfter,
+                    label: l10n.settingsLockAfter,
                     options: [
                       for (final a in LockAfter.values)
                         (a, Prefs.lockAfterLabel(a)),
@@ -1292,7 +1330,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               if (_touch)
                 ToggleRow(
-                  label: Prefs.hideInSwitcher,
+                  label: l10n.settingsHideInSwitcher,
                   description: Prefs.hideInSwitcherDesc(
                     blocksScreenshots:
                         ref.watch(switcherBlocksScreenshotsProvider).value ??
@@ -1304,31 +1342,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsBlock(
-            title: Prefs.encryption,
-            note: Prefs.encryptionNote,
+            title: l10n.settingsEncryption,
+            note: l10n.settingsEncryptionNote,
             children: [
               SettingRow(
-                label: SyncLabels.encrypted,
-                description: SyncLabels.encryptedDesc,
+                label: l10n.syncEncrypted,
+                description: l10n.syncEncryptedDesc,
                 trailing: ToneTag(
-                  SyncLabels.encryptedTag,
+                  l10n.syncEncryptedTag,
                   fg: c.ok,
                   bg: c.okBackground,
                 ),
               ),
               ToggleRow(
-                label: Prefs.encryptBackups,
-                description: Prefs.encryptBackupsDesc,
+                label: l10n.settingsEncryptBackups,
+                description: l10n.settingsEncryptBackupsDesc,
                 value: encrypted,
                 onChanged: (on) =>
                     on ? setBackupPassword(context) : _stopEncrypting(),
               ),
               if (encrypted)
                 SettingRow(
-                  label: Prefs.backupPassword,
-                  description: Prefs.backupPasswordDesc,
+                  label: l10n.settingsBackupPassword,
+                  description: l10n.settingsBackupPasswordDesc,
                   trailing: RowButton(
-                    label: Prefs.backupPasswordCta,
+                    label: l10n.settingsBackupPasswordCta,
                     onTap: () => setBackupPassword(context),
                   ),
                 ),
@@ -1338,23 +1376,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.data:
         return [
           SettingsBlock(
-            title: Prefs.importTitle,
+            title: l10n.commonImport,
             children: [
               SettingRow(
-                label: Prefs.ynab,
+                label: l10n.settingsYnab,
                 description: widget.onOpenYnab == null
-                    ? '${Prefs.ynabDesc} ${Prefs.notYet}.'
-                    : Prefs.ynabDesc,
+                    ? '${l10n.settingsYnabDesc} ${l10n.settingsNotYet}.'
+                    : l10n.settingsYnabDesc,
                 trailing: RowButton(
-                  label: Prefs.ynabCta,
+                  label: l10n.settingsYnabCta,
                   onTap: widget.onOpenYnab,
                 ),
               ),
               SettingRow(
-                label: Prefs.bankFile,
-                description: Prefs.bankFileDesc,
+                label: l10n.settingsBankFile,
+                description: l10n.commonBankFileText,
                 trailing: RowButton(
-                  label: Prefs.importCta,
+                  label: l10n.commonImport,
                   tone: ButtonTone.accent,
                   onTap: widget.onImport,
                 ),
@@ -1362,39 +1400,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsBlock(
-            title: Prefs.exportTitle,
+            title: l10n.commonExport,
             children: [
               SettingRow(
-                label: Prefs.exportCsv,
-                description: Prefs.exportCsvDesc,
+                label: l10n.settingsExportCsv,
+                description: l10n.settingsExportCsvDesc,
                 trailing: RowButton(
-                  label: Prefs.exportCta,
-                  semanticLabel: '${Prefs.exportCta} : ${Prefs.exportCsv}',
+                  label: l10n.commonExport,
+                  semanticLabel: l10n.commonLabelValue(
+                    l10n.commonExport,
+                    l10n.settingsExportCsv,
+                  ),
                   onTap: () => _exportCsv(data),
                 ),
               ),
               SettingRow(
-                label: Prefs.exportJson,
+                label: l10n.settingsExportJson,
                 description: encrypted
-                    ? Prefs.exportJsonSealed
-                    : Prefs.exportJsonDesc,
+                    ? l10n.settingsExportJsonSealed
+                    : l10n.settingsExportJsonDesc,
                 trailing: RowButton(
-                  label: Prefs.exportCta,
-                  semanticLabel: '${Prefs.exportCta} : ${Prefs.exportJson}',
+                  label: l10n.commonExport,
+                  semanticLabel: l10n.commonLabelValue(
+                    l10n.commonExport,
+                    l10n.settingsExportJson,
+                  ),
                   onTap: _exportJson,
                 ),
               ),
             ],
           ),
           SettingsBlock(
-            title: Prefs.danger,
+            title: l10n.settingsDanger,
             children: [
               SettingRow(
-                label: Prefs.deleteBudget,
-                description: Prefs.deleteBudgetDesc,
+                label: l10n.settingsDeleteBudget,
+                description: l10n.settingsDeleteBudgetDesc,
                 color: c.bad,
                 trailing: RowButton(
-                  label: Prefs.deleteBudgetCta,
+                  label: l10n.settingsDeleteBudgetCta,
                   tone: ButtonTone.danger,
                   onTap: () => _deleteBudget(_budgetName(data)),
                 ),
@@ -1405,10 +1449,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.about:
         return [
           SettingsBlock(
-            title: Prefs.appName,
+            title: appName,
             children: [
               SettingRow(
-                label: Prefs.version,
+                label: l10n.settingsVersion,
                 trailing: Text(
                   appVersion,
                   style: TextStyle(
@@ -1418,20 +1462,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               SettingRow(
-                label: Prefs.source,
-                description: '${Prefs.sourceDesc}\n$sourceUrl',
+                label: l10n.settingsSource,
+                description: '${l10n.settingsSourceDesc}\n$sourceUrl',
                 trailing: RowButton(
-                  label: Prefs.openLink,
-                  semanticLabel: '${Prefs.openLink} : ${Prefs.source}',
+                  label: l10n.settingsOpenLink,
+                  semanticLabel: l10n.commonLabelValue(
+                    l10n.settingsOpenLink,
+                    l10n.settingsSource,
+                  ),
                   onTap: () => _open(sourceUrl),
                 ),
               ),
               SettingRow(
-                label: Prefs.releases,
-                description: '${Prefs.releasesDesc}\n$releasesUrl',
+                label: l10n.settingsReleases,
+                description: '${l10n.settingsReleasesDesc}\n$releasesUrl',
                 trailing: RowButton(
-                  label: Prefs.openLink,
-                  semanticLabel: '${Prefs.openLink} : ${Prefs.releases}',
+                  label: l10n.settingsOpenLink,
+                  semanticLabel: l10n.commonLabelValue(
+                    l10n.settingsOpenLink,
+                    l10n.settingsReleases,
+                  ),
                   onTap: () => _open(releasesUrl),
                 ),
               ),
@@ -1467,7 +1517,7 @@ class _SectionNav extends StatelessWidget {
         border: Border(right: BorderSide(color: c.line)),
       ),
       child: Semantics(
-        label: Prefs.sections,
+        label: l10n.settingsSections,
         container: true,
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
@@ -1513,7 +1563,7 @@ class _SectionNav extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              BudgetsLabels.change,
+                              l10n.budgetsChange,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1586,7 +1636,7 @@ class _Swatches extends StatelessWidget {
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     return Semantics(
-      label: Prefs.accent,
+      label: l10n.settingsAccent,
       container: true,
       // Each swatch keeps a margin for the ring drawn around the chosen
       // one: the margins alone space them.
@@ -1598,12 +1648,12 @@ class _Swatches extends StatelessWidget {
                 final colors = PeculeColors.of(brightness, accent: a);
                 final on = a == selected;
                 return Tooltip(
-                  message: a.label,
+                  message: Prefs.accentLabel(a),
                   excludeFromSemantics: true,
                   child: Semantics(
                     button: true,
                     selected: on,
-                    label: a.label,
+                    label: Prefs.accentLabel(a),
                     child: GestureDetector(
                       onTap: () => onPick(a),
                       child: AnimatedContainer(
@@ -1677,7 +1727,7 @@ class _DeleteBudgetState extends State<_DeleteBudget> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PanelHeader(title: Prefs.deleteBudgetTitle(widget.name)),
+        PanelHeader(title: l10n.settingsDeleteTitle(widget.name)),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -1687,8 +1737,8 @@ class _DeleteBudgetState extends State<_DeleteBudget> {
               children: [
                 Text(
                   widget.paired
-                      ? '${Prefs.deleteBudgetText} ${Prefs.deleteBudgetDevices}'
-                      : Prefs.deleteBudgetText,
+                      ? '${l10n.settingsDeleteBudgetText} ${l10n.settingsDeleteBudgetDevices}'
+                      : l10n.settingsDeleteBudgetText,
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
@@ -1696,7 +1746,7 @@ class _DeleteBudgetState extends State<_DeleteBudget> {
                   ),
                 ),
                 LabeledField(
-                  label: Prefs.deleteBudgetField,
+                  label: l10n.settingsDeleteBudgetField,
                   controller: _typed,
                   hint: widget.name,
                   onChanged: (_) => setState(() {}),
@@ -1707,11 +1757,11 @@ class _DeleteBudgetState extends State<_DeleteBudget> {
                   runSpacing: 8,
                   children: [
                     RowButton(
-                      label: Prefs.cancel,
+                      label: l10n.commonCancel,
                       onTap: () => Navigator.of(context).pop(false),
                     ),
                     RowButton(
-                      label: Prefs.deleteBudgetConfirm,
+                      label: l10n.settingsDeleteBudgetConfirm,
                       tone: ButtonTone.dangerFill,
                       onTap: ready
                           ? () => Navigator.of(context).pop(true)

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/device_sync.dart';
 import '../../app/providers.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../labels.dart';
 
@@ -14,12 +15,12 @@ import '../labels.dart';
 String syncLine(DeviceSyncState sync, {DateTime? now}) {
   final last = sync.lastSync;
   return switch (sync.standing) {
-    SyncStanding.alone => Prefs.onlyHere,
-    SyncStanding.running => SyncLabels.running,
-    SyncStanding.failing => SyncLabels.failing,
-    SyncStanding.away => SyncLabels.away,
-    SyncStanding.elsewhere => SyncLabels.elsewhere,
-    SyncStanding.behind => SyncLabels.behind,
+    SyncStanding.alone => l10n.settingsOnlyHere,
+    SyncStanding.running => l10n.syncRunning,
+    SyncStanding.failing => l10n.syncFailing,
+    SyncStanding.away => l10n.syncAway,
+    SyncStanding.elsewhere => l10n.syncElsewhere,
+    SyncStanding.behind => l10n.syncBehind,
     SyncStanding.upToDate => SyncLabels.upToDate(
       now == null || last == null ? null : BankLabels.ago(last, now),
     ),

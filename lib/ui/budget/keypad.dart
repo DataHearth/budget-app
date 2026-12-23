@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
-import '../labels.dart';
 import '../widgets.dart';
 
 /// The key that erases the last character typed.
@@ -114,9 +114,9 @@ class AmountKeypad extends StatelessWidget {
                   k,
                   onTap: () => onKey(k),
                   semantic: k == eraseKey
-                      ? BudgetLabels.eraseDigit
+                      ? l10n.commonEraseDigit
                       : k == decimal
-                      ? BudgetLabels.comma
+                      ? l10n.commonComma
                       : k,
                   child: k == eraseKey
                       ? PcIcon(PcIcons.backspace, size: 24, color: c.text)

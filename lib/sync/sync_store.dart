@@ -75,7 +75,8 @@ abstract interface class SyncStore {
   /// Applies [ops], in the order of their clocks, whole or not at all.
   Future<void> merge(List<Op> ops);
 
-  /// To call once an exchange has merged operations.
+  /// To call once the other device sent everything it had, after merging
+  /// some of it: never for a transfer cut short.
   Future<void> afterMerge();
 
   Future<List<PairedDevice>> devices();

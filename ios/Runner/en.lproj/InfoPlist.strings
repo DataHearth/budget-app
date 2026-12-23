@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Pécule only uses the camera to read the QR code shown by your other device.";
+"NSLocalNetworkUsageDescription" = "Pécule looks for your other devices on the local network to sync your budget with them.";
+"NSFaceIDUsageDescription" = "Pécule can open with Face ID instead of your code.";

@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Pécule utilise l’appareil photo uniquement pour lire le code QR affiché par votre autre appareil.";
+"NSLocalNetworkUsageDescription" = "Pécule cherche vos autres appareils sur le réseau local pour y synchroniser votre budget.";
+"NSFaceIDUsageDescription" = "Pécule peut s’ouvrir avec Face ID au lieu de votre code.";

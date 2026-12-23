@@ -117,6 +117,21 @@ class _RefusingRepository extends BudgetRepository {
   }) => Future.error(StateError('disk full'));
 }
 
+/// A budget whose disk takes its time over the import.
+class _SlowRepository extends BudgetRepository {
+  _SlowRepository(super.db, super.journal);
+
+  @override
+  Future<(int, int)> importStatement(
+    AccountRow account,
+    List<ImportRow> rows, {
+    required bool pending,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    return super.importStatement(account, rows, pending: pending);
+  }
+}
+
 /// A budget that imports, but whose disk refuses to keep the column layout.
 class _PresetRefusingRepository extends BudgetRepository {
   _PresetRefusingRepository(super.db, super.journal);
@@ -143,6 +158,12 @@ void main() {
     'a CSV file goes through its columns and lands in the review',
     _phone,
     picked: (name: 'releve.csv', bytes: _bytes(_csv)),
+    overrides: [
+      repositoryProvider.overrideWith((ref) async {
+        final db = ref.watch(databaseProvider);
+        return _SlowRepository(db, await Journal.open(db));
+      }),
+    ],
     (tester) async {
       await _openFromAccounts(tester);
       expect(find.text('Étape 1 sur 4 · Choisir le fichier'), findsOneWidget);

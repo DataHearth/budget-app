@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/backup.dart';
+import 'package:pecule/app/budgets.dart';
 import 'package:pecule/app/device_name.dart';
 import 'package:pecule/app/device_sync.dart';
 import 'package:pecule/app/providers.dart';
@@ -25,6 +25,8 @@ import 'package:pecule/ui/import/import_screen.dart';
 import 'package:pecule/ui/settings/lock.dart';
 import 'package:pecule/ui/transactions/form_parts.dart';
 import 'package:pecule/ui/transactions/pickers.dart';
+
+import '../app/budget_files.dart';
 
 Future<void> loadFonts() async {
   for (final (family, files) in const [
@@ -44,6 +46,9 @@ Future<void> loadFonts() async {
 /// What the device's clock says in a [testApp] test. Set it, then bring the
 /// app back to the front, to let days go by.
 var clock = DateTime(2026, 12, 20);
+
+/// The files of the device in a [testApp] test.
+late MemoryBudgetFiles budgetFiles;
 
 /// Runs [body] against the app on 20 December 2026, showing the demo budget
 /// or, without [seed], as a device that never held one. [picked] is the file
@@ -79,39 +84,41 @@ void testApp(
     // widget tests and would hang them. The in-memory database dies with the
     // test.
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    final db = AppDatabase(NativeDatabase.memory());
+    final files = budgetFiles = MemoryBudgetFiles();
     final device = DeviceDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
       await loadFonts();
-      final repo = BudgetRepository(db, await Journal.open(db));
-      if (seed) await seedDemoBudget(repo);
-      await prepare?.call(repo);
+      if (seed || prepare != null) {
+        final db = AppDatabase(files.open(firstBudget));
+        final repo = BudgetRepository(db, await Journal.open(db));
+        if (seed) await seedDemoBudget(repo);
+        await prepare?.call(repo);
+      }
       for (final MapEntry(:key, :value) in prefs.entries) {
         await device.setPreference(key, value);
       }
     });
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          deviceDatabaseProvider.overrideWithValue(device),
-          clockProvider.overrideWithValue(() => clock),
-          statementPickerProvider.overrideWithValue(() async => picked),
-          // Without a folder, no test writes backups unless it asks to.
-          backupDirectoryProvider.overrideWithValue(
-            () async => backups?.call(),
-          ),
-          // Off the network unless a test asks for it.
-          syncSocketsProvider.overrideWithValue(null),
-          systemDeviceProvider.overrideWithValue(
-            () async => (name: 'Cet appareil', kind: DeviceKind.phone),
-          ),
-          biometricsEnrolledProvider.overrideWith((ref) => biometrics),
-          ...overrides,
-        ],
-        child: const PeculeApp(),
-      ),
+    final budgets = TestBudgets(
+      device,
+      files,
+      () => [
+        clockProvider.overrideWithValue(() => clock),
+        statementPickerProvider.overrideWithValue(() async => picked),
+        // Without a folder, no test writes backups unless it asks to.
+        backupDirectoryProvider.overrideWithValue(() async => backups?.call()),
+        // Off the network unless a test asks for it.
+        syncSocketsProvider.overrideWithValue(null),
+        systemDeviceProvider.overrideWithValue(
+          () async => (name: 'Cet appareil', kind: DeviceKind.phone),
+        ),
+        biometricsEnrolledProvider.overrideWith((ref) => biometrics),
+        ...overrides,
+      ],
     );
+    final loaded = budgets.load();
+    await settle(tester);
+    await loaded;
+    await tester.pumpWidget(BudgetsApp(budgets));
     await settle(tester);
     try {
       await body(tester);
@@ -121,6 +128,7 @@ void testApp(
       // which the framework reports as pending unless it runs before the
       // test ends.
       await tester.pumpWidget(const SizedBox());
+      budgets.open?.container.dispose();
       await tester.pump(Duration.zero);
     }
   }, variant: TargetPlatformVariant.only(platform));

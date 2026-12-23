@@ -15,7 +15,7 @@ Android SDK, treefmt.
 | `flutter test`                         | All tests                                       |
 | `flutter test test/ui/setup_test.dart` | A single file                                   |
 | `nix fmt`                              | Formats Nix and Dart                            |
-| `flutter pub run build_runner build`   | Regenerates `lib/data/database.g.dart` (drift)  |
+| `flutter pub run build_runner build`   | Regenerates `lib/data/*.g.dart` (drift)         |
 | `flutter run -d linux`                 | Runs the desktop app                            |
 | `flutter build apk --debug`            | Local APK, installed with the `.debug` suffix   |
 
@@ -31,10 +31,11 @@ release, joined by the unsigned Linux, Windows and macOS builds.
 ```
 lib/core      Month, amounts in cents: pure Dart, no dependency
 lib/budget    budget_math.dart: computes one month of budget, a pure function
-lib/data      drift database, journal, repository
+lib/data      drift databases (budget, device), journal, repository
 lib/import    reading bank files (CSV, OFX, QFX, QIF) and sorting their lines
 lib/sync      exchange between devices: discovery, encrypted transport, pairing
-lib/app       Riverpod providers, the only link between data and UI
+lib/app       budgets of the device, Riverpod providers, the only link between
+              data and UI
 lib/theme     colors, metrics and theme
 lib/ui        screens, one folder per area
 ```
@@ -55,6 +56,15 @@ lib/ui        screens, one folder per area
   elsewhere. Only `DeviceSync.erase` may erase the budget.
 - **Two devices only sync on the same `schemaVersion`**, and never change the
   wire format without changing its version: other devices may run an older app.
+- **One database per budget, one budget open at a time.** `Budgets`
+  (`lib/app/budgets.dart`) opens it in a `ProviderContainer` of its own and
+  drops both on a switch: no global or static state may hold anything of a
+  budget. The first budget is `pecule.sqlite`, the others
+  `pecule-<uuid>.sqlite`.
+- **`device.sqlite`** (`lib/data/device_database.dart`) holds what does not
+  depend on the budget, never synced: the list of budgets, the one to open and
+  the preferences. Paired devices, bank connections and the date of the last
+  backup are in the `meta` table of each budget.
 - **`BudgetRepository`** turns user actions into journal batches and exposes
   `watch()`; the UI touches neither the database nor the journal.
 - **Amounts are integer cents**, months are `Month` values, dates are
@@ -63,7 +73,7 @@ lib/ui        screens, one folder per area
 - **Widgets** come from `package:material_ui`, not
   `package:flutter/material.dart`.
 
-## Changing the schema
+## Changing the schema of a budget
 
 1. Edit the tables in `lib/data/database.dart`.
 2. Bump `schemaVersion` and add the step to `onUpgrade`.
@@ -72,7 +82,7 @@ lib/ui        screens, one folder per area
 
 ## Tests
 
-- UI tests go through `testApp` (`test/ui/harness.dart`): in-memory database,
+- UI tests go through `testApp` (`test/ui/harness.dart`): in-memory databases,
   demo budget, date pinned to 20 December 2026.
 - Use the harness's `settle` and `tapOn`, not `pumpAndSettle`: drift reads
   complete outside the fake clock.

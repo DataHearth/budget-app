@@ -1497,6 +1497,31 @@ String numberStyleLabel(NumberStyle s) => switch (s) {
   NumberStyle.english => '1,234.56',
 };
 
+/// The strings of the list of budgets.
+abstract final class BudgetsLabels {
+  static const title = 'Budgets';
+  static const open = 'Ouvert sur cet appareil';
+
+  /// `Ouvert aujourd’hui`, `Ouvert hier`, `Ouvert le 3 déc.`.
+  static String openedOn(DateTime day, DateTime now) => switch (daysBetween(
+    day,
+    now,
+  )) {
+    0 => 'Ouvert aujourd’hui',
+    1 => 'Ouvert hier',
+    _ =>
+      'Ouvert le ${day.year == now.year ? dayMonth(day) : dayMonthYear(day)}',
+  };
+  static const create = 'Nouveau budget';
+  static const createText = 'Partir de zéro ou importer un fichier';
+  static const change = 'Changer de budget';
+  static const card = 'Changer de budget ou en créer un';
+
+  static String broken(String name) => '«\u00A0$name\u00A0» ne s’ouvre pas';
+  static const brokenText =
+      'Son fichier est absent ou illisible sur cet appareil.';
+}
+
 /// The strings of the settings.
 abstract final class Prefs {
   static const appName = 'Pécule';
@@ -1515,7 +1540,6 @@ abstract final class Prefs {
   static String switchBudget(String name) =>
       'Budget ouvert\u00A0: $name. Changer de budget';
   static const onlyHere = 'Sur cet appareil uniquement';
-  static const budgetCard = 'Nom, devise et formats';
   static const notYet = 'Pas encore disponible';
   static const close = 'Fermer';
   static const cancel = 'Annuler';
@@ -1904,11 +1928,11 @@ abstract final class Prefs {
   static const danger = 'Zone sensible';
   static const deleteBudget = 'Supprimer ce budget';
   static const deleteBudgetDesc =
-      'Efface tous les comptes, catégories et opérations de cet appareil.';
+      'Efface ses comptes, catégories et opérations de cet appareil.';
   static const deleteBudgetCta = 'Supprimer…';
   static String deleteBudgetTitle(String name) => 'Supprimer $name\u00A0?';
   static const deleteBudgetText =
-      'Tous les comptes, catégories et opérations sont effacés de cet '
+      'Ses comptes, catégories et opérations sont effacés de cet '
       'appareil, avec l’historique qui permet d’annuler. Vos fichiers de '
       'sauvegarde ne sont pas touchés. Cette action est définitive.';
   static const deleteBudgetDevices =
@@ -2673,6 +2697,7 @@ abstract final class Onboard {
   static const create = 'Créer un budget sur cet appareil';
   static const createText =
       'Votre premier appareil. Vous partez de zéro ou d’un import.';
+  static const createAnotherText = 'Vous partez de zéro ou d’un import.';
   static const join = 'Rejoindre un appareil qui a déjà le budget';
   static String joinText({required bool camera}) => camera
       ? 'Scannez son code QR, ou retrouvez-le sur le Wi-Fi.'

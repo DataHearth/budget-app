@@ -6,19 +6,17 @@ import '../data/budget_repository.dart';
 import '../data/database.dart';
 import '../data/device_database.dart';
 import '../data/journal.dart';
+import 'budgets.dart';
 import 'preferences.dart';
 
-final databaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase.defaults();
-  ref.onDispose(db.close);
-  return db;
-});
+/// The database of the budget open. Given by [Budgets], like the next one.
+final databaseProvider = Provider<AppDatabase>(
+  (ref) => throw UnimplementedError(),
+);
 
-final deviceDatabaseProvider = Provider<DeviceDatabase>((ref) {
-  final db = DeviceDatabase.defaults();
-  ref.onDispose(db.close);
-  return db;
-});
+final deviceDatabaseProvider = Provider<DeviceDatabase>(
+  (ref) => throw UnimplementedError(),
+);
 
 final repositoryProvider = FutureProvider<BudgetRepository>((ref) async {
   final db = ref.watch(databaseProvider);
@@ -129,12 +127,6 @@ final selectedCategoryProvider = NotifierProvider<SelectionNotifier, String?>(
 final undoableProvider = FutureProvider<String?>((ref) async {
   ref.watch(budgetDataProvider);
   return (await ref.watch(repositoryProvider.future)).undoable();
-});
-
-/// Read once at launch: the setup itself writes to the budget, so a live
-/// value would close it before its last step.
-final needsSetupProvider = FutureProvider<bool>((ref) async {
-  return (await ref.watch(repositoryProvider.future)).needsSetup();
 });
 
 /// The moves of money of the month shown, latest first. Recomputed after

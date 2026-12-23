@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/budget_repository.dart';
+import 'budgets.dart';
 import 'preferences.dart';
 import 'providers.dart';
 import 'sealed_backup.dart';
@@ -13,15 +14,18 @@ import 'sealed_backup.dart';
 /// How many automatic copies are kept.
 const keptBackups = 14;
 
-/// The folder backups are written to; null where the device has none, which
-/// turns them off. Overridden in tests.
-final backupDirectoryProvider = Provider<Future<Directory?> Function()>(
-  (ref) =>
-      () async => Directory(
-        '${(await getApplicationSupportDirectory()).path}'
-        '${Platform.pathSeparator}backups',
-      ),
-);
+/// The folder the backups of the budget are written to; null where the device
+/// has none, which turns them off. Overridden in tests.
+final backupDirectoryProvider = Provider<Future<Directory?> Function()>((ref) {
+  final id = ref.watch(openBudgetProvider).id;
+  return () async => Directory(
+    [
+      (await getApplicationSupportDirectory()).path,
+      'backups',
+      if (id != firstBudget) id,
+    ].join(Platform.pathSeparator),
+  );
+});
 
 String _two(int n) => n.toString().padLeft(2, '0');
 

@@ -88,9 +88,7 @@ class Preferences {
 class PreferencesNotifier extends AsyncNotifier<Preferences> {
   @override
   Future<Preferences> build() async {
-    final device = ref.watch(deviceDatabaseProvider);
-    await device.takePreferences(await ref.watch(repositoryProvider.future));
-    return Preferences(await device.preferences());
+    return Preferences(await ref.watch(deviceDatabaseProvider).preferences());
   }
 
   /// Sets [key] to [value], or back to its default when null.

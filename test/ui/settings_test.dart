@@ -139,7 +139,7 @@ void main() {
   ) async {
     expect(find.text(formatCents(18400)), findsOneWidget);
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text('Budget perso'));
+    await tapOn(tester, find.text(Prefs.budgetSummary));
     expect(find.text(Prefs.budget), findsWidgets);
     await _submit(tester, _field('Budget perso'), 'Budget du foyer');
 
@@ -158,7 +158,7 @@ void main() {
     expect(find.text('184.00\u00A0CHF'), findsOneWidget);
 
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text('Budget du foyer'));
+    await tapOn(tester, find.text(Prefs.budgetSummary));
     await tapOn(tester, _undo(Prefs.numbersLabel));
     await tapOn(tester, _label(RegExp('^Annuler')));
     await tapOn(tester, _tab('Budget'));
@@ -170,7 +170,7 @@ void main() {
   ) async {
     expect(find.text('Décembre 2026'), findsOneWidget);
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text('Budget perso'));
+    await tapOn(tester, find.text(Prefs.budgetSummary));
     expect(find.text('Votre jour de paie'), findsNothing);
     await tapOn(tester, _label('${Prefs.monthStart}\u00A0: Le 1er. Modifier'));
     await tapOn(tester, find.text('Jour de paie'));
@@ -183,7 +183,7 @@ void main() {
 
     // From the 18th, the 20 December already belongs to January.
     await tapOn(tester, find.text('Plus'));
-    await tapOn(tester, find.text('Budget perso'));
+    await tapOn(tester, find.text(Prefs.budgetSummary));
     await tapOn(tester, _label('Votre jour de paie\u00A0: Le 26. Modifier'));
     await tapOn(tester, find.text('Le 18'));
     await tapOn(tester, _tab('Budget'));

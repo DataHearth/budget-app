@@ -1,28 +1,94 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app_switcher.dart';
+import 'app/budgets.dart';
 import 'app/preferences.dart';
 import 'app/providers.dart';
 import 'budget/settings.dart';
 import 'core/money.dart';
 import 'core/month.dart';
+import 'data/budget_files.dart';
 import 'data/demo_seed.dart';
+import 'data/device_database.dart';
 import 'theme/pecule_theme.dart';
+import 'ui/budgets/budgets_panel.dart';
 import 'ui/onboarding/onboarding_screen.dart';
 import 'ui/settings/lock.dart';
 import 'ui/shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final container = ProviderContainer();
-  if (kDebugMode) {
-    final repo = await container.read(repositoryProvider.future);
-    if (await repo.isEmpty) await seedDemoBudget(repo);
+  final budgets = Budgets(DeviceDatabase.defaults(), const BudgetFiles());
+  await budgets.load();
+  if (kDebugMode && budgets.open!.needsSetup) {
+    final container = budgets.open!.container;
+    await seedDemoBudget(await container.read(repositoryProvider.future));
+    await budgets.keep();
   }
-  runApp(
-    UncontrolledProviderScope(container: container, child: const PeculeApp()),
+  runApp(BudgetsApp(budgets));
+}
+
+/// The app on the budget open. Opening another one starts it over: nothing on
+/// screen outlives a budget.
+class BudgetsApp extends StatefulWidget {
+  const BudgetsApp(this.budgets, {super.key});
+
+  final Budgets budgets;
+
+  @override
+  State<BudgetsApp> createState() => _BudgetsAppState();
+}
+
+class _BudgetsAppState extends State<BudgetsApp> {
+  @override
+  void initState() {
+    super.initState();
+    final container = widget.budgets.open!.container;
+    if (container.read(prefsProvider).hideInSwitcher) {
+      container.read(appSwitcherHiderProvider)(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.budgets,
+    builder: (context, _) => switch (widget.budgets.open) {
+      final open? => _BudgetView(open, key: ObjectKey(open)),
+      null => const SizedBox(),
+    },
+  );
+}
+
+class _BudgetView extends StatefulWidget {
+  const _BudgetView(this.budget, {super.key});
+
+  final OpenBudget budget;
+
+  @override
+  State<_BudgetView> createState() => _BudgetViewState();
+}
+
+class _BudgetViewState extends State<_BudgetView> {
+  @override
+  void initState() {
+    super.initState();
+    widget.budget.appear();
+  }
+
+  @override
+  void dispose() {
+    widget.budget.disappear();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => UncontrolledProviderScope(
+    container: widget.budget.container,
+    child: const PeculeApp(),
   );
 }
 
@@ -98,7 +164,7 @@ class _FormatScopeState extends ConsumerState<_FormatScope> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The budget, or its setup on a device that never held one.
+/// The budget, or its setup when it is a new one.
 class _Home extends ConsumerStatefulWidget {
   const _Home();
 
@@ -114,22 +180,24 @@ class _HomeState extends ConsumerState<_Home> {
 
   @override
   Widget build(BuildContext context) {
-    // Erasing the budget asks for the setup again.
-    ref.listen(needsSetupProvider, (_, next) {
-      if (next.value ?? false) setState(() => _setUp = false);
-    });
-    final needsSetup = ref.watch(needsSetupProvider).value;
-    final prefs = ref.watch(preferencesProvider);
-    if (needsSetup == null || !prefs.hasValue) return const Scaffold();
-    // One gate for both, so that setting up again after an erase does not
-    // ask for the code a second time.
+    final budget = ref.watch(openBudgetProvider);
+    final broken =
+        budget.problem != null ||
+        ref.watch(budgetDataProvider.select((d) => d.hasError && !d.hasValue));
+    final budgets = ref.watch(budgetsProvider);
     return LockGate(
-      child: needsSetup && !_setUp
+      child: broken
+          ? const BrokenBudgetScreen()
+          : budget.needsSetup && !_setUp
           ? OnboardingScreen(
-              onDone: (opening) => setState(() {
-                _setUp = true;
-                _opening = opening;
-              }),
+              onDone: (opening) {
+                unawaited(budgets.keep());
+                setState(() {
+                  _setUp = true;
+                  _opening = opening;
+                });
+              },
+              onLeave: budgets.canLeave ? budgets.leave : null,
             )
           : AppShell(
               destination: _opening?.destination,

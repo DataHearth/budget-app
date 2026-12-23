@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_switcher.dart';
 import '../../app/backup.dart';
 import '../../app/bank_sync.dart';
+import '../../app/budgets.dart';
 import '../../app/device_sync.dart';
 import '../../app/preferences.dart';
 import '../../app/providers.dart';
@@ -24,6 +25,7 @@ import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../import/bank_sync.dart';
 import '../../theme/pecule_theme.dart';
+import '../budgets/budgets_panel.dart';
 import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
@@ -370,8 +372,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _DeleteBudget(name: name, paired: ref.read(_deviceCountProvider) > 0),
     );
     if (sure != true || !mounted) return;
-    await ref.read(deviceSyncProvider.notifier).erase();
-    ref.invalidate(needsSetupProvider);
+    await ref.read(budgetsProvider).delete();
   }
 
   Future<void> _open(String url) async {
@@ -682,7 +683,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               clipBehavior: Clip.antiAlias,
               child: Tappable(
                 radius: m.radiusLarge,
-                onTap: () => widget.onSection(SettingsSection.budget),
+                onTap: () => showBudgets(context),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(
@@ -730,7 +731,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                             ),
                             Text(
-                              Prefs.budgetCard,
+                              BudgetsLabels.card,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -1426,7 +1427,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 }
 
 /// The permanent list of the sections, on wider layouts.
-class _SectionNav extends ConsumerWidget {
+class _SectionNav extends StatelessWidget {
   const _SectionNav({
     required this.current,
     required this.budgetName,
@@ -1438,7 +1439,7 @@ class _SectionNav extends ConsumerWidget {
   final ValueChanged<SettingsSection> onPick;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
     return Container(
@@ -1456,7 +1457,7 @@ class _SectionNav extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Tappable(
-                onTap: () => onPick(SettingsSection.budget),
+                onTap: () => showBudgets(context),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 52),
                   padding: const EdgeInsets.symmetric(
@@ -1494,7 +1495,7 @@ class _SectionNav extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              ref.watch(deviceSyncProvider.select(syncLine)),
+                              BudgetsLabels.change,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

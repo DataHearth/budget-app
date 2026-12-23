@@ -77,9 +77,13 @@ const _numberStyles = [
 /// a few groups, from a YNAB budget or from a backup, and points at where
 /// its transactions will come from. Or receives it from another device.
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key, required this.onDone});
+  const OnboardingScreen({super.key, required this.onDone, this.onLeave});
 
   final SetupDone onDone;
+
+  /// Gives up on a new budget from the first step; null when there is no
+  /// other to go back to.
+  final VoidCallback? onLeave;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -137,10 +141,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   List<_Step> get _steps =>
       _step == _Step.join || _joined != null ? _joining : _creating;
 
-  bool get _canBack => _step != _Step.welcome && _step != _Step.done;
+  bool get _canBack => switch (_step) {
+    _Step.welcome => widget.onLeave != null,
+    _Step.done => false,
+    _ => true,
+  };
 
   void _back() {
-    if (_step == _Step.join) {
+    if (_step == _Step.welcome) {
+      widget.onLeave?.call();
+    } else if (_step == _Step.join) {
       unawaited(_leaveJoin());
     } else if (_canBack) {
       _go(_steps[_steps.indexOf(_step) - 1]);
@@ -414,6 +424,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               duration: Duration(milliseconds: _forward == null ? 300 : 260),
               child: switch (_step) {
                 _Step.welcome => _Welcome(
+                  first: widget.onLeave == null,
                   onCreate: () => _go(_Step.budget),
                   onJoin: _openJoin,
                 ),
@@ -856,8 +867,14 @@ class _Labeled extends StatelessWidget {
 }
 
 class _Welcome extends StatelessWidget {
-  const _Welcome({required this.onCreate, required this.onJoin});
+  const _Welcome({
+    required this.first,
+    required this.onCreate,
+    required this.onJoin,
+  });
 
+  /// The device holds no budget yet.
+  final bool first;
   final VoidCallback onCreate;
   final VoidCallback onJoin;
 
@@ -910,7 +927,7 @@ class _Welcome extends StatelessWidget {
               _WayIn(
                 icon: PcIcons.plus,
                 title: Onboard.create,
-                text: Onboard.createText,
+                text: first ? Onboard.createText : Onboard.createAnotherText,
                 lead: true,
                 onTap: onCreate,
               ),

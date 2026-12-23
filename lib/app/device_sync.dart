@@ -255,7 +255,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   /// Whether this device was closed to the others since the last [catchUp]:
   /// they may have written anything meanwhile.
   var _away = true;
-  var _erasing = false;
+  var _halted = false;
   var _looking = false;
 
   DeviceInfo? _self;
@@ -426,7 +426,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     final paired = _devices.isNotEmpty;
     final wanted =
         _foreground &&
-        !_erasing &&
+        !_halted &&
         (paired || _offer != null || _looking || _join != null);
     if (!wanted) {
       _stopTimers();
@@ -623,7 +623,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   }) async {
     var busy = false;
     try {
-      if (!ref.mounted || _sockets == null || _erasing || !_auto) return false;
+      if (!ref.mounted || _sockets == null || _halted || !_auto) return false;
       for (final device in await _store.devices()) {
         final id = device.info.id;
         if (only != null && id != only) continue;
@@ -1014,24 +1014,29 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     await _settle();
   }
 
+  /// Leaves the network, and returns once no exchange is under way.
+  Future<void> halt() async {
+    await _ready.future;
+    _halted = true;
+    await stopHosting();
+    await stopLooking();
+    final calls = _calls.values.toList();
+    for (final call in calls) {
+      call.stop();
+    }
+    await Future.wait([for (final call in calls) call.done]);
+  }
+
   /// Erases the budget of this device, which takes a new identity and forgets
   /// the paired devices. Any exchange stops first.
   Future<void> erase() async {
     final repo = await ref.read(repositoryProvider.future);
     try {
-      await _ready.future;
-      _erasing = true;
-      await stopHosting();
-      await stopLooking();
-      final calls = _calls.values.toList();
-      for (final call in calls) {
-        call.stop();
-      }
-      await Future.wait([for (final call in calls) call.done]);
+      await halt();
       await repo.eraseBudget();
       _problem = null;
     } finally {
-      _erasing = false;
+      _halted = false;
     }
     await _reload();
     await _settle();

@@ -6,8 +6,32 @@ import 'budget_repository.dart';
 
 part 'device_database.g.dart';
 
+enum BudgetState {
+  /// Its setup is not over.
+  draft,
+  ready,
+
+  /// By the user, its file still to go.
+  deleted,
+}
+
+/// A budget of this device. What it holds is in a database of its own, whose
+/// file bears its id.
+@DataClassName('DeviceBudget')
+class DeviceBudgets extends Table {
+  TextColumn get id => text()();
+  TextColumn get state => textEnum<BudgetState>()();
+
+  /// As of the last time it closed, like the columns below.
+  TextColumn get name => text().nullable()();
+  DateTimeColumn get lastOpen => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// What this device remembers whatever the budget, never synced: its
-/// preferences by key, under `pref.`.
+/// preferences by key, under `pref.`, and which budget it opens.
 class DeviceMeta extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
@@ -16,7 +40,7 @@ class DeviceMeta extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [DeviceMeta])
+@DriftDatabase(tables: [DeviceBudgets, DeviceMeta])
 class DeviceDatabase extends _$DeviceDatabase {
   DeviceDatabase(super.e);
 
@@ -31,6 +55,7 @@ class DeviceDatabase extends _$DeviceDatabase {
       );
 
   static const _pref = 'pref.';
+  static const _home = 'home';
 
   /// How far [takePreferences] got.
   static const _taken = 'preferences_taken';
@@ -60,10 +85,10 @@ class DeviceDatabase extends _$DeviceDatabase {
 
   /// Takes over, once, the preferences that earlier versions kept in [budget].
   /// They leave it only once they are all safe here, and those set here since
-  /// win.
-  Future<void> takePreferences(BudgetRepository budget) async {
+  /// win. Returns whether there may be new ones here.
+  Future<bool> takePreferences(BudgetRepository budget) async {
     final progress = await _read(_taken);
-    if (progress == 'done') return;
+    if (progress == 'done') return false;
     if (progress == null) {
       final old = await budget.formerPreferences();
       await transaction(() async {
@@ -78,5 +103,53 @@ class DeviceDatabase extends _$DeviceDatabase {
     }
     await budget.dropFormerPreferences();
     await _write(_taken, 'done');
+    return progress == null;
   }
+
+  // The budgets.
+
+  /// The id of the budget the app opens; null before the first one.
+  Future<String?> home() => _read(_home);
+
+  Future<List<DeviceBudget>> budgets() => _budgets.get();
+
+  Stream<List<DeviceBudget>> watchBudgets() => _budgets.watch();
+
+  /// In the order they were created.
+  Selectable<DeviceBudget> get _budgets =>
+      select(deviceBudgets)..orderBy([(b) => OrderingTerm.asc(b.rowId)]);
+
+  Future<void> addBudget(String id, BudgetState state) =>
+      into(deviceBudgets)
+          .insert(DeviceBudgetsCompanion.insert(id: id, state: state));
+
+  Future<void> updateBudget(String id, DeviceBudgetsCompanion changes) =>
+      (update(deviceBudgets)..where((b) => b.id.equals(id))).write(changes);
+
+  Future<void> forgetBudget(String id) =>
+      (delete(deviceBudgets)..where((b) => b.id.equals(id))).go();
+
+  /// Makes [id] the budget the app opens.
+  Future<void> setHome(String id) => _write(_home, id);
+
+  /// Marks [id] as deleted and makes the budget opened last the one the app
+  /// opens. Returns it; null when none is left.
+  Future<String?> deleteBudget(String id) => transaction(() async {
+    await updateBudget(
+      id,
+      const DeviceBudgetsCompanion(state: Value(BudgetState.deleted)),
+    );
+    final next =
+        await (select(deviceBudgets)
+              ..where((b) => b.state.equalsValue(BudgetState.ready))
+              ..orderBy([(b) => OrderingTerm.desc(b.lastOpen)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (next == null) {
+      await (delete(deviceMeta)..where((m) => m.key.equals(_home))).go();
+    } else {
+      await setHome(next.id);
+    }
+    return next?.id;
+  });
 }

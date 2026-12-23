@@ -2,12 +2,11 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pecule/app/providers.dart';
+import 'package:pecule/app/budgets.dart';
 import 'package:pecule/app/sealed_backup.dart';
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
@@ -23,6 +22,7 @@ import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
 
+import '../app/budget_files.dart';
 import 'harness.dart';
 
 const _phone = Size(390, 844);
@@ -338,18 +338,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    final db = AppDatabase(NativeDatabase.memory());
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          deviceDatabaseProvider.overrideWithValue(
-            DeviceDatabase(NativeDatabase.memory()),
-          ),
-        ],
-        child: const PeculeApp(),
-      ),
+    final budgets = Budgets(
+      DeviceDatabase(NativeDatabase.memory()),
+      MemoryBudgetFiles(),
     );
+    await tester.runAsync(budgets.load);
+    await tester.pumpWidget(BudgetsApp(budgets));
     for (
       var i = 0;
       i < 50 && find.text(Onboard.create).evaluate().isEmpty;

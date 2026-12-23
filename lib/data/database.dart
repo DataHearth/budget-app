@@ -1,6 +1,6 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
-import 'package:path_provider/path_provider.dart';
 
 part 'database.g.dart';
 
@@ -363,6 +363,81 @@ class BankLinks extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Knows whether statements are running.
+class _Statements extends QueryInterceptor {
+  var _running = 0;
+  Completer<void>? _over;
+
+  Future<T> _run<T>(Future<T> statement) {
+    if (_running++ == 0) _over = Completer();
+    return statement.whenComplete(() {
+      if (--_running == 0) _over!.complete();
+    });
+  }
+
+  /// Returns when no statement runs, and none follows from the last one.
+  Future<void> idle() async {
+    do {
+      await _over?.future;
+      await Future<void>.delayed(Duration.zero);
+    } while (_running > 0);
+  }
+
+  // A transaction that waits for its turn is under way too.
+  @override
+  Future<bool> ensureOpen(QueryExecutor executor, QueryExecutorUser user) =>
+      _run(super.ensureOpen(executor, user));
+
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) =>
+      _run(super.commitTransaction(inner));
+
+  @override
+  Future<void> rollbackTransaction(TransactionExecutor inner) =>
+      _run(super.rollbackTransaction(inner));
+
+  @override
+  Future<void> runBatched(
+    QueryExecutor executor,
+    BatchedStatements statements,
+  ) => _run(super.runBatched(executor, statements));
+
+  @override
+  Future<void> runCustom(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _run(super.runCustom(executor, statement, args));
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _run(super.runInsert(executor, statement, args));
+
+  @override
+  Future<int> runDelete(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _run(super.runDelete(executor, statement, args));
+
+  @override
+  Future<int> runUpdate(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _run(super.runUpdate(executor, statement, args));
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) => _run(super.runSelect(executor, statement, args));
+}
+
 @DriftDatabase(
   tables: [
     Ops,
@@ -383,20 +458,23 @@ class BankLinks extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.e);
+  AppDatabase(QueryExecutor e) : this._(e, _Statements());
 
-  // The default is the user's Documents directory, which is where exports
-  // belong, not an application's own database, and which a Linux desktop
-  // without xdg-user-dirs does not even have.
-  AppDatabase.defaults()
+  AppDatabase._(QueryExecutor e, this._statements)
     : super(
-        driftDatabase(
-          name: 'pecule',
-          native: const DriftNativeOptions(
-            databaseDirectory: getApplicationSupportDirectory,
-          ),
-        ),
+        e is DatabaseConnection
+            ? e.interceptWith(_statements)
+            : e.interceptWith(_statements),
       );
+
+  final _Statements _statements;
+
+  /// Closes once what is under way, such as a run of several writes, came to
+  /// its end.
+  Future<void> closeWhenIdle() async {
+    await _statements.idle();
+    await close();
+  }
 
   @override
   int get schemaVersion => 13;

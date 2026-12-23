@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/backup.dart';
 import '../app/bank_sync.dart';
+import '../app/budgets.dart';
 import '../app/device_sync.dart';
 import '../app/preferences.dart';
 import '../app/providers.dart';
@@ -20,6 +21,7 @@ import 'accounts/register_screen.dart';
 import 'bank/bank_screen.dart';
 import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
+import 'budgets/budgets_panel.dart';
 import 'icons.dart';
 import 'import/import_screen.dart';
 import 'review/review_screen.dart';
@@ -1396,16 +1398,16 @@ class _BudgetSwitcher extends ConsumerWidget {
       c,
       ref.watch(deviceSyncProvider.select((s) => s.standing)),
     );
-    Widget action(String icon, String label, SettingsSection section) =>
+    final budgets = ref.watch(budgetsProvider);
+    final item = MenuItemButton.styleFrom(
+      minimumSize: Size(224, m.controlHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    );
+    Widget action(String icon, String label, VoidCallback onPressed) =>
         MenuItemButton(
-          onPressed: () => onOpenSettings(section),
-          style: MenuItemButton.styleFrom(
-            minimumSize: Size(224, m.controlHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
+          onPressed: onPressed,
+          style: item,
           leadingIcon: PcIcon(icon, size: 16, color: c.text),
           child: Text(
             label,
@@ -1433,53 +1435,68 @@ class _BudgetSwitcher extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
           child: const CapsLabel(Prefs.budgetsHere),
         ),
-        Semantics(
-          checked: true,
-          child: Container(
-            width: 224,
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: c.accentSoft,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              spacing: 10,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+        for (final b in ref.watch(budgetEntriesProvider))
+          Semantics(
+            checked: b.open,
+            child: MenuItemButton(
+              onPressed: b.open ? () {} : () => budgets.switchTo(b.id),
+              style: item.copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(224, 44)),
+                visualDensity: VisualDensity.standard,
+                backgroundColor: WidgetStatePropertyAll(
+                  b.open ? c.accentSoft : null,
+                ),
+              ),
+              trailingIcon: b.open
+                  ? PcIcon(PcIcons.check, size: 16, color: c.accentText)
+                  : null,
+              child: SizedBox(
+                width: 176,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      b.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: b.open ? FontWeight.w600 : FontWeight.w500,
+                        color: b.open ? c.accentText : c.text,
+                      ),
+                    ),
+                    if (b.open ? Prefs.budgetOpen : b.closed case final note?)
                       Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        note,
                         style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.accentText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: c.textTertiary,
                         ),
                       ),
-                      Text(
-                        Prefs.budgetOpen,
-                        style: TextStyle(fontSize: 12, color: c.textTertiary),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-                PcIcon(PcIcons.check, size: 16, color: c.accentText),
-              ],
+              ),
             ),
           ),
-        ),
+        action(PcIcons.plus, BudgetsLabels.create, budgets.create),
         Container(
           height: 1,
           width: 224,
           margin: const EdgeInsets.symmetric(vertical: 4),
           color: c.line,
         ),
-        action(PcIcons.devices, Prefs.devices, SettingsSection.devices),
-        action(PcIcons.settings, Prefs.budgetSettings, SettingsSection.budget),
+        action(
+          PcIcons.devices,
+          Prefs.devices,
+          () => onOpenSettings(SettingsSection.devices),
+        ),
+        action(
+          PcIcons.settings,
+          Prefs.budgetSettings,
+          () => onOpenSettings(SettingsSection.budget),
+        ),
       ],
       builder: (context, menu, _) => Container(
         decoration: BoxDecoration(

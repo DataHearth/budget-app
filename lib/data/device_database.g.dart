@@ -3,6 +3,321 @@
 part of 'device_database.dart';
 
 // ignore_for_file: type=lint
+class $DeviceBudgetsTable extends DeviceBudgets
+    with TableInfo<$DeviceBudgetsTable, DeviceBudget> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeviceBudgetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<BudgetState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<BudgetState>($DeviceBudgetsTable.$converterstate);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastOpenMeta = const VerificationMeta(
+    'lastOpen',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastOpen = GeneratedColumn<DateTime>(
+    'last_open',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, state, name, lastOpen];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'device_budgets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DeviceBudget> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('last_open')) {
+      context.handle(
+        _lastOpenMeta,
+        lastOpen.isAcceptableOrUnknown(data['last_open']!, _lastOpenMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DeviceBudget map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeviceBudget(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      state: $DeviceBudgetsTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      ),
+      lastOpen: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_open'],
+      ),
+    );
+  }
+
+  @override
+  $DeviceBudgetsTable createAlias(String alias) {
+    return $DeviceBudgetsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<BudgetState, String, String> $converterstate =
+      const EnumNameConverter<BudgetState>(BudgetState.values);
+}
+
+class DeviceBudget extends DataClass implements Insertable<DeviceBudget> {
+  final String id;
+  final BudgetState state;
+
+  /// As of the last time it closed, like the columns below.
+  final String? name;
+  final DateTime? lastOpen;
+  const DeviceBudget({
+    required this.id,
+    required this.state,
+    this.name,
+    this.lastOpen,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    {
+      map['state'] = Variable<String>(
+        $DeviceBudgetsTable.$converterstate.toSql(state),
+      );
+    }
+    if (!nullToAbsent || name != null) {
+      map['name'] = Variable<String>(name);
+    }
+    if (!nullToAbsent || lastOpen != null) {
+      map['last_open'] = Variable<DateTime>(lastOpen);
+    }
+    return map;
+  }
+
+  DeviceBudgetsCompanion toCompanion(bool nullToAbsent) {
+    return DeviceBudgetsCompanion(
+      id: Value(id),
+      state: Value(state),
+      name: name == null && nullToAbsent ? const Value.absent() : Value(name),
+      lastOpen: lastOpen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastOpen),
+    );
+  }
+
+  factory DeviceBudget.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeviceBudget(
+      id: serializer.fromJson<String>(json['id']),
+      state: $DeviceBudgetsTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
+      name: serializer.fromJson<String?>(json['name']),
+      lastOpen: serializer.fromJson<DateTime?>(json['lastOpen']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'state': serializer.toJson<String>(
+        $DeviceBudgetsTable.$converterstate.toJson(state),
+      ),
+      'name': serializer.toJson<String?>(name),
+      'lastOpen': serializer.toJson<DateTime?>(lastOpen),
+    };
+  }
+
+  DeviceBudget copyWith({
+    String? id,
+    BudgetState? state,
+    Value<String?> name = const Value.absent(),
+    Value<DateTime?> lastOpen = const Value.absent(),
+  }) => DeviceBudget(
+    id: id ?? this.id,
+    state: state ?? this.state,
+    name: name.present ? name.value : this.name,
+    lastOpen: lastOpen.present ? lastOpen.value : this.lastOpen,
+  );
+  DeviceBudget copyWithCompanion(DeviceBudgetsCompanion data) {
+    return DeviceBudget(
+      id: data.id.present ? data.id.value : this.id,
+      state: data.state.present ? data.state.value : this.state,
+      name: data.name.present ? data.name.value : this.name,
+      lastOpen: data.lastOpen.present ? data.lastOpen.value : this.lastOpen,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeviceBudget(')
+          ..write('id: $id, ')
+          ..write('state: $state, ')
+          ..write('name: $name, ')
+          ..write('lastOpen: $lastOpen')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, state, name, lastOpen);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeviceBudget &&
+          other.id == this.id &&
+          other.state == this.state &&
+          other.name == this.name &&
+          other.lastOpen == this.lastOpen);
+}
+
+class DeviceBudgetsCompanion extends UpdateCompanion<DeviceBudget> {
+  final Value<String> id;
+  final Value<BudgetState> state;
+  final Value<String?> name;
+  final Value<DateTime?> lastOpen;
+  final Value<int> rowid;
+  const DeviceBudgetsCompanion({
+    this.id = const Value.absent(),
+    this.state = const Value.absent(),
+    this.name = const Value.absent(),
+    this.lastOpen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DeviceBudgetsCompanion.insert({
+    required String id,
+    required BudgetState state,
+    this.name = const Value.absent(),
+    this.lastOpen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       state = Value(state);
+  static Insertable<DeviceBudget> custom({
+    Expression<String>? id,
+    Expression<String>? state,
+    Expression<String>? name,
+    Expression<DateTime>? lastOpen,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (state != null) 'state': state,
+      if (name != null) 'name': name,
+      if (lastOpen != null) 'last_open': lastOpen,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DeviceBudgetsCompanion copyWith({
+    Value<String>? id,
+    Value<BudgetState>? state,
+    Value<String?>? name,
+    Value<DateTime?>? lastOpen,
+    Value<int>? rowid,
+  }) {
+    return DeviceBudgetsCompanion(
+      id: id ?? this.id,
+      state: state ?? this.state,
+      name: name ?? this.name,
+      lastOpen: lastOpen ?? this.lastOpen,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $DeviceBudgetsTable.$converterstate.toSql(state.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (lastOpen.present) {
+      map['last_open'] = Variable<DateTime>(lastOpen.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeviceBudgetsCompanion(')
+          ..write('id: $id, ')
+          ..write('state: $state, ')
+          ..write('name: $name, ')
+          ..write('lastOpen: $lastOpen, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $DeviceMetaTable extends DeviceMeta
     with TableInfo<$DeviceMetaTable, DeviceMetaData> {
   @override
@@ -214,14 +529,211 @@ class DeviceMetaCompanion extends UpdateCompanion<DeviceMetaData> {
 abstract class _$DeviceDatabase extends GeneratedDatabase {
   _$DeviceDatabase(QueryExecutor e) : super(e);
   $DeviceDatabaseManager get managers => $DeviceDatabaseManager(this);
+  late final $DeviceBudgetsTable deviceBudgets = $DeviceBudgetsTable(this);
   late final $DeviceMetaTable deviceMeta = $DeviceMetaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [deviceMeta];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    deviceBudgets,
+    deviceMeta,
+  ];
 }
 
+typedef $$DeviceBudgetsTableCreateCompanionBuilder =
+    DeviceBudgetsCompanion Function({
+      required String id,
+      required BudgetState state,
+      Value<String?> name,
+      Value<DateTime?> lastOpen,
+      Value<int> rowid,
+    });
+typedef $$DeviceBudgetsTableUpdateCompanionBuilder =
+    DeviceBudgetsCompanion Function({
+      Value<String> id,
+      Value<BudgetState> state,
+      Value<String?> name,
+      Value<DateTime?> lastOpen,
+      Value<int> rowid,
+    });
+
+class $$DeviceBudgetsTableFilterComposer
+    extends Composer<_$DeviceDatabase, $DeviceBudgetsTable> {
+  $$DeviceBudgetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<BudgetState, BudgetState, String> get state =>
+      $composableBuilder(
+        column: $table.state,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastOpen => $composableBuilder(
+    column: $table.lastOpen,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DeviceBudgetsTableOrderingComposer
+    extends Composer<_$DeviceDatabase, $DeviceBudgetsTable> {
+  $$DeviceBudgetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastOpen => $composableBuilder(
+    column: $table.lastOpen,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DeviceBudgetsTableAnnotationComposer
+    extends Composer<_$DeviceDatabase, $DeviceBudgetsTable> {
+  $$DeviceBudgetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<BudgetState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastOpen =>
+      $composableBuilder(column: $table.lastOpen, builder: (column) => column);
+}
+
+class $$DeviceBudgetsTableTableManager
+    extends
+        RootTableManager<
+          _$DeviceDatabase,
+          $DeviceBudgetsTable,
+          DeviceBudget,
+          $$DeviceBudgetsTableFilterComposer,
+          $$DeviceBudgetsTableOrderingComposer,
+          $$DeviceBudgetsTableAnnotationComposer,
+          $$DeviceBudgetsTableCreateCompanionBuilder,
+          $$DeviceBudgetsTableUpdateCompanionBuilder,
+          (
+            DeviceBudget,
+            BaseReferences<_$DeviceDatabase, $DeviceBudgetsTable, DeviceBudget>,
+          ),
+          DeviceBudget,
+          PrefetchHooks Function()
+        > {
+  $$DeviceBudgetsTableTableManager(
+    _$DeviceDatabase db,
+    $DeviceBudgetsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeviceBudgetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeviceBudgetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DeviceBudgetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<BudgetState> state = const Value.absent(),
+                Value<String?> name = const Value.absent(),
+                Value<DateTime?> lastOpen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeviceBudgetsCompanion(
+                id: id,
+                state: state,
+                name: name,
+                lastOpen: lastOpen,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required BudgetState state,
+                Value<String?> name = const Value.absent(),
+                Value<DateTime?> lastOpen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DeviceBudgetsCompanion.insert(
+                id: id,
+                state: state,
+                name: name,
+                lastOpen: lastOpen,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DeviceBudgetsTable, DeviceBudget>(table),
+                  BaseReferences<
+                    _$DeviceDatabase,
+                    $DeviceBudgetsTable,
+                    DeviceBudget
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DeviceBudgetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$DeviceDatabase,
+      $DeviceBudgetsTable,
+      DeviceBudget,
+      $$DeviceBudgetsTableFilterComposer,
+      $$DeviceBudgetsTableOrderingComposer,
+      $$DeviceBudgetsTableAnnotationComposer,
+      $$DeviceBudgetsTableCreateCompanionBuilder,
+      $$DeviceBudgetsTableUpdateCompanionBuilder,
+      (
+        DeviceBudget,
+        BaseReferences<_$DeviceDatabase, $DeviceBudgetsTable, DeviceBudget>,
+      ),
+      DeviceBudget,
+      PrefetchHooks Function()
+    >;
 typedef $$DeviceMetaTableCreateCompanionBuilder = DeviceMetaCompanion Function({
   required String key,
   required String value,
@@ -371,6 +883,8 @@ typedef $$DeviceMetaTableProcessedTableManager =
 class $DeviceDatabaseManager {
   final _$DeviceDatabase _db;
   $DeviceDatabaseManager(this._db);
+  $$DeviceBudgetsTableTableManager get deviceBudgets =>
+      $$DeviceBudgetsTableTableManager(_db, _db.deviceBudgets);
   $$DeviceMetaTableTableManager get deviceMeta =>
       $$DeviceMetaTableTableManager(_db, _db.deviceMeta);
 }

@@ -9,6 +9,7 @@ import 'package:local_auth_darwin/local_auth_darwin.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/backup.dart';
+import '../../app/budgets.dart';
 import '../../app/preferences.dart';
 import '../../app/providers.dart';
 import '../../theme/pecule_theme.dart';
@@ -53,7 +54,8 @@ final biometricPromptProvider = Provider<Future<bool> Function()>(
 
 /// Holds [child] behind the lock screen while the app is locked: at launch
 /// when a code is set, and when it comes back after staying away longer
-/// than the delay chosen. [child] keeps its state meanwhile.
+/// than the delay chosen. [child] keeps its state meanwhile. Opening another
+/// budget changes nothing to it: [AppLock] outlives the gate.
 class LockGate extends ConsumerStatefulWidget {
   const LockGate({super.key, required this.child});
 
@@ -64,13 +66,15 @@ class LockGate extends ConsumerStatefulWidget {
 }
 
 class _LockGateState extends ConsumerState<LockGate> {
-  late var _locked = ref.read(prefsProvider).lockHash != null;
-  DateTime? _left;
+  late final _lock = ref.read(appLockProvider);
   late final AppLifecycleListener _lifecycle;
+
+  bool get _locked => _lock.locked!;
 
   @override
   void initState() {
     super.initState();
+    _lock.locked ??= ref.read(prefsProvider).lockHash != null;
     _lifecycle = AppLifecycleListener(onHide: _leave, onResume: _comeBack);
   }
 
@@ -84,16 +88,16 @@ class _LockGateState extends ConsumerState<LockGate> {
     // Once locked, time away changes nothing. Counting it would lock again
     // right after a biometric prompt that hid the app over the lock screen.
     if (_locked || ref.read(prefsProvider).lockHash == null) return;
-    _left = ref.read(clockProvider)();
+    _lock.left = ref.read(clockProvider)();
   }
 
   void _comeBack() {
-    final left = _left;
-    _left = null;
+    final left = _lock.left;
+    _lock.left = null;
     if (left == null) return;
     final away = ref.read(clockProvider)().difference(left);
     if (away >= ref.read(prefsProvider).lockAfter.delay) {
-      setState(() => _locked = true);
+      setState(() => _lock.locked = true);
     }
   }
 
@@ -107,7 +111,9 @@ class _LockGateState extends ConsumerState<LockGate> {
         ),
         if (_locked)
           Positioned.fill(
-            child: LockScreen(onUnlock: () => setState(() => _locked = false)),
+            child: LockScreen(
+              onUnlock: () => setState(() => _lock.locked = false),
+            ),
           ),
       ],
     );

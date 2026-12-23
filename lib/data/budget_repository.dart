@@ -649,6 +649,10 @@ class BudgetRepository {
     ]);
   }
 
+  /// The name its settings give the budget; null when they give none.
+  Future<String?> name() async =>
+      readSettings(await _db.select(_db.budgetSettings).get()).name;
+
   /// True on a device that has never held a budget: nothing was ever written
   /// and the first-launch setup was not completed. A device that joined
   /// another waits for that one's budget: setting up a second one would mix
@@ -2802,9 +2806,6 @@ class BudgetRepository {
 
   static Expression<bool> _isFormer($MetaTable m) =>
       m.key.like('pref.%') & m.key.equals(_lastBackup).not();
-
-  Future<bool> get isEmpty async =>
-      (await _db.select(_db.categoryGroups).get()).isEmpty;
 
   Future<String?> undoable() => _journal.undoable();
 

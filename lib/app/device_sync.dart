@@ -362,7 +362,8 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }
-    for (final call in _calls.values) {
+    // A call that stops takes itself out, sometimes at once.
+    for (final call in _calls.values.toList()) {
       call.stop();
     }
     unawaited(_offer?.close());

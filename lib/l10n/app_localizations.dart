@@ -1506,7 +1506,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankNotConfiguredText.
   ///
   /// In fr, this message translates to:
-  /// **'Pour joindre une banque, Pécule passe par votre propre application Enable Banking. Renseignez d’abord son identifiant, sa clé privée et son URL de redirection.'**
+  /// **'Pour joindre une banque, Pécule passe par votre propre application Enable Banking. Renseignez d’abord son identifiant et sa clé privée.'**
   String get bankNotConfiguredText;
 
   /// No description provided for @bankConfigure.
@@ -1587,22 +1587,16 @@ abstract class AppLocalizations {
   /// **'URL de redirection'**
   String get bankRedirect;
 
-  /// No description provided for @bankRedirectHint.
-  ///
-  /// In fr, this message translates to:
-  /// **'https://exemple.fr/retour'**
-  String get bankRedirectHint;
-
   /// No description provided for @bankRedirectText.
   ///
   /// In fr, this message translates to:
-  /// **'Une adresse déclarée parmi les URL de redirection de votre application. Après l’autorisation, la banque vous y renvoie : vous collez alors cette adresse dans Pécule.'**
+  /// **'À déclarer telle quelle parmi les URL de redirection de votre application Enable Banking. Celle proposée ramène à cet appareil : Pécule reçoit la réponse de la banque sans rien vous demander. Avec une autre, vous copiez l’adresse de retour vous-même.'**
   String get bankRedirectText;
 
   /// No description provided for @bankBadRedirect.
   ///
   /// In fr, this message translates to:
-  /// **'Saisissez une adresse complète, en https://.'**
+  /// **'Saisissez une adresse complète, en https://, ou en http://localhost avec un port.'**
   String get bankBadRedirect;
 
   /// No description provided for @bankCopy.
@@ -1698,7 +1692,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankIncomplete.
   ///
   /// In fr, this message translates to:
-  /// **'Renseignez l’identifiant, la clé et l’URL de redirection d’abord.'**
+  /// **'Renseignez l’identifiant et la clé d’abord.'**
   String get bankIncomplete;
 
   /// No description provided for @bankStepLine.
@@ -1796,6 +1790,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre banque vous renvoie ensuite vers votre URL de redirection. Copiez l’adresse complète de cette page et collez-la ici.'**
   String get bankReturnText;
+
+  /// No description provided for @bankReturnAlone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pécule continue tout seul dès que votre banque a répondu. Si votre navigateur affiche une erreur à la fin, copiez l’adresse complète de la page et collez-la ici.'**
+  String get bankReturnAlone;
+
+  /// No description provided for @bankPageGranted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre banque a donné son accord'**
+  String get bankPageGranted;
+
+  /// No description provided for @bankPageDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’accès n’a pas été accordé'**
+  String get bankPageDenied;
+
+  /// No description provided for @bankPageBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez fermer cette page et revenir dans Pécule.'**
+  String get bankPageBack;
 
   /// No description provided for @bankReturnField.
   ///
@@ -1964,12 +1982,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Identifiant à renseigner'**
   String get bankAppNoId;
-
-  /// No description provided for @bankAppNoRedirect.
-  ///
-  /// In fr, this message translates to:
-  /// **'URL de redirection manquante'**
-  String get bankAppNoRedirect;
 
   /// No description provided for @bankAppNotTested.
   ///

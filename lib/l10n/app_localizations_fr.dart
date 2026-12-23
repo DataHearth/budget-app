@@ -941,7 +941,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bankNotConfiguredText =>
-      'Pour joindre une banque, Pécule passe par votre propre application Enable Banking. Renseignez d’abord son identifiant, sa clé privée et son URL de redirection.';
+      'Pour joindre une banque, Pécule passe par votre propre application Enable Banking. Renseignez d’abord son identifiant et sa clé privée.';
 
   @override
   String get bankConfigure => 'Configurer Enable Banking';
@@ -985,14 +985,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bankRedirect => 'URL de redirection';
 
   @override
-  String get bankRedirectHint => 'https://exemple.fr/retour';
-
-  @override
   String get bankRedirectText =>
-      'Une adresse déclarée parmi les URL de redirection de votre application. Après l’autorisation, la banque vous y renvoie : vous collez alors cette adresse dans Pécule.';
+      'À déclarer telle quelle parmi les URL de redirection de votre application Enable Banking. Celle proposée ramène à cet appareil : Pécule reçoit la réponse de la banque sans rien vous demander. Avec une autre, vous copiez l’adresse de retour vous-même.';
 
   @override
-  String get bankBadRedirect => 'Saisissez une adresse complète, en https://.';
+  String get bankBadRedirect =>
+      'Saisissez une adresse complète, en https://, ou en http://localhost avec un port.';
 
   @override
   String get bankCopy => 'Copier';
@@ -1046,8 +1044,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Trop de demandes envoyées à Enable Banking : réessayez plus tard.';
 
   @override
-  String get bankIncomplete =>
-      'Renseignez l’identifiant, la clé et l’URL de redirection d’abord.';
+  String get bankIncomplete => 'Renseignez l’identifiant et la clé d’abord.';
 
   @override
   String bankStepLine(int step, int steps) {
@@ -1103,6 +1100,20 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get bankReturnText =>
       'Votre banque vous renvoie ensuite vers votre URL de redirection. Copiez l’adresse complète de cette page et collez-la ici.';
+
+  @override
+  String get bankReturnAlone =>
+      'Pécule continue tout seul dès que votre banque a répondu. Si votre navigateur affiche une erreur à la fin, copiez l’adresse complète de la page et collez-la ici.';
+
+  @override
+  String get bankPageGranted => 'Votre banque a donné son accord';
+
+  @override
+  String get bankPageDenied => 'L’accès n’a pas été accordé';
+
+  @override
+  String get bankPageBack =>
+      'Vous pouvez fermer cette page et revenir dans Pécule.';
 
   @override
   String get bankReturnField => 'Adresse de retour';
@@ -1222,9 +1233,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bankAppNoId => 'Identifiant à renseigner';
-
-  @override
-  String get bankAppNoRedirect => 'URL de redirection manquante';
 
   @override
   String get bankAppNotTested => 'Non testée';

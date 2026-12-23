@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../app/bank_return.dart';
 import '../../app/bank_sync.dart';
 import '../../app/providers.dart';
 import '../../core/month.dart';
@@ -62,6 +65,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   String? _state;
   Uri? _authUrl;
   var _opened = false;
+  BankReturnListener? _listener;
   final _pasted = TextEditingController();
   String? _returnError;
 
@@ -79,6 +83,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
 
   @override
   void dispose() {
+    unawaited(_listener?.close());
     _pasted.dispose();
     super.dispose();
   }
@@ -134,12 +139,19 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       maxConsentDays,
     );
     final state = const Uuid().v4();
+    final redirect = app.redirectUrl.trim();
     final url = await api.authorize(
       bank: bank,
       validUntil: ref.read(clockProvider)().add(Duration(days: days)),
       state: state,
-      redirectUrl: app.redirectUrl.trim(),
+      redirectUrl: redirect,
     );
+    final listener = await ref.read(bankReturnProvider)(
+      Uri.parse(redirect),
+      state: state,
+    );
+    if (!mounted) return unawaited(listener?.close());
+    _listener = listener;
     final opened = await ref.read(linkOpenerProvider)(url);
     if (!mounted) return;
     setState(() {
@@ -150,7 +162,21 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       _pasted.clear();
       _returnError = null;
     });
+    unawaited(listener?.arrived.then(_comeBack));
   });
+
+  /// The browser came back to this device: as if its address had been pasted.
+  Future<void> _comeBack(Uri address) async {
+    if (!mounted || !_waiting) return;
+    _pasted.text = '$address';
+    await _finish();
+  }
+
+  void _stopWaiting() {
+    unawaited(_listener?.close());
+    _listener = null;
+    _waiting = false;
+  }
 
   Future<void> _finish() async {
     final back = readBankReturn(_pasted.text, state: _state!);
@@ -196,7 +222,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                       firstOfMonth,
                 ),
             ];
-            _waiting = false;
+            _stopWaiting();
             _step = _Step.map;
           });
           for (final account in session.accounts) {
@@ -248,7 +274,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
 
   void _back() {
     if (_busy) return;
-    if (_waiting) return setState(() => _waiting = false);
+    if (_waiting) return setState(_stopWaiting);
     setState(() => _error = null);
     switch (_step) {
       case _Step.consent when widget.renew == null:
@@ -357,7 +383,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       _Step.done => (l10n.commonOpenReview, widget.onOpenReview),
     };
     final secondary = _waiting
-        ? (l10n.commonCancel, () => setState(() => _waiting = false))
+        ? (l10n.commonCancel, () => setState(_stopWaiting))
         : _step == _Step.done
         ? (l10n.commonClose, widget.onClose)
         : null;
@@ -758,7 +784,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                 constraints: const BoxConstraints(maxWidth: 360),
                 child: Text(
                   '${(_opened ? l10n.bankWaitingOpened : l10n.bankWaitingLink)(bankName)} '
-                  '${l10n.bankReturnText}',
+                  '${_listener == null ? l10n.bankReturnText : l10n.bankReturnAlone}',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.5,

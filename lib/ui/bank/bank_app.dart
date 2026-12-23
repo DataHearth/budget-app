@@ -145,9 +145,10 @@ class _EditPanelState extends State<_EditPanel> {
 
 String? validateRedirect(String text) {
   final uri = Uri.tryParse(text);
-  return uri == null || uri.scheme != 'https' || uri.host.isEmpty
-      ? l10n.bankBadRedirect
-      : null;
+  return uri != null &&
+          (uri.scheme == 'https' && uri.host.isNotEmpty || isLocalReturn(uri))
+      ? null
+      : l10n.bankBadRedirect;
 }
 
 /// The application of the aggregator this device signs with: its id, its
@@ -196,7 +197,7 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
       context,
       title: l10n.bankRedirect,
       initial: app.redirectUrl,
-      hint: l10n.bankRedirectHint,
+      hint: localBankReturn,
       validate: validateRedirect,
     );
     if (url == null || url == app.redirectUrl) return;
@@ -400,14 +401,12 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 3,
                 children: [
-                  app.redirectUrl.isEmpty
-                      ? mono(l10n.bankNotSet, muted: true)
-                      : Text(
-                          app.redirectUrl,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13).amount,
-                        ),
+                  Text(
+                    app.redirectUrl,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13).amount,
+                  ),
                   Text(
                     l10n.bankRedirectText,
                     style: TextStyle(
@@ -423,23 +422,18 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     TextAction(
-                      label: app.redirectUrl.isEmpty
-                          ? l10n.bankFill
-                          : l10n.commonEdit,
+                      label: l10n.commonEdit,
                       semanticLabel: l10n.commonLabelValue(
-                        app.redirectUrl.isEmpty
-                            ? l10n.bankFill
-                            : l10n.commonEdit,
+                        l10n.commonEdit,
                         l10n.bankRedirect,
                       ),
                       onTap: () => _editRedirect(app),
                     ),
-                    if (app.redirectUrl.isNotEmpty)
-                      TextAction(
-                        label: _copied ? l10n.bankCopied : l10n.bankCopy,
-                        icon: _copied ? PcIcons.check : PcIcons.note,
-                        onTap: () => _copy(app.redirectUrl),
-                      ),
+                    TextAction(
+                      label: _copied ? l10n.bankCopied : l10n.bankCopy,
+                      icon: _copied ? PcIcons.check : PcIcons.note,
+                      onTap: () => _copy(app.redirectUrl),
+                    ),
                   ],
                 ),
               ],

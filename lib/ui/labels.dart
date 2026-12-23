@@ -872,7 +872,6 @@ abstract final class BankLabels {
     if (app.id.trim().isEmpty && app.pem.isEmpty) return l10n.bankAppNotSet;
     if (app.key == null) return l10n.bankAppNoKey;
     if (app.id.trim().isEmpty) return l10n.bankAppNoId;
-    if (app.redirectUrl.trim().isEmpty) return l10n.bankAppNoRedirect;
     return l10n.bankAppReady(switch (app.environment) {
       BankEnvironment.sandbox => l10n.bankSandbox,
       BankEnvironment.production => l10n.bankProduction,

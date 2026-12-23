@@ -73,6 +73,18 @@ String? maskIban(String? iban) {
   _ => ('Compte courant', 'cash'),
 };
 
+/// Where a bank sends the browser back unless the user chose elsewhere: to
+/// this device. Users declare it to Enable Banking as it is, so changing it
+/// breaks the applications already set.
+const localBankReturn = 'http://localhost:47801/bank';
+
+/// Whether an authorisation comes back to this device, which can then wait for
+/// it by itself.
+bool isLocalReturn(Uri uri) =>
+    uri.scheme == 'http' &&
+    uri.hasPort &&
+    (uri.host == 'localhost' || uri.host == '127.0.0.1');
+
 /// The application this device signs its requests to the aggregator with.
 /// Kept on this device only: the private key is never journaled, so never
 /// shared, backed up or kept in the history.
@@ -81,7 +93,7 @@ class BankAppSettings {
     this.id = '',
     this.pem = '',
     this.keyName = '',
-    this.redirectUrl = '',
+    this.redirectUrl = localBankReturn,
     this.environment,
     this.checkedAt,
   });
@@ -91,7 +103,10 @@ class BankAppSettings {
         id: json['id'] as String? ?? '',
         pem: json['pem'] as String? ?? '',
         keyName: json['keyName'] as String? ?? '',
-        redirectUrl: json['redirectUrl'] as String? ?? '',
+        redirectUrl: switch (json['redirectUrl']) {
+          final String url when url.trim().isNotEmpty => url,
+          _ => localBankReturn,
+        },
         environment: BankEnvironment.values
             .where((e) => e.name == json['environment'])
             .firstOrNull,
@@ -118,8 +133,7 @@ class BankAppSettings {
   }
 
   /// Everything a request needs is there.
-  bool get complete =>
-      id.trim().isNotEmpty && key != null && redirectUrl.trim().isNotEmpty;
+  bool get complete => id.trim().isNotEmpty && key != null;
 
   BankAppSettings copyWith({
     String? id,

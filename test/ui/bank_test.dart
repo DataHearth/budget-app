@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/bank_return.dart';
 import 'package:pecule/app/bank_sync.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
@@ -73,11 +74,15 @@ Future<String> _connected(
 void main() {
   late FakeBankApi api;
   late List<Uri> opened;
+  late List<(Uri, String)> waited;
+  late List<FakeBankReturn> backs;
   late BudgetRepository repo;
 
   setUp(() {
     api = FakeBankApi();
     opened = [];
+    waited = [];
+    backs = [];
   });
 
   List<Override> overrides() => [
@@ -108,7 +113,8 @@ void main() {
 
       await tapOn(tester, find.text(l10n.bankConfigure));
       expect(find.text(l10n.bankAppIntro), findsOneWidget);
-      expect(find.text(l10n.bankNotSet), findsNWidgets(2));
+      expect(find.text(l10n.bankNotSet), findsOneWidget);
+      expect(find.text(localBankReturn), findsOneWidget);
       await tapOn(tester, find.text(l10n.bankTest));
       expect(find.text(l10n.bankIncomplete), findsOneWidget);
       expect(api.calls, isEmpty);
@@ -130,10 +136,10 @@ void main() {
 
       await tapOn(
         tester,
-        find.bySemanticsLabel('${l10n.bankFill} : ${l10n.bankRedirect}'),
+        find.bySemanticsLabel('${l10n.commonEdit} : ${l10n.bankRedirect}'),
       );
       await tester.enterText(
-        _field(l10n.bankRedirectHint),
+        find.byType(TextField),
         'http://example.org/retour',
       );
       await tapOn(tester, find.text(l10n.commonSave));
@@ -499,6 +505,45 @@ void main() {
       await _connected(r);
     },
     overrides: overrides(),
+  );
+
+  testApp(
+    'the browser coming back to this device finishes the consent',
+    _phone,
+    (tester) async {
+      await openBank(tester);
+      await tapOn(tester, find.text(l10n.bankAddBank).first);
+      await tapOn(tester, find.text('Banque Populaire'));
+      await tapOn(tester, find.text(l10n.commonContinue));
+      await tapOn(tester, find.text('Continuer vers Banque Populaire'));
+      expect(api.lastRedirect, localBankReturn);
+      expect(waited, [(Uri.parse(localBankReturn), api.lastState)]);
+      expect(find.textContaining(l10n.bankReturnAlone), findsOneWidget);
+
+      // Given up, then started again: a new wait.
+      await tapOn(tester, find.text(l10n.commonCancel));
+      expect(backs.single.closed, isTrue);
+      await tapOn(tester, find.text('Continuer vers Banque Populaire'));
+      expect(backs.length, 2);
+
+      backs.last.comeBack(
+        Uri.parse('/bank?code=code-ok&state=${api.lastState}'),
+      );
+      await settle(tester);
+      expect(find.text(l10n.bankMapTitle), findsOneWidget);
+      expect(backs.last.closed, isTrue);
+    },
+    prepare: (r) => r.saveBankApp(
+      BankAppSettings(id: testBankApp.id, pem: testPem, keyName: 'pecule.pem'),
+    ),
+    overrides: [
+      ...overrides(),
+      bankReturnProvider.overrideWithValue((redirect, {required state}) async {
+        waited.add((redirect, state));
+        backs.add(FakeBankReturn());
+        return backs.last;
+      }),
+    ],
   );
 
   testApp(

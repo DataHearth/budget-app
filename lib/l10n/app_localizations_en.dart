@@ -942,7 +942,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankNotConfiguredText =>
-      'To reach a bank, Pécule goes through your own Enable Banking application. First fill in its ID, its private key and its redirect URL.';
+      'To reach a bank, Pécule goes through your own Enable Banking application. First fill in its ID and its private key.';
 
   @override
   String get bankConfigure => 'Set up Enable Banking';
@@ -986,14 +986,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankRedirect => 'Redirect URL';
 
   @override
-  String get bankRedirectHint => 'https://example.com/back';
-
-  @override
   String get bankRedirectText =>
-      'An address declared among the redirect URLs of your application. After you authorize access, the bank sends you back there: you then paste that address into Pécule.';
+      'To declare as it is among the redirect URLs of your Enable Banking application. The suggested one leads back to this device: Pécule gets the answer of the bank without asking you anything. With another one, you copy the return address yourself.';
 
   @override
-  String get bankBadRedirect => 'Enter a full address, starting with https://.';
+  String get bankBadRedirect =>
+      'Enter a full address, starting with https://, or with http://localhost and a port.';
 
   @override
   String get bankCopy => 'Copy';
@@ -1046,8 +1044,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too many requests sent to Enable Banking: try again later.';
 
   @override
-  String get bankIncomplete =>
-      'Fill in the ID, the key and the redirect URL first.';
+  String get bankIncomplete => 'Fill in the ID and the key first.';
 
   @override
   String bankStepLine(int step, int steps) {
@@ -1103,6 +1100,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bankReturnText =>
       'Your bank then sends you back to your redirect URL. Copy the full address of that page and paste it here.';
+
+  @override
+  String get bankReturnAlone =>
+      'Pécule continues by itself as soon as your bank has answered. If your browser shows an error at the end, copy the full address of the page and paste it here.';
+
+  @override
+  String get bankPageGranted => 'Your bank has agreed';
+
+  @override
+  String get bankPageDenied => 'Access was not granted';
+
+  @override
+  String get bankPageBack => 'You can close this page and go back to Pécule.';
 
   @override
   String get bankReturnField => 'Return address';
@@ -1220,9 +1230,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankAppNoId => 'ID to fill in';
-
-  @override
-  String get bankAppNoRedirect => 'Redirect URL missing';
 
   @override
   String get bankAppNotTested => 'Not tested';

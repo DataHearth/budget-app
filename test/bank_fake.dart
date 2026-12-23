@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:pecule/app/bank_return.dart';
 import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/statement.dart';
@@ -17,6 +19,23 @@ final testBankApp = BankAppSettings(
   keyName: 'pecule.pem',
   redirectUrl: testRedirect,
 );
+
+/// Stands in for the browser that comes back to this device.
+class FakeBankReturn implements BankReturnListener {
+  final _back = Completer<Uri>();
+  var closed = false;
+
+  void comeBack(Uri address) => _back.complete(address);
+
+  @override
+  int get port => 47801;
+
+  @override
+  Future<Uri> get arrived => _back.future;
+
+  @override
+  Future<void> close() async => closed = true;
+}
 
 const testAccounts = [
   RemoteAccount(

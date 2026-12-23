@@ -14,6 +14,7 @@ import 'package:pecule/l10n/app_localizations_en.dart';
 import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/sync/pairing.dart';
 import 'package:pecule/ui/budgets/broken_device.dart';
+import 'package:pecule/ui/settings/lock.dart';
 import 'package:pecule/ui/ynab/ynab_screen.dart';
 import 'package:pecule/app/backup.dart';
 
@@ -89,7 +90,7 @@ const _phoneScreens = [
   ['More', 'Categories', 'Delete the group Charges fixes'],
   ['More', 'Payees and rules', 'EDF'],
   ['More', 'Display'],
-  ['More', 'Security', 'Lock the app'],
+  ['More', 'Security', 'Lock with a code'],
   ['More', 'Import and export'],
   ['More', 'About'],
 ];
@@ -334,18 +335,24 @@ void main() {
     demo: false,
   );
 
-  testApp(
-    'the lock',
-    _narrow,
-    locale: const Locale('en', 'US'),
-    biometrics: true,
-    prefs: {
-      'lock_salt': 'salt',
-      'lock_hash': lockDigest('2468', 'salt'),
-      'biometrics': 'false',
-    },
-    (tester) async => _expectEnglish(tester, const ['pécule']),
-  );
+  final code = {'lock_salt': 'salt', 'lock_hash': lockDigest('2468', 'salt')};
+  for (final (name, prefs) in [
+    ('a code', code),
+    ('biometrics', {'biometrics': 'true'}),
+    ('both', {...code, 'biometrics': 'true'}),
+  ]) {
+    testApp(
+      'the lock with $name',
+      _narrow,
+      locale: const Locale('en', 'US'),
+      biometrics: true,
+      prefs: prefs,
+      overrides: [
+        biometricPromptProvider.overrideWithValue((_) async => false),
+      ],
+      (tester) async => _expectEnglish(tester, const ['pécule']),
+    );
+  }
 
   testWidgets('the device whose database is broken', (tester) async {
     tester.view.physicalSize = _narrow;

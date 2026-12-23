@@ -6870,7 +6870,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLock.
   ///
   /// In fr, this message translates to:
-  /// **'Verrouiller l’application'**
+  /// **'Verrouiller par code'**
   String get settingsLock;
 
   /// No description provided for @settingsLockDesc.
@@ -6885,11 +6885,23 @@ abstract class AppLocalizations {
   /// **'Déverrouiller par biométrie'**
   String get settingsBiometrics;
 
-  /// No description provided for @settingsBiometricsDesc.
+  /// No description provided for @settingsLockBiometrics.
   ///
   /// In fr, this message translates to:
-  /// **'Empreinte ou visage, avec le code en secours.'**
-  String get settingsBiometricsDesc;
+  /// **'Verrouiller par biométrie'**
+  String get settingsLockBiometrics;
+
+  /// No description provided for @settingsLockBiometricsCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Empreinte ou visage d’abord, puis votre code en cas d’échec.'**
+  String get settingsLockBiometricsCode;
+
+  /// No description provided for @settingsLockBiometricsAlone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Empreinte ou visage, sans code à retenir. En cas d’échec, le code de votre appareil.'**
+  String get settingsLockBiometricsAlone;
 
   /// No description provided for @settingsBiometricsReason.
   ///
@@ -6978,7 +6990,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsRemoveCode.
   ///
   /// In fr, this message translates to:
-  /// **'Retirer le verrouillage'**
+  /// **'Retirer le code'**
   String get settingsRemoveCode;
 
   /// No description provided for @settingsRemoveCodeText.
@@ -7004,6 +7016,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Saisissez votre code pour continuer.'**
   String get settingsLockedText;
+
+  /// No description provided for @settingsLockedDevice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec votre empreinte, votre visage ou le code de votre appareil.'**
+  String get settingsLockedDevice;
+
+  /// No description provided for @settingsLockedRefused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pécule n’a pas pu vous reconnaître. Si votre appareil n’a plus de verrouillage d’écran, remettez-en un pour ouvrir votre budget.'**
+  String get settingsLockedRefused;
 
   /// No description provided for @settingsUnlock.
   ///

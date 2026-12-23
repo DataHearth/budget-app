@@ -226,10 +226,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ref.read(preferencesProvider.notifier).set(key, value);
 
   Future<void> _setBiometrics(bool on) async {
-    // Asked for at once: iOS asks the user to allow Face ID the first time.
-    if (on && !await ref.read(biometricPromptProvider)()) {
-      if (mounted) _show(l10n.settingsBiometricsFailed, ok: false);
-      return;
+    final alone = ref.read(prefsProvider).lockHash == null;
+    // Asked for at once when turned on: iOS asks the user to allow Face ID the
+    // first time. Turned off, the only lock of the app takes its owner.
+    if (on || alone) {
+      final known = await ref.read(biometricPromptProvider)(
+        on ? BiometricFallback.none : BiometricFallback.deviceLock,
+      );
+      if (!known) {
+        if (mounted) _show(l10n.settingsBiometricsFailed, ok: false);
+        return;
+      }
     }
     await _pref('biometrics', '$on');
   }
@@ -1226,8 +1233,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ];
       case SettingsSection.security:
-        final locked = prefs.lockHash != null;
-        final biometrics =
+        final hasCode = prefs.lockHash != null;
+        final enrolled =
             _touch && (ref.watch(biometricsEnrolledProvider).value ?? false);
         return [
           SettingsBlock(
@@ -1236,18 +1243,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ToggleRow(
                 label: l10n.settingsLock,
                 description: l10n.settingsLockDesc,
-                value: locked,
+                value: hasCode,
                 onChanged: (on) =>
                     on ? setLockCode(context) : removeLockCode(context),
               ),
-              if (locked && biometrics)
+              if (enrolled || (prefs.biometrics && !hasCode))
                 ToggleRow(
-                  label: l10n.settingsBiometrics,
-                  description: l10n.settingsBiometricsDesc,
+                  label: l10n.settingsLockBiometrics,
+                  description: hasCode
+                      ? l10n.settingsLockBiometricsCode
+                      : l10n.settingsLockBiometricsAlone,
                   value: prefs.biometrics,
                   onChanged: _setBiometrics,
                 ),
-              if (locked)
+              if (prefs.locks)
                 SettingRow(
                   label: l10n.settingsLockAfter,
                   description: l10n.settingsLockAfterDesc,

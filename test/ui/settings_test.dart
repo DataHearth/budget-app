@@ -988,52 +988,77 @@ void main() {
     },
   );
 
-  var asked = 0;
+  /// What was left to the user each time biometrics were asked for.
+  final asked = <BiometricFallback>[];
   late Future<bool> Function() biometrics;
-  setUp(() => asked = 0);
+  setUp(asked.clear);
   final biometricOverrides = [
-    biometricPromptProvider.overrideWithValue(() {
-      asked++;
+    biometricPromptProvider.overrideWithValue((fallback) {
+      asked.add(fallback);
       return biometrics();
     }),
   ];
+  bool on(WidgetTester tester, String label) =>
+      tester.widget<ToggleRow>(find.widgetWithText(ToggleRow, label)).value;
 
   testApp(
-    'biometrics are offered once the app locks, and tried when turned on',
+    'biometrics lock the app on their own, once they are recognised',
     _phone,
     (tester) async {
       await _open(tester, l10n.settingsSecurity);
-      expect(find.text(l10n.settingsBiometrics), findsNothing);
+      expect(find.text(l10n.settingsLockBiometricsAlone), findsOneWidget);
+      biometrics = () async => false;
+      await tapOn(tester, _toggle(l10n.settingsLockBiometrics));
+      expect(on(tester, l10n.settingsLockBiometrics), isFalse);
+      expect(find.text(l10n.settingsBiometricsFailed), findsOneWidget);
+      expect(find.text(l10n.settingsLockAfter), findsNothing);
+      biometrics = () async => true;
+      await tapOn(tester, _toggle(l10n.settingsLockBiometrics));
+      expect(on(tester, l10n.settingsLockBiometrics), isTrue);
+      expect(on(tester, l10n.settingsLock), isFalse);
+      expect(find.text(l10n.settingsLockAfter), findsOneWidget);
+      expect(asked, [BiometricFallback.none, BiometricFallback.none]);
+
+      // The only lock of the app does not go without its owner.
+      asked.clear();
+      biometrics = () async => false;
+      await tapOn(tester, _toggle(l10n.settingsLockBiometrics));
+      expect(on(tester, l10n.settingsLockBiometrics), isTrue);
+      biometrics = () async => true;
+      await tapOn(tester, _toggle(l10n.settingsLockBiometrics));
+      expect(on(tester, l10n.settingsLockBiometrics), isFalse);
+      expect(find.text(l10n.settingsLockAfter), findsNothing);
+      expect(asked, [
+        BiometricFallback.deviceLock,
+        BiometricFallback.deviceLock,
+      ]);
+    },
+    overrides: biometricOverrides,
+    biometrics: true,
+  );
+
+  testApp(
+    'the code and biometrics come and go without each other',
+    _phone,
+    (tester) async {
+      await _open(tester, l10n.settingsSecurity);
+      await tapOn(tester, _toggle(l10n.settingsLockBiometrics));
       await tapOn(tester, _toggle(l10n.settingsLock));
       await tester.enterText(_code(l10n.settingsCode), '1234');
       await tester.enterText(_code(l10n.settingsCodeAgain), '1234');
       await tapOn(tester, find.text(l10n.settingsCodeSave));
+      expect(on(tester, l10n.settingsLock), isTrue);
+      expect(on(tester, l10n.settingsLockBiometrics), isTrue);
+      expect(find.text(l10n.settingsLockBiometricsCode), findsOneWidget);
 
-      bool on() => tester
-          .widget<ToggleRow>(
-            find.widgetWithText(ToggleRow, l10n.settingsBiometrics),
-          )
-          .value;
-      expect(on(), isFalse);
-      biometrics = () async => false;
-      await tapOn(tester, _toggle(l10n.settingsBiometrics));
-      expect(on(), isFalse);
-      expect(find.text(l10n.settingsBiometricsFailed), findsOneWidget);
-      biometrics = () async => true;
-      await tapOn(tester, _toggle(l10n.settingsBiometrics));
-      expect(on(), isTrue);
-      expect(asked, 2);
-
-      // A new code does not bring them back on its own.
       await tapOn(tester, _toggle(l10n.settingsLock));
       await tester.enterText(_code(l10n.settingsCode), '1234');
       await tapOn(tester, find.text(l10n.commonRemove));
-      await tapOn(tester, _toggle(l10n.settingsLock));
-      await tester.enterText(_code(l10n.settingsCode), '1234');
-      await tester.enterText(_code(l10n.settingsCodeAgain), '1234');
-      await tapOn(tester, find.text(l10n.settingsCodeSave));
-      expect(on(), isFalse);
+      expect(on(tester, l10n.settingsLock), isFalse);
+      expect(on(tester, l10n.settingsLockBiometrics), isTrue);
+      expect(find.text(l10n.settingsLockAfter), findsOneWidget);
     },
+    prepare: (_) async => biometrics = () async => true,
     overrides: biometricOverrides,
     biometrics: true,
   );
@@ -1042,23 +1067,49 @@ void main() {
   final locked = {...code, 'lock_after': 'now', 'biometrics': 'true'};
 
   testApp(
-    'biometrics are not offered on a device without any',
+    'without any fingerprint left, the code opens the app and goes last',
     _phone,
     (tester) async {
       await tester.enterText(_code(l10n.settingsCode), '2468');
       await tapOn(tester, find.text(l10n.settingsUnlock));
       await _open(tester, l10n.settingsSecurity);
       expect(find.text(l10n.settingsLockAfter), findsOneWidget);
-      expect(find.text(l10n.settingsBiometrics), findsNothing);
+      expect(find.text(l10n.settingsLockBiometrics), findsNothing);
+
+      // Kept without the code, biometrics would lock the owner out.
+      await tapOn(tester, _toggle(l10n.settingsLock));
+      await tester.enterText(_code(l10n.settingsCode), '2468');
+      await tapOn(tester, find.text(l10n.commonRemove));
+      expect(find.text(l10n.settingsLockAfter), findsNothing);
     },
     prefs: locked,
-    overrides: [biometricPromptProvider.overrideWithValue(() async => false)],
+    overrides: [biometricPromptProvider.overrideWithValue((_) async => false)],
+  );
+
+  testApp(
+    'without a code, biometrics open the app, or the lock of the device',
+    _phone,
+    (tester) async {
+      expect(find.text(l10n.settingsLocked), findsOneWidget);
+      expect(find.byType(SecretField), findsNothing);
+      expect(find.text(l10n.settingsUseCode), findsNothing);
+      expect(asked, [BiometricFallback.deviceLock]);
+      expect(find.text(l10n.settingsLockedRefused), findsOneWidget);
+
+      biometrics = () async => true;
+      await tapOn(tester, find.text(l10n.settingsUnlock));
+      expect(find.text(l10n.settingsLocked), findsNothing);
+    },
+    prepare: (_) async => biometrics = () async => false,
+    prefs: {'biometrics': 'true', 'lock_after': 'now'},
+    overrides: biometricOverrides,
+    biometrics: true,
   );
 
   late Completer<bool> prompt;
 
   testApp(
-    'biometrics unlock, once per lock, with the code as the fallback',
+    'biometrics come first, once per lock, and the code when they fail',
     _phone,
     (tester) async {
       void go(List<AppLifecycleState> states) =>
@@ -1075,17 +1126,19 @@ void main() {
       ];
 
       // The sheet of the system only takes the focus away.
-      expect(asked, 1);
+      expect(asked, [BiometricFallback.code]);
+      expect(_code(l10n.settingsCode), findsNothing);
       go([AppLifecycleState.inactive]);
       prompt.complete(false);
       go([AppLifecycleState.resumed]);
       await settle(tester);
       expect(find.text(l10n.settingsLocked), findsOneWidget);
-      expect(asked, 1);
+      expect(_code(l10n.settingsCode), findsOneWidget);
+      expect(asked, hasLength(1));
 
       prompt = Completer();
       await tapOn(tester, find.text(l10n.settingsBiometrics));
-      expect(asked, 2);
+      expect(asked, hasLength(2));
       prompt.complete(true);
       await settle(tester);
       expect(find.text(l10n.settingsLocked), findsNothing);
@@ -1095,19 +1148,21 @@ void main() {
       go([...leave, ...comeBack]);
       await settle(tester);
       expect(find.text(l10n.settingsLocked), findsOneWidget);
-      expect(asked, 3);
+      expect(asked, hasLength(3));
       go(leave);
       prompt.complete(true);
       await settle(tester);
       go(comeBack);
       await settle(tester);
       expect(find.text(l10n.settingsLocked), findsNothing);
-      expect(asked, 3);
+      expect(asked, hasLength(3));
 
       prompt = Completer();
       go([...leave, ...comeBack]);
       await settle(tester);
-      expect(asked, 4);
+      expect(asked, hasLength(4));
+      expect(_code(l10n.settingsCode), findsNothing);
+      await tapOn(tester, find.text(l10n.settingsUseCode));
       await tester.enterText(_code(l10n.settingsCode), '2468');
       await tapOn(tester, find.text(l10n.settingsUnlock));
       expect(find.text(l10n.settingsLocked), findsNothing);
@@ -1172,7 +1227,7 @@ void main() {
       await tapOn(tester, find.text('Réglages'));
       await tapOn(tester, find.text(l10n.settingsSecurity).first);
       expect(find.text(l10n.settingsLockAfter), findsOneWidget);
-      expect(find.text(l10n.settingsBiometrics), findsNothing);
+      expect(find.text(l10n.settingsLockBiometrics), findsNothing);
       expect(find.text(l10n.settingsHideInSwitcher), findsNothing);
     },
     platform: TargetPlatform.linux,

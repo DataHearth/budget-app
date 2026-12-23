@@ -25,7 +25,19 @@ final biometricsEnrolledProvider = FutureProvider.autoDispose<bool>(
       (await LocalAuthentication().getAvailableBiometrics()).isNotEmpty,
 );
 
-Future<bool> _askBiometrics() async {
+/// What is left to the user whose fingerprint or face is not recognised.
+enum BiometricFallback {
+  /// The code of the app.
+  code,
+
+  /// The screen lock of the device: without a code, an injured finger or a
+  /// broken sensor would otherwise keep the budget shut for good.
+  deviceLock,
+
+  none,
+}
+
+Future<bool> _askBiometrics(BiometricFallback fallback) async {
   try {
     return await LocalAuthentication().authenticate(
       localizedReason: l10n.settingsBiometricsReason,
@@ -33,11 +45,21 @@ Future<bool> _askBiometrics() async {
         AndroidAuthMessages(
           signInTitle: l10n.settingsLocked,
           signInHint: l10n.settingsBiometricsHint,
-          cancelButton: l10n.settingsUseCode,
+          cancelButton: fallback == BiometricFallback.code
+              ? l10n.settingsUseCode
+              : l10n.commonCancel,
         ),
-        IOSAuthMessages(localizedFallbackTitle: l10n.settingsUseCode),
+        IOSAuthMessages(
+          localizedFallbackTitle: switch (fallback) {
+            BiometricFallback.code => l10n.settingsUseCode,
+            // The words of the system.
+            BiometricFallback.deviceLock => null,
+            // Empty hides the button.
+            BiometricFallback.none => '',
+          },
+        ),
       ],
-      biometricOnly: true,
+      biometricOnly: fallback != BiometricFallback.deviceLock,
       sensitiveTransaction: false,
     );
   } on LocalAuthException {
@@ -46,14 +68,15 @@ Future<bool> _askBiometrics() async {
   }
 }
 
-/// Asks for a fingerprint or a face; false unless it is the owner's.
+/// Asks for a fingerprint or a face; false unless the owner is recognised.
 /// Overridden in tests.
-final biometricPromptProvider = Provider<Future<bool> Function()>(
-  (ref) => _askBiometrics,
-);
+final biometricPromptProvider =
+    Provider<Future<bool> Function(BiometricFallback fallback)>(
+      (ref) => _askBiometrics,
+    );
 
 /// Holds [child] behind the lock screen while the app is locked: at launch
-/// when a code is set, and when it comes back after staying away longer
+/// when a lock is set, and when it comes back after staying away longer
 /// than the delay chosen. [child] keeps its state meanwhile. Opening another
 /// budget changes nothing to it: [AppLock] outlives the gate.
 ///
@@ -77,7 +100,7 @@ class _LockGateState extends ConsumerState<LockGate> {
   @override
   void initState() {
     super.initState();
-    _lock.locked ??= ref.read(prefsProvider).lockHash != null;
+    _lock.locked ??= ref.read(prefsProvider).locks;
     _lifecycle = AppLifecycleListener(onHide: _leave, onResume: _comeBack);
   }
 
@@ -90,7 +113,7 @@ class _LockGateState extends ConsumerState<LockGate> {
   void _leave() {
     // Once locked, time away changes nothing. Counting it would lock again
     // right after a biometric prompt that hid the app over the lock screen.
-    if (_locked || ref.read(prefsProvider).lockHash == null) return;
+    if (_locked || !ref.read(prefsProvider).locks) return;
     _lock.left = ref.read(clockProvider)();
   }
 
@@ -189,6 +212,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   final _code = TextEditingController();
   String? _error;
 
+  /// The fingerprint or the face did not open the app, or the user would
+  /// rather type the code.
+  bool _refused = false;
+
   @override
   void initState() {
     super.initState();
@@ -204,8 +231,16 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _ask() async {
-    final known = await ref.read(biometricPromptProvider)();
-    if (known && mounted) widget.onUnlock();
+    final hasCode = ref.read(prefsProvider).lockHash != null;
+    final known = await ref.read(biometricPromptProvider)(
+      hasCode ? BiometricFallback.code : BiometricFallback.deviceLock,
+    );
+    if (!mounted) return;
+    if (known) {
+      widget.onUnlock();
+    } else {
+      setState(() => _refused = true);
+    }
   }
 
   void _try() {
@@ -220,6 +255,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final prefs = ref.watch(prefsProvider);
+    final hasCode = prefs.lockHash != null;
+    final typing = hasCode && (_refused || !prefs.biometrics);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -255,23 +293,38 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                     ),
                   ),
                   Text(
-                    l10n.settingsLockedText,
+                    typing
+                        ? l10n.settingsLockedText
+                        : hasCode
+                        ? l10n.settingsBiometricsHint
+                        : _refused
+                        ? l10n.settingsLockedRefused
+                        : l10n.settingsLockedDevice,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: c.textSecondary),
                   ),
-                  SecretField(
-                    label: l10n.settingsCode,
-                    controller: _code,
-                    autofocus: true,
-                    error: _error,
-                    onSubmitted: (_) => _try(),
-                  ),
-                  PrimaryButton(label: l10n.settingsUnlock, onTap: _try),
-                  if (ref.watch(prefsProvider).biometrics)
-                    SecondaryButton(
-                      label: l10n.settingsBiometrics,
-                      onTap: _ask,
+                  if (typing) ...[
+                    SecretField(
+                      label: l10n.settingsCode,
+                      controller: _code,
+                      autofocus: true,
+                      error: _error,
+                      onSubmitted: (_) => _try(),
                     ),
+                    PrimaryButton(label: l10n.settingsUnlock, onTap: _try),
+                    if (prefs.biometrics)
+                      SecondaryButton(
+                        label: l10n.settingsBiometrics,
+                        onTap: _ask,
+                      ),
+                  ] else ...[
+                    PrimaryButton(label: l10n.settingsUnlock, onTap: _ask),
+                    if (hasCode)
+                      SecondaryButton(
+                        label: l10n.settingsUseCode,
+                        onTap: () => setState(() => _refused = true),
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -348,7 +401,7 @@ class SecretField extends StatelessWidget {
   }
 }
 
-/// Asks for a new code twice and turns the lock on with it.
+/// Asks for a new code twice and locks the app with it.
 Future<void> setLockCode(BuildContext context) {
   return showPanel(context, (context) => const _SetCode());
 }
@@ -435,7 +488,8 @@ class _SetCodeState extends ConsumerState<_SetCode> {
   }
 }
 
-/// Asks for the code, then turns the lock off.
+/// Asks for the code, then forgets it. Biometrics keep locking the app if
+/// they did.
 Future<void> removeLockCode(BuildContext context) {
   return showPanel(context, (context) => const _RemoveCode());
 }
@@ -463,9 +517,13 @@ class _RemoveCodeState extends ConsumerState<_RemoveCode> {
       return;
     }
     final prefs = ref.read(preferencesProvider.notifier);
+    // Nothing is enrolled any more: the code was all that opened the app.
+    if (ref.read(prefsProvider).biometrics &&
+        !await ref.read(biometricsEnrolledProvider.future)) {
+      await prefs.set('biometrics', null);
+    }
     await prefs.set('lock_hash', null);
     await prefs.set('lock_salt', null);
-    await prefs.set('biometrics', null);
     if (mounted) Navigator.of(context).pop();
   }
 

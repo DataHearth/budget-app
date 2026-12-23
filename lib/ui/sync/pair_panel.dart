@@ -61,7 +61,7 @@ class _PairPanelState extends ConsumerState<PairPanel>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final leaving =
         state == AppLifecycleState.hidden || state == AppLifecycleState.paused;
-    if (leaving && ref.read(prefsProvider).lockHash != null) _close();
+    if (leaving && ref.read(prefsProvider).locks) _close();
   }
 
   void _close([String? name]) {

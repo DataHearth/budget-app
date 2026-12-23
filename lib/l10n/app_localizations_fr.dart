@@ -4509,7 +4509,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsLocking => 'Verrouillage';
 
   @override
-  String get settingsLock => 'Verrouiller l’application';
+  String get settingsLock => 'Verrouiller par code';
 
   @override
   String get settingsLockDesc =>
@@ -4519,8 +4519,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsBiometrics => 'Déverrouiller par biométrie';
 
   @override
-  String get settingsBiometricsDesc =>
-      'Empreinte ou visage, avec le code en secours.';
+  String get settingsLockBiometrics => 'Verrouiller par biométrie';
+
+  @override
+  String get settingsLockBiometricsCode =>
+      'Empreinte ou visage d’abord, puis votre code en cas d’échec.';
+
+  @override
+  String get settingsLockBiometricsAlone =>
+      'Empreinte ou visage, sans code à retenir. En cas d’échec, le code de votre appareil.';
 
   @override
   String get settingsBiometricsReason => 'Pour ouvrir votre budget.';
@@ -4568,7 +4575,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsCodeSave => 'Verrouiller avec ce code';
 
   @override
-  String get settingsRemoveCode => 'Retirer le verrouillage';
+  String get settingsRemoveCode => 'Retirer le code';
 
   @override
   String get settingsRemoveCodeText => 'Saisissez votre code pour le retirer.';
@@ -4581,6 +4588,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsLockedText => 'Saisissez votre code pour continuer.';
+
+  @override
+  String get settingsLockedDevice =>
+      'Avec votre empreinte, votre visage ou le code de votre appareil.';
+
+  @override
+  String get settingsLockedRefused =>
+      'Pécule n’a pas pu vous reconnaître. Si votre appareil n’a plus de verrouillage d’écran, remettez-en un pour ouvrir votre budget.';
 
   @override
   String get settingsUnlock => 'Déverrouiller';

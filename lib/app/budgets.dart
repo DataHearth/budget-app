@@ -174,7 +174,7 @@ class Budgets extends ChangeNotifier {
       if (id == firstBudget && await _device.takePreferences(repo)) {
         // A code may have come with them after the app opened without one.
         final prefs = Preferences(await _device.preferences());
-        _lock.locked = prefs.lockHash != null;
+        _lock.locked = prefs.locks;
       }
       return (db: db, needsSetup: await repo.needsSetup(), problem: null);
     } catch (error) {

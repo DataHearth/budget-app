@@ -4497,7 +4497,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLocking => 'Lock';
 
   @override
-  String get settingsLock => 'Lock the app';
+  String get settingsLock => 'Lock with a code';
 
   @override
   String get settingsLockDesc =>
@@ -4507,8 +4507,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBiometrics => 'Unlock with biometrics';
 
   @override
-  String get settingsBiometricsDesc =>
-      'Fingerprint or face, with the code as a fallback.';
+  String get settingsLockBiometrics => 'Lock with biometrics';
+
+  @override
+  String get settingsLockBiometricsCode =>
+      'Fingerprint or face first, then your code if that fails.';
+
+  @override
+  String get settingsLockBiometricsAlone =>
+      'Fingerprint or face, with no code to remember. If that fails, the passcode of your device.';
 
   @override
   String get settingsBiometricsReason => 'To open your budget.';
@@ -4555,7 +4562,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCodeSave => 'Lock with this code';
 
   @override
-  String get settingsRemoveCode => 'Remove the lock';
+  String get settingsRemoveCode => 'Remove the code';
 
   @override
   String get settingsRemoveCodeText => 'Enter your code to remove it.';
@@ -4568,6 +4575,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLockedText => 'Enter your code to continue.';
+
+  @override
+  String get settingsLockedDevice =>
+      'With your fingerprint, your face or the passcode of your device.';
+
+  @override
+  String get settingsLockedRefused =>
+      'Pécule could not recognize you. If your device has no screen lock any more, set one again to open your budget.';
 
   @override
   String get settingsUnlock => 'Unlock';

@@ -75,14 +75,17 @@ class Preferences {
     null => null,
   };
 
-  /// SHA-256 of the lock code salted with [lockSalt]; null when the app
-  /// does not lock.
+  /// Whether the app locks: with a code, with [biometrics], or with both.
+  bool get locks => lockHash != null || biometrics;
+
+  /// SHA-256 of the lock code salted with [lockSalt]; null without a code.
   String? get lockHash => values['lock_hash'];
   String? get lockSalt => values['lock_salt'];
   LockAfter get lockAfter =>
       _pick(LockAfter.values, 'lock_after', LockAfter.minute);
 
-  /// A fingerprint or a face unlocks the app too.
+  /// A fingerprint or a face unlocks the app, before the code if there is
+  /// one.
   bool get biometrics => _flag('biometrics', false);
 
   /// Nothing of the budget shows in the list of open applications.

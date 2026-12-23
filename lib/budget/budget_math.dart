@@ -252,7 +252,8 @@ const duplicateWindow = 4;
 
 /// Separates from [rows] the pending bank lines that repeat a transaction
 /// entered by hand: same account, same amount, a few days apart at most.
-/// Each entered transaction answers for one bank line only.
+/// Each entered transaction answers for one bank line only. The order of
+/// [rows], which differs between devices, changes nothing to the pairs.
 (List<TransactionRow>, List<Duplicate>) splitDuplicates(
   List<TransactionRow> rows,
 ) {
@@ -260,7 +261,7 @@ const duplicateWindow = 4;
   final entered = [
     for (final t in rows)
       if (live(t) && !t.pending && t.bankLabel.isEmpty) t,
-  ];
+  ]..sort((a, b) => a.id.compareTo(b.id));
   final duplicates = <Duplicate>[];
   final taken = <String>{};
   final pending = rows.where((t) => live(t) && t.pending).toList()

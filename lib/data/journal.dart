@@ -9,12 +9,26 @@ import 'hlc.dart';
 
 /// Sets one field of one row. [value] is a string, an int, a bool or null.
 class Change {
-  const Change(this.entity, this.row, this.field, this.value);
+  const Change(
+    this.entity,
+    this.row,
+    this.field,
+    this.value, {
+    this.initial = false,
+  });
 
   final String entity;
   final String row;
   final String field;
   final Object? value;
+
+  /// Part of what a row starts with, which every device works out alike. When
+  /// it creates the row here, any other write of the field wins over it, on
+  /// any device and however old: made before the devices sync, this one knew
+  /// nothing of what was done elsewhere of the same row.
+  final bool initial;
+
+  Change asInitial() => Change(entity, row, field, value, initial: true);
 }
 
 /// The only way to write synced data: every change is appended to the journal
@@ -24,6 +38,10 @@ class Journal {
 
   static const _uuid = Uuid();
   static const _local = {'ops', 'batches', 'meta'};
+
+  /// Starts the batch of an operation that is [Change.initial]: it has to
+  /// travel with it, for every device to sort the operations alike.
+  static const _initial = 'initial:';
 
   final AppDatabase _db;
   final int Function() _now;
@@ -121,12 +139,14 @@ class Journal {
             ? true
             : await _read(table, column, change.row);
         clock = clock.send(_now());
+        final initial =
+            change.initial && born.contains((change.entity, change.row));
         await _db
             .into(_db.ops)
             .insert(
               OpsCompanion.insert(
                 id: clock.pack(),
-                batch: batchId,
+                batch: initial ? '$_initial$batchId' : batchId,
                 entity: change.entity,
                 row: change.row,
                 field: change.field,
@@ -141,7 +161,8 @@ class Journal {
   }
 
   /// Applies operations received from a paired device. For each field the
-  /// operation with the highest clock wins, whatever order they arrive in.
+  /// operation with the highest clock wins, whatever order they arrive in,
+  /// those that are [Change.initial] coming after all the others.
   Future<void> merge(List<Op> remote) async {
     if (remote.isEmpty) return;
     await _db.transaction(() async {
@@ -155,7 +176,7 @@ class Journal {
         fresh[op.id] = op.copyWith(prev: const Value(null));
         final fields = latest.putIfAbsent((op.entity, op.row), () => {});
         final other = fields[op.field];
-        if (other == null || op.id.compareTo(other.id) > 0) {
+        if (other == null || _beats(op, other)) {
           fields[op.field] = op;
         }
       }
@@ -180,6 +201,18 @@ class Journal {
     });
   }
 
+  static bool _beats(Op a, Op b) {
+    final initial = a.batch.startsWith(_initial);
+    return initial == b.batch.startsWith(_initial)
+        ? a.id.compareTo(b.id) > 0
+        : !initial;
+  }
+
+  /// [_beats] in SQL.
+  static String _rank(String op) => '(${_isChange(op)}, $op.id)';
+  static String _isChange(String op) =>
+      "substr($op.batch, 1, ${_initial.length}) <> '$_initial'";
+
   /// Which of [ids] the journal holds.
   Future<Set<String>> _heldAmong(List<String> ids) async {
     final found = await _db
@@ -191,14 +224,15 @@ class Journal {
     return {for (final r in found) r.read<String>('id')};
   }
 
-  /// Which of the operations [ids] a later one on the same field beats.
+  /// Which of the operations [ids] another one on the same field beats.
   Future<Set<String>> _beatenAmong(List<String> ids) async {
     final found = await _db
         .customSelect(
           'SELECT o.id AS id FROM ops o '
           'WHERE o.id IN (SELECT value FROM json_each(?)) AND EXISTS ('
           'SELECT 1 FROM ops n WHERE n.entity = o.entity '
-          'AND n."row" = o."row" AND n.field = o.field AND n.id > o.id)',
+          'AND n."row" = o."row" AND n.field = o.field '
+          'AND ${_rank('n')} > ${_rank('o')})',
           variables: [Variable.withString(jsonEncode(ids))],
         )
         .get();
@@ -239,6 +273,41 @@ class Journal {
     };
   }
 
+  /// Which of the transactions [a] and [b] was deleted, or brought to life,
+  /// last.
+  Future<String> lastSet(String a, String b) => _pick([
+    a,
+    b,
+  ], "field = 'deleted' ORDER BY ${_isChange('ops')} DESC, id DESC");
+
+  /// Which of the transactions [a] and [b] was created first.
+  Future<String> older(String a, String b) => _pick([a, b], '1 ORDER BY id');
+
+  Future<String> _pick(List<String> rows, String how) async {
+    final found = await _db
+        .customSelect(
+          "SELECT \"row\" AS r FROM ops WHERE entity = 'transactions' "
+          'AND "row" IN (?, ?) AND $how LIMIT 1',
+          variables: [for (final r in rows) Variable.withString(r)],
+        )
+        .getSingleOrNull();
+    return found?.read<String>('r') ?? rows.first;
+  }
+
+  /// Whether transaction [row] ever was a transfer to [other].
+  Future<bool> held(String row, String other) async =>
+      await (_db.select(_db.ops)
+            ..where(
+              (o) =>
+                  o.entity.equals('transactions') &
+                  o.row.equals(row) &
+                  o.field.equals('transfer_id') &
+                  o.value.equals(jsonEncode(other)),
+            )
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
+
   static const _nodeFrom = Hlc.nodeOffset + 1;
   static const _nodeOf = 'substr(id, $_nodeFrom)';
 
@@ -273,7 +342,7 @@ class Journal {
 
   /// How many actions of a user the operations of [countAfter] make up.
   Future<int> batchesAfter(VersionVector known) =>
-      _count('DISTINCT batch', known);
+      _count("DISTINCT replace(batch, '$_initial', '')", known);
 
   Future<int> _count(String what, VersionVector known) async {
     final (where, variables) = await _beyond(known);
@@ -319,7 +388,7 @@ class Journal {
     final ops =
         await (_db.select(_db.ops)..where(
               (o) =>
-                  o.batch.equals(batch.id) &
+                  o.batch.isIn([batch.id, '$_initial${batch.id}']) &
                   o.entity.equals(entity) &
                   o.field.equals(field),
             ))
@@ -341,16 +410,20 @@ class Journal {
         .customSelect(
           'SELECT o.*, EXISTS ('
           'SELECT 1 FROM ops n WHERE n.entity = o.entity '
-          'AND n."row" = o."row" AND n.field = o.field AND n.id > o.id '
+          'AND n."row" = o."row" AND n.field = o.field '
+          'AND ${_rank('n')} > ${_rank('o')} '
           'AND substr(n.id, $_nodeFrom) <> substr(o.id, $_nodeFrom) '
           'AND n.value <> o.value) AS overtaken, ('
           'SELECT CASE WHEN substr(p.id, $_nodeFrom) <> '
           'substr(o.id, $_nodeFrom) AND p.value <> o.value THEN p.value END '
           'FROM ops p WHERE p.entity = o.entity '
           'AND p."row" = o."row" AND p.field = o.field AND p.id < o.id '
-          'ORDER BY p.id DESC LIMIT 1) AS elsewhere '
-          'FROM ops o WHERE o.batch = ? ORDER BY o.id DESC',
-          variables: [Variable.withString(batch.id)],
+          'ORDER BY ${_isChange('p')} DESC, p.id DESC LIMIT 1) AS elsewhere '
+          'FROM ops o WHERE o.batch IN (?, ?) ORDER BY o.id DESC',
+          variables: [
+            Variable.withString(batch.id),
+            Variable.withString('$_initial${batch.id}'),
+          ],
         )
         .get();
     await _db.transaction(() async {

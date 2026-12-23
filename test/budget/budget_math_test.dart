@@ -345,6 +345,25 @@ void main() {
     expect(kept.map((t) => t.id), ['entered', 'old', 'other', 'b']);
   });
 
+  test('the pairs do not depend on the order the rows were written in', () {
+    TransactionRow sent(String date, String id) => _txn(
+      date,
+      -480,
+      id: id,
+    ).copyWith(pending: true, bankLabel: 'CB BOULANGERIE');
+    // Two days away from the first line, both of them.
+    final rows = [
+      _txn('2026-12-08', -480, id: 'before'),
+      _txn('2026-12-12', -480, id: 'after'),
+      sent('2026-12-10', 'a'),
+      sent('2026-12-16', 'b'),
+    ];
+    List<(String, String)> pairs(Iterable<TransactionRow> rows) => [
+      for (final d in splitDuplicates([...rows]).$2) (d.bank.id, d.entered.id),
+    ]..sort((x, y) => x.$1.compareTo(y.$1));
+    expect(pairs(rows), pairs(rows.reversed));
+  });
+
   test('bank lines of one day wait in an order their ids do not change', () {
     List<String> order(List<String> ids) {
       TransactionRow line(String id, String label, int amount) => _txn(

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/budget/payees.dart';
 import 'package:pecule/budget/schedule.dart';
+import 'package:pecule/budget/split.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/budget_sync_store.dart';
@@ -466,9 +467,11 @@ void main() {
         await _exchange(a, b);
         await _expectSame(devices);
 
-        // The projection is what the journal says: the latest of each field.
+        // The projection is what the journal says: the latest of each field,
+        // what a row started with coming before any change.
+        String rank(Op o) => '${o.batch.startsWith('initial:') ? 0 : 1}${o.id}';
         final ops = await a.ops()
-          ..sort((x, y) => x.id.compareTo(y.id));
+          ..sort((x, y) => rank(x).compareTo(rank(y)));
         final latest = {
           for (final o in ops) (o.entity, o.row, o.field): jsonDecode(o.value),
         };
@@ -742,6 +745,377 @@ void main() {
         expect(await a.live(), isEmpty);
       },
     );
+  });
+
+  group('one budget out of actions taken apart', () {
+    late String current, savings, food, fun;
+
+    setUp(() async {
+      current = await a.repo.createAccount(
+        'Courant',
+        kind: 'cash',
+        balance: 100000,
+        today: DateTime(2026, 12, 1),
+      );
+      savings = await a.repo.createAccount('Livret', kind: 'cash');
+      final group = await a.repo.createGroup('Quotidien', position: 0);
+      food = await a.repo.createCategory(
+        'Courses',
+        groupId: group,
+        position: 0,
+      );
+      fun = await a.repo.createCategory('Loisirs', groupId: group, position: 1);
+      await _exchange(a, b);
+    });
+
+    Future<TransactionRow> save(
+      _Device d, {
+      int amount = -10000,
+      String date = '2026-12-10',
+      String payee = 'Marché',
+      String memo = '',
+      String? to,
+      String? category,
+      List<SplitShare>? split,
+      TransactionRow? existing,
+    }) async => d.transaction(
+      await d.repo.saveTransaction(
+        TransactionInput(
+          accountId: current,
+          date: date,
+          amount: amount,
+          payee: payee,
+          memo: memo,
+          transferAccountId: to,
+          categoryId: category,
+          split: split,
+        ),
+        existing: existing,
+      ),
+    );
+
+    Future<void> read(_Device d, List<StatementLine> lines) async {
+      final data = await d.repo.load();
+      final account = data.accounts.singleWhere((x) => x.id == current);
+      await d.repo.importStatement(
+        account,
+        classifyLines(lines, current, [
+          ...data.transactions,
+          for (final x in data.duplicates) x.bank,
+        ], rejectedStay: true),
+        pending: true,
+      );
+    }
+
+    /// What each account holds, the same on both devices, once they agree and
+    /// have nothing left to tell each other.
+    Future<Map<String, int>> agree() async {
+      await _exchange(a, b);
+      await _exchange(a, b);
+      await _expectSame([a, b]);
+      final (one, two) = (await a.repo.load(), await b.repo.load());
+      final balances = accountBalances(one);
+      expect(accountBalances(two), balances);
+      // The categories and « à attribuer » hold what the accounts do.
+      final budget = computeBudget(one, const Month(2027, 1));
+      expect(
+        budget.toAssign + budget.available,
+        balances.values.fold(0, (sum, x) => sum + x),
+      );
+      return balances;
+    }
+
+    test('a line read late leaves alone what was made of it', () async {
+      final lines = [
+        _line('CB CAFE', amount: -450),
+        _line('CB DOUBLE', amount: -999),
+      ];
+      await read(a, lines);
+      final all = await a.live();
+      final coffee = all.singleWhere((t) => t.bankLabel == 'CB CAFE');
+      final twice = all.singleWhere((t) => t.bankLabel == 'CB DOUBLE');
+      await save(
+        a,
+        amount: -450,
+        date: coffee.date!,
+        payee: 'Café du coin',
+        memo: 'avec Sam',
+        category: food,
+        existing: coffee,
+      );
+      await a.repo.approve([coffee]);
+      await a.repo.reject([twice]);
+
+      await read(b, lines);
+      expect((await agree())[current], 99550);
+      final row = await b.transaction(coffee.id);
+      expect(
+        (row.payee, row.memo, row.pending, row.categoryId, row.deleted),
+        ('Café du coin', 'avec Sam', false, food, false),
+      );
+      expect((await b.transaction(twice.id)).deleted, isTrue);
+      // The bank says the same again on the next read.
+      await read(b, lines);
+      expect((await agree())[current], 99550);
+    });
+
+    test('a line the user brings back from a file is back', () async {
+      final line = _line('CB CAFE', amount: -450);
+      await read(a, [line]);
+      await a.repo.reject([
+        (await a.live()).singleWhere((t) => t.bankLabel == 'CB CAFE'),
+      ]);
+      await _exchange(a, b);
+      final account = (await b.db.select(b.db.accounts).get()).singleWhere(
+        (x) => x.id == current,
+      );
+      await b.repo.importStatement(
+        account,
+        classifyLines([line], current, await b.live()),
+        pending: false,
+      );
+      expect((await agree())[current], 99550);
+    });
+
+    test('an occurrence entered late does too', () async {
+      for (final (payee, amount) in [('Elec', -5000), ('Gym', -700)]) {
+        await a.repo.saveScheduled(
+          TransactionInput(
+            accountId: current,
+            date: '2026-12-19',
+            amount: amount,
+            payee: payee,
+          ),
+          every: Repeat.month,
+          today: DateTime(2026, 12, 18),
+        );
+      }
+      await _exchange(a, b);
+      final today = DateTime(2026, 12, 20);
+      await a.repo.enterDue(today);
+      final power = (await a.live()).singleWhere((t) => t.payee == 'Elec');
+      await save(
+        a,
+        amount: -6321,
+        date: power.date!,
+        payee: 'Elec',
+        memo: 'relevé',
+        existing: power,
+      );
+      await a.repo.deleteTransactions([
+        (await a.live()).singleWhere((t) => t.payee == 'Gym'),
+      ]);
+      expect(await b.repo.enterDue(today), 2);
+      expect((await agree())[current], 100000 - 6321);
+      final row = await b.transaction(power.id);
+      expect((row.amount, row.memo), (-6321, 'relevé'));
+
+      // Undoing it there still takes both back.
+      expect(await b.repo.undo(), isTrue);
+      expect((await agree())[current], 100000);
+      // Entered again since this device knows it was taken back.
+      expect(await b.repo.enterDue(today), 2);
+      expect((await b.live()).where((t) => t.payee == 'Gym'), hasLength(1));
+    });
+
+    test('a line confirms on one what it adds on the other', () async {
+      await save(a, amount: -450, date: '2026-12-13', payee: 'Café');
+      // Twice the same payment, one of them entered by hand.
+      final lines = [
+        _line('CB CAFE', amount: -450),
+        _line('CB CAFE', amount: -450),
+      ];
+      await read(a, lines);
+      await read(b, lines);
+      expect((await agree())[current], 99100);
+      for (final d in [a, b]) {
+        await read(d, lines);
+      }
+      expect((await agree())[current], 99100);
+      // A third one is another payment.
+      for (final d in [b, a]) {
+        await read(d, [...lines, lines.first]);
+      }
+      expect((await agree())[current], 98650);
+    });
+
+    group('a transfer', () {
+      late TransactionRow opened;
+
+      setUp(() async {
+        opened = await save(a, to: savings);
+        await _exchange(a, b);
+        opened = await a.transaction(opened.id);
+      });
+
+      test('changed while its form was open keeps both halves alike', () async {
+        await save(
+          b,
+          amount: -20000,
+          date: '2026-12-11',
+          to: savings,
+          existing: await b.transaction(opened.id),
+        );
+        await _exchange(a, b);
+        await save(a, memo: 'note', to: savings, existing: opened);
+        expect(await agree(), {current: 80000, savings: 20000});
+        final own = await a.transaction(opened.id);
+        final other = await a.transaction(own.transferId!);
+        expect((own.memo, own.date), ('note', '2026-12-11'));
+        expect((other.memo, other.date), ('note', '2026-12-11'));
+      });
+
+      test('rejected goes away whole', () async {
+        await b.repo.reject([await b.transaction(opened.id)]);
+        expect(await b.live(), hasLength(1), reason: 'the opening balance');
+        expect(await agree(), {current: 100000});
+      });
+
+      test('taken apart while its form was open stays so', () async {
+        await save(b, category: food, existing: await b.transaction(opened.id));
+        await _exchange(a, b);
+        await save(a, memo: 'note', to: savings, existing: opened);
+        expect((await agree())[savings], isNull);
+        expect((await a.transaction(opened.id)).categoryId, food);
+      });
+
+      test('deleted while its form was open comes back whole', () async {
+        await b.repo.deleteTransactions([await b.transaction(opened.id)]);
+        await _exchange(a, b);
+        await save(a, memo: 'note', to: savings, existing: opened);
+        expect(await agree(), {current: 90000, savings: 10000});
+      });
+
+      test('made while the form was open follows it', () async {
+        final spent = await save(a);
+        await _exchange(a, b);
+        await save(b, to: savings, existing: await b.transaction(spent.id));
+        await _exchange(a, b);
+        await save(a, amount: -3000, existing: spent);
+        expect(await agree(), {current: 87000, savings: 13000});
+      });
+
+      test('with an account that is gone stays as it is', () async {
+        final account = (await b.db.select(b.db.accounts).get()).singleWhere(
+          (x) => x.id == savings,
+        );
+        await b.repo.deleteAccount(account);
+        await a.repo.setFlag([opened], 'red');
+        await _exchange(a, b);
+        await _exchange(a, b);
+        await _expectSame([a, b]);
+        expect((await a.transaction(opened.id)).deleted, isFalse);
+      });
+    });
+
+    group('an expense made a transfer on one device', () {
+      late TransactionRow spent;
+      late TransactionRow mirrored;
+
+      setUp(() async {
+        spent = await save(a);
+        await _exchange(a, b);
+        mirrored = await b.transaction(spent.id);
+      });
+
+      test('and deleted on the other after that is gone', () async {
+        await save(b, to: savings, existing: mirrored);
+        await a.repo.deleteTransactions([spent]);
+        final balances = await agree();
+        expect(balances, {current: 100000});
+        // Taking the deletion back brings both halves.
+        expect(await a.repo.undo(), isTrue);
+        expect(await agree(), {current: 90000, savings: 10000});
+      });
+
+      test('and deleted on the other before that is a transfer', () async {
+        await a.repo.deleteTransactions([spent]);
+        await save(b, to: savings, existing: mirrored);
+        expect(await agree(), {current: 90000, savings: 10000});
+      });
+
+      test('and whose creation is undone is gone', () async {
+        await save(b, to: savings, existing: mirrored);
+        await _exchange(a, b);
+        await a.repo.undo();
+        expect(await agree(), {current: 100000});
+      });
+
+      for (final amountFirst in [true, false]) {
+        test('and whose amount changes on the other '
+            '${amountFirst ? 'before' : 'after'} that has it', () async {
+          Future<void> change() => save(a, amount: -25000, existing: spent);
+          if (amountFirst) await change();
+          await save(b, to: savings, existing: mirrored);
+          if (!amountFirst) await change();
+          expect(await agree(), {current: 75000, savings: 25000});
+        });
+      }
+
+      test('and filed on the other counts once', () async {
+        for (final split in [null, true]) {
+          final row = await save(a, payee: 'Autre');
+          await _exchange(a, b);
+          await save(b, to: savings, existing: await b.transaction(row.id));
+          if (split == null) {
+            await a.repo.categorize(
+              row,
+              category: (await a.db.select(a.db.categories).get()).first,
+            );
+          } else {
+            await a.repo.splitTransaction(row, [
+              (categoryId: food, amount: -4000),
+              (categoryId: fun, amount: -6000),
+            ]);
+          }
+          await agree();
+        }
+      });
+    });
+
+    test('an amount and its shares changed apart still add up', () async {
+      final shared = await save(
+        a,
+        split: [
+          (categoryId: food, amount: -5000),
+          (categoryId: fun, amount: -5000),
+        ],
+      );
+      await _exchange(a, b);
+      await save(a, amount: -12000, existing: shared);
+      await b.repo.splitTransaction(await b.transaction(shared.id), [
+        (categoryId: food, amount: -2000),
+        (categoryId: fun, amount: -8000),
+      ]);
+      expect((await agree())[current], 88000);
+      final row = await a.transaction(shared.id);
+      expect(row.amount, -12000);
+      expect(row.splitShares.map((s) => s.amount), [-2000, -10000]);
+    });
+
+    test('an amount changed while its shares were being typed', () async {
+      final opened = await save(
+        a,
+        split: [
+          (categoryId: food, amount: -5000),
+          (categoryId: fun, amount: -5000),
+        ],
+      );
+      await _exchange(a, b);
+      await save(b, amount: -12000, existing: await b.transaction(opened.id));
+      await _exchange(a, b);
+      await save(
+        a,
+        split: [
+          (categoryId: food, amount: -1000),
+          (categoryId: fun, amount: -9000),
+        ],
+        existing: opened,
+      );
+      final row = await a.transaction(opened.id);
+      expect(row.splitShares.fold(0, (sum, s) => sum + s.amount), row.amount);
+      await agree();
+    });
   });
 
   group('a budget received in part', () {

@@ -828,6 +828,10 @@ class BudgetRepository {
 
   /// The changes that record [input] as transaction [id], along with the
   /// other half of a transfer, created as [mirrorId] when given.
+  ///
+  /// [existing] is the transaction as the user saw it: only what they changed
+  /// is written, over what another device may have made of it since. The other
+  /// half then follows what the transaction holds once saved.
   Future<List<Change>> _transactionChanges(
     String id,
     TransactionInput input,
@@ -838,16 +842,16 @@ class BudgetRepository {
     AccountRow? account(String? id) =>
         accounts.where((a) => a.id == id).firstOrNull;
     final other = account(input.transferAccountId);
-    final oldMirror = await _transaction(existing?.transferId);
+    final now = existing == null ? null : await _transaction(id);
+    final seenMirror = await _transaction(existing?.transferId);
     final otherId = other == null
         ? null
-        : oldMirror?.id ?? mirrorId ?? await _mirrorId(id);
-    final tracked = account(input.accountId)?.kind == 'tracking';
+        : seenMirror?.id ?? now?.transferId ?? mirrorId ?? await _mirrorId(id);
     final split = input.categoryId != null || input.inflow || other != null
         ? const <SplitShare>[]
         : input.split ?? _keptShares(existing, input.amount);
 
-    final changes = _changes(id, existing, {
+    final changes = _changes(id, existing, deleted: now?.deleted, {
       'account_id': input.accountId,
       'date': input.date,
       'amount': input.amount,
@@ -864,28 +868,126 @@ class BudgetRepository {
       if (existing == null && input.bankLabel.isNotEmpty)
         'bank_label': input.bankLabel,
     });
-    if (other != null) {
+    final saved = {
+      ...?_fieldsOf(now),
+      for (final c in changes) c.field: c.value,
+    };
+    final amount = saved['amount']! as int;
+    final linkedId = saved['transfer_id'] as String?;
+    final linked = await _transaction(linkedId);
+    final otherAccount = other ?? account(linked?.accountId);
+    if (linkedId != null && otherAccount != null) {
+      final tracked =
+          account(saved['account_id'] as String?)?.kind == 'tracking';
       changes.addAll(
-        _changes(otherId!, oldMirror, {
-          'account_id': other.id,
-          'date': input.date,
-          'amount': -input.amount,
-          'payee': input.payee,
-          'memo': input.memo,
+        _changes(linkedId, linked, {
+          'account_id': otherAccount.id,
+          'date': saved['date'],
+          'amount': -amount,
+          'payee': saved['payee'],
+          'memo': saved['memo'],
           'category_id': null,
           // Between two accounts of the budget a transfer changes nothing.
           // Coming from an account the budget does not see, it is money to
           // assign.
-          'inflow': tracked && other.kind != 'tracking' && input.amount < 0,
-          'cleared': oldMirror?.cleared ?? false,
+          'inflow': tracked && otherAccount.kind != 'tracking' && amount < 0,
+          'cleared': linked?.cleared ?? false,
           'transfer_id': id,
         }),
       );
-    } else if (oldMirror != null) {
-      changes.add(Change('transactions', oldMirror.id, 'deleted', true));
+    } else {
+      final shares = decodeSplit(saved['split'] as String?);
+      if (sharedOut(shares, amount) case final fixed?) {
+        changes
+          ..removeWhere((c) => c.field == 'split')
+          ..add(Change('transactions', id, 'split', encodeSplit(fixed)));
+      }
+    }
+    for (final gone in {seenMirror?.id, now?.transferId}) {
+      if (gone == null || gone == linkedId) continue;
+      if ((await _transaction(gone))?.deleted == false) {
+        changes.add(Change('transactions', gone, 'deleted', true));
+      }
     }
     return changes;
   }
+
+  /// Puts back together the transactions that two devices changed apart
+  /// before they synced, where taking the latest of each field does not make
+  /// a whole: the halves of a transfer live and die together, with opposite
+  /// amounts, and the shares of a split add up to its amount. Between two
+  /// accounts of the budget, a transfer has no category.
+  ///
+  /// The app's own repair, not an action that undo offers. Every device works
+  /// the same changes out of the same operations. Waits while [halfMerged].
+  Future<void> mendTransactions() => _db.transaction(() async {
+    if (await halfMerged()) return;
+    final rows = {
+      for (final t in await _db.select(_db.transactions).get()) t.id: t,
+    };
+    final accounts = await _db.select(_db.accounts).get();
+    final budgeted = {
+      for (final a in accounts)
+        if (!a.deleted && a.kind != 'tracking') a.id,
+    };
+    final closed = {
+      for (final a in accounts)
+        if (a.deleted) a.id,
+    };
+    final changes = <Change>[];
+    void set(String id, String field, Object? value) =>
+        changes.add(Change('transactions', id, field, value));
+
+    for (final t in rows.values) {
+      final other = rows[t.transferId];
+      // Deleting an account leaves the other half of its transfers.
+      if (other == null ||
+          closed.contains(t.accountId) ||
+          closed.contains(other.accountId)) {
+        if (!t.deleted) {
+          if (sharedOut(t.splitShares, t.amount) case final fixed?) {
+            set(t.id, 'split', encodeSplit(fixed));
+          }
+        }
+        continue;
+      }
+      if (other.transferId != t.id) {
+        if (!t.deleted && await _journal.held(other.id, t.id)) {
+          set(t.id, 'deleted', true);
+        }
+        continue;
+      }
+      // Each pair once.
+      if (t.id.compareTo(other.id) > 0) continue;
+      if (t.deleted && other.deleted) continue;
+      if (t.deleted != other.deleted) {
+        final (dead, live) = t.deleted ? (t, other) : (other, t);
+        // Undoing its creation left nothing of the dead half to bring back.
+        if (dead.accountId == null ||
+            await _journal.lastSet(dead.id, live.id) == dead.id) {
+          set(live.id, 'deleted', true);
+          continue;
+        }
+        set(dead.id, 'deleted', false);
+      }
+      if (t.amount != -other.amount) {
+        final first = await _journal.older(t.id, other.id);
+        final (origin, follows) = first == t.id ? (t, other) : (other, t);
+        set(follows.id, 'amount', -origin.amount);
+      }
+      if (budgeted.contains(t.accountId) &&
+          budgeted.contains(other.accountId)) {
+        for (final half in [t, other]) {
+          if (half.categoryId != null) set(half.id, 'category_id', null);
+          if (half.split != null) set(half.id, 'split', null);
+          if (half.inflow) set(half.id, 'inflow', false);
+        }
+      }
+    }
+    if (changes.isNotEmpty) {
+      await _journal.commitSilently('transactions_mended', changes);
+    }
+  });
 
   /// The id of a new other half for transaction [id]: the same on two
   /// devices that each make a transfer of it, unless it had one before.
@@ -897,15 +999,7 @@ class BudgetRepository {
   /// The shares of [existing], the last one taking what [amount] changes.
   static List<SplitShare> _keptShares(TransactionRow? existing, int amount) {
     final shares = existing?.splitShares ?? const <SplitShare>[];
-    if (shares.isEmpty || existing!.amount == amount) return shares;
-    final last = shares.last;
-    return [
-      ...shares.take(shares.length - 1),
-      (
-        categoryId: last.categoryId,
-        amount: last.amount + amount - existing.amount,
-      ),
-    ];
+    return sharedOut(shares, amount) ?? shares;
   }
 
   static const _scheduled = 'scheduled_transactions';
@@ -1045,7 +1139,9 @@ class BudgetRepository {
       final (entered, due) = await _catchUp(s, today);
       count += entered;
       only = _plannedName(s);
-      changes.addAll(due);
+      changes.addAll([
+        for (final c in due) c.entity == 'transactions' ? c.asInitial() : c,
+      ]);
     }
     if (count == 0) return 0;
     await _journal.commit(
@@ -1136,30 +1232,34 @@ class BudgetRepository {
     )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
+  static Map<String, Object?>? _fieldsOf(TransactionRow? row) => row == null
+      ? null
+      : {
+          'account_id': row.accountId,
+          'date': row.date,
+          'amount': row.amount,
+          'payee': row.payee,
+          'memo': row.memo,
+          'category_id': row.categoryId,
+          'inflow': row.inflow,
+          'cleared': row.cleared,
+          'transfer_id': row.transferId,
+          'split': row.split,
+          'flag': row.flag,
+        };
+
   /// The changes that bring transaction [id] to [fields], leaving out the
   /// fields [old] already holds: the journal would record them all the same.
+  /// [deleted] says whether it is deleted now, when [old] may be out of date.
   List<Change> _changes(
     String id,
     TransactionRow? old,
-    Map<String, Object?> fields,
-  ) {
-    final held = old == null
-        ? const <String, Object?>{}
-        : {
-            'account_id': old.accountId,
-            'date': old.date,
-            'amount': old.amount,
-            'payee': old.payee,
-            'memo': old.memo,
-            'category_id': old.categoryId,
-            'inflow': old.inflow,
-            'cleared': old.cleared,
-            'transfer_id': old.transferId,
-            'split': old.split,
-            'flag': old.flag,
-          };
+    Map<String, Object?> fields, {
+    bool? deleted,
+  }) {
+    final held = _fieldsOf(old) ?? const <String, Object?>{};
     return [
-      if (old == null || old.deleted)
+      if (deleted ?? old?.deleted ?? true)
         Change('transactions', id, 'deleted', false),
       for (final MapEntry(key: field, :value) in fields.entries)
         if (old == null || held[field] != value)
@@ -1501,14 +1601,14 @@ class BudgetRepository {
   /// Throws away bank [transactions] the user does not want in the budget.
   Future<void> reject(List<TransactionRow> transactions) async {
     if (transactions.isEmpty) return;
+    final gone = {
+      for (final t in transactions) ...[t.id, ?t.transferId],
+    };
     await _journal.commit(
       transactions.length == 1
           ? 'Rejet de ${_named(transactions.first)}'
           : 'Rejet de ${transactions.length} opérations',
-      [
-        for (final t in transactions)
-          Change('transactions', t.id, 'deleted', true),
-      ],
+      [for (final id in gone) Change('transactions', id, 'deleted', true)],
     );
   }
 
@@ -1539,7 +1639,9 @@ class BudgetRepository {
   /// A new line gets its id from what the bank says of it, so that two
   /// devices reading it before they sync add it once. Its reference alone
   /// would not do: some banks give the same one to several lines, and two
-  /// devices would write different lines over each other.
+  /// devices would write different lines over each other. A line that
+  /// confirms a transaction leaves that row deleted: a device that does not
+  /// hold the transaction yet adds the line.
   Future<(int, int)> importStatement(
     AccountRow account,
     List<ImportRow> rows, {
@@ -1550,12 +1652,10 @@ class BudgetRepository {
     final live = await _liveCategories();
     final changes = <Change>[];
     final deleted = {
-      if (fresh.isNotEmpty)
-        for (final t in await _db.select(_db.transactions).get())
-          t.id: t.deleted,
+      for (final t in await _db.select(_db.transactions).get()) t.id: t.deleted,
     };
-    for (final row in fresh) {
-      final ImportRow(:line, :rule) = row;
+    final met = <String>{};
+    String lineId(StatementLine line) {
       final id = _sharedId([
         'bank line',
         account.id,
@@ -1563,9 +1663,31 @@ class BudgetRepository {
         line.date,
         line.amount,
         line.label,
-      ], taken: (id) => deleted[id] == false);
+      ], taken: (id) => deleted[id] == false || met.contains(id));
+      met.add(id);
+      return id;
+    }
+
+    for (final row in matches) {
+      final entered = row.entered!;
+      final id = lineId(row.line);
+      changes.addAll([
+        if (!entered.cleared)
+          Change('transactions', entered.id, 'cleared', true),
+        Change('transactions', entered.id, 'bank_label', row.line.label),
+        if (row.line.reference case final reference?)
+          Change('transactions', entered.id, 'bank_reference', reference),
+        if (!deleted.containsKey(id)) ...[
+          Change('transactions', id, 'deleted', true),
+          // Not a line the user rejected: it answers for no other.
+          Change('transactions', id, 'bank_label', ''),
+        ],
+      ]);
+    }
+    for (final row in fresh) {
+      final ImportRow(:line, :rule) = row;
+      final id = lineId(line);
       final again = deleted.containsKey(id);
-      deleted[id] = false;
       final category = rule?.categoryId;
       final fields = {
         'deleted': false,
@@ -1586,17 +1708,7 @@ class BudgetRepository {
           if (again) ..._untouched,
           ...fields,
         }.entries)
-          Change('transactions', id, field, value),
-      ]);
-    }
-    for (final row in matches) {
-      final entered = row.entered!;
-      changes.addAll([
-        if (!entered.cleared)
-          Change('transactions', entered.id, 'cleared', true),
-        Change('transactions', entered.id, 'bank_label', row.line.label),
-        if (row.line.reference case final reference?)
-          Change('transactions', entered.id, 'bank_reference', reference),
+          Change('transactions', id, field, value, initial: true),
       ]);
     }
     if (changes.isNotEmpty) {
@@ -2718,6 +2830,7 @@ class BudgetRepository {
     ];
     if (orphans.isNotEmpty) await _journal.commitSilently(_rules, orphans);
     await moveRules();
+    await mendTransactions();
     return true;
   }
 }

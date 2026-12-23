@@ -66,7 +66,8 @@ List<ImportRow> classifyLines(
   final held = [
     for (final t in transactions)
       if (!t.deleted && t.date != null && t.accountId == accountId) t,
-  ];
+    // Two devices that read the same line have to pick the same transaction.
+  ]..sort((a, b) => a.id.compareTo(b.id));
   final read = [
     ...held.where((t) => t.bankLabel.isNotEmpty),
     if (rejectedStay)

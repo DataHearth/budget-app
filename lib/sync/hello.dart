@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../data/database.dart';
+import '../data/hlc.dart';
 import 'endpoint.dart';
 import 'problem.dart';
 import 'sync_store.dart';
@@ -81,7 +82,6 @@ Future<Hello> greet(
 
 /// Room for the vectors of some ten thousand devices.
 const maxVectorMessage = 1024 * 1024;
-final _packedClock = RegExp(r'^[0-9a-f]{12}-[0-9a-f]{4}-(.+)$');
 
 /// A name another device gave itself, made safe to show: no line break nor
 /// invisible character that would let it pass for something else.
@@ -94,11 +94,18 @@ String displayName(String name) {
   return runes.length <= 64 ? clean : String.fromCharCodes(runes.take(64));
 }
 
-/// The node a packed clock belongs to.
+/// Half of what a packed clock holds, some four thousand years away. What
+/// this device receives drags its own clock along: a time further out would
+/// leave it no room to go on, and nothing could be written here any more. A
+/// tighter bound would shut out for good a device whose clock was once wrong,
+/// as the journal never goes back in time.
+const _lastMillis = 0x7fffffffffff;
+
+/// The node a packed clock received from another device belongs to.
 String nodeOf(String clock) {
-  final match = _packedClock.firstMatch(clock);
-  if (match == null) throw const FormatException('clock');
-  return match[1]!;
+  final parsed = Hlc.parse(clock);
+  if (parsed.millis > _lastMillis) throw const FormatException('clock');
+  return parsed.node;
 }
 
 VersionVector parseVector(Object? json) {

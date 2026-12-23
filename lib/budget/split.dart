@@ -33,6 +33,19 @@ List<SplitShare> decodeSplit(String? stored) {
   }
 }
 
+/// [shares] once the last one takes what they lack to add up to [amount], or
+/// null when nothing has to change.
+List<SplitShare>? sharedOut(List<SplitShare> shares, int amount) {
+  if (shares.isEmpty) return null;
+  final gap = amount - shares.fold<int>(0, (sum, s) => sum + s.amount);
+  if (gap == 0) return null;
+  final last = shares.last;
+  return [
+    ...shares.take(shares.length - 1),
+    (categoryId: last.categoryId, amount: last.amount + gap),
+  ];
+}
+
 extension TransactionShares on TransactionRow {
   /// The categories this transaction is split between; empty when it is not.
   List<SplitShare> get splitShares => decodeSplit(split);

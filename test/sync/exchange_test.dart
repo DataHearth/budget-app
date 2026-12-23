@@ -374,6 +374,19 @@ void main() {
       );
     });
 
+    test('a clock that leaves this device no room is refused', () async {
+      for (final millis in [0x800000000000, 0xffffffffffff]) {
+        await check(
+          (channel) => channel.send({
+            't': 'ops',
+            'ops': [op(millis)],
+            'left': 0,
+          }),
+          SyncProblem.protocol,
+        );
+      }
+    });
+
     test('a message that inflates without end is refused', () async {
       await check((channel) async {
         await channel.send({

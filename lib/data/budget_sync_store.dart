@@ -94,6 +94,7 @@ class BudgetSyncStore implements SyncStore {
     await _repo.setHalfMerged(false);
     await _repo.clearOpenings();
     await _repo.moveRules();
+    await _repo.mendTransactions();
   });
 
   Selectable<MetaData> get _peers => _db.select(_db.meta)

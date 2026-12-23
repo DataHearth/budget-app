@@ -28,7 +28,8 @@ jobs:
 
   release-edge:
     needs: check
-    if: github.event_name != 'pull_request'
+    # The installed apps offer whatever is published here.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write

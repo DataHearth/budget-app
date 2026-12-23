@@ -83,7 +83,7 @@ void main() {
   List<Override> overrides() => [
     clockProvider.overrideWithValue(() => now),
     syncSocketsProvider.overrideWithValue(null),
-    backupDirectoryProvider.overrideWithValue(() async => null),
+    backupRootProvider.overrideWithValue(() async => null),
   ];
 
   /// The app starts, whatever became of it before.
@@ -469,11 +469,72 @@ void main() {
       );
     });
 
+    test('budgets outlive the file of the device', () async {
+      device = DeviceDatabase.defaults();
+      budgets = Budgets(device, const BudgetFiles());
+      await budgets.load();
+      await setUpAs('Foyer');
+      await budgets.create();
+      await setUpAs('Asso');
+      final asso = budgets.open!.id;
+      await budgets.switchTo(firstBudget);
+      budgets.open!.container.dispose();
+      await budgets.open!.db.closeWhenIdle();
+      await device.close();
+      await File('${dir.path}/pecule-notes.sqlite').create();
+      final file = File('${dir.path}/device.sqlite');
+      await file.writeAsString('illisible' * 200);
+
+      device = DeviceDatabase.defaults();
+      final unread = Budgets(device, const BudgetFiles());
+      await expectLater(unread.load(), throwsA(anything));
+      await device.close();
+      await DeviceDatabase.setAside();
+      expect(
+        await File('${file.path}.unreadable').readAsString(),
+        'illisible' * 200,
+      );
+
+      device = DeviceDatabase.defaults();
+      budgets = Budgets(device, const BudgetFiles());
+      await budgets.load();
+      expect(budgets.open!.id, firstBudget);
+      expect(budgets.open!.needsSetup, isFalse);
+      expect(
+        {for (final b in await device.budgets()) b.id: b.state},
+        {firstBudget: BudgetState.ready, asso: BudgetState.ready},
+      );
+      expect((await device.budgets()).last.name, 'Asso');
+    });
+
+    test('the copies of a deleted budget are still there', () async {
+      budgets = Budgets(device, const BudgetFiles());
+      await budgets.load();
+      await setUpAs('Foyer');
+      Backups backups() => budgets.open!.container.read(backupsProvider);
+      final first = await backups().now();
+      expect(await backups().others(), isEmpty);
+      await budgets.create();
+      await setUpAs('Asso');
+      final second = await backups().now();
+      Future<Map<String?, List<String>>> others() async => {
+        for (final o in await backups().others())
+          o.budget: [for (final f in o.files) f.path],
+      };
+      expect(await others(), {
+        'Foyer': [first!.path],
+      });
+      await budgets.delete();
+      expect(await others(), {
+        null: [second!.path],
+      });
+    });
+
     test('each budget has its own folder for backups', () async {
       budgets = Budgets(device, const BudgetFiles());
       await budgets.load();
       Future<Directory?> folder() =>
-          budgets.open!.container.read(backupDirectoryProvider)();
+          budgets.open!.container.read(backupsProvider).directory();
       expect((await folder())!.path, '${dir.path}/backups');
       await setUpAs('Foyer');
       await budgets.create();

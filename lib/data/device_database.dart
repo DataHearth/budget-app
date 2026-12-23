@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -60,6 +62,18 @@ class DeviceDatabase extends _$DeviceDatabase {
           ),
         ),
       );
+
+  /// Puts the file of [DeviceDatabase.defaults], once closed, out of the way
+  /// of a new one.
+  static Future<void> setAside() async {
+    final path =
+        '${(await getApplicationSupportDirectory()).path}'
+        '${Platform.pathSeparator}device.sqlite';
+    for (final suffix in const ['', '-wal', '-shm', '-journal']) {
+      final file = File('$path$suffix');
+      if (await file.exists()) await file.rename('$path.unreadable$suffix');
+    }
+  }
 
   static const _pref = 'pref.';
   static const _home = 'home';

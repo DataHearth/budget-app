@@ -105,7 +105,7 @@ void testApp(
         clockProvider.overrideWithValue(() => clock),
         statementPickerProvider.overrideWithValue(() async => picked),
         // Without a folder, no test writes backups unless it asks to.
-        backupDirectoryProvider.overrideWithValue(() async => backups?.call()),
+        backupRootProvider.overrideWithValue(() async => backups?.call()),
         // Off the network unless a test asks for it.
         syncSocketsProvider.overrideWithValue(null),
         systemDeviceProvider.overrideWithValue(

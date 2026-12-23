@@ -243,6 +243,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _restore() async {
     final dir = await ref.read(backupsProvider).directory();
     final files = dir == null ? const <File>[] : await listBackups(dir);
+    final others = await ref.read(backupsProvider).others();
     if (!mounted) return;
     PickedFile? picked;
     String? fromDevice;
@@ -277,6 +278,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           );
+      Widget copy(File f) => item(f.uri.pathSegments.last, null, () {
+        fromDevice = f.path;
+        Navigator.of(context).pop();
+      });
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,11 +299,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Prefs.restoreNone,
                       style: TextStyle(fontSize: 13.5, color: c.textSecondary),
                     ),
-                  for (final f in files)
-                    item(f.uri.pathSegments.last, null, () {
-                      fromDevice = f.path;
-                      Navigator.of(context).pop();
-                    }),
+                  ...files.map(copy),
+                  for (final (:budget, :files) in others) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          Prefs.restoreFrom(budget),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ...files.map(copy),
+                  ],
                   item(Prefs.restoreOther, Prefs.restoreOtherDesc, () async {
                     picked = await ref.read(backupPickerProvider)();
                     if (context.mounted) Navigator.of(context).pop();

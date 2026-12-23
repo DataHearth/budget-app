@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/budget_repository.dart';
+import '../data/device_database.dart';
 import 'budgets.dart';
 import 'preferences.dart';
 import 'providers.dart';
@@ -14,18 +15,16 @@ import 'sealed_backup.dart';
 /// How many automatic copies are kept.
 const keptBackups = 14;
 
-/// The folder the backups of the budget are written to; null where the device
-/// has none, which turns them off. Overridden in tests.
-final backupDirectoryProvider = Provider<Future<Directory?> Function()>((ref) {
-  final id = ref.watch(openBudgetProvider).id;
-  return () async => Directory(
-    [
-      (await getApplicationSupportDirectory()).path,
-      'backups',
-      if (id != firstBudget) id,
-    ].join(Platform.pathSeparator),
-  );
-});
+/// The folder of all the backups of this device; null where it has none,
+/// which turns them off. Those of the first budget are right in it, those of
+/// the others in a folder named after their id. Overridden in tests.
+final backupRootProvider = Provider<Future<Directory?> Function()>(
+  (ref) =>
+      () async => Directory(
+        '${(await getApplicationSupportDirectory()).path}'
+        '${Platform.pathSeparator}backups',
+      ),
+);
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -87,7 +86,36 @@ class Backups {
 
   final Ref _ref;
 
-  Future<Directory?> directory() => _ref.read(backupDirectoryProvider)();
+  /// The folder the copies of the budget are written to.
+  Future<Directory?> directory() async {
+    final root = await _ref.read(backupRootProvider)();
+    final id = _ref.read(openBudgetProvider).id;
+    return root == null || id == firstBudget
+        ? root
+        : Directory('${root.path}${Platform.pathSeparator}$id');
+  }
+
+  /// The copies of the other budgets, newest first, by the name of each. It
+  /// is null for a budget this device holds no more.
+  Future<List<({String? budget, List<File> files})>> others() async {
+    final root = await _ref.read(backupRootProvider)();
+    if (root == null || !await root.exists()) return const [];
+    final open = _ref.read(openBudgetProvider).id;
+    final names = {
+      for (final b in await _ref.read(deviceDatabaseProvider).budgets())
+        if (b.state != BudgetState.deleted) b.id: b.name ?? '',
+    };
+    final folders = {
+      firstBudget: root,
+      await for (final f in root.list())
+        if (f is Directory) f.path.split(Platform.pathSeparator).last: f,
+    }..remove(open);
+    return [
+      for (final MapEntry(key: id, value: folder) in folders.entries)
+        if (await listBackups(folder) case final files when files.isNotEmpty)
+          (budget: names[id], files: files),
+    ];
+  }
 
   /// Writes a copy now, and records when. Null where backups have no folder.
   Future<File?> now() async {

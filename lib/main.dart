@@ -15,6 +15,7 @@ import 'data/budget_files.dart';
 import 'data/demo_seed.dart';
 import 'data/device_database.dart';
 import 'theme/pecule_theme.dart';
+import 'ui/budgets/broken_device.dart';
 import 'ui/budgets/budgets_panel.dart';
 import 'ui/onboarding/onboarding_screen.dart';
 import 'ui/settings/lock.dart';
@@ -22,8 +23,32 @@ import 'ui/shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final budgets = Budgets(DeviceDatabase.defaults(), const BudgetFiles());
-  await budgets.load();
+  await _launch();
+}
+
+Future<void> _launch() async {
+  final device = DeviceDatabase.defaults();
+  final budgets = Budgets(device, const BudgetFiles());
+  try {
+    await budgets.load();
+  } catch (error) {
+    // Not opened anyway: the lock is among what cannot be read.
+    debugPrint('Device: $error');
+    try {
+      await device.close();
+    } catch (_) {}
+    runApp(
+      ProviderScope(
+        child: BrokenDeviceApp(
+          onReset: () async {
+            await DeviceDatabase.setAside();
+            await _launch();
+          },
+        ),
+      ),
+    );
+    return;
+  }
   if (kDebugMode && budgets.open!.needsSetup) {
     final container = budgets.open!.container;
     await seedDemoBudget(await container.read(repositoryProvider.future));

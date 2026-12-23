@@ -24,6 +24,15 @@ class BudgetFiles {
     '${Platform.pathSeparator}$id.sqlite',
   );
 
+  /// The ids of the budgets that have a file.
+  Future<List<String>> ids() async => [
+    await for (final file in (await getApplicationSupportDirectory()).list())
+      if (_name.firstMatch(file.uri.pathSegments.last) case final match?)
+        match[1]!,
+  ];
+
+  static final _name = RegExp(r'^(pecule(?:-[0-9a-f-]{36})?)\.sqlite$');
+
   Future<bool> exists(String id) async => (await _file(id)).exists();
 
   /// Deletes the file of a closed budget, and those SQLite may have left

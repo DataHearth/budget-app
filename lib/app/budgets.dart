@@ -116,7 +116,8 @@ class Budgets extends ChangeNotifier {
   }
 
   Future<String> _addFirst() async {
-    final taken = (await _device.budgets()).any((b) => b.id == firstBudget);
+    final known = await _device.budgets();
+    final taken = known.any((b) => b.id == firstBudget);
     final id = taken ? _newId() : firstBudget;
     final state = await _files.exists(id)
         ? BudgetState.ready
@@ -127,6 +128,14 @@ class Budgets extends ChangeNotifier {
       await _device.addBudget(id, state);
       await _device.setHome(id);
     });
+    if (known.isEmpty) {
+      // The list went with the file of the device, but not the budgets.
+      for (final other in await _files.ids()) {
+        if (other == id) continue;
+        await _device.addBudget(other, BudgetState.draft);
+        await _settleDraft(other);
+      }
+    }
     return id;
   }
 

@@ -16,6 +16,9 @@ class MemoryBudgetFiles implements BudgetFiles {
   );
 
   @override
+  Future<List<String>> ids() async => [...held.keys];
+
+  @override
   Future<bool> exists(String id) async => held.containsKey(id);
 
   @override

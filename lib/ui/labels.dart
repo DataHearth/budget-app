@@ -1520,7 +1520,17 @@ abstract final class BudgetsLabels {
 
   static String broken(String name) => '«\u00A0$name\u00A0» ne s’ouvre pas';
   static const brokenText =
-      'Son fichier est absent ou illisible sur cet appareil.';
+      'Son fichier est absent ou illisible sur cet appareil. S’il a des '
+      'copies automatiques, elles sont toujours là\u00A0: créez un budget, '
+      'puis restaurez-en une depuis les réglages.';
+
+  static const deviceBroken = 'Les réglages de cet appareil sont illisibles';
+  static const deviceBrokenText =
+      'Vos budgets ne sont pas touchés. Relancez d’abord l’application. Si '
+      'rien ne change, repartez de réglages neufs\u00A0: vos budgets seront '
+      'retrouvés, mais le thème, le code de verrouillage et le chiffrement '
+      'des sauvegardes seront à choisir de nouveau.';
+  static const deviceReset = 'Repartir de réglages neufs';
 }
 
 /// The strings of the settings.
@@ -1633,6 +1643,11 @@ abstract final class Prefs {
       'Vos autres appareils suivent à la prochaine synchro.';
   static const restoreCta = 'Restaurer';
   static const restorePick = 'Choisir une sauvegarde';
+  static String restoreFrom(String? budget) => switch (budget) {
+    null => 'D’un budget supprimé',
+    '' => untitled,
+    final name => 'De «\u00A0$name\u00A0»',
+  };
   static const restoreOther = 'Autre fichier…';
   static const restoreOtherDesc = 'Une sauvegarde enregistrée ailleurs';
   static const restoreNone = 'Aucune copie sur cet appareil pour l’instant.';

@@ -646,6 +646,7 @@ void main() {
     await tapOn(tester, _label(Prefs.backHome));
     await tapOn(tester, find.text(Prefs.devices));
     await tapOn(tester, find.text(Prefs.restoreCta));
+    await _io(tester, find.text('pecule-2026-12-20-000000.json'));
     await tapOn(tester, find.text('pecule-2026-12-20-000000.json'));
     final title = find.text(
       Prefs.restoreTitle('pecule-2026-12-20-000000.json'),
@@ -666,6 +667,28 @@ void main() {
 
     await _open(tester, Prefs.categories);
     expect(_field('Loyer'), findsOneWidget);
+  }, backups: () => backups);
+
+  testApp('the copies of a deleted budget can still be restored', _phone, (
+    tester,
+  ) async {
+    await _open(tester, Prefs.devices);
+    await _io(tester, find.text('Aujourd’hui à 00:00'));
+    const old = 'pecule-2026-01-02-000000.json';
+    await tester.runAsync(() async {
+      final folder = Directory('${backups.path}/pecule-1');
+      await folder.create();
+      final copy = (await listBackups(backups)).single;
+      await copy.copy('${folder.path}/$old');
+    });
+    await tapOn(tester, find.text(Prefs.restoreCta));
+    await _io(tester, find.text(old));
+    expect(find.text(Prefs.restoreFrom(null)), findsOneWidget);
+    await tapOn(tester, find.text(old));
+    await _io(tester, find.text(Prefs.restoreTitle(old)));
+    await tapOn(tester, find.text(Prefs.restoreConfirm).last);
+    await _io(tester, find.text(Prefs.restored));
+    expect(find.text(Prefs.restored), findsOneWidget);
   }, backups: () => backups);
 
   testApp(

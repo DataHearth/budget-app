@@ -114,19 +114,22 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
       - if: matrix.target != 'ios'
         run: flutter build ${{ matrix.target }} --release --build-number="$GITHUB_RUN_NUMBER"
-      # Only checks that it compiles: installing it needs an Apple account.
       - if: matrix.target == 'ios'
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign --build-number="$GITHUB_RUN_NUMBER"
       - name: Package
-        if: matrix.target != 'ios'
         run: |
           case ${{ matrix.target }} in
             linux) tar -C build/linux/x64/release/bundle -czf pecule-edge-linux-x64.tar.gz . ;;
             windows) (cd build/windows/x64/runner/Release && 7z a "$GITHUB_WORKSPACE/pecule-edge-windows-x64.zip" .) ;;
             macos) ditto -c -k --keepParent build/macos/Build/Products/Release/*.app pecule-edge-macos.zip ;;
+            # An iPhone refuses it until it is signed with an Apple account.
+            ios)
+              mkdir Payload
+              cp -R build/ios/iphoneos/Runner.app Payload/
+              ditto -c -k --keepParent Payload pecule-edge-ios-unsigned.ipa
+              ;;
           esac
       - name: Publish
-        if: matrix.target != 'ios'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload edge pecule-edge-${{ matrix.target }}* --clobber

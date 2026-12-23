@@ -527,4 +527,17 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testApp(
+    'the way to the categories fits a narrow phone with a larger text',
+    const Size(320, 640),
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await settle(tester);
+      await tester.scrollUntilVisible(find.text(manageCategories), 300);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

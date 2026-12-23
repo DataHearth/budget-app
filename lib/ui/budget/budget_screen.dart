@@ -269,12 +269,14 @@ class _PhoneBudget extends ConsumerWidget {
                         spacing: 8,
                         children: [
                           PcIcon(PcIcons.plus, size: 16, color: c.accentText),
-                          Text(
-                            manageCategories,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: c.accentText,
+                          Flexible(
+                            child: Text(
+                              manageCategories,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: c.accentText,
+                              ),
                             ),
                           ),
                         ],

@@ -2588,6 +2588,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             picked > day ? null : formatCents(math.max(0, byDay[picked])),
             counts[picked],
           ),
+          wrap: true,
           style: TextStyle(fontSize: 13, color: c.text),
         ),
       ],

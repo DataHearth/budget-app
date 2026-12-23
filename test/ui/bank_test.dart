@@ -523,6 +523,9 @@ void main() {
       'every bank state fits $name',
       size,
       (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await settle(tester);
         if (size.width < 600) {
           await openBank(tester);
         } else {

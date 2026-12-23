@@ -404,11 +404,14 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: card,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.end,
                     spacing: 12,
+                    runSpacing: 10,
                     children: [
-                      Expanded(
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: _Figure(
                           l10n.commonNetWorth,
                           assets - debts,
@@ -665,8 +668,6 @@ class _Shortcut extends StatelessWidget {
                   ),
                   Text(
                     sub,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: c.textTertiary),
                   ),
                 ],
@@ -758,8 +759,6 @@ class _NameLines extends StatelessWidget {
             Flexible(
               child: Text(
                 facts.line(now),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: c.textTertiary),
               ),
             ),

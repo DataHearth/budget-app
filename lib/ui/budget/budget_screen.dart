@@ -761,6 +761,7 @@ class _PhoneRow extends ConsumerWidget {
                       ),
                     Amount.text(
                       statusHint(line, month),
+                      wrap: true,
                       style: TextStyle(
                         fontSize: 12,
                         color: hintColor(c, line.status),

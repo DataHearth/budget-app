@@ -239,6 +239,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                       padding: const EdgeInsets.only(left: 2),
                       child: Amount.text(
                         l10n.reviewAfterwards(formatCents(after)),
+                        wrap: true,
                         style: TextStyle(
                           fontSize: 11.5,
                           color: after < 0 ? c.bad : c.textTertiary,
@@ -343,7 +344,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
         children: [
           PanelHeader(
             title: l10n.reviewSplitTitle,
-            detail: Amount.text(widget.facts),
+            detail: Amount.text(widget.facts, wrap: true),
           ),
           Container(
             margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -383,7 +384,10 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 8,
                       children: [
-                        Row(
+                        Wrap(
+                          alignment: _lines.length < _maxLines
+                              ? WrapAlignment.spaceBetween
+                              : WrapAlignment.end,
                           children: [
                             if (_lines.length < _maxLines)
                               link(
@@ -392,7 +396,6 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
                                 () =>
                                     setState(() => _lines.add(_Line(null, ''))),
                               ),
-                            const Spacer(),
                             link(l10n.reviewEqualParts, _equal),
                           ],
                         ),

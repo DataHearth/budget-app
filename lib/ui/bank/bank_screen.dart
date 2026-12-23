@@ -993,7 +993,9 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                   // The label says the day already.
                                   child: ExcludeSemantics(
                                     child: Container(
-                                      height: 28,
+                                      constraints: const BoxConstraints(
+                                        minHeight: 28,
+                                      ),
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 8,
                                       ),
@@ -1010,15 +1012,17 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                             size: 14,
                                             color: c.textSecondary,
                                           ),
-                                          Text(
-                                            l10n.bankSince(
-                                              dayMonthYear(
-                                                parseDay(link.since!),
+                                          Flexible(
+                                            child: Text(
+                                              l10n.bankSince(
+                                                dayMonthYear(
+                                                  parseDay(link.since!),
+                                                ),
                                               ),
-                                            ),
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              color: c.textSecondary,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                color: c.textSecondary,
+                                              ),
                                             ),
                                           ),
                                         ],

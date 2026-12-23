@@ -6001,7 +6001,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get syncNobody =>
-      'Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même réseau, puis synchronisez à nouveau.';
+      'Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même réseau, puis synchronisez à nouveau. Si rien ne change, le pare-feu de l’un des appareils bloque peut-être Pécule.';
 
   @override
   String get syncCannotListen =>

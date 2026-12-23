@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/sync/pairing.dart';
 import 'package:pecule/ui/budgets/broken_device.dart';
 import 'package:pecule/ui/settings/lock.dart';
+import 'package:pecule/ui/widgets.dart';
 import 'package:pecule/ui/ynab/ynab_screen.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/updates.dart';
@@ -193,8 +195,21 @@ Set<String> _said(WidgetTester tester) => {
     },
 };
 
+/// Amounts, and sentences holding some, that lost their end: with no « … » to
+/// tell, what is left reads as another amount.
+List<String> _clipped(WidgetTester tester) => [
+  for (final paragraph in tester.renderObjectList<RenderParagraph>(
+    find.descendant(of: find.byType(Amount), matching: find.byType(RichText)),
+  ))
+    if (!paragraph.softWrap &&
+        paragraph.getMaxIntrinsicWidth(double.infinity) >
+            paragraph.size.width + 0.5)
+      paragraph.text.toPlainText(),
+];
+
 void _expectEnglish(WidgetTester tester, List<String> data) {
   expect(tester.takeException(), isNull);
+  expect(_clipped(tester), isEmpty);
   final french = <String>[];
   for (final said in _said(tester)) {
     var text = said.toLowerCase();

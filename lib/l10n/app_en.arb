@@ -1506,7 +1506,7 @@
   "syncSyncing": "Syncing…",
   "syncAuto": "Automatic sync",
   "syncAutoDesc": "As soon as two paired devices meet on the same Wi-Fi. When off here, your other devices can still start it.",
-  "syncNobody": "No device responded. Open Pécule on one of them, on the same network, then sync again.",
+  "syncNobody": "No device responded. Open Pécule on one of them, on the same network, then sync again. If nothing changes, the firewall of one of the devices may be blocking Pécule.",
   "syncCannotListen": "Your other devices cannot reach this one: no network port could be opened. Check that the system lets Pécule access the network, then restart it.",
   "syncEncrypted": "Sync between devices",
   "syncEncryptedDesc": "Each pair of devices encrypts its exchanges with a key of its own. It is created when pairing and sent over a link that is already encrypted, which you check by comparing the six digits.",

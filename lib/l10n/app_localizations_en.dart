@@ -5961,7 +5961,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncNobody =>
-      'No device responded. Open Pécule on one of them, on the same network, then sync again.';
+      'No device responded. Open Pécule on one of them, on the same network, then sync again. If nothing changes, the firewall of one of the devices may be blocking Pécule.';
 
   @override
   String get syncCannotListen =>

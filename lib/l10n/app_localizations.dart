@@ -9153,7 +9153,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncNobody.
   ///
   /// In fr, this message translates to:
-  /// **'Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même réseau, puis synchronisez à nouveau.'**
+  /// **'Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même réseau, puis synchronisez à nouveau. Si rien ne change, le pare-feu de l’un des appareils bloque peut-être Pécule.'**
   String get syncNobody;
 
   /// No description provided for @syncCannotListen.

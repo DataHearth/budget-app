@@ -4750,7 +4750,7 @@
   "syncSyncing": "Synchro…",
   "syncAuto": "Synchro automatique",
   "syncAutoDesc": "Dès que deux appareils appairés se retrouvent sur le même Wi-Fi. Désactivée ici, vos autres appareils peuvent encore la lancer.",
-  "syncNobody": "Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même réseau, puis synchronisez à nouveau.",
+  "syncNobody": "Aucun appareil n’a répondu. Ouvrez Pécule sur l’un d’eux, sur le même réseau, puis synchronisez à nouveau. Si rien ne change, le pare-feu de l’un des appareils bloque peut-être Pécule.",
   "syncCannotListen": "Vos autres appareils ne peuvent pas joindre celui-ci : aucun port réseau n’a pu être ouvert. Vérifiez que le système laisse Pécule accéder au réseau, puis relancez-le.",
   "syncEncrypted": "Synchro entre appareils",
   "syncEncryptedDesc": "Chaque paire d’appareils chiffre ses échanges avec sa propre clé. Elle est créée à l’appairage et transmise par une liaison déjà chiffrée, que vous vérifiez en comparant les six chiffres.",

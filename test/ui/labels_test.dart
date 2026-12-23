@@ -86,7 +86,7 @@ bool _wording(String text, {required bool raw}) {
     ' ',
   );
   if (!RegExp(r'[A-Za-zÀ-ÿ]{2}').hasMatch(text)) return false;
-  if (RegExp(r'^(package:|dart:|\.{0,2}/|[\w/]+\.dart$|https?:)')
+  if (RegExp(r'^(package:|dart:|assets/|\.{0,2}/|[\w/]+\.dart$|https?:)')
       .hasMatch(text)) {
     return false;
   }

@@ -439,6 +439,7 @@ class CoverPanel extends ConsumerWidget {
                   children: [
                     Amount.text(
                       l10n.budgetOverspentBy(over.name, formatCents(short)),
+                      wrap: true,
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -541,6 +542,7 @@ class _CoverRow extends StatelessWidget {
                             formatCents(source.available - short),
                           )
                         : l10n.budgetCoversPart(formatCents(source.available)),
+                    wrap: true,
                     style: TextStyle(
                       fontSize: 12,
                       color: full ? c.textTertiary : c.warn,

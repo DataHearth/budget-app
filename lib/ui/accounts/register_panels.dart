@@ -645,6 +645,7 @@ class _ReconcileState extends ConsumerState<_Reconcile> {
                         : gap == 0
                         ? l10n.registerNoGap
                         : l10n.registerGap(formatCents(gap, plus: true)),
+                    wrap: true,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,

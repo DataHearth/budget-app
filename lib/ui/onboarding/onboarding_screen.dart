@@ -902,15 +902,12 @@ class _Welcome extends StatelessWidget {
       spacing: 18,
       children: [
         const SizedBox(height: 8),
-        Container(
+        Image.asset(
+          'assets/pecule.png',
           width: 56,
           height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: c.accent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: PcIcon(PcIcons.budget, size: 30, color: c.onAccent),
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
         ),
         Semantics(
           header: true,

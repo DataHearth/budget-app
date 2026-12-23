@@ -23,6 +23,7 @@ const _pixel = Size(412, 915);
 /// A phone long enough to build a whole register at once: its list is lazy,
 /// and what sits above the transactions would push some out of reach.
 const _tallPhone = Size(390, 1600);
+const _narrow = Size(320, 640);
 const _tablet = Size(1024, 800);
 const _desktop = Size(1280, 824);
 
@@ -558,4 +559,21 @@ void main() {
       );
     },
   );
+
+  testApp('a line is split on a 320 px phone with large text', _narrow, (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await settle(tester);
+    await _openReview(tester);
+    await tester.scrollUntilVisible(
+      find.bySemanticsLabel('Catégoriser SNCF Connect'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapOn(tester, find.bySemanticsLabel('Catégoriser SNCF Connect'));
+    await tapOn(tester, find.text('Ventiler…'));
+    expect(find.text(l10n.reviewEqualParts), findsOneWidget);
+  });
 }

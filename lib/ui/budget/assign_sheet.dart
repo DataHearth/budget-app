@@ -165,6 +165,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
     final unit = _op.isFactor ? '' : ' ${moneyFormat.currency.symbol}';
     final calc = Amount.text(
       '${formatCents(line.assigned)} ${_op.sign} $entry$unit = ${formatCents(result)}',
+      wrap: true,
       style: TextStyle(
         fontSize: m.touch ? 13 : 12.5,
         fontWeight: FontWeight.w600,

@@ -905,7 +905,9 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                       ),
                       child: ExcludeSemantics(
                         child: Container(
-                          height: context.metrics.controlHeight,
+                          constraints: BoxConstraints(
+                            minHeight: context.metrics.controlHeight,
+                          ),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
                             color: c.background,
@@ -923,11 +925,13 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                                 size: 16,
                                 color: c.textTertiary,
                               ),
-                              Text(
-                                l10n.bankSince(
-                                  dayMonthYear(parseDay(plan.since)),
+                              Flexible(
+                                child: Text(
+                                  l10n.bankSince(
+                                    dayMonthYear(parseDay(plan.since)),
+                                  ),
+                                  style: const TextStyle(fontSize: 14),
                                 ),
-                                style: const TextStyle(fontSize: 14),
                               ),
                             ],
                           ),

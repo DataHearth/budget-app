@@ -8,6 +8,7 @@ import '../../budget/payees.dart';
 import '../../budget/schedule.dart';
 import '../../budget/settings.dart';
 import '../../budget/split.dart';
+import '../../budget/stored_names.dart';
 import '../../core/calc.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
@@ -298,7 +299,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           : _Kind.out;
       _account = s.accountId ?? accounts.first.id;
       _to = s.transferAccountId;
-      if (_kind != _Kind.transfer) _payee.text = s.payee;
+      if (_kind != _Kind.transfer) _payee.text = payeeLabel(s.payee);
       _category = data.categories
           .where((c) => c.id == s.categoryId && !c.deleted)
           .firstOrNull
@@ -344,7 +345,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       if (incoming) row = mirror;
     } else {
       _kind = row.amount > 0 ? _Kind.income : _Kind.out;
-      _payee.text = row.payee;
+      _payee.text = payeeLabel(row.payee);
     }
     _editing = row;
     _account = row.accountId ?? accounts.first.id;
@@ -560,10 +561,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   void _pickPayee(String name) {
     final data = ref.read(budgetDataProvider).value!;
     final rule = _kind == _Kind.out && !_isSplit
-        ? payeeCategory(data, name)
+        ? payeeCategory(data, storedPayee(name))
         : null;
     setState(() {
-      _payee.text = name;
+      _payee.text = payeeLabel(name);
       _fromRule = rule != null;
       if (rule != null) _category = rule;
     });
@@ -648,7 +649,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     ];
     final payee = transfer
         ? transferPayee(name(_account), name(_to))
-        : _payee.text.trim();
+        : storedPayee(
+            _payee.text.trim(),
+            was: _editing?.payee ?? _planned?.payee ?? '',
+          );
     final amount = sign * cents;
     final repo = await ref.read(repositoryProvider.future);
     final schedules = _schedules;
@@ -683,7 +687,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     } else {
       await repo.saveTransaction(input, existing: _editing);
     }
-    _saved = savedLabel(payee, amount, planned: schedules);
+    _saved = savedLabel(payeeLabel(payee), amount, planned: schedules);
     return true;
   }
 
@@ -715,7 +719,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         context,
         title: l10n.commonDeleteTransaction,
         text: l10n.scheduledDeleteText(
-          planned.payee.isEmpty ? l10n.commonNoPayee : planned.payee,
+          planned.payee.isEmpty
+              ? l10n.commonNoPayee
+              : payeeLabel(planned.payee),
           formatCents(planned.amount),
         ),
         keep: l10n.transactionKeep,
@@ -735,7 +741,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           (_kind == _Kind.transfer
           ? l10n.transactionDeleteTransferText
           : l10n.transactionDeleteText)(
-            editing.payee.isEmpty ? l10n.commonNoPayee : editing.payee,
+            editing.payee.isEmpty
+                ? l10n.commonNoPayee
+                : payeeLabel(editing.payee),
             formatCents(editing.amount),
           ),
       keep: l10n.transactionKeep,
@@ -1940,13 +1948,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                   for (final p in shown)
                     Tappable(
                       radius: 6,
-                      selected: p.name == _payee.text.trim(),
+                      selected: p.label == _payee.text.trim(),
                       onTap: () => _pickPayee(p.name),
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 32),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         decoration: BoxDecoration(
-                          color: p.name == _payee.text.trim()
+                          color: p.label == _payee.text.trim()
                               ? c.accentSoft
                               : null,
                           borderRadius: BorderRadius.circular(6),
@@ -1956,15 +1964,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                           children: [
                             Expanded(
                               child: Text(
-                                p.name,
+                                p.label,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 13.5,
-                                  fontWeight: p.name == _payee.text.trim()
+                                  fontWeight: p.label == _payee.text.trim()
                                       ? FontWeight.w600
                                       : FontWeight.w400,
-                                  color: p.name == _payee.text.trim()
+                                  color: p.label == _payee.text.trim()
                                       ? c.accentText
                                       : c.text,
                                 ),

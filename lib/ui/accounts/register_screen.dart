@@ -5,6 +5,7 @@ import '../../app/bank_sync.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
+import '../../budget/stored_names.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../import/rules.dart';
@@ -236,7 +237,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       for (final t in all)
         if (matches(_filter, t) &&
             (query.isEmpty ||
-                '${t.payee} ${t.memo} ${t.bankLabel} ${_categoryOf(data, t)}'
+                '${payeeLabel(t.payee)} ${t.memo} ${t.bankLabel} ${_categoryOf(data, t)}'
                     .toLowerCase()
                     .contains(query)))
           lineOf(t),
@@ -1118,7 +1119,7 @@ class _Upcoming extends StatelessWidget {
     final c = context.colors;
     final m = context.metrics;
     String payee(ScheduledRow s) =>
-        s.payee.isEmpty ? l10n.commonNoPayee : s.payee;
+        s.payee.isEmpty ? l10n.commonNoPayee : payeeLabel(s.payee);
     final first = scheduled.first;
     final chevron = AnimatedRotation(
       turns: open ? 0 : -0.25,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../data/database.dart';
 import '../../l10n/l10n.dart';
@@ -109,7 +110,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
             PickOption(
               line.category.id,
               line.category.name,
-              header: i == 0 ? group.group.name : null,
+              header: i == 0 ? groupLabel(group.group) : null,
               subtitle: statusLabel(line.status),
               amount: line.available,
             ),

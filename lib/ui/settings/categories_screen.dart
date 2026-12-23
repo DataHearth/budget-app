@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../budget/stored_names.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
 import '../../l10n/l10n.dart';
@@ -76,7 +77,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
   Future<void> _deleteGroup(GroupRow group, List<CategoryRow> inGroup) async {
     final confirmed = await confirmPanel(
       context,
-      title: l10n.settingsDeleteTitle(group.name),
+      title: l10n.settingsDeleteTitle(groupLabel(group)),
       text: l10n.settingsDeleteGroupText(inGroup.length),
     );
     if (!confirmed) return;
@@ -88,7 +89,7 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
     showPicker<String>(
       context,
       title: l10n.settingsMoveTitle(category.name),
-      options: [for (final g in groups) PickOption(g.id, g.name)],
+      options: [for (final g in groups) PickOption(g.id, groupLabel(g))],
       selected: category.groupId ?? '',
       onPick: (id) async {
         final group = groups.firstWhere((g) => g.id == id);
@@ -226,11 +227,11 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                 child: Row(
                   spacing: 4,
                   children: [
-                    _grip(index, group.name),
+                    _grip(index, groupLabel(group)),
                     Expanded(
                       child: _NameField(
                         key: ValueKey('name-${group.id}'),
-                        name: group.name,
+                        name: groupLabel(group),
                         label: l10n.settingsGroupName,
                         fresh: group.id == _fresh,
                         style: TextStyle(
@@ -253,13 +254,13 @@ class _CategoriesSectionState extends ConsumerState<CategoriesSection> {
                     ),
                     IconAction(
                       icon: const PcIcon(PcIcons.plus),
-                      label: l10n.settingsAddIn(group.name),
+                      label: l10n.settingsAddIn(groupLabel(group)),
                       size: m.controlHeight,
                       onTap: () => _addCategory(group, inGroup),
                     ),
                     IconAction(
                       icon: const PcIcon(PcIcons.trash),
-                      label: l10n.settingsDeleteGroupAria(group.name),
+                      label: l10n.settingsDeleteGroupAria(groupLabel(group)),
                       size: m.controlHeight,
                       onTap: () => _deleteGroup(group, inGroup),
                     ),

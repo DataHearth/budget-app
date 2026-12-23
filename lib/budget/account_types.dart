@@ -1,14 +1,16 @@
 /// What the user picks for an account, and the family the budget puts it
 /// in. The type is stored on the account as written here.
 const checkingType = 'Compte courant';
+const savingsType = 'Épargne';
+const cashType = 'Espèces';
 const creditCardType = 'Carte de crédit';
 const investmentType = 'Placement';
 const loanType = 'Prêt';
 
 const accountTypes = <(String type, String kind)>[
   (checkingType, 'cash'),
-  ('Épargne', 'cash'),
-  ('Espèces', 'cash'),
+  (savingsType, 'cash'),
+  (cashType, 'cash'),
   (creditCardType, 'credit'),
   (investmentType, 'tracking'),
   (loanType, 'tracking'),

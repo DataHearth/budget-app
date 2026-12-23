@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/account_types.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
@@ -250,7 +251,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                       children: [
                         for (final type in accountTypes)
                           ChoicePill(
-                            label: type.$1,
+                            label: accountTypeLabel(type.$1),
                             selected: type == _type,
                             onTap: () => setState(() => _type = type),
                           ),

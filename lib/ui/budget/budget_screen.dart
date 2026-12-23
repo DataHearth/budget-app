@@ -5,6 +5,7 @@ import '../../app/preferences.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
+import '../../budget/stored_names.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../l10n/l10n.dart';
@@ -613,7 +614,10 @@ class _PhoneGroup extends ConsumerWidget {
                 children: [
                   _Chevron(open: open, color: c.textTertiary),
                   Expanded(
-                    child: CapsLabel(group.group.name, color: c.textSecondary),
+                    child: CapsLabel(
+                      groupLabel(group.group),
+                      color: c.textSecondary,
+                    ),
                   ),
                   Amount(
                     group.available,
@@ -1126,7 +1130,10 @@ class _WideGroup extends ConsumerWidget {
                       spacing: 6,
                       children: [
                         _Chevron(open: open, color: c.textSecondary),
-                        CapsLabel(group.group.name, color: c.textSecondary),
+                        CapsLabel(
+                          groupLabel(group.group),
+                          color: c.textSecondary,
+                        ),
                       ],
                     ),
                   ),
@@ -1393,7 +1400,9 @@ class _MonthSummary extends ConsumerWidget {
                     ),
                     Expanded(
                       child: Text(
-                        s.payee.isEmpty ? l10n.commonNoPayee : s.payee,
+                        s.payee.isEmpty
+                            ? l10n.commonNoPayee
+                            : payeeLabel(s.payee),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13),
@@ -1646,7 +1655,7 @@ class _CategoryInspector extends ConsumerWidget {
                     ),
                     Expanded(
                       child: Text(
-                        t.payee,
+                        payeeLabel(t.payee),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13),

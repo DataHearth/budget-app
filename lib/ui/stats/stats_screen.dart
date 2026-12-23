@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
 import '../../budget/stats.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
@@ -149,9 +150,10 @@ class _Figures {
       ? l10n.commonNoCategory
       : categories[id]?.name ?? l10n.commonNoCategory;
 
-  String groupName(String? id) => id == null
-      ? l10n.commonNoCategory
-      : groups[id]?.name ?? l10n.commonNoCategory;
+  String groupName(String? id) => switch (groups[id]) {
+    final group? => groupLabel(group),
+    null => l10n.commonNoCategory,
+  };
 
   /// [byCategory] with names, or added up per group when [byGroup].
   List<Share> shares(Map<String?, int> byCategory, {required bool byGroup}) {
@@ -678,7 +680,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           onPick: _view.group,
           options: [
             PickOption(null, l10n.statsAllCategories),
-            for (final g in groups) PickOption(g.id, g.name),
+            for (final g in groups) PickOption(g.id, groupLabel(g)),
           ],
         ),
         _FilterButton<String?>(
@@ -992,7 +994,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         if (g.categories.where((l) => !savesAhead(l.category, month)).toList()
             case final lines when lines.isNotEmpty)
           (
-            name: g.group.name,
+            name: groupLabel(g.group),
             spent: lines.fold(0, (s, l) => s - l.activity),
             assigned: lines.fold(0, (s, l) => s + l.assigned),
             over: lines
@@ -1114,7 +1116,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 for (final p in payees)
                   BarRow(
                     width: w,
-                    name: p.payee.isEmpty ? l10n.commonNoPayee : p.payee,
+                    name: p.payee.isEmpty
+                        ? l10n.commonNoPayee
+                        : payeeLabel(p.payee),
                     figure: formatEuros(p.total),
                     sub: l10n.settingsOps(p.count),
                   ),
@@ -1146,7 +1150,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     width: w,
                     name: ch.row.payee.isEmpty
                         ? l10n.commonNoPayee
-                        : ch.row.payee,
+                        : payeeLabel(ch.row.payee),
                     figure: formatCents(-ch.row.amount),
                     sub: Stats.chargeLine(
                       repeatLabel(ch.every),
@@ -2070,7 +2074,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     }.toList()..sort();
     final payees = {
       for (final day in events)
-        for (final e in day) e.payee.isEmpty ? l10n.commonNoPayee : e.payee,
+        for (final e in day)
+          e.payee.isEmpty ? l10n.commonNoPayee : payeeLabel(e.payee),
     }.toList();
     String movement(int sum) => _desktop
         ? formatCents(sum, plus: true)
@@ -2135,7 +2140,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               for (final e in events[i])
                 TipRow(
                   formatCents(e.amount, plus: true),
-                  e.payee,
+                  payeeLabel(e.payee),
                   color: c.chartOther,
                 ),
             ],
@@ -2654,7 +2659,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 rows: [
                   for (final p in payees)
                     [
-                      Cell(p.payee.isEmpty ? l10n.commonNoPayee : p.payee),
+                      Cell(
+                        p.payee.isEmpty
+                            ? l10n.commonNoPayee
+                            : payeeLabel(p.payee),
+                      ),
                       Cell('${p.count}', figure: true),
                       _cellMoney(p.total),
                       _cellMoney((p.total / p.count).round()),

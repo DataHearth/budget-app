@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
@@ -49,7 +50,8 @@ class RegisterLine {
   /// The balance once this transaction is counted, where it is.
   final int? running;
 
-  String get payee => t.payee.isEmpty ? l10n.commonNoPayee : t.payee;
+  String get payee =>
+      t.payee.isEmpty ? l10n.commonNoPayee : payeeLabel(t.payee);
   bool get unfiled => category == l10n.commonNoCategory;
 
   /// Asks something of the user, from its row: a review, or a category.
@@ -131,7 +133,7 @@ class RegisterActions {
             PickOption(
               c.category.id,
               c.category.name,
-              header: index == 0 ? group.group.name : null,
+              header: index == 0 ? groupLabel(group.group) : null,
               amount: c.available,
             ),
       ],
@@ -156,7 +158,7 @@ class RegisterActions {
     WidgetBuilder? footer,
   }) => pickCategory(
     title: l10n.registerCategoryFor(
-      t.payee.isEmpty ? l10n.commonNoPayee : t.payee,
+      t.payee.isEmpty ? l10n.commonNoPayee : payeeLabel(t.payee),
     ),
     subtitle: lineFacts(t),
     month: budgetMonthOfDay(data, t.date!),
@@ -861,7 +863,7 @@ class InlineEditor extends ConsumerStatefulWidget {
 
 class _InlineEditorState extends ConsumerState<InlineEditor> {
   late final TransactionRow _t = widget.line.t;
-  late final _payee = TextEditingController(text: _t.payee);
+  late final _payee = TextEditingController(text: payeeLabel(_t.payee));
   late final _memo = TextEditingController(text: _t.memo);
   late final _out = TextEditingController(
     text: _t.amount < 0 ? entryCents(-_t.amount) : '',
@@ -908,7 +910,7 @@ class _InlineEditorState extends ConsumerState<InlineEditor> {
         accountId: _t.accountId!,
         date: _date,
         amount: amount,
-        payee: _payee.text.trim(),
+        payee: storedPayee(_payee.text.trim(), was: _t.payee),
         memo: _memo.text.trim(),
         categoryId: mirror == null ? _category : null,
         inflow: mirror == null && _inflow,

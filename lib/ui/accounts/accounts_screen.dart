@@ -5,6 +5,7 @@ import '../../app/bank_sync.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
+import '../../budget/stored_names.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../l10n/l10n.dart';
@@ -448,7 +449,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                             : l10n.scheduledNextOne(
                                 next.payee.isEmpty
                                     ? l10n.commonNoPayee
-                                    : next.payee,
+                                    : payeeLabel(next.payee),
                                 dayMonth(parseDay(next.date!)),
                               ),
                         onTap: widget.onOpenScheduled,
@@ -1530,7 +1531,9 @@ class _Preview extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          t.payee.isEmpty ? l10n.commonNoPayee : t.payee,
+                          t.payee.isEmpty
+                              ? l10n.commonNoPayee
+                              : payeeLabel(t.payee),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 13),

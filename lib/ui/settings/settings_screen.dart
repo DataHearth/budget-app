@@ -20,6 +20,7 @@ import '../../budget/payees.dart';
 import '../../budget/schedule.dart';
 import '../../budget/settings.dart';
 import '../../budget/split.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
@@ -124,7 +125,7 @@ CsvTable transactionsTable(BudgetData data) {
         [
           t.date ?? '',
           accounts[t.accountId] ?? '',
-          t.payee,
+          payeeLabel(t.payee),
           t.transferId != null
               ? l10n.commonTransfer
               : t.inflow
@@ -803,7 +804,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: PcIcons.repeat,
                 label: l10n.commonScheduled,
                 description: Prefs.scheduledDesc(
-                  next?.payee,
+                  next == null ? null : payeeLabel(next.payee),
                   next == null ? null : parseDay(next.date!),
                 ),
                 onTap: widget.onOpenScheduled,

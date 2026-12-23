@@ -1171,12 +1171,14 @@ class _AccountRow extends StatelessWidget {
       width: roomy ? 176 : double.infinity,
       fontSize: roomy ? 13 : 13.5,
       label: l10n.ynabTypeOf(account.name),
-      value: type,
+      value: accountTypeLabel(type),
       onTap: () => showPicker<String>(
         context,
         title: l10n.ynabTypeOf(account.name),
         selected: type,
-        options: [for (final (t, _) in accountTypes) PickOption(t, t)],
+        options: [
+          for (final (t, _) in accountTypes) PickOption(t, accountTypeLabel(t)),
+        ],
         onPick: onType,
       ),
     );

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
@@ -144,7 +145,8 @@ class _View {
 
 typedef _Month = ({Month month, int assigned, int spent});
 
-String _payee(TransactionRow t) => t.payee.isEmpty ? t.bankLabel : t.payee;
+String _payee(TransactionRow t) =>
+    t.payee.isEmpty ? t.bankLabel : payeeLabel(t.payee);
 
 class _PhoneLayout extends StatelessWidget {
   const _PhoneLayout({required this.view, required this.onBack});
@@ -778,7 +780,7 @@ class _WideHeader extends ConsumerWidget {
           if (roomy) ...[
             Flexible(
               child: Text(
-                view.group.name,
+                groupLabel(view.group),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 13, color: c.textTertiary),
@@ -1330,7 +1332,7 @@ class _MenuButton extends ConsumerWidget {
             title: l10n.budgetPickGroup,
             options: [
               for (final group in view.budget.groups)
-                PickOption(group.group.id, group.group.name),
+                PickOption(group.group.id, groupLabel(group.group)),
             ],
             selected: view.group.id,
             onPick: (id) async {
@@ -1535,7 +1537,7 @@ class _OptionsState extends ConsumerState<_Options> {
                   ),
                 ),
                 Text(
-                  view.group.name,
+                  groupLabel(view.group),
                   style: TextStyle(fontSize: 12.5, color: c.textTertiary),
                 ),
               ],
@@ -1550,7 +1552,7 @@ class _OptionsState extends ConsumerState<_Options> {
           item(
             icon: PcIcons.swap,
             label: l10n.budgetMoveGroup,
-            sub: l10n.budgetInGroup(view.group.name),
+            sub: l10n.budgetInGroup(groupLabel(view.group)),
             onTap: () {
               Navigator.of(context).pop();
               widget.onMoveGroup();

@@ -1,5 +1,6 @@
 import '../data/database.dart';
 import 'budget_math.dart';
+import 'stored_names.dart';
 
 /// A payee as the settings list it: a name found on transactions, or set up
 /// by the user, with what was set for it.
@@ -13,6 +14,10 @@ class PayeeEntry {
   });
 
   final String name;
+
+  /// Its name on screen.
+  String get label => payeeLabel(name);
+
   final PayeeRow? row;
 
   /// The live rules of [row].
@@ -54,7 +59,10 @@ List<PayeeEntry> payeeList(BudgetData data) {
     if (!p.deleted && p.name.isNotEmpty) rows.putIfAbsent(p.name, () => p);
   }
   final names = {...counts.keys, ...rows.keys}.toList()
-    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    ..sort(
+      (a, b) =>
+          payeeLabel(a).toLowerCase().compareTo(payeeLabel(b).toLowerCase()),
+    );
   final live = _liveCategories(data);
   return [
     for (final name in names)

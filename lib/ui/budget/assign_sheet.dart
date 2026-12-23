@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
@@ -561,7 +562,7 @@ class _CategoryPicker extends StatelessWidget {
                 if (group.categories.any((l) => !l.isCard)) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
-                    child: CapsLabel(group.group.name),
+                    child: CapsLabel(groupLabel(group.group)),
                   ),
                   for (final line in group.categories.where((l) => !l.isCard))
                     Tappable(

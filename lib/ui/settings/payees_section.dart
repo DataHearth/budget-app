@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/payees.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../data/budget_repository.dart';
 import '../../data/database.dart';
@@ -96,7 +97,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
     final query = _search.text.trim().toLowerCase();
     final shown = [
       for (final p in all)
-        if (query.isEmpty || p.name.toLowerCase().contains(query)) p,
+        if (query.isEmpty || p.label.toLowerCase().contains(query)) p,
     ];
     final names = {for (final cat in data.categories) cat.id: cat.name};
 
@@ -119,7 +120,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
               Padding(
                 padding: const EdgeInsets.only(left: 6),
                 child: Semantics(
-                  label: l10n.commonSelect(p.name),
+                  label: l10n.commonSelect(p.label),
                   child: Checkbox(
                     value: _checked.contains(p.name),
                     activeColor: c.accent,
@@ -153,7 +154,7 @@ class _PayeesSectionState extends ConsumerState<PayeesSection> {
                           spacing: 2,
                           children: [
                             Text(
-                              p.name,
+                              p.label,
                               style: const TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w500,
@@ -441,7 +442,7 @@ Future<PayeeEntry?> _choosePayee(
                                 spacing: 1,
                                 children: [
                                   Text(
-                                    p.name,
+                                    p.label,
                                     style: const TextStyle(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w500,
@@ -509,7 +510,7 @@ class PayeeDetail extends ConsumerWidget {
               child: Semantics(
                 header: true,
                 child: Text(
-                  payee.name,
+                  payee.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -529,10 +530,11 @@ class PayeeDetail extends ConsumerWidget {
         SavedField(
           key: ValueKey('name-${payee.name}'),
           label: l10n.commonName,
-          value: payee.name,
+          value: payee.label,
           onSave: (text) async {
-            await act((r) => r.renamePayee(payee, text));
-            onRenamed(text);
+            final name = storedPayee(text);
+            await act((r) => r.renamePayee(payee, name));
+            onRenamed(name);
           },
         ),
         Container(
@@ -577,7 +579,7 @@ class PayeeDetail extends ConsumerWidget {
                       PickOption(
                         line.category.id,
                         line.category.name,
-                        header: i == 0 ? g.group.name : null,
+                        header: i == 0 ? groupLabel(g.group) : null,
                       ),
                 ],
                 selected: payee.categoryId,
@@ -605,7 +607,7 @@ class PayeeDetail extends ConsumerWidget {
                   : () async {
                       final into = await _choosePayee(
                         context,
-                        title: l10n.settingsMergeTitle(payee.name),
+                        title: l10n.settingsMergeTitle(payee.label),
                         text: l10n.settingsMergeText,
                         options: [
                           for (final p in all)
@@ -624,7 +626,7 @@ class PayeeDetail extends ConsumerWidget {
               onTap: () async {
                 final sure = await askPanel(
                   context,
-                  title: l10n.settingsDeletePayeeTitle(payee.name),
+                  title: l10n.settingsDeletePayeeTitle(payee.label),
                   text: l10n.settingsDeletePayeeText(payee.count),
                   confirm: l10n.commonDelete,
                   danger: true,
@@ -862,7 +864,7 @@ class _RuleEditorState extends ConsumerState<RuleEditor> {
           title: widget.held == null
               ? l10n.settingsNewRule
               : l10n.settingsChangeRule,
-          subtitle: widget.payee.name,
+          subtitle: widget.payee.label,
         ),
         Flexible(
           child: SingleChildScrollView(

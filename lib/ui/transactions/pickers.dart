@@ -7,6 +7,7 @@ import '../../budget/budget_math.dart';
 import '../../budget/payees.dart';
 import '../../budget/schedule.dart';
 import '../../budget/settings.dart';
+import '../../budget/stored_names.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
 import '../../l10n/l10n.dart';
@@ -142,7 +143,7 @@ List<PayeeEntry> knownPayees(BudgetData data) {
   }
   return payeeList(data).where((p) => p.suggest).toList()..sort((a, b) {
     final byDate = (latest[b.name] ?? '').compareTo(latest[a.name] ?? '');
-    return byDate != 0 ? byDate : a.name.compareTo(b.name);
+    return byDate != 0 ? byDate : a.label.compareTo(b.label);
   });
 }
 
@@ -159,7 +160,7 @@ String? payeeHint(BudgetData data, PayeeEntry payee) {
 /// Whether [name] is one of [payees], whatever the case.
 bool isKnownPayee(List<PayeeEntry> payees, String name) {
   final wanted = name.trim().toLowerCase();
-  return payees.any((p) => p.name.toLowerCase() == wanted);
+  return payees.any((p) => p.label.toLowerCase() == wanted);
 }
 
 /// The payees matching [query], [max] at most.
@@ -170,7 +171,7 @@ List<PayeeEntry> matchingPayees(
 ) {
   final wanted = query.trim().toLowerCase();
   return payees
-      .where((p) => wanted.isEmpty || p.name.toLowerCase().contains(wanted))
+      .where((p) => wanted.isEmpty || p.label.toLowerCase().contains(wanted))
       .take(max)
       .toList();
 }
@@ -272,9 +273,9 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
             children: [
               for (final p in shown)
                 OptionRow(
-                  title: p.name,
+                  title: p.label,
                   subtitle: payeeHint(data, p),
-                  selected: p.name == widget.current,
+                  selected: p.label == widget.current,
                   onTap: () => widget.onPick(p.name),
                 ),
               if (shown.isEmpty)
@@ -400,7 +401,7 @@ class CategoryChooser extends ConsumerWidget {
           if (group.categories.any((l) => !l.isCard)) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: CapsLabel(group.group.name),
+              child: CapsLabel(groupLabel(group.group)),
             ),
             for (final line in group.categories.where((l) => !l.isCard))
               OptionRow(

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/schedule.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
@@ -54,7 +55,8 @@ class _Line {
   late final bool withYear;
 
   String get id => row.id;
-  String get payee => row.payee.isEmpty ? l10n.commonNoPayee : row.payee;
+  String get payee =>
+      row.payee.isEmpty ? l10n.commonNoPayee : payeeLabel(row.payee);
   int get amount => row.amount;
   String get when => withYear ? dayMonthYear(date) : dayMonth(date);
 

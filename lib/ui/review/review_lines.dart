@@ -1,5 +1,6 @@
 import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
+import '../../budget/stored_names.dart';
 import '../../data/database.dart';
 import '../../import/rules.dart';
 import '../../l10n/l10n.dart';
@@ -44,7 +45,8 @@ class ReviewLine {
   /// The name of its category; null when it has none.
   final String? category;
 
-  String get payee => t.payee.isEmpty ? l10n.commonNoPayee : t.payee;
+  String get payee =>
+      t.payee.isEmpty ? l10n.commonNoPayee : payeeLabel(t.payee);
   bool get duplicate => entered != null;
   bool get split => reason == ReviewReason.split;
 

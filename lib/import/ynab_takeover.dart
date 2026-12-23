@@ -65,7 +65,7 @@ Month? firstKept(YnabRange range, DateTime today) => switch (range) {
 String _payee(String payee) {
   if (payee == ynabStartingBalance) return openingPayee;
   final transfer = RegExp(r'^Transfer : (.+)$').firstMatch(payee);
-  if (transfer != null) return 'Virement\u00A0: ${transfer[1]}';
+  if (transfer != null) return '$transferPrefix${transfer[1]}';
   return payee;
 }
 

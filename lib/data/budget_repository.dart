@@ -8,6 +8,7 @@ import '../budget/payees.dart';
 import '../budget/schedule.dart';
 import '../budget/settings.dart';
 import '../budget/split.dart';
+import '../budget/stored_names.dart';
 import '../core/month.dart';
 import '../import/bank_api.dart';
 import '../import/bank_sync.dart';
@@ -516,7 +517,6 @@ class BudgetRepository {
   // Fixed ids, not random ones: two paired devices that each add the payment
   // category of the same card, or the group that holds them, write the same
   // rows, and their journals merge into one category instead of two.
-  static const cardGroupId = 'card-payments';
   static String cardCategoryId(String account) => 'card-$account';
 
   Future<List<Change>> _cardCategories(List<(String, String)> accounts) async {
@@ -592,7 +592,7 @@ class BudgetRepository {
   }
 
   Future<void> renameGroup(GroupRow group, String name) {
-    return _journal.commit(l10n.journalRename(group.name), [
+    return _journal.commit(l10n.journalRename(groupLabel(group)), [
       Change('category_groups', group.id, 'name', name),
     ]);
   }
@@ -643,7 +643,7 @@ class BudgetRepository {
 
   /// Deletes [group] and the [categories] it holds, as a single action.
   Future<void> deleteGroup(GroupRow group, List<CategoryRow> categories) {
-    return _journal.commit(l10n.journalDelete(group.name), [
+    return _journal.commit(l10n.journalDelete(groupLabel(group)), [
       for (final category in categories)
         Change('categories', category.id, 'deleted', true),
       Change('category_groups', group.id, 'deleted', true),
@@ -831,10 +831,12 @@ class BudgetRepository {
     final id = existing?.id ?? _uuid.v4();
     final changes = await _transactionChanges(id, input, existing);
     if (changes.isEmpty) return id;
-    final what = input.payee.isEmpty ? l10n.journalTheTransaction : input.payee;
+    final what = input.payee.isEmpty
+        ? l10n.journalTheTransaction
+        : payeeLabel(input.payee);
     await _journal.commit(
       existing == null
-          ? l10n.journalTransaction(input.payee)
+          ? l10n.journalTransaction(payeeLabel(input.payee))
           : l10n.journalEdit(what),
       changes,
     );
@@ -1080,10 +1082,12 @@ class BudgetRepository {
       ...(await _catchUp(row, today)).$2,
     ];
     if (changes.isEmpty) return id;
-    final what = input.payee.isEmpty ? l10n.journalTheTransaction : input.payee;
+    final what = input.payee.isEmpty
+        ? l10n.journalTheTransaction
+        : payeeLabel(input.payee);
     await _journal.commit(
       existing == null
-          ? l10n.journalScheduled(input.payee)
+          ? l10n.journalScheduled(payeeLabel(input.payee))
           : l10n.journalEditScheduled(what),
       changes,
     );
@@ -1238,7 +1242,7 @@ class BudgetRepository {
   }
 
   String _plannedName(ScheduledRow s) =>
-      s.payee.isEmpty ? l10n.journalTheScheduled : s.payee;
+      s.payee.isEmpty ? l10n.journalTheScheduled : payeeLabel(s.payee);
 
   Future<TransactionRow?> _transaction(String? id) async {
     if (id == null) return null;
@@ -1285,7 +1289,7 @@ class BudgetRepository {
   /// A reconciled transaction stays cleared: it is left out.
   Future<void> setCleared(TransactionRow transaction, bool cleared) async {
     if (transaction.reconciled || transaction.cleared == cleared) return;
-    await _journal.commit(l10n.journalClear(transaction.payee), [
+    await _journal.commit(l10n.journalClear(payeeLabel(transaction.payee)), [
       Change('transactions', transaction.id, 'cleared', cleared),
     ]);
   }
@@ -1786,12 +1790,12 @@ class BudgetRepository {
 
   String _named(TransactionRow transaction) => transaction.payee.isEmpty
       ? l10n.journalTheTransaction
-      : transaction.payee;
+      : payeeLabel(transaction.payee);
 
   /// Deletes [transaction] and, for a transfer, its other half.
   Future<void> deleteTransaction(TransactionRow transaction) {
     final mirror = transaction.transferId;
-    return _journal.commit(l10n.journalDelete(transaction.payee), [
+    return _journal.commit(l10n.journalDelete(payeeLabel(transaction.payee)), [
       Change('transactions', transaction.id, 'deleted', true),
       if (mirror != null) Change('transactions', mirror, 'deleted', true),
     ]);
@@ -1836,10 +1840,13 @@ class BudgetRepository {
     final last = (await _db.select(_db.categories).get())
         .where((c) => c.groupId == group.id && !c.deleted)
         .fold(-1, (max, c) => c.position > max ? c.position : max);
-    await _journal.commit(l10n.journalMoveCategory(category.name, group.name), [
-      Change('categories', category.id, 'group_id', group.id),
-      Change('categories', category.id, 'position', last + 1),
-    ]);
+    await _journal.commit(
+      l10n.journalMoveCategory(category.name, groupLabel(group)),
+      [
+        Change('categories', category.id, 'group_id', group.id),
+        Change('categories', category.id, 'position', last + 1),
+      ],
+    );
   }
 
   /// Gives the categories of one group the order of [ordered].
@@ -2153,7 +2160,7 @@ class BudgetRepository {
         }
       }
     }
-    await _journal.commit(l10n.journalRename(payee.name), changes);
+    await _journal.commit(l10n.journalRename(payee.label), changes);
   }
 
   /// Sets the category the lines [payee]'s rules catch get. The bank lines
@@ -2163,7 +2170,7 @@ class BudgetRepository {
     if (payee.row != null && payee.row!.categoryId == categoryId) return;
     if (payee.row == null && categoryId == null) return;
     final (id, born) = await _payeeRow(payee);
-    await _journal.commit(l10n.journalCategory(payee.name), [
+    await _journal.commit(l10n.journalCategory(payee.label), [
       ...born,
       Change('payees', id, 'category_id', categoryId),
       ...await _fileWaiting(
@@ -2198,7 +2205,7 @@ class BudgetRepository {
       changes = _ruleChanges(rule, held: held);
     }
     if (changes.isEmpty) return;
-    await _journal.commit(l10n.journalRule(payee.name), [
+    await _journal.commit(l10n.journalRule(payee.label), [
       ...born,
       ...changes,
       ...await _fileWaiting(
@@ -2216,7 +2223,7 @@ class BudgetRepository {
   }
 
   Future<void> deletePayeeRule(PayeeEntry payee, PayeeRuleRow rule) =>
-      _journal.commit(l10n.journalDeleteRule(payee.name), [
+      _journal.commit(l10n.journalDeleteRule(payee.label), [
         Change(_rules, rule.id, 'deleted', true),
       ]);
 
@@ -2225,8 +2232,8 @@ class BudgetRepository {
     final (id, born) = await _payeeRow(payee);
     await _journal.commit(
       suggest
-          ? l10n.journalSuggest(payee.name)
-          : l10n.journalUnsuggest(payee.name),
+          ? l10n.journalSuggest(payee.label)
+          : l10n.journalUnsuggest(payee.label),
       [...born, Change('payees', id, 'suggest', suggest)],
     );
   }
@@ -2275,7 +2282,7 @@ class BudgetRepository {
     }
     await _journal.commit(
       merged.length == 1
-          ? l10n.journalMergePayee(merged.single.name, into.name)
+          ? l10n.journalMergePayee(merged.single.label, into.label)
           : l10n.journalMergePayees(merged.length + 1),
       changes,
     );
@@ -2285,7 +2292,7 @@ class BudgetRepository {
   /// category, and drops its rules.
   Future<void> deletePayee(PayeeEntry payee) async {
     final row = payee.row;
-    await _journal.commit(l10n.journalDelete(payee.name), [
+    await _journal.commit(l10n.journalDelete(payee.label), [
       ...await _renameEverywhere(payee.name, ''),
       if (row != null) ...[
         Change('payees', row.id, 'deleted', true),

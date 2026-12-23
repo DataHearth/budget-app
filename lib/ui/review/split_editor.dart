@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
+import '../../budget/stored_names.dart';
 import '../../core/money.dart';
 import '../../data/database.dart';
 import '../../l10n/l10n.dart';
@@ -164,7 +165,7 @@ class _SplitEditorState extends ConsumerState<_SplitEditor> {
     final lines = [
       for (final g in budget.groups)
         for (final line in g.categories)
-          if (!line.isCard) (group: g.group.name, line: line),
+          if (!line.isCard) (group: groupLabel(g.group), line: line),
     ];
     final available = {
       for (final l in lines) l.line.category.id: l.line.available,

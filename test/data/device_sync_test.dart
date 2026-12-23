@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/budget/account_types.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/budget/payees.dart';
 import 'package:pecule/budget/schedule.dart';
@@ -18,6 +19,9 @@ import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/classify.dart';
 import 'package:pecule/import/rules.dart';
 import 'package:pecule/import/statement.dart';
+import 'package:pecule/l10n/app_localizations_en.dart';
+import 'package:pecule/l10n/app_localizations_fr.dart';
+import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/sync/sync_store.dart';
 
 class _Device {
@@ -765,6 +769,43 @@ void main() {
         expect(await a.live(), isEmpty);
       },
     );
+
+    test('two languages write the same names', () async {
+      addTearDown(() => l10n = AppLocalizationsFr());
+      await a.journal.commit('Carte', const [
+        Change('accounts', 'visa', 'deleted', false),
+        Change('accounts', 'visa', 'name', 'Visa'),
+        Change('accounts', 'visa', 'kind', 'credit'),
+      ]);
+      await _exchange(a, b);
+      for (final (device, language) in [
+        (a, AppLocalizationsFr()),
+        (b, AppLocalizationsEn()),
+      ]) {
+        l10n = language;
+        expect(await device.repo.ensureCardCategories(), 1);
+        await device.repo.createAccount(
+          'Livret ${language.localeName}',
+          kind: 'cash',
+          type: savingsType,
+          balance: 10000,
+          today: DateTime(2026, 12, 1),
+        );
+      }
+      await _exchange(a, b);
+      await _expectSame([a, b]);
+      final group = await b.db.select(b.db.categoryGroups).getSingle();
+      expect((group.id, group.name), (cardGroupId, cardGroupName));
+      expect(await b.db.select(b.db.categories).get(), hasLength(1));
+      expect({for (final t in await b.live()) t.payee}, {openingPayee});
+      expect(
+        {
+          for (final account in await b.db.select(b.db.accounts).get())
+            if (account.name.startsWith('Livret')) account.type,
+        },
+        {savingsType},
+      );
+    });
   });
 
   group('one budget out of actions taken apart', () {

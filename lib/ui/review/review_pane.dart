@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../budget/budget_math.dart';
 import '../../budget/split.dart';
+import '../../budget/stored_names.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/account_widgets.dart';
@@ -155,7 +156,7 @@ class ReviewPane extends StatelessWidget {
         if (income) option(null, l10n.registerInflow, null),
         for (final g in budget.groups)
           if (g.categories.any((x) => !x.isCard)) ...[
-            group(g.group.name),
+            group(groupLabel(g.group)),
             for (final x in g.categories)
               if (!x.isCard)
                 option(x.category.id, x.category.name, x.available),
@@ -248,7 +249,7 @@ class ReviewPane extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          entered.payee,
+                          payeeLabel(entered.payee),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,

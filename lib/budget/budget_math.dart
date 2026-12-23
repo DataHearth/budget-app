@@ -212,12 +212,16 @@ const openingPayee = 'Solde de départ';
 /// and the bank's differ.
 const adjustmentPayee = 'Ajustement de rapprochement';
 
-/// The payee of both halves of a transfer.
-String transferPayee(String from, String to) => 'Virement\u00A0: $from → $to';
+/// What the payee of both halves of a transfer starts with, before the
+/// accounts.
+const transferPrefix = 'Virement\u00A0: ';
+
+String transferPayee(String from, String to) => '$transferPrefix$from → $to';
 
 /// The group a credit account's payment category is created in when the
 /// budget has none yet.
 const cardGroupName = 'Paiements carte';
+const cardGroupId = 'card-payments';
 
 /// The transactions of budget accounts that say neither where the money came
 /// from nor what it was spent on. A transfer between two budget accounts needs

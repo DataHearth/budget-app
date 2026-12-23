@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../budget/budget_math.dart';
+import '../../budget/stored_names.dart';
 import '../../data/database.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
@@ -51,13 +52,14 @@ class AccountFacts {
   };
 }
 
-String accountType(AccountRow account) =>
-    account.type ??
-    switch (account.kind) {
-      'credit' => creditCardType,
-      'tracking' => investmentType,
-      _ => checkingType,
-    };
+String accountType(AccountRow account) => accountTypeLabel(
+  account.type ??
+      switch (account.kind) {
+        'credit' => creditCardType,
+        'tracking' => investmentType,
+        _ => checkingType,
+      },
+);
 
 /// The facts of every account of [data] that is not deleted, by id.
 /// [lastSyncs] holds when each bank connection last synced, by its id.

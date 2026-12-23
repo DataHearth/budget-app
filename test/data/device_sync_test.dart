@@ -12,6 +12,7 @@ import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/budget_sync_store.dart';
 import 'package:pecule/data/database.dart';
+import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/hlc.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/classify.dart';
@@ -20,10 +21,18 @@ import 'package:pecule/import/statement.dart';
 import 'package:pecule/sync/sync_store.dart';
 
 class _Device {
-  _Device(this.name, this.db, this.journal, this.repo, this.store);
+  _Device(
+    this.name,
+    this.db,
+    this.preferences,
+    this.journal,
+    this.repo,
+    this.store,
+  );
 
   final String name;
   final AppDatabase db;
+  final DeviceDatabase preferences;
   final Journal journal;
   final BudgetRepository repo;
   final BudgetSyncStore store;
@@ -53,14 +62,24 @@ Future<_Device> _device(String name, {AppDatabase? on}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final db = on ?? AppDatabase(NativeDatabase.memory());
   if (on == null) addTearDown(db.close);
+  final preferences = DeviceDatabase(NativeDatabase.memory());
+  addTearDown(preferences.close);
   final journal = await Journal.open(db, now: () => ++_now);
   final repo = BudgetRepository(db, journal);
   return _Device(
     name,
     db,
+    preferences,
     journal,
     repo,
-    BudgetSyncStore(db, journal, repo, name: name, kind: DeviceKind.phone),
+    BudgetSyncStore(
+      db,
+      journal,
+      repo,
+      preferences,
+      name: name,
+      kind: DeviceKind.phone,
+    ),
   );
 }
 
@@ -259,7 +278,7 @@ void main() {
       final other = await _device('a again', on: a.db);
       final old = await a.journal.node();
       await a.store.saveDevice(_paired('x'));
-      await a.repo.setPreference('device_name', 'Mon téléphone');
+      await a.preferences.setPreference('device_name', 'Mon téléphone');
 
       await a.repo.eraseBudget();
       final node = await a.journal.node();
@@ -332,9 +351,9 @@ void main() {
     test('a device is what its user named it, once they did', () async {
       final self = await a.store.self();
       expect((self.name, self.kind), ('a', DeviceKind.phone));
-      await a.repo.setPreference('device_name', '  ');
+      await a.preferences.setPreference('device_name', '  ');
       expect((await a.store.self()).name, 'a');
-      await a.repo.setPreference('device_name', 'Salon');
+      await a.preferences.setPreference('device_name', 'Salon');
       expect((await a.store.self()).name, 'Salon');
     });
   });

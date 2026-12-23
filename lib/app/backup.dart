@@ -90,15 +90,14 @@ class Backups {
     final dir = await directory();
     if (dir == null) return null;
     final at = _ref.read(clockProvider)();
+    final repo = await _ref.read(repositoryProvider.future);
     final file = await writeBackup(
-      await _ref.read(repositoryProvider.future),
+      repo,
       dir,
       at,
       key: (await _ref.read(preferencesProvider.future)).backupKey,
     );
-    await _ref
-        .read(preferencesProvider.notifier)
-        .set('last_backup', at.toIso8601String());
+    await repo.setLastBackup(at);
     return file;
   }
 
@@ -108,10 +107,17 @@ class Backups {
     final prefs = await _ref.read(preferencesProvider.future);
     if (!prefs.autoBackup) return false;
     final at = _ref.read(clockProvider)();
-    if (!backupDue(prefs.lastBackup, prefs.backupEvery, at)) return false;
+    final repo = await _ref.read(repositoryProvider.future);
+    final last = await repo.watchLastBackup().first;
+    if (!backupDue(last, prefs.backupEvery, at)) return false;
     return await now() != null;
   }
 }
+
+final lastBackupProvider = StreamProvider<DateTime?>((ref) async* {
+  final repo = await ref.watch(repositoryProvider.future);
+  yield* repo.watchLastBackup();
+});
 
 final backupsProvider = Provider<Backups>(Backups.new);
 

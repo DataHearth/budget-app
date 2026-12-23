@@ -325,7 +325,7 @@ void main() {
   testApp(
     'an offer that cannot be made or no longer holds can be made again',
     _phone,
-    prepare: (repo) => repo.setPreference('sync_visible', 'false'),
+    prefs: const {'sync_visible': 'false'},
     overrides: [fakeSync(() => start(syncState()))],
     (tester) async {
       await _open(tester, Prefs.devices);

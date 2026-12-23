@@ -17,6 +17,7 @@ import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
+import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/sync/sync_store.dart';
@@ -47,7 +48,8 @@ var clock = DateTime(2026, 12, 20);
 /// Runs [body] against the app on 20 December 2026, showing the demo budget
 /// or, without [seed], as a device that never held one. [picked] is the file
 /// the system's dialog hands back when the app asks for a bank statement.
-/// [prepare] writes to the budget before the app starts. [overrides] stand
+/// [prepare] writes to the budget before the app starts, on a device whose
+/// preferences are [prefs]. [overrides] stand
 /// in for what the device would do. [backups] is the folder backups go to;
 /// without it there is none. [biometrics] tells whether a fingerprint or a
 /// face is enrolled.
@@ -59,6 +61,7 @@ void testApp(
   bool seed = true,
   PickedStatement? picked,
   Future<void> Function(BudgetRepository repo)? prepare,
+  Map<String, String> prefs = const {},
   List<Override> overrides = const [],
   Directory? Function()? backups,
   bool biometrics = false,
@@ -77,16 +80,21 @@ void testApp(
     // test.
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final db = AppDatabase(NativeDatabase.memory());
+    final device = DeviceDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
       await loadFonts();
       final repo = BudgetRepository(db, await Journal.open(db));
       if (seed) await seedDemoBudget(repo);
       await prepare?.call(repo);
+      for (final MapEntry(:key, :value) in prefs.entries) {
+        await device.setPreference(key, value);
+      }
     });
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          deviceDatabaseProvider.overrideWithValue(device),
           clockProvider.overrideWithValue(() => clock),
           statementPickerProvider.overrideWithValue(() async => picked),
           // Without a folder, no test writes backups unless it asks to.

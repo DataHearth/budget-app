@@ -15,6 +15,7 @@ import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
+import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/main.dart';
 import 'package:pecule/ui/icons.dart';
@@ -340,7 +341,12 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          deviceDatabaseProvider.overrideWithValue(
+            DeviceDatabase(NativeDatabase.memory()),
+          ),
+        ],
         child: const PeculeApp(),
       ),
     );

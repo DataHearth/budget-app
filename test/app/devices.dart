@@ -10,6 +10,7 @@ import 'package:pecule/app/device_sync.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
+import 'package:pecule/data/device_database.dart';
 import 'package:pecule/sync/address.dart';
 import 'package:pecule/sync/discovery.dart';
 import 'package:pecule/sync/pairing.dart';
@@ -89,7 +90,13 @@ const testPace = SyncPace(
 
 /// The whole app of one device, its screens left out.
 class TestApp {
-  TestApp._(this.db, this.network, this.discovery, this.container) {
+  TestApp._(
+    this.db,
+    this.device,
+    this.network,
+    this.discovery,
+    this.container,
+  ) {
     container.listen(deviceSyncProvider.select((s) => s.running), (_, now) {
       if (now) exchanges++;
     });
@@ -101,20 +108,23 @@ class TestApp {
     LocalNetwork network,
     String name, {
     SyncPace pace = testPace,
-    AppDatabase? on,
+    TestApp? again,
     bool firewall = false,
   }) async {
     TestWidgetsFlutterBinding.ensureInitialized();
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    final db = on ?? AppDatabase(NativeDatabase.memory());
+    final db = again?.db ?? AppDatabase(NativeDatabase.memory());
+    final device = again?.device ?? DeviceDatabase(NativeDatabase.memory());
     final discovery = FakeDiscovery(network);
     final app = TestApp._(
       db,
+      device,
       network,
       discovery,
       ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          deviceDatabaseProvider.overrideWithValue(device),
           discoveryProvider.overrideWithValue(discovery),
           syncPaceProvider.overrideWithValue(pace),
           systemDeviceProvider.overrideWithValue(
@@ -137,6 +147,7 @@ class TestApp {
   }
 
   final AppDatabase db;
+  final DeviceDatabase device;
   final LocalNetwork network;
   final FakeDiscovery discovery;
   final ProviderContainer container;
@@ -150,13 +161,15 @@ class TestApp {
   Future<BudgetRepository> get repo =>
       container.read(repositoryProvider.future);
 
-  /// Closes the app; its database with it unless [keep], to open it again.
+  /// Closes the app; its databases with it unless [keep], to open it again.
   Future<void> close({bool keep = false}) async {
     if (_closed) return;
     _closed = true;
     await sync.pause();
     container.dispose();
-    if (!keep) await db.close();
+    if (keep) return;
+    await db.close();
+    await device.close();
   }
 
   /// The first state that passes [test].

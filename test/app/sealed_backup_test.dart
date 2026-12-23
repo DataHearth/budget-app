@@ -9,6 +9,7 @@ import 'package:pecule/app/preferences.dart';
 import 'package:pecule/app/sealed_backup.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
+import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
 
 const _plain = {
@@ -144,17 +145,22 @@ void main() {
 
   group('on a device', () {
     late AppDatabase db;
+    late DeviceDatabase device;
     late BudgetRepository repo;
     setUp(() async {
       db = AppDatabase(NativeDatabase.memory());
       repo = BudgetRepository(db, await Journal.open(db));
       await repo.finishSetup(['Courses']);
-      await repo.setPreference('backup_key', jsonEncode(key));
+      device = DeviceDatabase(NativeDatabase.memory());
+      await device.setPreference('backup_key', jsonEncode(key));
     });
-    tearDown(() => db.close());
+    tearDown(() async {
+      await db.close();
+      await device.close();
+    });
 
     test('the key stays out of the backups and of the journal', () async {
-      final kept = Preferences(await repo.preferences()).backupKey!;
+      final kept = Preferences(await device.preferences()).backupKey!;
       expect(kept.bytes, key.bytes);
       expect(kept.kdf, key.kdf);
 

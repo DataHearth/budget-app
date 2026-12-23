@@ -25,7 +25,7 @@ enum LockAfter {
   final Duration delay;
 }
 
-/// Choices of this device only: the other devices of the budget keep theirs.
+/// Choices of this device only, the same whatever the budget.
 class Preferences {
   const Preferences(this.values);
 
@@ -63,7 +63,6 @@ class Preferences {
   bool get autoBackup => _flag('auto_backup', true);
   BackupEvery get backupEvery =>
       _pick(BackupEvery.values, 'backup_every', BackupEvery.day);
-  DateTime? get lastBackup => DateTime.tryParse(values['last_backup'] ?? '');
 
   /// Encrypts the backups; null when they are not. The password it was made
   /// from is not kept.
@@ -89,14 +88,14 @@ class Preferences {
 class PreferencesNotifier extends AsyncNotifier<Preferences> {
   @override
   Future<Preferences> build() async {
-    final repo = await ref.watch(repositoryProvider.future);
-    return Preferences(await repo.preferences());
+    final device = ref.watch(deviceDatabaseProvider);
+    await device.takePreferences(await ref.watch(repositoryProvider.future));
+    return Preferences(await device.preferences());
   }
 
   /// Sets [key] to [value], or back to its default when null.
   Future<void> set(String key, String? value) async {
-    final repo = await ref.read(repositoryProvider.future);
-    await repo.setPreference(key, value);
+    await ref.read(deviceDatabaseProvider).setPreference(key, value);
     final values = {...?state.value?.values};
     if (value == null) {
       values.remove(key);

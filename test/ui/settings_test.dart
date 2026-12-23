@@ -227,19 +227,13 @@ void main() {
     expect(find.byType(Meter), findsNothing);
   });
 
-  testApp(
-    'the app opens where chosen, amounts hidden if asked',
-    _phone,
-    (tester) async {
-      expect(find.text(Stats.title), findsWidgets);
-      await tapOn(tester, _tab('Budget'));
-      expect(_label('Afficher les montants'), findsOneWidget);
-    },
-    prepare: (repo) async {
-      await repo.setPreference('start', 'reports');
-      await repo.setPreference('hide_amounts', 'true');
-    },
-  );
+  testApp('the app opens where chosen, amounts hidden if asked', _phone, (
+    tester,
+  ) async {
+    expect(find.text(Stats.title), findsWidgets);
+    await tapOn(tester, _tab('Budget'));
+    expect(_label('Afficher les montants'), findsOneWidget);
+  }, prefs: const {'start': 'reports', 'hide_amounts': 'true'});
 
   testApp(
     'a compact desktop is denser',
@@ -929,12 +923,8 @@ void main() {
     biometrics: true,
   );
 
-  Future<void> locked(BudgetRepository repo) async {
-    await repo.setPreference('lock_salt', 'sel');
-    await repo.setPreference('lock_hash', lockDigest('2468', 'sel'));
-    await repo.setPreference('lock_after', 'now');
-    await repo.setPreference('biometrics', 'true');
-  }
+  final code = {'lock_salt': 'sel', 'lock_hash': lockDigest('2468', 'sel')};
+  final locked = {...code, 'lock_after': 'now', 'biometrics': 'true'};
 
   testApp(
     'biometrics are not offered on a device without any',
@@ -946,7 +936,7 @@ void main() {
       expect(find.text(Prefs.lockAfter), findsOneWidget);
       expect(find.text(Prefs.biometrics), findsNothing);
     },
-    prepare: locked,
+    prefs: locked,
     overrides: [biometricPromptProvider.overrideWithValue(() async => false)],
   );
 
@@ -1010,11 +1000,11 @@ void main() {
       await settle(tester);
       expect(find.text(Prefs.locked), findsNothing);
     },
-    prepare: (repo) {
+    prepare: (_) async {
       prompt = Completer();
       biometrics = () => prompt.future;
-      return locked(repo);
     },
+    prefs: locked,
     overrides: biometricOverrides,
     biometrics: true,
   );
@@ -1053,10 +1043,8 @@ void main() {
         findsOneWidget,
       );
     },
-    prepare: (repo) {
-      blocks = true;
-      return repo.setPreference('hide_in_switcher', 'true');
-    },
+    prepare: (_) async => blocks = true,
+    prefs: const {'hide_in_switcher': 'true'},
     overrides: switcherOverrides,
   );
 
@@ -1073,10 +1061,7 @@ void main() {
       expect(find.text(Prefs.hideInSwitcher), findsNothing);
     },
     platform: TargetPlatform.linux,
-    prepare: (repo) async {
-      await locked(repo);
-      await repo.setPreference('biometrics', null);
-    },
+    prefs: {...locked, 'biometrics': 'false'},
     biometrics: true,
   );
 
@@ -1133,21 +1118,13 @@ void main() {
     expectSecret(await keyboardFor(Prefs.code));
   });
 
-  testApp(
-    'a locked app opens on its lock screen',
-    _phone,
-    (tester) async {
-      expect(find.text(Prefs.locked), findsOneWidget);
-      expect(find.text(formatCents(18400)), findsNothing);
-      await tester.enterText(_code(Prefs.code), '2468');
-      await tapOn(tester, find.text(Prefs.unlock));
-      expect(find.text(formatCents(18400)), findsOneWidget);
-    },
-    prepare: (repo) async {
-      await repo.setPreference('lock_salt', 'sel');
-      await repo.setPreference('lock_hash', lockDigest('2468', 'sel'));
-    },
-  );
+  testApp('a locked app opens on its lock screen', _phone, (tester) async {
+    expect(find.text(Prefs.locked), findsOneWidget);
+    expect(find.text(formatCents(18400)), findsNothing);
+    await tester.enterText(_code(Prefs.code), '2468');
+    await tapOn(tester, find.text(Prefs.unlock));
+    expect(find.text(formatCents(18400)), findsOneWidget);
+  }, prefs: code);
 
   final opened = <Uri>[];
   var opens = true;
@@ -1288,10 +1265,7 @@ void main() {
       expect(find.text(Prefs.locked), findsNothing);
       expect(find.text('Plus'), findsOneWidget);
     },
-    prepare: (repo) async {
-      await repo.setPreference('lock_salt', 'sel');
-      await repo.setPreference('lock_hash', lockDigest('2468', 'sel'));
-    },
+    prefs: code,
   );
 
   testApp('the budget leads to its categories and back', _phone, (

@@ -213,12 +213,12 @@ void main() {
           .watch()
           .firstWhere((rows) => rows.isNotEmpty);
       await settled([a, b]);
-      final db = b.db;
+      final before = b;
       await b.close(keep: true);
 
       await (await a.repo).enterDue(DateTime(2026, 12, 6));
       await a.edit('Loyer', amount: -750);
-      b = await TestApp.open(network, 'Téléphone', on: db);
+      b = await TestApp.open(network, 'Téléphone', again: before);
       await b.sync.catchUp();
       expect(await (await b.repo).enterDue(DateTime(2026, 12, 6)), 0);
       final rent = (await b.transactions()).where((t) => t.payee == 'Loyer');
@@ -340,12 +340,12 @@ void main() {
           addresses: [for (final s in silent) '127.0.0.1:${s.port}'],
         ),
       );
-      final db = c.db;
+      final before = c;
       await c.close(keep: true);
       await host.sync.setVisible(false);
       await host.spend('Marché');
 
-      c = await TestApp.open(network, 'Tablette', pace: pace, on: db);
+      c = await TestApp.open(network, 'Tablette', pace: pace, again: before);
       final watch = Stopwatch()..start();
       final caught = c.sync.catchUp();
       await Future<void>.delayed(const Duration(milliseconds: 200));

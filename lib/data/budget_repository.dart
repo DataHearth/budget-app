@@ -2505,17 +2505,12 @@ class BudgetRepository {
   }
 
   /// Erases the budget from this device: its data, its journal and its undo
-  /// history, and the devices paired with it. Only its preferences stay: it
-  /// takes a new identity.
+  /// history, and the devices paired with it. It takes a new identity.
   Future<void> eraseBudget() {
     return _db.transaction(() async {
       for (final table in _db.allTables) {
-        if (table.actualTableName == 'meta') continue;
         await _db.customStatement('DELETE FROM "${table.actualTableName}"');
       }
-      await (_db.delete(
-        _db.meta,
-      )..where((m) => m.key.like('pref.%').not())).go();
       await _journal.renewNode();
       _db.notifyUpdates({
         for (final t in _db.allTables) TableUpdate.onTable(t),
@@ -2783,29 +2778,30 @@ class BudgetRepository {
     ]);
   }
 
-  static String _prefKey(String key) => 'pref.$key';
+  /// The only one of the former preferences that is the budget's own.
+  static const _lastBackup = 'pref.last_backup';
 
-  /// The preferences of this device, which other devices do not share.
-  Future<Map<String, String>> preferences() async => {
-    for (final m in await (_db.select(
-      _db.meta,
-    )..where((m) => m.key.like('pref.%'))).get())
-      m.key.substring(5): m.value,
+  /// When the last copy of this budget was written on this device.
+  Stream<DateTime?> watchLastBackup() =>
+      (_db.select(_db.meta)..where((m) => m.key.equals(_lastBackup)))
+          .watchSingleOrNull()
+          .map((m) => m == null ? null : DateTime.tryParse(m.value));
+
+  Future<void> setLastBackup(DateTime at) =>
+      _setMeta(_lastBackup, at.toIso8601String());
+
+  /// What earlier versions kept here of the preferences of the device, which
+  /// [DeviceDatabase.takePreferences] moves.
+  Future<Map<String, String>> formerPreferences() async => {
+    for (final m in await (_db.select(_db.meta)..where(_isFormer)).get())
+      m.key.substring('pref.'.length): m.value,
   };
 
-  Future<void> setPreference(String key, String? value) async {
-    if (value == null) {
-      await (_db.delete(
-        _db.meta,
-      )..where((m) => m.key.equals(_prefKey(key)))).go();
-      return;
-    }
-    await _db
-        .into(_db.meta)
-        .insertOnConflictUpdate(
-          MetaCompanion.insert(key: _prefKey(key), value: value),
-        );
-  }
+  Future<void> dropFormerPreferences() =>
+      (_db.delete(_db.meta)..where(_isFormer)).go();
+
+  static Expression<bool> _isFormer($MetaTable m) =>
+      m.key.like('pref.%') & m.key.equals(_lastBackup).not();
 
   Future<bool> get isEmpty async =>
       (await _db.select(_db.categoryGroups).get()).isEmpty;

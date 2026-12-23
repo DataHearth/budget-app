@@ -731,19 +731,6 @@ void main() {
         'other:10',
       );
     });
-
-    test('device preferences stay in place and out of the journal', () async {
-      await repo.setPreference('theme', 'dark');
-      await repo.setPreference('lock_after', 'five');
-      final prefs = Preferences(await repo.preferences());
-      expect(
-        (prefs.theme, prefs.lockAfter),
-        (ThemeChoice.dark, LockAfter.five),
-      );
-      await repo.setPreference('theme', null);
-      expect(Preferences(await repo.preferences()).theme, ThemeChoice.system);
-      expect(await repo.undoable(), 'Création de Restaurants');
-    });
   });
 
   group('backups', () {
@@ -941,22 +928,21 @@ void main() {
       );
     });
 
-    test('erasing the budget keeps the device and its preferences', () async {
-      await repo.finishSetup(const []);
-      await repo.setPreference('theme', 'dark');
-      await repo.eraseBudget();
-      final empty = await data();
-      expect(empty.accounts, isEmpty);
-      expect(empty.categories, isEmpty);
-      expect(await repo.undoable(), isNull);
-      expect(await repo.needsSetup(), isTrue);
-      expect(Preferences(await repo.preferences()).theme, ThemeChoice.dark);
-      expect(await db.select(db.ops).get(), isEmpty);
-      expect(
-        (await db.select(db.meta).get()).map((m) => m.key),
-        containsAll(['node', 'pref.theme']),
-      );
-    });
+    test(
+      'erasing the budget leaves nothing of it but a new identity',
+      () async {
+        await repo.finishSetup(const []);
+        await repo.setLastBackup(DateTime(2026, 12, 20));
+        await repo.eraseBudget();
+        final empty = await data();
+        expect(empty.accounts, isEmpty);
+        expect(empty.categories, isEmpty);
+        expect(await repo.undoable(), isNull);
+        expect(await repo.needsSetup(), isTrue);
+        expect(await db.select(db.ops).get(), isEmpty);
+        expect((await db.select(db.meta).get()).map((m) => m.key), ['node']);
+      },
+    );
 
     test('only the newest copies are kept', () async {
       final dir = await Directory.systemTemp.createTemp('pecule-backups');

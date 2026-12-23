@@ -94,6 +94,7 @@ final syncStoreProvider = FutureProvider<BudgetSyncStore>((ref) async {
     db,
     await Journal.open(db),
     repo,
+    ref.watch(deviceDatabaseProvider),
     name: name,
     kind: kind,
   );

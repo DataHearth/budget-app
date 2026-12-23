@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../sync/sync_store.dart';
 import 'budget_repository.dart';
 import 'database.dart';
+import 'device_database.dart';
 import 'journal.dart';
 
 /// What syncing reads and writes of the budget of this device. The app keeps
@@ -14,7 +15,8 @@ class BudgetSyncStore implements SyncStore {
   BudgetSyncStore(
     this._db,
     this._journal,
-    this._repo, {
+    this._repo,
+    this._device, {
     required this._name,
     required this._kind,
   });
@@ -25,6 +27,7 @@ class BudgetSyncStore implements SyncStore {
   final AppDatabase _db;
   final Journal _journal;
   final BudgetRepository _repo;
+  final DeviceDatabase _device;
   final String _name;
   final DeviceKind _kind;
 
@@ -38,7 +41,7 @@ class BudgetSyncStore implements SyncStore {
 
   @override
   Future<DeviceInfo> self() async {
-    final named = (await _repo.preferences())[_deviceName]?.trim() ?? '';
+    final named = (await _device.preferences())[_deviceName]?.trim() ?? '';
     return DeviceInfo(
       id: await _journal.node(),
       name: named.isEmpty ? _name : named,

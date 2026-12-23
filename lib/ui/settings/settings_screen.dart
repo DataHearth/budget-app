@@ -1000,7 +1000,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ];
       case SettingsSection.devices:
         final today = ref.watch(todayProvider);
-        final last = prefs.lastBackup;
+        final last = ref.watch(lastBackupProvider).value;
         return [
           DevicesSection(onDone: _show),
           SettingsBlock(

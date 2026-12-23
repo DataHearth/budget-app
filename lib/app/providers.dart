@@ -4,11 +4,18 @@ import '../budget/budget_math.dart';
 import '../core/month.dart';
 import '../data/budget_repository.dart';
 import '../data/database.dart';
+import '../data/device_database.dart';
 import '../data/journal.dart';
 import 'preferences.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase.defaults();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final deviceDatabaseProvider = Provider<DeviceDatabase>((ref) {
+  final db = DeviceDatabase.defaults();
   ref.onDispose(db.close);
   return db;
 });

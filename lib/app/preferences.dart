@@ -52,6 +52,11 @@ class Preferences {
   StartScreen get start =>
       _pick(StartScreen.values, 'start', StartScreen.budget);
 
+  /// Null for the name of the system.
+  String? get deviceName => values['device_name'];
+  bool get syncVisible => _flag('sync_visible', true);
+  bool get syncAuto => _flag('sync_auto', true);
+
   bool get autoBackup => _flag('auto_backup', true);
   BackupEvery get backupEvery =>
       _pick(BackupEvery.values, 'backup_every', BackupEvery.day);

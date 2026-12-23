@@ -19,7 +19,7 @@ class BudgetSyncStore implements SyncStore {
     required this._kind,
   });
 
-  static const _peer = 'sync.peer.';
+  static const _peer = BudgetRepository.peerKey;
   static const _deviceName = 'device_name';
 
   final AppDatabase _db;

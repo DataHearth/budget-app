@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/backup.dart';
 import '../../app/bank_sync.dart';
+import '../../app/device_sync.dart';
 import '../../app/preferences.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
@@ -340,7 +341,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       (_) => _DeleteBudget(name: name),
     );
     if (sure != true || !mounted) return;
-    await _act((r) => r.eraseBudget());
+    await ref.read(deviceSyncProvider.notifier).erase();
     ref.invalidate(needsSetupProvider);
   }
 

@@ -10,6 +10,7 @@ import '../import/bank_sync.dart';
 import '../import/classify.dart';
 import '../import/rules.dart';
 import '../import/statement.dart';
+import '../sync/sync_store.dart';
 
 // Every user-facing sentence lives here, in French, the source language.
 
@@ -3251,4 +3252,13 @@ abstract final class NavLabels {
   static const more = 'Plus';
   static const showAmounts = 'Afficher les montants';
   static const hideAmounts = 'Masquer les montants';
+}
+
+abstract final class SyncLabels {
+  /// A device whose system gives no name.
+  static String unnamed(DeviceKind kind) => switch (kind) {
+    DeviceKind.phone => 'Téléphone',
+    DeviceKind.tablet => 'Tablette',
+    DeviceKind.computer => 'Ordinateur',
+  };
 }

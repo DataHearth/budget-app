@@ -133,6 +133,9 @@ class BudgetRepository {
 
   static const _uuid = Uuid();
   static const _setupKey = 'setup';
+
+  /// What the keys of the paired devices start with, in meta.
+  static const peerKey = 'sync.peer.';
   static const _openingsKey = 'openings_cleared';
 
   /// In meta while an exchange with a paired device brought only part of its
@@ -647,15 +650,24 @@ class BudgetRepository {
   }
 
   /// True on a device that has never held a budget: nothing was ever written
-  /// and the first-launch setup was not completed.
+  /// and the first-launch setup was not completed. A device that joined
+  /// another waits for that one's budget: setting up a second one would mix
+  /// the two.
   Future<bool> needsSetup() async {
     final done = await (_db.select(
       _db.meta,
     )..where((m) => m.key.equals(_setupKey))).getSingleOrNull();
-    if (done != null) return false;
+    if (done != null || await _isPaired()) return false;
     final op = await (_db.select(_db.ops)..limit(1)).getSingleOrNull();
     return op == null;
   }
+
+  Future<bool> _isPaired() async =>
+      await (_db.select(_db.meta)
+            ..where((m) => m.key.like('$peerKey%'))
+            ..limit(1))
+          .getSingleOrNull() !=
+      null;
 
   /// Whether an exchange with a paired device stopped before it brought
   /// everything. What the app does on its own waits for the rest: it would

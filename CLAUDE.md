@@ -33,6 +33,7 @@ lib/core      Month, amounts in cents: pure Dart, no dependency
 lib/budget    budget_math.dart: computes one month of budget, a pure function
 lib/data      drift database, journal, repository
 lib/import    reading bank files (CSV, OFX, QFX, QIF) and sorting their lines
+lib/sync      exchange between devices: discovery, encrypted transport, pairing
 lib/app       Riverpod providers, the only link between data and UI
 lib/theme     colors, metrics and theme
 lib/ui        screens, one folder per area
@@ -45,6 +46,15 @@ lib/ui        screens, one folder per area
   between devices are rebuilt from `ops`.
 - **Projection tables are written one field at a time**, starting from a row
   that only has its id: every new column must be nullable or have a default.
+- **Devices sync with no server**, by exchanging the operations each one
+  lacks over the local network. `lib/sync` knows nothing of the budget: it goes
+  through `SyncStore`, implemented by `lib/data/budget_sync_store.dart`.
+  `lib/app/device_sync.dart` decides when to sync and holds the one state the
+  UI watches. What the app writes on its own (scheduled occurrences, bank
+  lines) waits for `DeviceSync.catchUp`, or it would win over edits made
+  elsewhere. Only `DeviceSync.erase` may erase the budget.
+- **Two devices only sync on the same `schemaVersion`**, and never change the
+  wire format without changing its version: other devices may run an older app.
 - **`BudgetRepository`** turns user actions into journal batches and exposes
   `watch()`; the UI touches neither the database nor the journal.
 - **Amounts are integer cents**, months are `Month` values, dates are
@@ -66,6 +76,9 @@ lib/ui        screens, one folder per area
   demo budget, date pinned to 20 December 2026.
 - Use the harness's `settle` and `tapOn`, not `pumpAndSettle`: drift reads
   complete outside the fake clock.
+
+- `testApp` keeps the device off the network. `test/app/devices.dart` runs
+  whole app layers, screens left out, that pair and sync over loopback.
 
 ## Conventions
 

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/backup.dart';
 import '../app/bank_sync.dart';
+import '../app/device_sync.dart';
 import '../app/preferences.dart';
 import '../app/providers.dart';
 import '../theme/pecule_theme.dart';
@@ -128,17 +129,26 @@ class _AppShellState extends ConsumerState<AppShell>
   /// open, not only when it starts or comes back to the front.
   Timer? _bankTimer;
 
+  /// Set while the paired devices are given a chance to say what they did.
+  var _catchingUp = false;
+
+  /// One at a time: two at once would enter the same occurrences twice.
+  Future<void> _entering = Future.value();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _enterDue();
     _backUp();
-    _syncBanks();
+    _catchUp();
     _bankTimer = Timer.periodic(
       const Duration(minutes: 15),
       (_) => _syncBanks(),
     );
+    // What the end of an exchange lets through, see [_catchUp].
+    ref.listenManual(deviceSyncProvider.select((s) => s.running), (was, now) {
+      if ((was ?? false) && !now && !_catchingUp) _writeOwn();
+    });
   }
 
   @override
@@ -158,14 +168,30 @@ class _AppShellState extends ConsumerState<AppShell>
     if (dayKey(now) != dayKey(ref.read(todayProvider))) {
       ref.invalidate(todayProvider);
     }
-    _enterDue();
     _backUp();
+    _catchUp();
+  }
+
+  /// Syncs with the paired devices before the app writes anything on its own:
+  /// an occurrence entered here, or a bank line imported, would win over what
+  /// another device did of the same one earlier.
+  Future<void> _catchUp() async {
+    _catchingUp = true;
+    await ref.read(deviceSyncProvider.notifier).catchUp();
+    _catchingUp = false;
+    if (mounted) _writeOwn();
+  }
+
+  void _writeOwn() {
+    _enterDue();
     _syncBanks();
   }
 
   /// A failure is logged by the sync itself, and tried again later.
   Future<void> _syncBanks() async {
     try {
+      final repo = await ref.read(repositoryProvider.future);
+      if (await repo.halfMerged() || !mounted) return;
       await ref.read(bankSyncProvider).ifDue();
     } catch (_) {}
   }
@@ -178,11 +204,14 @@ class _AppShellState extends ConsumerState<AppShell>
     } catch (_) {}
   }
 
-  Future<void> _enterDue() async {
-    final repo = await ref.read(repositoryProvider.future);
-    await repo.enterDue(ref.read(todayProvider));
-    await repo.ensureCardCategories();
-  }
+  Future<void> _enterDue() =>
+      _entering = _entering.catchError((_) {}).then((_) async {
+        if (!mounted) return;
+        final repo = await ref.read(repositoryProvider.future);
+        if (!mounted) return;
+        await repo.enterDue(ref.read(todayProvider));
+        await repo.ensureCardCategories();
+      });
 
   void _go(Destination destination) {
     setState(() {

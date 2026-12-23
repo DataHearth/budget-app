@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/backup.dart';
+import 'package:pecule/app/device_name.dart';
+import 'package:pecule/app/device_sync.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
@@ -17,6 +19,7 @@ import 'package:pecule/data/database.dart';
 import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/main.dart';
+import 'package:pecule/sync/sync_store.dart';
 import 'package:pecule/ui/import/import_screen.dart';
 import 'package:pecule/ui/transactions/form_parts.dart';
 import 'package:pecule/ui/transactions/pickers.dart';
@@ -86,6 +89,11 @@ void testApp(
           // Without a folder, no test writes backups unless it asks to.
           backupDirectoryProvider.overrideWithValue(
             () async => backups?.call(),
+          ),
+          // Off the network unless a test asks for it.
+          syncSocketsProvider.overrideWithValue(null),
+          systemDeviceProvider.overrideWithValue(
+            () async => (name: 'Cet appareil', kind: DeviceKind.phone),
           ),
           ...overrides,
         ],

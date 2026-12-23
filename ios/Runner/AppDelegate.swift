@@ -7,7 +7,20 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    leaveBudgetOutOfBackups()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// The budget holds the identity of this device and the keys it shares with
+  /// the others: an older copy put back would drift apart from them for good.
+  private func leaveBudgetOutOfBackups() {
+    guard
+      var support = try? FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? support.setResourceValues(values)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {

@@ -31,7 +31,14 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         tools:node="remove"/>
+    <!-- No backup by the system: the budget holds the identity of this device
+         and the keys it shares with the others. Restored, an older copy would
+         write under an identity whose later changes the others already hold,
+         and they would drift apart for good. A new phone joins from another
+         device, or from a file the user exported. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Pécule"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

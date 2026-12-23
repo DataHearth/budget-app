@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/app/device_sync.dart';
 import 'package:pecule/budget/schedule.dart';
@@ -18,6 +19,13 @@ Future<TestApp> _withBudget(LocalNetwork network, {SyncPace? pace}) async {
     balance: 50000,
   );
   return app;
+}
+
+Future<void> _agree(TestApp host, TestApp joiner) async {
+  final asked = await host.until((s) => s.hosting?.state is PairingCompare);
+  host.sync.acceptPairing(asked.hosting!.state as PairingCompare);
+  await joiner.until((s) => s.joining is PairingCompare);
+  joiner.sync.confirmJoin();
 }
 
 void main() {
@@ -67,8 +75,7 @@ void main() {
       final found = await b.until((s) => s.joinable.isNotEmpty);
       expect(found.joinable.single.info.name, 'Ordinateur');
       await b.sync.joinFound(found.joinable.single);
-      await a.until((s) => s.hosting?.state is PairingCompare);
-      a.sync.acceptPairing();
+      await _agree(a, b);
       await b.until((s) => s.joining is PairingDone);
       await b.until((s) => s.joinable.isEmpty);
       await expectSameBudget([a, b]);
@@ -81,8 +88,7 @@ void main() {
         SyncAddress.tryParse('${hosting.addresses!.single}')!,
         hosting.code,
       );
-      await a.until((s) => s.hosting?.state is PairingCompare);
-      a.sync.acceptPairing();
+      await _agree(a, b);
       await b.until((s) => s.joining is PairingDone);
       await expectSameBudget([a, b]);
     });
@@ -303,6 +309,95 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       expect([a.exchanges, b.exchanges, c.exchanges], before);
     });
+  });
+
+  for (final (how, hidden) in [
+    ('calls it there at once', false),
+    ('or is called by it, and gives its own call up', true),
+  ]) {
+    test('one found while its old addresses are tried: $how', () async {
+      const pace = SyncPace(
+        write: Duration(milliseconds: 60),
+        sight: Duration(milliseconds: 60),
+        tick: Duration(minutes: 10),
+        launch: Duration(seconds: 6),
+      );
+      final host = await _withBudget(network, pace: pace);
+      var c = await TestApp.open(network, 'Tablette', pace: pace);
+      await pairDevices(host, c);
+      // Something answers there, and never says a word.
+      final silent = [
+        for (var i = 0; i < 4; i++)
+          await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+      ];
+      for (final server in silent) {
+        addTearDown(server.close);
+        server.listen((socket) => addTearDown(socket.destroy));
+      }
+      final store = await c.container.read(syncStoreProvider.future);
+      await store.saveDevice(
+        (await store.devices()).single.copyWith(
+          addresses: [for (final s in silent) '127.0.0.1:${s.port}'],
+        ),
+      );
+      final db = c.db;
+      await c.close(keep: true);
+      await host.sync.setVisible(false);
+      await host.spend('Marché');
+
+      c = await TestApp.open(network, 'Tablette', pace: pace, on: db);
+      final watch = Stopwatch()..start();
+      final caught = c.sync.catchUp();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      // Hidden, the host sees the other one, and calls.
+      if (!hidden) await host.sync.setVisible(true);
+      await caught;
+      // The four of them take 2.4 seconds.
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 1500)));
+      expect(await c.transactions(), hasLength(2));
+      final other = c.state.devices.single;
+      expect((other.inSight, other.problem), (true, null));
+    });
+  }
+
+  test('calling a device that is away does not count as syncing', () async {
+    const pace = SyncPace(
+      write: Duration(milliseconds: 60),
+      sight: Duration(milliseconds: 30),
+      tick: Duration(milliseconds: 100),
+      stale: Duration(milliseconds: 150),
+    );
+    final host = await _withBudget(network, pace: pace);
+    await pairDevices(host, b);
+    await b.sync.pause();
+    await host.until((s) => s.standing == SyncStanding.away);
+    final seen = <SyncStanding>{};
+    host.container.listen(
+      deviceSyncProvider.select((s) => s.standing),
+      (_, now) => seen.add(now),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(seen, isEmpty);
+    // Asked by the user, it shows that it tries.
+    await host.sync.syncNow();
+    expect(seen, contains(SyncStanding.running));
+  });
+
+  test('one not heard of for long is out of reach', () async {
+    const pace = SyncPace(
+      write: Duration(milliseconds: 60),
+      sight: Duration(milliseconds: 30),
+      tick: Duration(milliseconds: 100),
+      stale: Duration(milliseconds: 600),
+    );
+    final host = await _withBudget(network, pace: pace);
+    await pairDevices(host, b);
+    await b.sync.setVisible(false);
+    await host.sync.setAuto(false);
+    await host.sync.syncNow();
+    expect(host.state.standing, SyncStanding.upToDate);
+    await b.sync.pause();
+    await host.until((s) => s.standing == SyncStanding.away);
   });
 
   test('devices need only one of them to be reachable', () async {

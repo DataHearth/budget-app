@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/import/classify.dart';
+import 'package:pecule/sync/problem.dart';
 import 'package:pecule/ui/labels.dart';
 
 /// The string literals of [source], comments left out, with `${…}` and `$name`
@@ -174,5 +175,16 @@ final g = '\${n ?? 'à choisir'}';
       Ynab.skippedGoalsText(['Loyer', 'Gym', 'Eau', 'Gaz', 'Net']),
       startsWith('Loyer, Gym, Eau et 2 autres\u00A0:'),
     );
+  });
+
+  test('what anyone on the network can claim is not stated as a fact', () {
+    for (final problem in [SyncProblem.unknownDevice, SyncProblem.wrongKey]) {
+      final text = SyncLabels.exchangeProblem(problem);
+      expect(text, contains('peut-être'));
+      expect(
+        text.indexOf('Ouvrez Pécule sur l’autre appareil'),
+        inInclusiveRange(0, text.indexOf('supprimez le budget')),
+      );
+    }
   });
 }

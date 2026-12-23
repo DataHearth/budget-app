@@ -21,20 +21,30 @@ sealed class PairingState {
 
 /// The offer waits for a device, or the joining device for its host.
 class PairingWaiting extends PairingState {
-  const PairingWaiting({this.lastProblem});
+  const PairingWaiting({this.lastProblem, this.held = false});
 
   /// What ended the previous attempt on this offer, if there was one.
   final SyncProblem? lastProblem;
+
+  /// A device went away while its code showed, and no other is let in before
+  /// [PairingOffer.reopen]. Otherwise someone on the network could cut the
+  /// device being compared, and have its own code take the place of the other
+  /// under the finger of the user.
+  final bool held;
 }
 
-/// Both devices show [code], and the user says on the host whether they match.
+/// Both devices show [code], and the user says on each whether they match.
 class PairingCompare extends PairingState {
-  const PairingCompare(this.device, this.code);
+  const PairingCompare(this.device, this.code, {this.asked = true});
 
   final DeviceInfo device;
 
   /// Six digits.
   final String code;
+
+  /// Whether the user of this device has yet to answer. A joining device that
+  /// scanned the QR code asks nothing: the host proved that it made it.
+  final bool asked;
 }
 
 /// The devices are paired and saved. The first exchange is under way.
@@ -164,6 +174,10 @@ class PairingOffer extends Pairing {
   int _attemptsLeft;
   var _expired = false;
   var _open = true;
+  var _held = false;
+
+  /// Whether this user refused the last device: the other end can claim it.
+  var _refused = false;
   SecureChannel? _active;
   Completer<bool>? _verdict;
 
@@ -181,15 +195,27 @@ class PairingOffer extends Pairing {
         name: (await _endpoint.store.self()).name,
       );
 
-  /// The user says the codes match. Without effect unless one is showing.
-  void accept() => _decide(true);
+  /// The user says that the code of [asked] shows on the other device too.
+  /// Without effect once [asked] is no longer the [state].
+  void accept(PairingCompare asked) {
+    if (identical(asked, _state)) _decide(true);
+  }
 
-  /// The user says they do not. The offer goes back to waiting.
+  /// The user says they do not match. The offer goes back to waiting.
   void refuse() => _decide(false);
 
   void _decide(bool accepted) {
     final verdict = _verdict;
-    if (verdict != null && !verdict.isCompleted) verdict.complete(accepted);
+    if (verdict == null || verdict.isCompleted) return;
+    _refused = !accepted;
+    verdict.complete(accepted);
+  }
+
+  /// Lets devices call again after [PairingWaiting.held].
+  void reopen() {
+    if (!_held || !_open) return;
+    _held = false;
+    _enter(const PairingWaiting());
   }
 
   /// Withdraws the offer, telling the device being paired if there is one.
@@ -225,7 +251,7 @@ class PairingOffer extends Pairing {
         _psk(prelude.mode),
         admit: () => !_open
             ? SyncProblem.noOffer
-            : _active != null
+            : _active != null || _held
             ? SyncProblem.busy
             : null,
         onWrongPsk: () {
@@ -244,9 +270,11 @@ class PairingOffer extends Pairing {
   }
 
   void _release(SyncProblem problem) {
+    final verdict = _verdict;
     _active = null;
     _verdict = null;
     if (!_open) return;
+    _held = verdict != null && !_refused && problem != SyncProblem.cancelled;
     if (problem == SyncProblem.cancelled) {
       _enter(const PairingWaiting());
     } else {
@@ -259,7 +287,7 @@ class PairingOffer extends Pairing {
     if (--_attemptsLeft <= 0) {
       _closeWith(SyncProblem.tooManyAttempts);
     } else {
-      _enter(PairingWaiting(lastProblem: problem));
+      _enter(PairingWaiting(lastProblem: problem, held: _held));
     }
   }
 
@@ -276,21 +304,23 @@ class PairingOffer extends Pairing {
     final theirs = parsing(() => parseBytes(answer['nonce'], 32));
     await channel.send({'t': 'reveal', 'nonce': base64.encode(nonce)});
 
+    _refused = false;
     final verdict = _verdict = Completer<bool>();
-    _enter(
-      PairingCompare(
-        hello.device,
-        comparisonCode(channel.handshakeHash, nonce, theirs),
-      ),
-    );
+    final code = comparisonCode(channel.handshakeHash, nonce, theirs);
+    _enter(PairingCompare(hello.device, code));
     // Reading already, to see the other device give up while the user looks
     // at the codes.
-    final saved = channel.receive('saved', timeout: timeouts.decision);
+    final confirmed = channel.receive('confirm', timeout: timeouts.decision);
+    final saved = confirmed.then(
+      (_) => channel.receive('saved', timeout: timeouts.decision),
+    );
     final accepted = await Future.any([
       verdict.future,
       saved.then<bool>((_) => throw const SyncException(SyncProblem.protocol)),
     ]);
     if (!accepted) throw const SyncException(SyncProblem.refused);
+    _enter(PairingCompare(hello.device, code, asked: false));
+    await confirmed;
 
     final device = PairedDevice(info: hello.device, key: _draw());
     await channel.send({'t': 'accept', 'key': base64.encode(device.key)});
@@ -346,7 +376,18 @@ class PairingJoin extends Pairing {
   final List<SyncAddress> _addresses;
   final List<int> _psk;
   final _cancel = SyncCancel();
+  final _confirmed = Completer<void>();
   SecureChannel? _channel;
+
+  /// The user says that the host shows the same code. Without effect unless
+  /// one is [PairingCompare.asked] about.
+  void confirm() {
+    final asked = switch (_state) {
+      PairingCompare(:final asked) => asked,
+      _ => false,
+    };
+    if (asked && !_confirmed.isCompleted) _confirmed.complete();
+  }
 
   /// Gives up. Once the devices are paired, this only cuts the first
   /// exchange short.
@@ -417,16 +458,29 @@ class PairingJoin extends Pairing {
       throw const SyncException(SyncProblem.tampered, 'commitment');
     }
 
-    _enter(
-      PairingCompare(
-        hello.device,
-        comparisonCode(channel.handshakeHash, theirs, nonce),
-      ),
-    );
-    final accept = await channel.receive(
+    final code = comparisonCode(channel.handshakeHash, theirs, nonce);
+    final asks = _mode != PreludeMode.qr;
+    _enter(PairingCompare(hello.device, code, asked: asks));
+    // Reading already, to see the host leave while the user looks at the
+    // codes.
+    final accepted = channel.receive(
       'accept',
       timeout: _endpoint.timeouts.decision,
     );
+    if (asks) {
+      // Whoever answered in place of the host would accept at once: only
+      // this user can tell that the codes differ.
+      await Future.any([
+        _confirmed.future,
+        accepted.then<void>(
+          (_) => throw const SyncException(SyncProblem.protocol),
+        ),
+      ]);
+      _enter(PairingCompare(hello.device, code, asked: false));
+    }
+    accepted.ignore();
+    await channel.send({'t': 'confirm'});
+    final accept = await accepted;
     final key = parsing(() => parseBytes(accept['key'], 32));
     // Asked again: a budget may have been started while the codes showed.
     await _requireEmpty();

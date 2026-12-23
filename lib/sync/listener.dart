@@ -163,6 +163,9 @@ class SyncListener {
     Prelude prelude,
     String? host,
   ) async {
+    // Before it proves anything: removed meanwhile, the device must not get
+    // in with the key read below.
+    _wires[wire] = prelude.deviceId;
     final device = [
       for (final device in await endpoint.store.devices())
         if (device.info.id == prelude.deviceId) device,
@@ -171,7 +174,6 @@ class SyncListener {
       return refuseConnection(wire, SyncProblem.unknownDevice);
     }
     final channel = await acceptChannel(wire, prelude, device.key);
-    _wires[wire] = device.info.id;
     try {
       final report = await exchange(
         endpoint,

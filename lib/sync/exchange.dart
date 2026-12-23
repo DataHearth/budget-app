@@ -40,12 +40,14 @@ class SyncReport {
 }
 
 /// Calls [device] and exchanges with it, trying [found], where discovery sees
-/// it, before the addresses it last answered at. Throws a [SyncException].
+/// it, before the addresses it last answered at. [onConnected] is called once
+/// it proved to be there. Throws a [SyncException].
 Future<SyncReport> syncWith(
   SyncEndpoint endpoint,
   PairedDevice device, {
   List<SyncAddress> found = const [],
   SyncCancel? cancel,
+  void Function()? onConnected,
   void Function(SyncProgress)? onProgress,
 }) async {
   final self = await endpoint.store.self();
@@ -60,6 +62,11 @@ Future<SyncReport> syncWith(
     cancel: cancel,
   );
   final channel = dialled.channel;
+  if (cancel != null && cancel.isCancelled) {
+    channel.wire.abort(const SyncException(SyncProblem.cancelled));
+    cancel.check();
+  }
+  onConnected?.call();
   Future<SyncReport> run() => exchange(
     endpoint,
     channel,
@@ -198,6 +205,7 @@ class _Exchange {
       final (ops, left) = parsing(
         () => (parseOps(message['ops']), message['left'] as int),
       );
+      if (ops.isEmpty) throw const SyncException(SyncProblem.protocol);
       await store.merge(ops);
       _received += ops.length;
       _toReceive = _received + left;

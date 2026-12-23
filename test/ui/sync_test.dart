@@ -83,7 +83,7 @@ void main() {
       expect(
         find.text(
           'Dernier échange il y a 2\u00A0min. 2 modifications attendent un '
-          'appareil hors de portée.',
+          'appareil injoignable.',
         ),
         findsOneWidget,
       );
@@ -103,6 +103,44 @@ void main() {
       await settle(tester);
       expect(find.text('En attente'), findsOneWidget);
       expect(find.textContaining(SyncLabels.stateAway), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'a device in sight that does not answer is told apart from an absent one',
+    _phone,
+    overrides: [
+      fakeSync(
+        () => start(
+          syncState(
+            devices: [
+              deviceStatus(
+                phone,
+                lastSync: _daysAgo,
+                waiting: 2,
+                problem: SyncProblem.unreachable,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+    (tester) async {
+      await _open(tester, Prefs.devices);
+      expect(
+        find.text(
+          'Sur ce Wi-Fi, sans réponse · synchronisé il y a 3 jours · '
+          '2 modifications à lui envoyer',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Aucun appareil appairé ne répond pour l’instant. '
+          '2 modifications attendent un appareil injoignable.',
+        ),
+        findsOneWidget,
+      );
     },
   );
 
@@ -245,7 +283,31 @@ void main() {
       sync.showHosting(offer(const PairingCompare(tablet, '103002')));
       await settle(tester);
       await tapOn(tester, find.text(SyncLabels.accept));
-      expect(sync.asked.last, 'accept');
+      expect(sync.asked.last, 'accept 103002');
+      expect(_button(tester, SyncLabels.accept).onTap, isNull);
+      sync.showHosting(
+        offer(const PairingCompare(tablet, '103002', asked: false)),
+      );
+      await settle(tester);
+      expect(find.text(SyncLabels.accept), findsNothing);
+      expect(find.text(SyncLabels.confirmThere(tablet.name)), findsOneWidget);
+
+      // It left before the end: nothing else shows until the user says so.
+      sync.showHosting(
+        offer(
+          const PairingWaiting(
+            lastProblem: SyncProblem.connectionLost,
+            held: true,
+          ),
+          attemptsLeft: 3,
+        ),
+      );
+      await settle(tester);
+      expect(find.text(SyncLabels.held), findsOneWidget);
+      expect(find.text(SyncLabels.waiting), findsNothing);
+      await reveal(tester, find.text(SyncLabels.reopen));
+      await tapOn(tester, find.text(SyncLabels.reopen));
+      expect(sync.asked.last, 'reopen');
       sync.showHosting(offer(PairingAccepted(pairedWith(tablet))));
       await settle(tester);
       expect(find.byType(PairPanel), findsNothing);
@@ -423,9 +485,19 @@ void main() {
         await settle(tester);
         // In sight without scrolling: nothing else says that it came.
         expect(find.text(SyncLabels.accept).hitTestable(), findsOneWidget);
+        sync.showHosting(
+          offer(
+            const PairingCompare(tablet, '482917', asked: false),
+            addresses: two,
+          ),
+        );
+        await settle(tester);
         for (final problem in SyncProblem.values) {
           sync.showHosting(
-            offer(PairingWaiting(lastProblem: problem), addresses: two),
+            offer(
+              PairingWaiting(lastProblem: problem, held: true),
+              addresses: two,
+            ),
           );
           await settle(tester);
         }

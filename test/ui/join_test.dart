@@ -55,9 +55,10 @@ void main() {
       expect(find.text(SyncLabels.scanned), findsOneWidget);
       expect(find.text(SyncLabels.connecting), findsOneWidget);
 
-      sync.showJoining(const PairingCompare(phone, '482917'));
+      sync.showJoining(const PairingCompare(phone, '482917', asked: false));
       await settle(tester);
       expect(find.text('482\u00A0917'), findsOneWidget);
+      expect(find.text(SyncLabels.sameCode), findsNothing);
       expect(find.bySemanticsLabel(RegExp('4 8 2 9 1 7')), findsOneWidget);
       expect(find.text(SyncLabels.verify(phone.name)), findsOneWidget);
 
@@ -139,6 +140,15 @@ void main() {
       sync.showJoining(const PairingCompare(phone, '482917'));
       await settle(tester);
       expect(find.text('482\u00A0917'), findsOneWidget);
+      // Anyone could have answered: this user has to compare too.
+      expect(find.text(SyncLabels.verifyHere(phone.name)), findsOneWidget);
+      expect(find.text(SyncLabels.verify(phone.name)), findsNothing);
+      await tapOn(tester, find.text(SyncLabels.sameCode));
+      expect(sync.asked.last, 'confirm');
+      sync.showJoining(const PairingCompare(phone, '482917', asked: false));
+      await settle(tester);
+      expect(find.text(SyncLabels.sameCode), findsNothing);
+      expect(find.text(SyncLabels.verify(phone.name)), findsOneWidget);
       sync.showJoining(const PairingRefused());
       await settle(tester);
       expect(

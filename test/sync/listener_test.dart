@@ -67,6 +67,16 @@ void main() {
     expect(watch.elapsed, lessThan(_patience));
   });
 
+  test('a device removed before it proved itself is cut too', () async {
+    final (_, b) = await pairedDevices();
+    final peer = await RawPeer.connect(b.address);
+    peer.socket.add([...'PCL1'.codeUnits, 0, 1, ...'a'.codeUnits]);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await b.store.removeDevice('a');
+    b.listener.drop('a');
+    expect(await peer.closesWithin(_soon), isTrue);
+  });
+
   test('another version of the protocol is told so', () async {
     final (_, b) = await pairedDevices();
     for (final prelude in [

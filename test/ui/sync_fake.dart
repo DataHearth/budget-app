@@ -47,13 +47,15 @@ class FakeSync extends DeviceSync {
   @override
   Future<void> catchUp() async {}
   @override
-  Future<void> host() => _note('host');
+  Future<void> host([Object? owner]) => _note('host');
   @override
-  void acceptPairing() => asked.add('accept');
+  void acceptPairing(PairingCompare of) => asked.add('accept ${of.code}');
   @override
   void refusePairing() => asked.add('refuse');
   @override
-  Future<void> stopHosting() => _note('stopHosting');
+  void reopenOffer() => asked.add('reopen');
+  @override
+  Future<void> stopHosting([Object? owner]) => _note('stopHosting');
   @override
   Future<void> look() => _note('look');
   @override
@@ -66,6 +68,8 @@ class FakeSync extends DeviceSync {
   @override
   Future<void> joinFound(NearbyDevice device) =>
       _note('found ${device.info.id}');
+  @override
+  void confirmJoin() => asked.add('confirm');
   @override
   Future<void> cancelJoin() async {
     asked.add('cancelJoin');

@@ -171,7 +171,12 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
     if (device.syncing) return SyncLabels.exchanging;
     final ago = _ago(device.lastSync, now);
     return [
-      device.inSight ? SyncLabels.near(ago) : SyncLabels.far(ago),
+      if (!device.inSight)
+        SyncLabels.far(ago)
+      else if (device.inReach)
+        SyncLabels.near(ago)
+      else
+        SyncLabels.silent(ago),
       if (device.waiting > 0) SyncLabels.toSend(device.waiting),
     ].join(' · ');
   }
@@ -180,12 +185,14 @@ class _DevicesSectionState extends ConsumerState<DevicesSection> {
     // The same changes can wait for several devices.
     final waiting = [
       for (final device in sync.devices)
-        if (!device.inSight) device.waiting,
+        if (!device.inReach) device.waiting,
     ].fold(0, max);
     final text = switch (sync.standing) {
       SyncStanding.alone => SyncLabels.stateAlone,
       SyncStanding.running => SyncLabels.stateRunning,
       SyncStanding.failing => SyncLabels.stateFailing,
+      SyncStanding.away when sync.devices.any((d) => d.inSight) =>
+        SyncLabels.stateSilent,
       SyncStanding.away => SyncLabels.stateAway,
       SyncStanding.behind => SyncLabels.stateBehind,
       SyncStanding.upToDate => SyncLabels.stateUpToDate(

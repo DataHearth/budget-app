@@ -34,21 +34,23 @@ class _PairPanelState extends ConsumerState<PairPanel>
   late final DeviceSync _sync = ref.read(deviceSyncProvider.notifier);
   final _news = GlobalKey();
 
-  /// Between the answer of the user and its effect.
-  var _answered = false;
+  /// What the user just answered, until that shows.
+  PairingCompare? _answered;
+
+  void _host() => _sync.host(this);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // Not during a build: it changes what other widgets show.
-    scheduleMicrotask(_sync.host);
+    scheduleMicrotask(_host);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    scheduleMicrotask(_sync.stopHosting);
+    scheduleMicrotask(() => _sync.stopHosting(this));
     super.dispose();
   }
 
@@ -68,7 +70,6 @@ class _PairPanelState extends ConsumerState<PairPanel>
   }
 
   void _onState(PairingState? before, PairingState? now) {
-    if (now is! PairingCompare) setState(() => _answered = false);
     switch (now) {
       case PairingAccepted(:final device) || PairingDone(:final device):
         _close(SyncLabels.name(device.info));
@@ -113,7 +114,7 @@ class _PairPanelState extends ConsumerState<PairPanel>
               children: [
                 if (state case PairingFailed(:final problem)) ...[
                   WarnNote(SyncLabels.hostProblem(problem)),
-                  PrimaryButton(label: SyncLabels.newCode, onTap: _sync.host),
+                  PrimaryButton(label: SyncLabels.newCode, onTap: _host),
                 ] else ...[
                   Text(SyncLabels.pairText, style: note),
                   if (!visible)
@@ -151,7 +152,7 @@ class _PairPanelState extends ConsumerState<PairPanel>
       );
       return [
         WarnNote(closed ? SyncLabels.cannotListen : SyncLabels.noNetwork),
-        SecondaryButton(label: SyncLabels.retry, onTap: _sync.host),
+        SecondaryButton(label: SyncLabels.retry, onTap: _host),
       ];
     }
     final state = hosting.state;
@@ -168,7 +169,17 @@ class _PairPanelState extends ConsumerState<PairPanel>
           '${SyncLabels.attempts(hosting.attemptsLeft)}',
           key: _news,
         ),
-      if (state is PairingWaiting)
+      if (state case PairingWaiting(held: true)) ...[
+        Text(
+          SyncLabels.held,
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.45,
+            color: context.colors.textSecondary,
+          ),
+        ),
+        SecondaryButton(label: SyncLabels.reopen, onTap: _sync.reopenOffer),
+      ] else if (state is PairingWaiting)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),
           child: PendingLine(SyncLabels.waiting, centered: true),
@@ -178,6 +189,7 @@ class _PairPanelState extends ConsumerState<PairPanel>
 
   Widget _ask(BuildContext context, PairingCompare state) {
     final c = context.colors;
+    final answered = identical(state, _answered);
     return Semantics(
       key: _news,
       container: true,
@@ -209,39 +221,49 @@ class _PairPanelState extends ConsumerState<PairPanel>
               ),
             ),
             ComparisonDigits(state.code, fontSize: 24),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                // On the tint of the card, its outline alone hardly shows.
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(context.metrics.radius),
+            if (!state.asked)
+              PendingLine(
+                SyncLabels.confirmThere(SyncLabels.name(state.device)),
+              )
+            else
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  // On the tint of the card, its outline alone hardly shows.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(
+                        context.metrics.radius,
+                      ),
+                    ),
+                    child: RowButton(
+                      label: SyncLabels.refuse,
+                      onTap: answered
+                          ? null
+                          : () => _answer(state, _sync.refusePairing),
+                    ),
                   ),
-                  child: RowButton(
-                    label: SyncLabels.refuse,
-                    onTap: _answered
+                  RowButton(
+                    label: SyncLabels.accept,
+                    tone: ButtonTone.accent,
+                    onTap: answered
                         ? null
-                        : () => _answer(_sync.refusePairing),
+                        : () =>
+                              _answer(state, () => _sync.acceptPairing(state)),
                   ),
-                ),
-                RowButton(
-                  label: SyncLabels.accept,
-                  tone: ButtonTone.accent,
-                  onTap: _answered ? null : () => _answer(_sync.acceptPairing),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),
     );
   }
 
-  void _answer(VoidCallback answer) {
-    setState(() => _answered = true);
+  void _answer(PairingCompare state, VoidCallback answer) {
+    setState(() => _answered = state);
     answer();
   }
 }

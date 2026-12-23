@@ -50,6 +50,13 @@ Matcher _failed(SyncProblem problem) =>
 Matcher _waitingAfter(SyncProblem problem) =>
     isA<PairingWaiting>().having((s) => s.lastProblem, 'lastProblem', problem);
 
+/// The user finds the codes alike, and says so on both devices.
+Future<void> _agree(PairingOffer offer, PairingJoin join) async {
+  offer.accept(await reaches<PairingCompare>(offer));
+  await reaches<PairingCompare>(join);
+  join.confirm();
+}
+
 Future<PairingState> _end(Pairing pairing) =>
     pairing.finished.timeout(const Duration(seconds: 10));
 
@@ -70,7 +77,19 @@ void main() {
       expect(host.store.paired, isEmpty);
       expect(joiner.store.paired, isEmpty);
 
-      offer.accept();
+      expect(shown.asked, isTrue);
+      expect(mirrored.asked, name != 'the QR code');
+      if (mirrored.asked) {
+        offer.accept(shown);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(offer.state, isA<PairingCompare>());
+        expect(joiner.store.paired, isEmpty, reason: 'its user has a say');
+        join.confirm();
+      } else {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(joiner.store.paired, isEmpty, reason: 'the host has one too');
+        offer.accept(shown);
+      }
       final hostEnd = await _end(offer) as PairingDone;
       final joinEnd = await _end(join) as PairingDone;
 
@@ -119,7 +138,9 @@ void main() {
     final again = PairingJoin.found(joiner.endpoint, host.address);
     final second = await reaches<PairingCompare>(offer);
     expect(second.code, isNot(first.code));
-    offer.accept();
+    offer.accept(first);
+    expect((offer.state as PairingCompare).asked, isTrue);
+    await _agree(offer, again);
     expect(await _end(again), isA<PairingDone>());
   });
 
@@ -204,7 +225,7 @@ void main() {
       _failed(SyncProblem.busy),
     );
     expect(offer.state, isA<PairingCompare>());
-    offer.accept();
+    await _agree(offer, join);
     expect(await _end(join), isA<PairingDone>());
     expect(
       await _end(PairingJoin.typed(third.endpoint, host.address, offer.code)),
@@ -216,14 +237,81 @@ void main() {
     final (host, offer, joiner) = await _setting();
     final join = PairingJoin.found(joiner.endpoint, host.address);
     await reaches<PairingCompare>(join);
-    await reaches<PairingCompare>(offer);
+    final shown = await reaches<PairingCompare>(offer);
     await join.cancel();
     expect(join.state, _failed(SyncProblem.cancelled));
     await offer.states.firstWhere((s) => s is PairingWaiting);
     expect(offer.state, _waitingAfter(SyncProblem.peerCancelled));
     // Too late: nobody is there to accept.
-    offer.accept();
+    offer.accept(shown);
     expect(host.store.paired, isEmpty);
+  });
+
+  test('another device cannot take the place of the one compared', () async {
+    final (host, offer, joiner) = await _setting();
+    // Carries the genuine connection, untouched, until it cuts it.
+    final sockets = <Socket>[];
+    final relay = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(relay.close);
+    relay.listen((near) async {
+      final far = await Socket.connect('127.0.0.1', host.listener.port!);
+      sockets.addAll([near, far]);
+      for (final (from, to) in [(near, far), (far, near)]) {
+        from.done.ignore();
+        from.listen(to.add, onError: (_) {});
+      }
+    });
+    final join = PairingJoin.found(
+      joiner.endpoint,
+      SyncAddress('127.0.0.1', relay.port),
+    );
+    final shown = await reaches<PairingCompare>(offer);
+    expect((await reaches<PairingCompare>(join)).code, shown.code);
+
+    for (final socket in sockets) {
+      socket.destroy();
+    }
+    await offer.states.firstWhere((s) => s is PairingWaiting);
+    expect((offer.state as PairingWaiting).held, isTrue);
+    final other = TestDevice('other', name: joiner.store.name);
+    expect(
+      await _end(PairingJoin.found(other.endpoint, host.address)),
+      _failed(SyncProblem.busy),
+    );
+    offer.accept(shown);
+    expect((offer.state as PairingWaiting).held, isTrue);
+
+    // Neither do wrong codes let it in.
+    expect(
+      await _end(PairingJoin.typed(other.endpoint, host.address, '1')),
+      _failed(SyncProblem.busy),
+    );
+    offer.reopen();
+    final again = PairingJoin.found(joiner.endpoint, host.address);
+    await _agree(offer, again);
+    expect(await _end(again), isA<PairingDone>());
+    expect(host.store.paired.keys, ['joiner']);
+  });
+
+  test('nor by claiming that it was refused', () async {
+    final (host, offer, _) = await _setting();
+    final dialled = await dial(
+      [host.address],
+      prelude: const Prelude(PreludeMode.discovery),
+      psk: discoveryPsk,
+      timeouts: quick,
+    );
+    final channel = dialled.channel;
+    await greet(SyncEndpoint(store: FakeStore('rogue')), channel);
+    await channel.receive('commit');
+    await channel.send({
+      't': 'nonce',
+      'nonce': base64.encode(List.filled(32, 1)),
+    });
+    await reaches<PairingCompare>(offer);
+    await channel.close(SyncProblem.refused);
+    await offer.states.firstWhere((s) => s is PairingWaiting);
+    expect((offer.state as PairingWaiting).held, isTrue);
   });
 
   test('the host closes its dialog while the codes show', () async {
@@ -278,7 +366,7 @@ void main() {
     final join = PairingJoin.found(joiner.endpoint, host.address);
     await reaches<PairingCompare>(offer);
     joiner.store.write(1);
-    offer.accept();
+    await _agree(offer, join);
     expect(await _end(join), _failed(SyncProblem.notEmpty));
     await offer.states.firstWhere((s) => s is PairingWaiting);
     expect(offer.state, _waitingAfter(SyncProblem.peerNotEmpty));
@@ -311,7 +399,7 @@ void main() {
     await reaches<PairingCompare>(offer);
     await Future<void>.delayed(const Duration(milliseconds: 600));
     expect(offer.isOpen, isTrue);
-    offer.accept();
+    await _agree(offer, join);
     expect(await _end(join), isA<PairingDone>());
   });
 
@@ -319,8 +407,7 @@ void main() {
     final (host, offer, joiner) = await _setting();
     host.store.onSave = (_) async => throw const FileSystemException('full');
     final join = PairingJoin.found(joiner.endpoint, host.address);
-    await reaches<PairingCompare>(offer);
-    offer.accept();
+    await _agree(offer, join);
     expect(await _end(offer), _failed(SyncProblem.storeFailed));
     expect(await _end(join), _failed(SyncProblem.peerFailed));
     expect(joiner.store.paired, isEmpty);
@@ -330,8 +417,7 @@ void main() {
     final (host, offer, joiner) = await _setting();
     joiner.store.onMerge = () async => throw const FileSystemException('full');
     final join = PairingJoin.found(joiner.endpoint, host.address);
-    await reaches<PairingCompare>(offer);
-    offer.accept();
+    await _agree(offer, join);
     final hostEnd = await _end(offer) as PairingDone;
     final joinEnd = await _end(join) as PairingDone;
     expect(hostEnd.syncProblem, SyncProblem.peerFailed);
@@ -427,8 +513,9 @@ void main() {
   group('a host that breaks the rules', () {
     Future<PairingState> joinWith(
       TestDevice joiner,
-      Future<void> Function(SyncEndpoint endpoint, SecureChannel channel) run,
-    ) async {
+      Future<void> Function(SyncEndpoint endpoint, SecureChannel channel) run, {
+      bool confirms = true,
+    }) async {
       final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(server.close);
       server.listen((socket) async {
@@ -444,12 +531,14 @@ void main() {
         }
         wire.abort(const SyncException(SyncProblem.cancelled));
       });
-      return _end(
-        PairingJoin.found(
-          joiner.endpoint,
-          SyncAddress('127.0.0.1', server.port),
-        ),
+      final join = PairingJoin.found(
+        joiner.endpoint,
+        SyncAddress('127.0.0.1', server.port),
       );
+      if (confirms) {
+        reaches<PairingCompare>(join).then((_) => join.confirm()).ignore();
+      }
+      return _end(join);
     }
 
     Future<void> agree(SecureChannel channel, {int reveals = 1}) async {
@@ -474,12 +563,27 @@ void main() {
       expect(end, _failed(SyncProblem.tampered));
     });
 
+    test('by accepting before the user of the other said a word', () async {
+      final joiner = TestDevice('joiner');
+      final end = await joinWith(joiner, confirms: false, (_, channel) async {
+        await agree(channel);
+        await channel.send({
+          't': 'accept',
+          'key': base64.encode(List.filled(32, 3)),
+        });
+        await channel.receive('saved');
+      });
+      expect(end, _failed(SyncProblem.protocol));
+      expect(joiner.store.paired, isEmpty);
+    });
+
     test('by leaving before it confirms: nothing stays saved', () async {
       final joiner = TestDevice('joiner');
       var saves = 0;
       joiner.store.onSave = (_) async => saves++;
       final end = await joinWith(joiner, (_, channel) async {
         await agree(channel);
+        await channel.receive('confirm');
         await channel.send({
           't': 'accept',
           'key': base64.encode(List.filled(32, 3)),
@@ -495,6 +599,7 @@ void main() {
       final joiner = TestDevice('joiner');
       final end = await joinWith(joiner, (_, channel) async {
         await agree(channel);
+        await channel.receive('confirm');
         await channel.send({'t': 'accept', 'key': 'AAAA'});
         await channel.receive('saved');
       });

@@ -374,6 +374,14 @@ void main() {
       );
     });
 
+    test('chunks that bring nothing do not keep it connected', () async {
+      await check(
+        (channel) =>
+            channel.send({'t': 'ops', 'ops': const <Object>[], 'left': 0}),
+        SyncProblem.protocol,
+      );
+    });
+
     test('a clock that leaves this device no room is refused', () async {
       for (final millis in [0x800000000000, 0xffffffffffff]) {
         await check(

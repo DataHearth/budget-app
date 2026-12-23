@@ -228,7 +228,7 @@ Future<void> pairDevices(TestApp host, TestApp joiner) async {
     (asked.hosting!.state as PairingCompare).code,
     (shown.joining! as PairingCompare).code,
   );
-  host.sync.acceptPairing();
+  host.sync.acceptPairing(asked.hosting!.state as PairingCompare);
   await host.until((s) => s.hosting?.state is PairingDone);
   await joiner.until((s) => s.joining is PairingDone);
   await host.sync.stopHosting();

@@ -224,7 +224,11 @@ class _JoinStepState extends ConsumerState<JoinStep> {
       centered: _form.way == JoinWay.qr,
       key: _news,
     ),
-    PairingCompare() => _CodeCard(state, key: _news),
+    PairingCompare() => _CodeCard(
+      state,
+      onConfirm: ref.read(deviceSyncProvider.notifier).confirmJoin,
+      key: _news,
+    ),
     PairingRefused() => WarnNote(
       SyncLabels.joinProblem(SyncProblem.refused),
       key: _news,
@@ -578,12 +582,12 @@ String deviceIcon(DeviceKind kind) => switch (kind) {
   DeviceKind.computer => PcIcons.computer,
 };
 
-/// The six digits to compare with those of the device that is joined, where
-/// the answer is given.
+/// The six digits to compare with those of the device that is joined.
 class _CodeCard extends StatelessWidget {
-  const _CodeCard(this.state, {super.key});
+  const _CodeCard(this.state, {super.key, required this.onConfirm});
 
   final PairingCompare state;
+  final VoidCallback onConfirm;
 
   @override
   Widget build(BuildContext context) {
@@ -591,6 +595,7 @@ class _CodeCard extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: true,
+      explicitChildNodes: true,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -604,7 +609,25 @@ class _CodeCard extends StatelessWidget {
           children: [
             const CapsLabel(SyncLabels.verification),
             ComparisonDigits(state.code),
-            PendingLine(SyncLabels.verify(SyncLabels.name(state.device))),
+            if (state.asked) ...[
+              Text(
+                SyncLabels.verifyHere(SyncLabels.name(state.device)),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.45,
+                  color: c.textSecondary,
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: RowButton(
+                  label: SyncLabels.sameCode,
+                  tone: ButtonTone.accent,
+                  onTap: onConfirm,
+                ),
+              ),
+            ] else
+              PendingLine(SyncLabels.verify(SyncLabels.name(state.device))),
           ],
         ),
       ),

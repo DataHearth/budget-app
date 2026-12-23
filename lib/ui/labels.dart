@@ -3305,6 +3305,9 @@ abstract final class SyncLabels {
   static String near(String? ago) => ago == null
       ? 'Sur ce Wi-Fi · jamais synchronisé'
       : 'Sur ce Wi-Fi · synchronisé $ago';
+  static String silent(String? ago) => ago == null
+      ? 'Sur ce Wi-Fi, sans réponse · jamais synchronisé'
+      : 'Sur ce Wi-Fi, sans réponse · synchronisé $ago';
   static String far(String? ago) => ago == null
       ? 'Hors de portée · jamais synchronisé'
       : 'Hors de portée · synchronisé $ago';
@@ -3341,12 +3344,13 @@ abstract final class SyncLabels {
       'l’appareil.';
   static const stateAway =
       'Aucun appareil appairé sur ce Wi-Fi pour l’instant.';
+  static const stateSilent = 'Aucun appareil appairé ne répond pour l’instant.';
   static const stateBehind = 'Des modifications restent à envoyer.';
   static String stateUpToDate(String? ago) =>
       ago == null ? 'Tout est échangé.' : 'Dernier échange $ago.';
   static String waitingAway(int changes) => changes == 1
-      ? '1 modification attend un appareil hors de portée.'
-      : '$changes modifications attendent un appareil hors de portée.';
+      ? '1 modification attend un appareil injoignable.'
+      : '$changes modifications attendent un appareil injoignable.';
   static const syncNow = 'Synchroniser maintenant';
   static const syncNowDesc =
       'Cherche vos appareils sur le Wi-Fi et échange les modifications.';
@@ -3392,6 +3396,12 @@ abstract final class SyncLabels {
   static String asks(String name) => '$name demande à rejoindre ce budget';
   static const compare =
       'Acceptez seulement si ce code s’affiche aussi sur le nouvel appareil';
+  static String confirmThere(String name) =>
+      'Confirmez aussi le code sur $name…';
+  static const held =
+      'Par sécurité, aucune autre demande n’est prise pour l’instant. À la '
+      'prochaine, le code aura changé\u00A0: comparez-le de nouveau.';
+  static const reopen = 'Attendre une nouvelle demande';
   static const refuse = 'Refuser';
   static const accept = 'Accepter';
   static const newCode = 'Afficher un nouveau code';
@@ -3461,6 +3471,10 @@ abstract final class SyncLabels {
 
   static const connecting = 'Connexion à l’autre appareil…';
   static const verification = 'Code de vérification';
+  static String verifyHere(String name) =>
+      'Regardez si $name affiche aussi ce code. S’il est différent, ou s’il '
+      'n’y en a pas, annulez\u00A0: un autre appareil a répondu à sa place.';
+  static const sameCode = 'C’est le même code';
   static String verify(String name) =>
       'Vérifiez que ce code s’affiche aussi sur $name, puis acceptez la '
       'demande là-bas.';
@@ -3503,6 +3517,11 @@ abstract final class SyncLabels {
       'Le budget de $name n’est pas encore arrivé en entier. La réception '
       'reprend dès que les deux appareils ouvrent Pécule sur le même réseau.';
 
+  // Nothing proves these two: anyone on the network can answer them.
+  static const _unsure =
+      'Ouvrez Pécule sur l’autre appareil, vérifiez qu’il a toujours celui-ci '
+      'dans ses Appareils appairés, puis synchronisez à nouveau. S’il ne l’a '
+      'plus, ou si rien ne change, retirez-le ici, $_repair';
   static const _repair =
       'supprimez le budget sur l’appareil le moins à jour, puis, depuis '
       'celui-là, rejoignez l’autre.';
@@ -3539,8 +3558,9 @@ abstract final class SyncLabels {
       '$_versions, puis synchronisez à nouveau.',
     SyncProblem.cannotListen => cannotListen,
     SyncProblem.unknownDevice =>
-      'Il ne reconnaît plus cet appareil. Pour les appairer de nouveau, '
-          'retirez-le ici, $_repair',
+      'Il ne reconnaît peut-être plus cet appareil, ou un autre a répondu à '
+          'sa place. '
+          '$_unsure',
     SyncProblem.wrongKey ||
     SyncProblem.wrongCode ||
     SyncProblem.badInvite ||
@@ -3550,8 +3570,9 @@ abstract final class SyncLabels {
     SyncProblem.refused ||
     SyncProblem.notEmpty ||
     SyncProblem.peerNotEmpty =>
-      'Les deux appareils n’ont plus la même clé. Pour les appairer de '
-          'nouveau, retirez-le ici, $_repair',
+      'Les deux appareils n’ont peut-être plus la même clé, ou un autre a '
+          'répondu à sa place. '
+          '$_unsure',
     SyncProblem.localOutdated =>
       'Cet appareil a une version de Pécule plus ancienne que lui. Mettez '
           'celle-ci à jour pour reprendre la synchro.',

@@ -111,8 +111,11 @@ class DeviceStatus {
 
   final PairedDevice device;
 
-  /// Discovery sees it, or it answered the last time it was called.
+  /// Discovery sees it, or it was in touch not long ago.
   final bool inSight;
+
+  /// An exchange with it is under way, or the user asked for one. Looking on
+  /// its own for a device that is not there does not count.
   final bool syncing;
 
   /// How many changes, as the user counts them, it does not have as far as
@@ -122,6 +125,9 @@ class DeviceStatus {
   /// Why the last exchange failed; null once one went through. A device that
   /// is just not there is no problem.
   final SyncProblem? problem;
+
+  /// One that just left stays in sight for a while without answering.
+  bool get inReach => inSight && problem != SyncProblem.unreachable;
 
   DeviceInfo get info => device.info;
   DateTime? get lastSync => device.lastSync;
@@ -202,12 +208,12 @@ class DeviceSyncState {
   SyncStanding get standing {
     if (devices.isEmpty) return SyncStanding.alone;
     if (running) return SyncStanding.running;
-    // One that just left stays in sight for a while without answering.
-    bool absent(DeviceStatus d) => d.problem == SyncProblem.unreachable;
-    if (devices.any((d) => d.problem != null && !absent(d))) {
+    if (devices.any(
+      (d) => d.problem != null && d.problem != SyncProblem.unreachable,
+    )) {
       return SyncStanding.failing;
     }
-    final near = devices.where((d) => d.inSight && !absent(d));
+    final near = devices.where((d) => d.inReach);
     if (near.isEmpty) return SyncStanding.away;
     return near.any((d) => d.waiting > 0)
         ? SyncStanding.behind
@@ -258,8 +264,8 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   final _problems = <String, SyncProblem>{};
   SyncProblem? _problem;
 
-  /// The devices that answered, or called, the last time.
-  final _reached = <String>{};
+  /// When each of the devices that answered, or called, the last time did.
+  final _reached = <String, DateTime>{};
 
   /// The devices that did not answer. Writes no longer call them, until they
   /// come in sight or the next tick.
@@ -269,6 +275,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   final _served = <String, _Served>{};
 
   PairingOffer? _offer;
+  Object? _offerOwner;
   var _offers = 0;
   List<SyncAddress>? _addresses;
   String? _invite;
@@ -338,7 +345,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
       unawaited(subscription.cancel());
     }
     for (final call in _calls.values) {
-      call.cancel.cancel();
+      call.stop();
     }
     unawaited(_offer?.close());
     unawaited(_join?.cancel());
@@ -486,9 +493,8 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
           DeviceStatus(
             device: device,
             inSight:
-                _reached.contains(device.info.id) ||
-                _sighting(device.info.id) != null,
-            syncing: _isBusy(device.info.id),
+                _heardOf(device.info.id) || _sighting(device.info.id) != null,
+            syncing: _isSyncing(device.info.id),
             waiting: _waiting[device.info.id] ?? 0,
             problem: _problems[device.info.id],
           ),
@@ -539,7 +545,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
       _devices = await _store.devices();
       final ids = {for (final device in _devices) device.info.id};
       _problems.removeWhere((id, _) => !ids.contains(id));
-      _reached.retainAll(ids);
+      _reached.removeWhere((id, _) => !ids.contains(id));
       _absent.retainAll(ids);
       if (before != _devices.isNotEmpty) await _settle();
     } catch (error) {
@@ -567,22 +573,28 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
 
   void _tick() {
     _absent.clear();
+    // Only time tells that a device is gone when nothing calls it.
+    if (!_auto) _publish();
     unawaited(_callDue(stale: _pace.stale));
   }
 
   NearbyDevice? _sighting(String id) =>
       _nearby.where((n) => n.info.id == id).firstOrNull;
 
+  bool _heardOf(String id) =>
+      _reached.containsKey(id) && (_auto || _within(_reached[id], _pace.stale));
+
   void _onNearby(List<NearbyDevice> nearby) {
     final before = {for (final n in _nearby) n.info.id: (n.host, n.port)};
     _nearby = nearby;
     final now = {for (final n in nearby) n.info.id: (n.host, n.port)};
-    _reached.removeWhere((id) => before.containsKey(id) && now[id] == null);
+    _reached.removeWhere((id, _) => before.containsKey(id) && now[id] == null);
     for (final device in _devices) {
       final id = device.info.id;
       if (now[id] == null || now[id] == before[id]) continue;
       _absent.remove(id);
       _signal(id);
+      _calls[id]?.redial();
       if (!_online || !_auto) continue;
       // Both see each other at the same time: one of them lets the other
       // call.
@@ -642,14 +654,21 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
       final began = _now;
 
       Future<void> reach(String id) async {
+        bool settled() {
+          final device = _devices.where((d) => d.info.id == id).firstOrNull;
+          final last = device?.lastSync;
+          return device == null || last != null && !last.isBefore(began);
+        }
+
         while (!over.isCompleted) {
+          // From before the call: it may take a while to give up.
+          final sign = _signals[id] ??= Completer();
           final problem = await _sync(id);
           if (problem != SyncProblem.unreachable || !ref.mounted) return;
           // It may just not have been found yet, or be the one to call.
-          await (_signals[id] ??= Completer()).future;
-          final device = _devices.where((d) => d.info.id == id).firstOrNull;
-          final last = device?.lastSync;
-          if (device == null || last != null && !last.isBefore(began)) return;
+          if (settled()) return;
+          await sign.future;
+          if (settled()) return;
         }
       }
 
@@ -682,7 +701,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     final devices = await _store.devices();
     if (devices.isEmpty || !_online) return;
     final problems = await Future.wait([
-      for (final device in devices) _sync(device.info.id),
+      for (final device in devices) _sync(device.info.id, asked: true),
     ]);
     if (problems.every((p) => p == SyncProblem.unreachable)) {
       _problem = SyncProblem.unreachable;
@@ -693,48 +712,71 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
   bool _isBusy(String id) =>
       _calls.containsKey(id) || _served.containsKey(id) || _first.contains(id);
 
-  /// Exchanges with a device, or waits for the exchange under way. Returns
-  /// what stopped it.
-  Future<SyncProblem?> _sync(String id) {
-    if (_served[id] case final served?) return served.done.future;
-    if (_calls[id] case final call?) return call.done;
-    final cancel = SyncCancel();
-    final done = _callDevice(id, cancel).then((problem) async {
-      _calls.remove(id);
-      await _settled(id, problem);
-      return problem;
-    });
-    _calls[id] = _Call(cancel, done);
-    _publish();
-    return done;
+  bool _isSyncing(String id) {
+    final call = _calls[id];
+    return _served.containsKey(id) ||
+        _first.contains(id) ||
+        call != null && (call.connected || call.asked);
   }
 
-  Future<SyncProblem?> _callDevice(String id, SyncCancel cancel) async {
-    try {
-      final device = (await _store.devices())
-          .where((d) => d.info.id == id)
-          .firstOrNull;
-      if (device == null) return SyncProblem.cancelled;
-      final seen = _sighting(id);
-      await syncWith(
-        _endpoint!,
-        device,
-        found: [if (seen != null) SyncAddress(seen.host, seen.port)],
-        cancel: cancel,
-      );
-      return null;
-    } on SyncException catch (error) {
-      return error.problem;
-    } catch (error) {
-      debugPrint('Device sync: $error');
-      return SyncProblem.storeFailed;
+  /// Exchanges with a device, or waits for the exchange under way. Returns
+  /// what stopped it. [asked] by the user, it shows from the start.
+  Future<SyncProblem?> _sync(String id, {bool asked = false}) {
+    if (_served[id] case final served?) return served.done.future;
+    final call = _calls[id] ??= _start(id);
+    call.asked |= asked;
+    _publish();
+    return call.done;
+  }
+
+  _Call _start(String id) {
+    final call = _Call();
+    call.done = _callDevice(id, call).then((problem) async {
+      _calls.remove(id);
+      // The exchange it left its place to settled already.
+      if (call.leftTo == null) await _settled(id, problem);
+      _publish();
+      return problem;
+    });
+    return call;
+  }
+
+  Future<SyncProblem?> _callDevice(String id, _Call call) async {
+    while (true) {
+      final cancel = call.dial();
+      try {
+        final device = (await _store.devices())
+            .where((d) => d.info.id == id)
+            .firstOrNull;
+        if (device == null) return SyncProblem.cancelled;
+        final seen = _sighting(id);
+        await syncWith(
+          _endpoint!,
+          device,
+          found: [if (seen != null) SyncAddress(seen.host, seen.port)],
+          cancel: cancel,
+          onConnected: () {
+            call.connected = true;
+            _publish();
+          },
+        );
+        return null;
+      } on SyncException catch (error) {
+        if (call.leftTo case final served?) return served.done.future;
+        if (!call.redialling) return error.problem;
+      } catch (error) {
+        debugPrint('Device sync: $error');
+        return SyncProblem.storeFailed;
+      }
     }
   }
 
   Future<void> _onIncoming(IncomingSync event) async {
     final id = event.device.info.id;
     if (event is IncomingStarted) {
-      (_served[id] ??= _Served()).count++;
+      final served = _served[id] ??= _Served();
+      served.count++;
+      _calls[id]?.leaveTo(served);
       _publish();
       return;
     }
@@ -752,7 +794,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     if (!ref.mounted) return;
     switch (problem) {
       case null:
-        _reached.add(id);
+        _reached[id] = _now;
         _absent.remove(id);
         _problems.remove(id);
         if (_problem != SyncProblem.cannotListen) _problem = null;
@@ -771,7 +813,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     }
     // The exchange saved the device.
     await _reload();
-    _signal(id);
+    if (problem != SyncProblem.unreachable) _signal(id);
   }
 
   /// Wakes [catchUp] up when it waits for a device.
@@ -779,9 +821,11 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
 
   // Pairing.
 
-  /// Shows this device to one that wants to join its budget, with a new code.
-  Future<void> host() async {
+  /// Shows this device to one that wants to join its budget, with a new code,
+  /// until [owner] stops it: the screen that asks.
+  Future<void> host([Object? owner]) async {
     final turn = ++_offers;
+    _offerOwner = owner;
     await _ready.future;
     final before = _offer;
     if (!ref.mounted || turn != _offers) return;
@@ -803,14 +847,19 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     await _settle();
   }
 
-  /// The user says that both devices show the same code.
-  void acceptPairing() => _offer?.accept();
+  /// The user says that the other device shows the code of [asked] too.
+  void acceptPairing(PairingCompare asked) => _offer?.accept(asked);
 
   void refusePairing() => _offer?.refuse();
 
-  /// Withdraws the offer. A device already accepted stays paired, and the
-  /// first exchange goes on.
-  Future<void> stopHosting() async {
+  /// Lets another device ask after [PairingWaiting.held].
+  void reopenOffer() => _offer?.reopen();
+
+  /// Withdraws the offer, unless another than [owner] made it since: one
+  /// screen may still be closing when the next one opens. A device already
+  /// accepted stays paired, and the first exchange goes on.
+  Future<void> stopHosting([Object? owner]) async {
+    if (owner != null && owner != _offerOwner) return;
     _offers++;
     final offer = _offer;
     if (offer == null) return;
@@ -890,6 +939,9 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     });
   }
 
+  /// The user says that the device being joined shows the same code.
+  void confirmJoin() => _join?.confirm();
+
   /// Gives up the join. Once the devices are paired this only cuts the first
   /// exchange, which the next sync goes on with.
   Future<void> cancelJoin() async {
@@ -948,7 +1000,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
     final first = _first.contains(id);
     // Out of the store first: cut before, it could call back at once.
     await _store.removeDevice(id);
-    _calls[id]?.cancel.cancel();
+    _calls[id]?.stop();
     _sightTimers.remove(id)?.cancel();
     _listener?.drop(id);
     if (first) {
@@ -972,7 +1024,7 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
       await stopLooking();
       final calls = _calls.values.toList();
       for (final call in calls) {
-        call.cancel.cancel();
+        call.stop();
       }
       await Future.wait([for (final call in calls) call.done]);
       await repo.eraseBudget();
@@ -987,10 +1039,47 @@ class DeviceSync extends Notifier<DeviceSyncState> with WidgetsBindingObserver {
 
 /// An exchange this device started.
 class _Call {
-  _Call(this.cancel, this.done);
+  late final Future<SyncProblem?> done;
 
-  final SyncCancel cancel;
-  final Future<SyncProblem?> done;
+  /// The user asked for it.
+  var asked = false;
+
+  /// The device answered.
+  var connected = false;
+
+  /// The exchange the device itself started, while this one still looked for
+  /// it.
+  _Served? leftTo;
+
+  var redialling = false;
+  var _stopped = false;
+  var _cancel = SyncCancel();
+
+  SyncCancel dial() {
+    redialling = connected = false;
+    if (!_stopped) _cancel = SyncCancel();
+    return _cancel;
+  }
+
+  /// Starts over, the device being found elsewhere than where it is looked
+  /// for.
+  void redial() {
+    if (connected || _stopped || leftTo != null) return;
+    redialling = true;
+    _cancel.cancel();
+  }
+
+  void leaveTo(_Served served) {
+    if (connected || _stopped) return;
+    leftTo ??= served;
+    _cancel.cancel();
+  }
+
+  void stop() {
+    _stopped = true;
+    redialling = false;
+    _cancel.cancel();
+  }
 }
 
 /// The exchanges a device started with this one.

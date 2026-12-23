@@ -43,6 +43,49 @@ void main() {
     );
   });
 
+  for (final (size, platform) in [
+    (_phone, TargetPlatform.android),
+    (_desktop, TargetPlatform.linux),
+  ]) {
+    testApp(
+      'a group without a category offers to add one, on ${platform.name}',
+      size,
+      platform: platform,
+      (tester) async {
+        expect(find.text('VACANCES'), findsOneWidget);
+        final add = find.text(BudgetLabels.addCategory);
+        expect(add, findsOneWidget);
+        // Its categories are hidden, not missing.
+        expect(find.text('CACHÉ'), findsNothing);
+
+        await tapOn(tester, add);
+        expect(find.text(Prefs.addGroup), findsWidgets);
+        expect(find.widgetWithText(TextField, 'Vacances'), findsOneWidget);
+      },
+      prepare: (repo) async {
+        await repo.createGroup('Vacances', position: -2);
+        final hidden = await repo.createGroup('Caché', position: -1);
+        final id = await repo.createCategory(
+          'Vieux',
+          groupId: hidden,
+          position: 0,
+        );
+        final data = await repo.watch().first;
+        await repo.setCategoryHidden(
+          data.categories.firstWhere((c) => c.id == id),
+          true,
+        );
+      },
+    );
+  }
+
+  testApp('a filter leaves out the groups without a category', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text(BudgetLabels.filterUnder));
+    expect(find.text(BudgetLabels.addCategory), findsNothing);
+  }, prepare: (repo) => repo.createGroup('Vacances', position: -1));
+
   testApp('assigning money updates the category and what is left', _phone, (
     tester,
   ) async {

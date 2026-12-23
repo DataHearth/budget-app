@@ -120,12 +120,10 @@ void main() {
       expect(firstWeekday, DateTime.sunday);
       expect(find.text('Décembre 2026'), findsOneWidget);
       expect(find.text('5 déc.\u00A0– 4 janv.'), findsOneWidget);
-      expect(
-        find.text(
-          'Aucune catégorie pour l’instant. Créez-les dans les réglages.',
-        ),
-        findsOneWidget,
-      );
+      // Every group kept waits for its first category.
+      expect(find.text('CHARGES FIXES'), findsOneWidget);
+      expect(find.text('LOISIRS'), findsNothing);
+      expect(find.text(BudgetLabels.addCategory), findsWidgets);
 
       await tapOn(tester, find.text('Plus'));
       expect(find.text('Budget de test'), findsOneWidget);

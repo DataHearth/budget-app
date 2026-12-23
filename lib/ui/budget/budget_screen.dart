@@ -77,13 +77,28 @@ class BudgetScreen extends ConsumerWidget {
       ),
       data: (budget) {
         final filter = ref.watch(budgetFilterProvider);
-        final groups = [
-          for (final g in budget.groups)
-            GroupBudget(g.group, [
-              for (final line in g.categories)
-                if (_passes(filter, line)) line,
-            ]),
-        ].where((g) => g.categories.isNotEmpty).toList();
+        // A group whose categories are all hidden stays out of the way; one
+        // that has none yet waits for its first.
+        final filled = {
+          for (final category
+              in ref.watch(budgetDataProvider).value!.categories)
+            if (!category.deleted) category.groupId,
+        };
+        final groups =
+            [
+                  for (final g in budget.groups)
+                    GroupBudget(g.group, [
+                      for (final line in g.categories)
+                        if (_passes(filter, line)) line,
+                    ]),
+                ]
+                .where(
+                  (g) =>
+                      g.categories.isNotEmpty ||
+                      filter == BudgetFilter.all &&
+                          !filled.contains(g.group.id),
+                )
+                .toList();
         return LayoutBuilder(
           builder: (context, constraints) =>
               wide && constraints.maxWidth >= _tableFrom
@@ -228,6 +243,7 @@ class _PhoneBudget extends ConsumerWidget {
                     group: group,
                     month: budget.month,
                     onOpenCategory: onOpenCategory,
+                    onAddCategory: onManageCategories,
                   ),
                 ],
                 if (groups.isEmpty)
@@ -517,16 +533,62 @@ class _Chevron extends StatelessWidget {
   }
 }
 
+/// Stands in for the categories of a group that has none yet.
+class _AddCategory extends StatelessWidget {
+  const _AddCategory({
+    required this.onTap,
+    required this.height,
+    required this.padding,
+    required this.fontSize,
+  });
+
+  final VoidCallback onTap;
+  final double height;
+  final double padding;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      radius: 0,
+      child: Container(
+        constraints: BoxConstraints(minHeight: height),
+        padding: EdgeInsets.symmetric(horizontal: padding, vertical: 8),
+        child: Row(
+          spacing: 8,
+          children: [
+            PcIcon(PcIcons.plus, size: 16, color: c.accentText),
+            Expanded(
+              child: Text(
+                BudgetLabels.addCategory,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w500,
+                  color: c.accentText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _PhoneGroup extends ConsumerWidget {
   const _PhoneGroup({
     required this.group,
     required this.month,
     required this.onOpenCategory,
+    required this.onAddCategory,
   });
 
   final GroupBudget group;
   final Month month;
   final ValueChanged<String> onOpenCategory;
+  final VoidCallback onAddCategory;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -573,7 +635,15 @@ class _PhoneGroup extends ConsumerWidget {
                 border: Border.all(color: c.line),
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (group.categories.isEmpty)
+                    _AddCategory(
+                      onTap: onAddCategory,
+                      height: 52,
+                      padding: 14,
+                      fontSize: 14,
+                    ),
                   for (final (i, line) in group.categories.indexed)
                     DecoratedBox(
                       decoration: BoxDecoration(
@@ -891,7 +961,11 @@ class _WideBudget extends ConsumerWidget {
                       ],
                     ),
                     for (final group in groups)
-                      _WideGroup(group: group, month: month),
+                      _WideGroup(
+                        group: group,
+                        month: month,
+                        onAddCategory: onManageCategories,
+                      ),
                   ],
                 ),
               ),
@@ -1013,10 +1087,15 @@ class _TableRow extends StatelessWidget {
 }
 
 class _WideGroup extends ConsumerWidget {
-  const _WideGroup({required this.group, required this.month});
+  const _WideGroup({
+    required this.group,
+    required this.month,
+    required this.onAddCategory,
+  });
 
   final GroupBudget group;
   final Month month;
+  final VoidCallback onAddCategory;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1058,7 +1137,15 @@ class _WideGroup extends ConsumerWidget {
           Fold(
             open: open,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (group.categories.isEmpty)
+                  _AddCategory(
+                    onTap: onAddCategory,
+                    height: context.metrics.rowHeight,
+                    padding: 12,
+                    fontSize: 13,
+                  ),
                 for (final line in group.categories)
                   _WideRow(
                     line: line,

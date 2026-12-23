@@ -447,6 +447,7 @@ abstract final class BudgetLabels {
   static const noCategories =
       'Aucune catégorie pour l’instant. Créez-les dans les réglages.';
   static const noMatch = 'Aucune catégorie ne correspond à ce filtre.';
+  static const addCategory = 'Ajouter une catégorie';
   static const fix = 'Corriger';
   static const filterAll = 'Toutes';
   static const filterUnder = 'À compléter';

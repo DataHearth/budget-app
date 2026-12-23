@@ -1,7 +1,7 @@
 # Pécule
 
 Envelope budgeting app, in Flutter: every euro in the accounts is assigned to a
-category, month by month.
+category, month by month. It speaks French and English.
 
 ## Development
 
@@ -22,6 +22,7 @@ In debug mode, a device without a budget starts on one filled with demo data.
 | `flutter test`                       | Tests                                 |
 | `nix fmt`                            | Formatting (Nix and Dart, via treefmt) |
 | `flutter pub run build_runner build` | Regenerates the drift code            |
+| `flutter gen-l10n`                   | Regenerates the texts of the app      |
 | `flutter build apk --debug`          | Local Android APK                     |
 
 ## Code layout
@@ -34,6 +35,7 @@ In debug mode, a device without a budget starts on one filled with demo data.
 | `lib/import` | Reading bank files (CSV, OFX, QFX, QIF)               |
 | `lib/sync`   | Discovery, pairing and exchange between devices       |
 | `lib/app`    | Budgets of the device, Riverpod providers             |
+| `lib/l10n`   | Texts of the app, in French and English               |
 | `lib/theme`  | Theme                                                 |
 | `lib/ui`     | Screens                                               |
 
@@ -47,7 +49,8 @@ time.
 
 `lib/data/database.g.dart` and `lib/data/device_database.g.dart` are generated
 by drift and committed: after changing the file next to them, regenerate them
-and include them in the commit.
+and include them in the commit. The same goes for the Dart files of `lib/l10n`,
+which `flutter gen-l10n` generates from `app_fr.arb` and `app_en.arb`.
 
 ## Syncing devices
 

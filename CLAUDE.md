@@ -16,6 +16,7 @@ Android SDK, treefmt.
 | `flutter test test/ui/setup_test.dart` | A single file                                   |
 | `nix fmt`                              | Formats Nix and Dart                            |
 | `flutter pub run build_runner build`   | Regenerates `lib/data/*.g.dart` (drift)         |
+| `flutter gen-l10n`                     | Regenerates `lib/l10n/app_*.dart` (gen_l10n)    |
 | `flutter run -d linux`                 | Runs the desktop app                            |
 | `flutter build apk --debug`            | Local APK, installed with the `.debug` suffix   |
 
@@ -36,6 +37,7 @@ lib/import    reading bank files (CSV, OFX, QFX, QIF) and sorting their lines
 lib/sync      exchange between devices: discovery, encrypted transport, pairing
 lib/app       budgets of the device, Riverpod providers, the only link between
               data and UI
+lib/l10n      texts of the app, French and English, and the `l10n` that reads them
 lib/theme     colors, metrics and theme
 lib/ui        screens, one folder per area
 ```
@@ -69,7 +71,22 @@ lib/ui        screens, one folder per area
   `watch()`; the UI touches neither the database nor the journal.
 - **Amounts are integer cents**, months are `Month` values, dates are
   `YYYY-MM-DD` strings.
-- **Every user-facing string lives in `lib/ui/labels.dart`**, in French.
+- **Every user-facing string lives in `lib/l10n/app_fr.arb` and
+  `app_en.arb`**, and is read with `l10n.someKey` (`lib/l10n/l10n.dart`), which
+  needs no `BuildContext`. `lib/ui/labels.dart` only holds what chooses between
+  texts or puts several together. Neither text nor date goes in a `static` or
+  top-level `final`: it would keep the language it was first read in.
+- **The language belongs to the device**, not to a budget: French when the
+  system speaks French, English otherwise, unless the settings say so.
+  `LanguageScope` (`lib/ui/language.dart`) sets `l10n` and redraws the whole
+  tree. Amounts and the first day of the week follow the budget, not the
+  language.
+- **Names the app stores stay in French in the database**, whatever the
+  language, so that devices in two languages share them: account types, the
+  payees of opening balances, adjustments and transfers, the group of card
+  payments. Compare the stored name, show it through
+  `lib/budget/stored_names.dart`, and pass what an edited field holds through
+  `storedPayee` before saving it.
 - **Widgets** come from `package:material_ui`, not
   `package:flutter/material.dart`.
 
@@ -80,10 +97,26 @@ lib/ui        screens, one folder per area
 3. Regenerate `database.g.dart` and commit it with the change: CI does not
    regenerate it.
 
+## Adding or changing a text
+
+1. Edit `lib/l10n/app_fr.arb`, the template, and `app_en.arb`. Keys are
+   camelCase, prefixed by area (`budgetAddCategory`), or by `common` when
+   several areas share them. Placeholders are typed, plurals and choices use the
+   ICU syntax, and a `description` is only for what a translator could not
+   guess.
+2. Run `flutter gen-l10n`, as `flutter pub get` and every build also do, and
+   commit the generated Dart with the change.
+
+The texts iOS and macOS show when asking for a permission are in
+`{ios,macos}/Runner/{fr,en}.lproj/InfoPlist.strings`.
+
 ## Tests
 
 - UI tests go through `testApp` (`test/ui/harness.dart`): in-memory databases,
   demo budget, date pinned to 20 December 2026.
+- `testApp` runs in French unless given a `locale`.
+  `test/ui/english_test.dart` goes through the screens in English and fails on a
+  text cut or left in French: add new screens to its lists.
 - Use the harness's `settle` and `tapOn`, not `pumpAndSettle`: drift reads
   complete outside the fake clock.
 
@@ -93,8 +126,8 @@ lib/ui        screens, one folder per area
 ## Conventions
 
 - Code, identifiers, comments, documentation and commit messages are in
-  English; only the app's user-facing text is in French (`lib/ui/labels.dart`
-  and the journal batch labels in `lib/data/budget_repository.dart`).
+  English; only the app's user-facing text is also in French
+  (`lib/l10n/app_fr.arb`).
 - Commit messages follow Conventional Commits, one line, no scope:
   `feat: add transaction entry and the account register`. Types in use:
   `feat`, `fix`, `refactor`, `docs`, `build`, `ci`, `chore`.

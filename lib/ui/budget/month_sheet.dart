@@ -204,7 +204,9 @@ class _MonthRow extends StatelessWidget {
                       toAssignLine(budget),
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: left < 0
+                        color: budget.shortfall?.toCheck ?? false
+                            ? c.warn
+                            : left < 0
                             ? c.bad
                             : left > 0 && selected
                             ? c.accentText

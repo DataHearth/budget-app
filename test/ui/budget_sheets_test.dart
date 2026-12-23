@@ -4,6 +4,7 @@ import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/import/classify.dart';
 import 'package:pecule/import/statement.dart';
+import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/budget/keypad.dart';
 import 'package:pecule/ui/budget/move_sheet.dart';
 
@@ -187,7 +188,13 @@ void main() {
       seed: false,
       prepare: _bankOnly([-1200, -1130]),
       (tester) async {
-        expect(find.text('IL MANQUE'), findsOneWidget);
+        final title = find.text('IL MANQUE');
+        expect(title, findsOneWidget);
+        final colors = tester.element(title).colors;
+        expect(
+          DefaultTextStyle.of(tester.element(title)).style.color,
+          colors.warn,
+        );
         expect(find.text('TROP ATTRIBUÉ'), findsNothing);
         expect(find.textContaining('Reprenez'), findsNothing);
         if (size == _phone) {
@@ -202,6 +209,34 @@ void main() {
       },
     );
   }
+
+  testApp(
+    'a transaction without a category explains the money missing, once',
+    _phone,
+    seed: false,
+    prepare: (repo) async {
+      final id = await repo.createAccount(
+        'Courant',
+        kind: 'cash',
+        balance: 0,
+        today: DateTime(2026, 12, 1),
+      );
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: id,
+          date: '2026-12-10',
+          amount: -2330,
+          payee: 'Boulanger',
+        ),
+      );
+    },
+    (tester) async {
+      expect(find.text('IL MANQUE'), findsOneWidget);
+      expect(find.text('1 opération sans catégorie'), findsOneWidget);
+      await tapOn(tester, find.text('Vérifier'));
+      expect(find.text('Boulanger'), findsOneWidget);
+    },
+  );
 
   testApp(
     'the money missing is told in English on a small screen in large letters',

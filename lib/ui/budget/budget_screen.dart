@@ -241,7 +241,12 @@ class _PhoneBudget extends ConsumerWidget {
                   onOpenReview: onOpenReview,
                   onOpenUncategorized: onOpenUncategorized,
                 ),
-                UncategorizedNotice(budget: budget, onTap: onOpenUncategorized),
+                // The banner already says it, with the button that leads there.
+                if (budget.shortfall != Shortfall.uncategorized)
+                  UncategorizedNotice(
+                    budget: budget,
+                    onTap: onOpenUncategorized,
+                  ),
                 const SizedBox(height: 16),
                 _Filters(budget: budget, height: 40, fontSize: 13.5),
                 for (final group in groups) ...[
@@ -301,17 +306,28 @@ class _PhoneBudget extends ConsumerWidget {
 }
 
 /// How the « à attribuer » banner is painted: accent while money is left,
-/// alert when too much was assigned, neutral at zero.
+/// alert when too much was assigned, softer when transactions wait to be
+/// looked at, neutral at zero.
 ({Color bg, Color fg, Color buttonBg, Color buttonFg, bool outlined}) _tone(
   PeculeColors c,
-  int toAssign,
+  BudgetMonth budget,
 ) {
+  final toAssign = budget.toAssign;
   if (toAssign > 0) {
     return (
       bg: c.accent,
       fg: c.onAccent,
       buttonBg: c.onAccent,
       buttonFg: c.accent,
+      outlined: false,
+    );
+  }
+  if (budget.shortfall?.toCheck ?? false) {
+    return (
+      bg: c.warnBackground,
+      fg: c.warn,
+      buttonBg: c.warn,
+      buttonFg: c.surface,
       outlined: false,
     );
   }
@@ -354,7 +370,7 @@ class _BannerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = _tone(context.colors, budget.toAssign);
+    final tone = _tone(context.colors, budget);
     final (label, onTap) = switch (budget.shortfall) {
       null => (l10n.budgetAssign, () => showAutoAssign(context)),
       Shortfall.overassigned => (l10n.budgetFix, () => showAutoAssign(context)),
@@ -405,7 +421,7 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
-    final tone = _tone(c, budget.toAssign);
+    final tone = _tone(c, budget);
     return Semantics(
       container: true,
       label: l10n.commonLeftToAssign,
@@ -799,7 +815,7 @@ class _WideBudget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final m = context.metrics;
-    final tone = _tone(c, budget.toAssign);
+    final tone = _tone(c, budget);
     final month = budget.month;
     final selectedId = ref.watch(selectedCategoryProvider);
     final selected = budget.categories

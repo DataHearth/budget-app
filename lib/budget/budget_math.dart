@@ -127,7 +127,11 @@ enum Shortfall {
   uncategorized,
 
   /// Money coming in: more went out than there was.
-  overspent,
+  overspent;
+
+  /// Whether transactions left to look at are all there is to it, rather than
+  /// a mistake.
+  bool get toCheck => this == toReview || this == uncategorized;
 }
 
 class BudgetMonth {

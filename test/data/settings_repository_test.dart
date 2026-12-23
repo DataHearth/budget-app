@@ -549,7 +549,7 @@ void main() {
           ];
         }
       }
-      return {...backup, 'tables': tables};
+      return {...backup, 'version': 1, 'tables': tables};
     }
 
     for (var version = 6; version <= 10; version++) {

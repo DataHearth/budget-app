@@ -123,6 +123,10 @@ class Reconciliation {
 /// Marks a file written by [BudgetRepository.snapshot].
 const backupFormat = 'pecule-backup';
 
+/// The version of the backups [BudgetRepository.snapshot] writes. From 2 on,
+/// their opening balances went through [BudgetRepository.clearOpenings].
+const backupVersion = 2;
+
 /// Reads the budget and turns user actions into journal batches.
 class BudgetRepository {
   BudgetRepository(this._db, this._journal);
@@ -665,9 +669,7 @@ class BudgetRepository {
         for (final t in openings)
           if (!repaired.contains(t.id)) ...[
             Change('transactions', t.id, 'cleared', true),
-            if ((reconciledOn[t.accountId], t.date)
-                case (final reconciled?, final date?)
-                when date.compareTo(reconciled) <= 0)
+            if (_lockedOpening(reconciledOn[t.accountId], t.date))
               Change('transactions', t.id, 'reconciled', true),
           ],
       ]);
@@ -675,6 +677,43 @@ class BudgetRepository {
           .into(_db.meta)
           .insert(MetaCompanion.insert(key: _openingsKey, value: 'done'));
     });
+  }
+
+  /// Whether an opening balance dated [date] on an account last reconciled
+  /// on [reconciledOn] was in the bank's balance that reconciliation checked.
+  static bool _lockedOpening(String? reconciledOn, String? date) =>
+      reconciledOn != null && date != null && date.compareTo(reconciledOn) <= 0;
+
+  /// [tables] of a backup written before [backupVersion] 2, with its opening
+  /// balances cleared as [clearOpenings] would have cleared them: restoring
+  /// it after that repair ran once would bring them back uncleared for good.
+  static Map _withOpeningsCleared(Map tables) {
+    bool yes(Object? value) => value == true || value == 1;
+    List<Map> rows(String table) =>
+        (tables[table] as List? ?? const []).cast<Map>();
+    final reconciledOn = {
+      for (final a in rows('accounts')) a['id']: a['reconciled_on'] as String?,
+    };
+    return {
+      ...tables,
+      'transactions': [
+        for (final t in rows('transactions'))
+          if (t['payee'] == openingPayee &&
+              !yes(t['deleted']) &&
+              !yes(t['cleared']))
+            {
+              ...t,
+              'cleared': true,
+              if (_lockedOpening(
+                reconciledOn[t['account_id']],
+                t['date'] as String?,
+              ))
+                'reconciled': true,
+            }
+          else
+            t,
+      ],
+    };
   }
 
   /// Ends the first-launch setup, creating the starter [groups] in order
@@ -1758,7 +1797,7 @@ class BudgetRepository {
   /// The whole budget, as a backup file holds it.
   Future<Map<String, Object?>> snapshot() async => {
     'format': backupFormat,
-    'version': 1,
+    'version': backupVersion,
     'tables': {
       for (final table in _synced) table.actualTableName: await _rows(table),
     },
@@ -1770,7 +1809,24 @@ class BudgetRepository {
     if (backup['format'] != backupFormat || backup['tables'] is! Map) {
       throw const FormatException('not a Pécule backup');
     }
-    await _replace(backup['tables']! as Map, 'Restauration d’une sauvegarde');
+    final tables = backup['tables']! as Map;
+    final version = backup['version'];
+    // The restored openings have been through the repair, here or before the
+    // backup was written: clearOpenings must not clear again one its user
+    // uncleared, as it would on a device that had no budget until now.
+    await _db.transaction(() async {
+      await _replace(
+        version is int && version >= backupVersion
+            ? tables
+            : _withOpeningsCleared(tables),
+        'Restauration d’une sauvegarde',
+      );
+      await _db
+          .into(_db.meta)
+          .insertOnConflictUpdate(
+            MetaCompanion.insert(key: _openingsKey, value: 'done'),
+          );
+    });
   }
 
   /// Replaces the budget with [budget], a budget taken over from YNAB, as a

@@ -191,4 +191,54 @@ void main() {
       expect((row.cleared, row.reconciled), (true, true));
     },
   );
+
+  test(
+    'a backup from before the repair is restored with its openings cleared',
+    () async {
+      final (:db, :journal, :repo) = await _device();
+      final opening = await _oldAccount(journal, 'courant', 150025);
+      final reconciled = await _oldAccount(journal, 'livret', 30000);
+      await repo.reconcile(
+        await _account(db, 'livret'),
+        today: DateTime(2026, 12, 20),
+      );
+      final old = {...await repo.snapshot(), 'version': 1};
+      expect(
+        [
+          for (final t in (old['tables']! as Map)['transactions'] as List)
+            if (t['payee'] == openingPayee) t['cleared'],
+        ],
+        [false, false],
+      );
+
+      await repo.clearOpenings();
+      await repo.restore(old);
+      var row = await _row(db, opening);
+      expect((row.cleared, row.reconciled), (true, false));
+      row = await _row(db, reconciled);
+      expect((row.cleared, row.reconciled), (true, true));
+
+      await repo.restore(old..['version'] = backupVersion);
+      expect((await _row(db, opening)).cleared, isFalse);
+    },
+  );
+
+  test(
+    'a device given its budget by a backup keeps an opening uncleared',
+    () async {
+      final first = await _device();
+      final opening = await _oldAccount(first.journal, 'courant', 150025);
+      await first.repo.clearOpenings();
+      await first.journal.commit('Dépointage', [
+        Change('transactions', opening, 'cleared', false),
+      ]);
+      final backup = await first.repo.snapshot();
+
+      final fresh = await _device();
+      await fresh.repo.clearOpenings();
+      await fresh.repo.restore(backup);
+      await fresh.repo.clearOpenings();
+      expect((await _row(fresh.db, opening)).cleared, isFalse);
+    },
+  );
 }

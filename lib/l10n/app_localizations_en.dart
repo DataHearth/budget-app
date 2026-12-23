@@ -6270,6 +6270,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everything works without a network. What you enter goes out the next time the devices meet.';
 
   @override
+  String get syncOnlyHere => 'On this device';
+
+  @override
+  String get syncOtherOpen => 'Another budget open';
+
+  @override
   String get syncTampered =>
       'Data altered on the way was rejected. Start again, preferably on a network you trust.';
 

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -453,40 +454,58 @@ void main() {
     },
   );
 
-  testApp(
-    'the sidebar follows the devices',
-    _desktop,
-    platform: TargetPlatform.linux,
-    overrides: [fakeSync(() => start(syncState()))],
-    (tester) async {
-      Future<void> expectLine(String line, List<DeviceStatus> devices) async {
-        sync.show(syncState(devices: devices));
-        await settle(tester);
-        expect(find.text(line), findsOneWidget);
-        expect(
-          tester.getSemantics(
-            _label(l10n.settingsSwitchBudget('Budget perso')),
-          ),
-          isSemantics(value: line),
-        );
-      }
+  for (final locale in AppLocalizations.supportedLocales) {
+    testApp(
+      'the sidebar follows the devices, in words it does not cut ($locale)',
+      _desktop,
+      platform: TargetPlatform.linux,
+      locale: locale,
+      overrides: [fakeSync(() => start(syncState()))],
+      (tester) async {
+        Future<void> expectLine(String line, List<DeviceStatus> devices) async {
+          sync.show(syncState(devices: devices));
+          await settle(tester);
+          expect(find.text(line), findsOneWidget);
+          expect(
+            tester
+                .renderObject<RenderParagraph>(
+                  find.descendant(
+                    of: find.text(line),
+                    matching: find.byType(RichText),
+                  ),
+                )
+                .didExceedMaxLines,
+            isFalse,
+            reason: line,
+          );
+          expect(
+            tester.getSemantics(
+              _label(l10n.settingsSwitchBudget('Budget perso')),
+            ),
+            isSemantics(value: line),
+          );
+        }
 
-      await expectLine(l10n.settingsOnlyHere, const []);
-      await expectLine(l10n.syncRunning, [
-        deviceStatus(phone, syncing: true, problem: SyncProblem.timeout),
-      ]);
-      await expectLine(SyncLabels.upToDate(null), _devices);
-      await expectLine(l10n.syncAway, [_devices[1]]);
-      await expectLine(l10n.syncAway, [
-        deviceStatus(phone, problem: SyncProblem.unreachable),
-      ]);
-      await expectLine(l10n.syncFailing, [
-        _devices[0],
-        deviceStatus(tablet, near: false, problem: SyncProblem.wrongKey),
-      ]);
-      await expectLine(l10n.syncBehind, [deviceStatus(phone, waiting: 1)]);
-    },
-  );
+        await expectLine(l10n.syncOnlyHere, const []);
+        await expectLine(l10n.syncRunning, [
+          deviceStatus(phone, syncing: true, problem: SyncProblem.timeout),
+        ]);
+        await expectLine(SyncLabels.upToDate(null), _devices);
+        await expectLine(l10n.syncFar, [_devices[1]]);
+        await expectLine(l10n.syncFar, [
+          deviceStatus(phone, problem: SyncProblem.unreachable),
+        ]);
+        await expectLine(l10n.syncFailing, [
+          _devices[0],
+          deviceStatus(tablet, near: false, problem: SyncProblem.wrongKey),
+        ]);
+        await expectLine(l10n.syncBehind, [deviceStatus(phone, waiting: 1)]);
+        await expectLine(l10n.syncOtherOpen, [
+          deviceStatus(phone, problem: SyncProblem.otherBudget),
+        ]);
+      },
+    );
+  }
 
   for (final (size, platform) in [
     (const Size(320, 640), TargetPlatform.android),

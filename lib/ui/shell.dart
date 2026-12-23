@@ -1410,7 +1410,7 @@ class _BudgetSwitcher extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final m = context.metrics;
-    final sync = ref.watch(deviceSyncProvider.select(syncLine));
+    final sync = ref.watch(deviceSyncProvider.select(sidebarSyncLine));
     final (dot, _) = standingColors(
       c,
       ref.watch(deviceSyncProvider.select((s) => s.standing)),

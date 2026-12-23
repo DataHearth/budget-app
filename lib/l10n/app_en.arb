@@ -1587,6 +1587,8 @@
   "syncByItselfText": "As soon as two of your devices open Pécule on the same Wi-Fi, they exchange their changes.",
   "syncAnywhere": "Enter transactions wherever you are",
   "syncAnywhereText": "Everything works without a network. What you enter goes out the next time the devices meet.",
+  "syncOnlyHere": "On this device",
+  "syncOtherOpen": "Another budget open",
   "syncTampered": "Data altered on the way was rejected. Start again, preferably on a network you trust.",
   "syncExchangeUnreachable": "It is on this network but does not respond. Open Pécule on it; if it has a firewall, allow TCP port 47800 there.",
   "syncExchangeInterrupted": "The exchange was cut off before the end. Keep Pécule open on both devices, then sync again.",

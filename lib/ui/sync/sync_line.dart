@@ -27,6 +27,14 @@ String syncLine(DeviceSyncState sync, {DateTime? now}) {
   };
 }
 
+/// [syncLine] for the sidebar, which cuts what is longer.
+String sidebarSyncLine(DeviceSyncState sync) => switch (sync.standing) {
+  SyncStanding.alone => l10n.syncOnlyHere,
+  SyncStanding.away => l10n.syncFar,
+  SyncStanding.elsewhere => l10n.syncOtherOpen,
+  _ => syncLine(sync),
+};
+
 /// Foreground and background of a state of the devices.
 (Color, Color) standingColors(PeculeColors c, SyncStanding standing) =>
     switch (standing) {

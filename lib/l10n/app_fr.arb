@@ -4946,6 +4946,11 @@
   "syncByItselfText": "Dès que deux de vos appareils ouvrent Pécule sur le même Wi-Fi, ils échangent leurs modifications.",
   "syncAnywhere": "Saisissez où que vous soyez",
   "syncAnywhereText": "Sans réseau, tout fonctionne. Vos saisies partent à la prochaine rencontre des appareils.",
+  "syncOnlyHere": "Sur cet appareil",
+  "@syncOnlyHere": {
+    "description": "Short: the sidebar cuts what is longer than “Modifications à envoyer”"
+  },
+  "syncOtherOpen": "Autre budget ouvert",
   "syncTampered": "Des données altérées en route ont été rejetées. Recommencez, de préférence sur un réseau de confiance.",
   "syncExchangeUnreachable": "Il est sur ce réseau, mais ne répond pas. Ouvrez-y Pécule ; s’il a un pare-feu, autorisez-y le port TCP 47800.",
   "syncExchangeInterrupted": "L’échange a été coupé avant la fin. Gardez Pécule ouvert sur les deux appareils, puis synchronisez à nouveau.",

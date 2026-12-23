@@ -6309,6 +6309,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sans réseau, tout fonctionne. Vos saisies partent à la prochaine rencontre des appareils.';
 
   @override
+  String get syncOnlyHere => 'Sur cet appareil';
+
+  @override
+  String get syncOtherOpen => 'Autre budget ouvert';
+
+  @override
   String get syncTampered =>
       'Des données altérées en route ont été rejetées. Recommencez, de préférence sur un réseau de confiance.';
 

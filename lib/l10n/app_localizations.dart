@@ -9636,6 +9636,18 @@ abstract class AppLocalizations {
   /// **'Sans réseau, tout fonctionne. Vos saisies partent à la prochaine rencontre des appareils.'**
   String get syncAnywhereText;
 
+  /// Short: the sidebar cuts what is longer than “Modifications à envoyer”
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur cet appareil'**
+  String get syncOnlyHere;
+
+  /// No description provided for @syncOtherOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre budget ouvert'**
+  String get syncOtherOpen;
+
   /// No description provided for @syncTampered.
   ///
   /// In fr, this message translates to:

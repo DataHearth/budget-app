@@ -185,6 +185,7 @@ void main() {
     final account = await beforeRepo.createAccount('Courant', kind: 'cash');
     await before.close();
     raw
+      ..execute('ALTER TABLE payees DROP COLUMN from_label')
       ..execute('ALTER TABLE transactions DROP COLUMN split')
       ..execute('ALTER TABLE transactions DROP COLUMN bank_reference')
       ..execute('ALTER TABLE scheduled_transactions DROP COLUMN split')
@@ -219,6 +220,6 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.transactions.single.splitShares.length, 2);
     expect(data.scheduled.single.flag, 'green');
-    expect(raw.select('PRAGMA user_version').single.values.single, 11);
+    expect(raw.select('PRAGMA user_version').single.values.single, 12);
   });
 }

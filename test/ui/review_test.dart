@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/providers.dart';
 import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/payees.dart';
 import 'package:pecule/budget/split.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/import/classify.dart';
@@ -294,6 +295,12 @@ void main() {
       expect(find.text('Visa Premier · 14 déc. · Santé'), findsOneWidget);
     },
     prepare: (repo) async {
+      // The user named the payee of EDF's bank lines: they join its history.
+      await repo.setPayeeRule(
+        const PayeeEntry('EDF'),
+        categoryId: null,
+        labelContains: 'EDF',
+      );
       final data = await repo.watch().first;
       final bank = data.accounts.singleWhere((a) => a.name == 'Compte courant');
       await repo.importStatement(
@@ -309,6 +316,7 @@ void main() {
           ],
           bank.id,
           data.transactions,
+          payees: data.payees,
         ),
         pending: true,
       );
@@ -415,11 +423,13 @@ void main() {
       tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
       await settle(tester);
       await _openReview(tester);
-      final payee = payeeOf('VIR SEPA MUTUELLE REMBT');
+      const payee = 'VIR SEPA MUTUELLE REMBT';
       expect(
         _inCard(payee, find.text(ReviewLabels.chooseCategory)),
         findsOneWidget,
       );
+      // The label is the payee: the card does not say it twice.
+      expect(find.text(payee), findsOneWidget);
       await tapOn(tester, find.bySemanticsLabel('Catégoriser $payee'));
       // The rule switch at the foot of the panel clears the gesture bar.
       expect(

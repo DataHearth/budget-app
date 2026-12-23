@@ -223,6 +223,7 @@ void main() {
       ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
       ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
       ..execute('ALTER TABLE transactions DROP COLUMN flag')
+      ..execute('ALTER TABLE payees DROP COLUMN from_label')
       ..execute('ALTER TABLE transactions DROP COLUMN split')
       ..execute('ALTER TABLE transactions DROP COLUMN bank_reference')
       ..execute('ALTER TABLE scheduled_transactions DROP COLUMN split')
@@ -247,6 +248,6 @@ void main() {
     expect(data.categories.first.note, 'Marché');
     expect(data.monthNotes.single.note, 'Prime');
     expect(data.categories.where((c) => c.accountId != null), hasLength(1));
-    expect(raw.select('PRAGMA user_version').single.values.single, 11);
+    expect(raw.select('PRAGMA user_version').single.values.single, 12);
   });
 }

@@ -510,24 +510,3 @@ String _labelCore(String label) {
 /// The text a rule looks for in the next lines of the same payee: [label]
 /// without what changes from one payment to the next.
 String ruleTextOf(String label) => _labelCore(label).toUpperCase();
-
-/// A name to show for a bank line: without the bank's prefix and the date
-/// of the card payment, and no longer in capitals.
-String payeeOf(String label) {
-  final text = _labelCore(label);
-  if (text != text.toUpperCase()) return text;
-  final words = text.split(' ');
-  // A lone short word in capitals is an acronym: EDF, SNCF, MAIF.
-  if (words.length == 1 && text.length <= 4) return text;
-  return [
-    for (final (i, word) in words.indexed)
-      if (i > 0 && _smallWords.contains(word.toLowerCase()))
-        word.toLowerCase()
-      else if (word.isEmpty)
-        word
-      else
-        '${word[0]}${word.substring(1).toLowerCase()}',
-  ].join(' ');
-}
-
-const _smallWords = {'de', 'du', 'des', 'la', 'le', 'les', 'et', 'au', 'aux'};

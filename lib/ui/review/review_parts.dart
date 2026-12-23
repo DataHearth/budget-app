@@ -375,7 +375,8 @@ class ReviewCard extends StatelessWidget {
               ),
             ],
           ),
-          if (t.bankLabel.isNotEmpty) BankLabelText(t.bankLabel, size: 11.5),
+          if (labelBeside(t.bankLabel, line.payee))
+            BankLabelText(t.bankLabel, size: 11.5),
           Text(
             lineMeta(line),
             style: TextStyle(fontSize: 12.5, color: c.textSecondary),
@@ -461,7 +462,7 @@ class ReviewListRow extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      if (t.bankLabel.isNotEmpty)
+                      if (labelBeside(t.bankLabel, line.payee))
                         BankLabelText(t.bankLabel, size: 11.5),
                       Text(
                         [
@@ -674,7 +675,7 @@ class ReviewTable extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (line.t.bankLabel.isNotEmpty)
+                          if (labelBeside(line.t.bankLabel, line.payee))
                             Text(
                               line.t.bankLabel,
                               style: TextStyle(

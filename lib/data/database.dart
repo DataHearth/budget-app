@@ -274,6 +274,10 @@ class Payees extends Table {
 
   /// Offered among the suggestions of the transaction form.
   BoolColumn get suggest => boolean().withDefault(const Constant(true))();
+
+  /// Named after a bank label and never renamed: its rule files the lines it
+  /// catches, and each keeps its own label as its payee.
+  BoolColumn get fromLabel => boolean().withDefault(const Constant(false))();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
   @override
@@ -371,7 +375,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -420,6 +424,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 11) {
         await m.addColumn(transactions, transactions.bankReference);
       }
+      // Before version 6 the table did not exist: its step above created it
+      // whole, this column included.
+      if (from >= 6 && from < 12) await m.addColumn(payees, payees.fromLabel);
     },
   );
 }

@@ -103,7 +103,7 @@ void main() {
   test('approving with the rule files the payee\'s future lines', () async {
     await import([line('CB CARREFOUR CITY TOULOUSE 14/12')]);
     final waiting = (await held()).single;
-    expect(waiting.payee, 'Carrefour City Toulouse');
+    expect(waiting.payee, 'CB CARREFOUR CITY TOULOUSE 14/12');
     await repo.categorize(
       waiting,
       category: (await db.select(db.categories).get()).firstWhere(
@@ -117,15 +117,28 @@ void main() {
     final payee = (await payees()).single;
     expect(
       (payee.name, payee.categoryId, payee.labelContains),
-      ('Carrefour City Toulouse', food, 'CARREFOUR CITY TOULOUSE'),
+      ('CB CARREFOUR CITY TOULOUSE 14/12', food, 'CARREFOUR CITY TOULOUSE'),
     );
 
+    // The payee was never renamed: the next line keeps its own label.
     await import([line('CB CARREFOUR CITY TOULOUSE 18/12', amount: -1200)]);
     final next = (await held()).singleWhere((t) => t.amount == -1200);
     expect(
       (next.payee, next.categoryId, next.pending),
-      ('Carrefour City Toulouse', food, true),
+      ('CB CARREFOUR CITY TOULOUSE 18/12', food, true),
     );
+
+    // Renamed, it names the lines its rule caught and the next ones.
+    await repo.renamePayee(
+      PayeeEntry(payee.name, row: payee),
+      'Carrefour City',
+    );
+    expect((await row(next.id)).payee, 'Carrefour City');
+    await import([line('CB CARREFOUR CITY TOULOUSE 20/12', amount: -800)]);
+    final renamed = (await held()).singleWhere((t) => t.amount == -800);
+    expect((renamed.payee, renamed.categoryId), ('Carrefour City', food));
+    await repo.undo();
+    await repo.undo();
 
     await repo.undo();
     await repo.undo();
@@ -145,6 +158,136 @@ void main() {
     await repo.approveWithRule(renamed);
     final rule = (await payees()).single;
     expect((rule.labelContains, rule.categoryId), ('FREE', food));
+  });
+
+  Future<CategoryRow> category(String id) async =>
+      (await db.select(db.categories).get()).singleWhere((c) => c.id == id);
+
+  Future<TransactionRow> waiting(String label) async =>
+      (await held()).singleWhere((t) => t.bankLabel == label);
+
+  Future<List<PayeeRow>> live() async => [
+    for (final p in await payees())
+      if (!p.deleted) p,
+  ];
+
+  test('a later line of a payee with a rule moves its category', () async {
+    await import([line('CB CARREFOUR CITY 14/12')]);
+    await repo.categorize(
+      await waiting('CB CARREFOUR CITY 14/12'),
+      category: await category(food),
+    );
+    await repo.approveWithRule(await waiting('CB CARREFOUR CITY 14/12'));
+    await import([line('CB CARREFOUR CITY 18/12', amount: -500)]);
+    await repo.categorize(
+      await waiting('CB CARREFOUR CITY 18/12'),
+      category: await category(home),
+    );
+    await repo.approveWithRule(await waiting('CB CARREFOUR CITY 18/12'));
+
+    // One rule, which files under the new category.
+    expect(
+      [for (final p in await live()) (p.name, p.categoryId)],
+      [('CB CARREFOUR CITY 14/12', home)],
+    );
+    await import([line('CB CARREFOUR CITY 20/12', amount: -900)]);
+    final next = await waiting('CB CARREFOUR CITY 20/12');
+    expect((next.payee, next.categoryId), ('CB CARREFOUR CITY 20/12', home));
+  });
+
+  test('a rule of a payee the bank named leaves the waiting lines their '
+      'labels', () async {
+    await import([
+      line('CB CARREFOUR CITY 14/12'),
+      line('CB CARREFOUR CITY 18/12', amount: -500),
+    ]);
+    await repo.categorize(
+      await waiting('CB CARREFOUR CITY 14/12'),
+      category: await category(food),
+    );
+    await repo.approveWithRule(await waiting('CB CARREFOUR CITY 14/12'));
+    final other = await waiting('CB CARREFOUR CITY 18/12');
+    expect((other.payee, other.categoryId), ('CB CARREFOUR CITY 18/12', food));
+    expect((await live()).single.fromLabel, isTrue);
+  });
+
+  test('renaming one line leaves its payee named by the bank', () async {
+    await import([line('CB CARREFOUR CITY 14/12')]);
+    await repo.categorize(
+      await waiting('CB CARREFOUR CITY 14/12'),
+      category: await category(food),
+    );
+    final first = await waiting('CB CARREFOUR CITY 14/12');
+    await repo.approveWithRule(first);
+    await repo.saveTransaction(
+      TransactionInput(
+        accountId: bank,
+        date: first.date!,
+        amount: first.amount,
+        payee: 'Carrefour',
+        categoryId: food,
+        bankLabel: first.bankLabel,
+      ),
+      existing: await row(first.id),
+    );
+    await import([line('CB CARREFOUR CITY 20/12', amount: -900)]);
+    expect(
+      (await waiting('CB CARREFOUR CITY 20/12')).payee,
+      'CB CARREFOUR CITY 20/12',
+    );
+  });
+
+  test('a payee the bank named takes its new name, now and on the next '
+      'lines', () async {
+    await import([
+      line('VIR SEPA CEC', amount: 5000),
+      line('VIR SEPA CEC', amount: 7000),
+      line('CB BOULANGERIE 14/12', amount: -480),
+      line('CB BOULANGERIE 18/12', amount: -520),
+    ]);
+    await repo.renamePayee(const PayeeEntry('VIR SEPA CEC'), 'Cécile Langlois');
+    await repo.renamePayee(
+      const PayeeEntry('CB BOULANGERIE 14/12'),
+      'Boulangerie',
+    );
+    expect(
+      {for (final t in await held()) t.payee},
+      {'Cécile Langlois', 'Boulangerie'},
+    );
+    expect(
+      {
+        for (final p in await live())
+          (p.name, p.labelContains, p.fromLabel, p.categoryId),
+      },
+      {
+        ('Cécile Langlois', ruleTextOf('VIR SEPA CEC'), false, null),
+        ('Boulangerie', ruleTextOf('CB BOULANGERIE 14/12'), false, null),
+      },
+    );
+
+    await import([
+      line('VIR SEPA CEC', amount: 6000),
+      line('CB BOULANGERIE 21/12', amount: -300),
+    ]);
+    final next = {for (final t in await held()) t.amount: t.payee};
+    expect((next[6000], next[-300]), ('Cécile Langlois', 'Boulangerie'));
+  });
+
+  test('a payee chosen to gather others names their next lines', () async {
+    await import([line('CB MONOPRIX 14/12')]);
+    await repo.saveTransaction(
+      TransactionInput(
+        accountId: bank,
+        date: '2026-12-10',
+        amount: -100,
+        payee: 'Monoprix',
+      ),
+    );
+    await repo.mergePayees([
+      const PayeeEntry('CB MONOPRIX 14/12'),
+    ], const PayeeEntry('Monoprix'));
+    await import([line('CB MONOPRIX 20/12', amount: -900)]);
+    expect((await waiting('CB MONOPRIX 20/12')).payee, 'Monoprix');
   });
 
   test('a line without a category is approved without a rule', () async {

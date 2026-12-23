@@ -359,7 +359,7 @@ class PhoneRow extends StatelessWidget {
       if (line.byRule) Prefs.ruleReason,
       ?line.account,
       if (t.memo.isNotEmpty) t.memo,
-      if (t.pending && t.bankLabel.isNotEmpty) t.bankLabel,
+      if (t.pending && labelBeside(t.bankLabel, t.payee)) t.bankLabel,
     ];
     final detail = TextSpan(
       children: [
@@ -815,7 +815,7 @@ class RegisterTableRow extends StatelessWidget {
                       style: TextStyle(fontSize: 12.5, color: c.warn),
                     ),
                   )
-                else if (t.bankLabel.isNotEmpty)
+                else if (labelBeside(t.bankLabel, t.payee))
                   Flexible(
                     child: Text(
                       t.bankLabel,

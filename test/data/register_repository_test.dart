@@ -254,6 +254,7 @@ void main() {
     );
     await before.close();
     raw
+      ..execute('ALTER TABLE payees DROP COLUMN from_label')
       ..execute('ALTER TABLE accounts DROP COLUMN pinned')
       ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
       ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
@@ -281,6 +282,6 @@ void main() {
     await oldRepo.setPinned(kept, true);
     expect((await oldRepo.watch().first).accounts.single.id, id);
     expect((await oldRepo.watch().first).accounts.single.pinned, isTrue);
-    expect(raw.select('PRAGMA user_version').single.values.single, 11);
+    expect(raw.select('PRAGMA user_version').single.values.single, 12);
   });
 }

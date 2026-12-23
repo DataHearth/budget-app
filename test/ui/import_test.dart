@@ -176,7 +176,8 @@ void main() {
       expect(find.text('Débit (sortie)'), findsOneWidget);
       expect(find.text('Crédit (entrée)'), findsOneWidget);
       expect(find.text('Exemple lu : 18/12/2026 → 18 déc.'), findsOneWidget);
-      expect(find.text('Monoprix Toulouse'), findsOneWidget);
+      // The label column's sample, and the payee read from it.
+      expect(find.text('CB MONOPRIX TOULOUSE 18/12'), findsNWidgets(2));
       expect(
         find.text('Enregistrer comme modèle pour Compte courant'),
         findsOneWidget,
@@ -394,8 +395,7 @@ void main() {
       );
 
       await tapOn(tester, find.text(ImportLabels.seeAccountWide));
-      expect(find.text('CB Monoprix'), findsNothing);
-      expect(find.text('Monoprix'), findsOneWidget);
+      expect(find.text('CB MONOPRIX'), findsOneWidget);
       expect(find.byType(ImportScreen), findsNothing);
     },
   );
@@ -419,7 +419,8 @@ void main() {
         of: find.byType(ImportLivePreview),
         matching: find.text(text),
       );
-      expect(live('Monoprix Toulouse'), findsOneWidget);
+      // The payee is the label, which is not said twice.
+      expect(live('CB MONOPRIX TOULOUSE 18/12'), findsOneWidget);
       expect(live(ImportLabels.amountUnread), findsOneWidget);
 
       await tapOn(tester, find.text(ImportLabels.decimalPoint));

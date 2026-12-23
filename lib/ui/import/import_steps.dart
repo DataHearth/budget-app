@@ -1288,7 +1288,7 @@ class ImportPreviewStep extends StatelessWidget {
                     spacing: 3,
                     children: [
                       payee(row, size: 15),
-                      label(row),
+                      if (labelBeside(row.line.label, row.payee)) label(row),
                       Row(
                         spacing: 8,
                         children: [
@@ -1418,7 +1418,11 @@ class ImportPreviewStep extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 1,
-                            children: [payee(row, size: 13.5), label(row)],
+                            children: [
+                              payee(row, size: 13.5),
+                              if (labelBeside(row.line.label, row.payee))
+                                label(row),
+                            ],
                           ),
                         ),
                       _LineAmount(row, fontSize: 13.5, bold: true),
@@ -1537,15 +1541,16 @@ class ImportLivePreview extends StatelessWidget {
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                            Text(
-                              row.line.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: c.textTertiary,
-                              ).amount,
-                            ),
+                            if (labelBeside(row.line.label, row.payee))
+                              Text(
+                                row.line.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: c.textTertiary,
+                                ).amount,
+                              ),
                           ],
                         ),
                       ),

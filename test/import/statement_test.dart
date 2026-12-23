@@ -156,10 +156,6 @@ OFXHEADER:100
       'CARREFOUR CITY TOULOUSE',
     );
     expect(ruleTextOf('PRLV SEPA FREE MOBILE'), 'FREE MOBILE');
-    expect(
-      payeeOf('CB CARREFOUR CITY TOULOUSE 14/12'),
-      'Carrefour City Toulouse',
-    );
   });
 
   test('QIF dates need an order', () {
@@ -225,11 +221,19 @@ PCPAM
     );
   });
 
-  test('bank labels become names', () {
-    expect(payeeOf('CB MONOPRIX TOULOUSE 15/12'), 'Monoprix Toulouse');
-    expect(payeeOf('PRLV SEPA EDF'), 'EDF');
-    expect(payeeOf('CB PHARMACIE DU CAPITOLE'), 'Pharmacie du Capitole');
-    expect(payeeOf('Loyer décembre'), 'Loyer décembre');
+  test('a line keeps its bank label as its payee', () {
+    ImportRow row(String label) => ImportRow(
+      StatementLine(date: '2026-12-15', amount: -1230, label: label),
+      LineStatus.fresh,
+    );
+    expect(
+      row('CB MONOPRIX TOULOUSE 15/12').payee,
+      'CB MONOPRIX TOULOUSE 15/12',
+    );
+    expect(
+      row('  VIR SEPA CPAM HAUTE GARONNE ').payee,
+      'VIR SEPA CPAM HAUTE GARONNE',
+    );
   });
 
   group('classifying lines', () {

@@ -36,16 +36,21 @@ class ImportRow {
   /// The hand-entered transaction a [LineStatus.match] answers to.
   final TransactionRow? entered;
 
-  /// The payee whose rule catches the line: it names the line and files it.
+  /// The payee whose rule catches the line: it files the line.
   final PayeeRow? rule;
 
-  String get payee => rule?.name ?? payeeOf(line.label);
+  /// The bank's label, unless the user named the payee of [rule].
+  String get payee => switch (rule) {
+    final rule? when !rule.fromLabel => rule.name,
+    _ => line.label.trim(),
+  };
 }
 
 /// Sorts the [lines] of a file bound for [accountId] against the
 /// [transactions] the budget already holds. Each transaction answers for one
 /// line only, so a statement with two identical payments keeps both. The
-/// rules of [payees] name and file the lines they catch.
+/// rules of [payees] file the lines they catch, and name them after the
+/// payees the user named.
 ///
 /// With [rejectedStay], a deleted transaction that came from the bank still
 /// answers for its line: bank sync asks again for days it already read, and

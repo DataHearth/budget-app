@@ -170,6 +170,7 @@ void main() {
         name: id,
         labelContains: text,
         suggest: true,
+        fromLabel: false,
         deleted: deleted,
       );
       // The longer text comes first, so that the order alone cannot win.
@@ -332,12 +333,12 @@ void main() {
         before.transactions,
         payees: before.payees,
       );
-      expect([for (final r in rows) r.payee], ['Lidl', 'Monoprix']);
+      expect([for (final r in rows) r.payee], ['Lidl', 'CB MONOPRIX']);
       await repo.importStatement(before.accounts.single, rows, pending: true);
       final lines = {for (final t in (await data()).transactions) t.payee: t};
       expect(lines['Lidl']!.categoryId, groceries);
       expect(lines['Lidl']!.pending, isTrue);
-      expect(lines['Monoprix']!.categoryId, isNull);
+      expect(lines['CB MONOPRIX']!.categoryId, isNull);
     });
   });
 
@@ -515,6 +516,9 @@ void main() {
     // What each schema version brought, down to 6, the first that wrote
     // backups: a backup from before it holds none of it.
     const since = <int, Map<String, List<String>?>>{
+      12: {
+        'payees': ['from_label'],
+      },
       11: {
         'transactions': ['bank_reference'],
       },

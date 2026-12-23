@@ -4971,6 +4971,21 @@ class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _fromLabelMeta = const VerificationMeta(
+    'fromLabel',
+  );
+  @override
+  late final GeneratedColumn<bool> fromLabel = GeneratedColumn<bool>(
+    'from_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("from_label" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _deletedMeta = const VerificationMeta(
     'deleted',
   );
@@ -4993,6 +5008,7 @@ class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
     categoryId,
     labelContains,
     suggest,
+    fromLabel,
     deleted,
   ];
   @override
@@ -5039,6 +5055,12 @@ class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
         suggest.isAcceptableOrUnknown(data['suggest']!, _suggestMeta),
       );
     }
+    if (data.containsKey('from_label')) {
+      context.handle(
+        _fromLabelMeta,
+        fromLabel.isAcceptableOrUnknown(data['from_label']!, _fromLabelMeta),
+      );
+    }
     if (data.containsKey('deleted')) {
       context.handle(
         _deletedMeta,
@@ -5074,6 +5096,10 @@ class $PayeesTable extends Payees with TableInfo<$PayeesTable, PayeeRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}suggest'],
       )!,
+      fromLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}from_label'],
+      )!,
       deleted: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
@@ -5101,6 +5127,10 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
 
   /// Offered among the suggestions of the transaction form.
   final bool suggest;
+
+  /// Named after a bank label and never renamed: its rule files the lines it
+  /// catches, and each keeps its own label as its payee.
+  final bool fromLabel;
   final bool deleted;
   const PayeeRow({
     required this.id,
@@ -5108,6 +5138,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
     this.categoryId,
     this.labelContains,
     required this.suggest,
+    required this.fromLabel,
     required this.deleted,
   });
   @override
@@ -5122,6 +5153,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
       map['label_contains'] = Variable<String>(labelContains);
     }
     map['suggest'] = Variable<bool>(suggest);
+    map['from_label'] = Variable<bool>(fromLabel);
     map['deleted'] = Variable<bool>(deleted);
     return map;
   }
@@ -5137,6 +5169,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
           ? const Value.absent()
           : Value(labelContains),
       suggest: Value(suggest),
+      fromLabel: Value(fromLabel),
       deleted: Value(deleted),
     );
   }
@@ -5152,6 +5185,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       labelContains: serializer.fromJson<String?>(json['labelContains']),
       suggest: serializer.fromJson<bool>(json['suggest']),
+      fromLabel: serializer.fromJson<bool>(json['fromLabel']),
       deleted: serializer.fromJson<bool>(json['deleted']),
     );
   }
@@ -5164,6 +5198,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
       'categoryId': serializer.toJson<String?>(categoryId),
       'labelContains': serializer.toJson<String?>(labelContains),
       'suggest': serializer.toJson<bool>(suggest),
+      'fromLabel': serializer.toJson<bool>(fromLabel),
       'deleted': serializer.toJson<bool>(deleted),
     };
   }
@@ -5174,6 +5209,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
     Value<String?> categoryId = const Value.absent(),
     Value<String?> labelContains = const Value.absent(),
     bool? suggest,
+    bool? fromLabel,
     bool? deleted,
   }) => PayeeRow(
     id: id ?? this.id,
@@ -5183,6 +5219,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
         ? labelContains.value
         : this.labelContains,
     suggest: suggest ?? this.suggest,
+    fromLabel: fromLabel ?? this.fromLabel,
     deleted: deleted ?? this.deleted,
   );
   PayeeRow copyWithCompanion(PayeesCompanion data) {
@@ -5196,6 +5233,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
           ? data.labelContains.value
           : this.labelContains,
       suggest: data.suggest.present ? data.suggest.value : this.suggest,
+      fromLabel: data.fromLabel.present ? data.fromLabel.value : this.fromLabel,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
     );
   }
@@ -5208,14 +5246,22 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
           ..write('categoryId: $categoryId, ')
           ..write('labelContains: $labelContains, ')
           ..write('suggest: $suggest, ')
+          ..write('fromLabel: $fromLabel, ')
           ..write('deleted: $deleted')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, categoryId, labelContains, suggest, deleted);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    categoryId,
+    labelContains,
+    suggest,
+    fromLabel,
+    deleted,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5225,6 +5271,7 @@ class PayeeRow extends DataClass implements Insertable<PayeeRow> {
           other.categoryId == this.categoryId &&
           other.labelContains == this.labelContains &&
           other.suggest == this.suggest &&
+          other.fromLabel == this.fromLabel &&
           other.deleted == this.deleted);
 }
 
@@ -5234,6 +5281,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
   final Value<String?> categoryId;
   final Value<String?> labelContains;
   final Value<bool> suggest;
+  final Value<bool> fromLabel;
   final Value<bool> deleted;
   final Value<int> rowid;
   const PayeesCompanion({
@@ -5242,6 +5290,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
     this.categoryId = const Value.absent(),
     this.labelContains = const Value.absent(),
     this.suggest = const Value.absent(),
+    this.fromLabel = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -5251,6 +5300,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
     this.categoryId = const Value.absent(),
     this.labelContains = const Value.absent(),
     this.suggest = const Value.absent(),
+    this.fromLabel = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
@@ -5260,6 +5310,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
     Expression<String>? categoryId,
     Expression<String>? labelContains,
     Expression<bool>? suggest,
+    Expression<bool>? fromLabel,
     Expression<bool>? deleted,
     Expression<int>? rowid,
   }) {
@@ -5269,6 +5320,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
       if (categoryId != null) 'category_id': categoryId,
       if (labelContains != null) 'label_contains': labelContains,
       if (suggest != null) 'suggest': suggest,
+      if (fromLabel != null) 'from_label': fromLabel,
       if (deleted != null) 'deleted': deleted,
       if (rowid != null) 'rowid': rowid,
     });
@@ -5280,6 +5332,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
     Value<String?>? categoryId,
     Value<String?>? labelContains,
     Value<bool>? suggest,
+    Value<bool>? fromLabel,
     Value<bool>? deleted,
     Value<int>? rowid,
   }) {
@@ -5289,6 +5342,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
       categoryId: categoryId ?? this.categoryId,
       labelContains: labelContains ?? this.labelContains,
       suggest: suggest ?? this.suggest,
+      fromLabel: fromLabel ?? this.fromLabel,
       deleted: deleted ?? this.deleted,
       rowid: rowid ?? this.rowid,
     );
@@ -5312,6 +5366,9 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
     if (suggest.present) {
       map['suggest'] = Variable<bool>(suggest.value);
     }
+    if (fromLabel.present) {
+      map['from_label'] = Variable<bool>(fromLabel.value);
+    }
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
@@ -5329,6 +5386,7 @@ class PayeesCompanion extends UpdateCompanion<PayeeRow> {
           ..write('categoryId: $categoryId, ')
           ..write('labelContains: $labelContains, ')
           ..write('suggest: $suggest, ')
+          ..write('fromLabel: $fromLabel, ')
           ..write('deleted: $deleted, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -9314,6 +9372,7 @@ typedef $$PayeesTableCreateCompanionBuilder = PayeesCompanion Function({
   Value<String?> categoryId,
   Value<String?> labelContains,
   Value<bool> suggest,
+  Value<bool> fromLabel,
   Value<bool> deleted,
   Value<int> rowid,
 });
@@ -9323,6 +9382,7 @@ typedef $$PayeesTableUpdateCompanionBuilder = PayeesCompanion Function({
   Value<String?> categoryId,
   Value<String?> labelContains,
   Value<bool> suggest,
+  Value<bool> fromLabel,
   Value<bool> deleted,
   Value<int> rowid,
 });
@@ -9358,6 +9418,11 @@ class $$PayeesTableFilterComposer
 
   ColumnFilters<bool> get suggest => $composableBuilder(
     column: $table.suggest,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get fromLabel => $composableBuilder(
+    column: $table.fromLabel,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9401,6 +9466,11 @@ class $$PayeesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get fromLabel => $composableBuilder(
+    column: $table.fromLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get deleted => $composableBuilder(
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
@@ -9434,6 +9504,9 @@ class $$PayeesTableAnnotationComposer
 
   GeneratedColumn<bool> get suggest =>
       $composableBuilder(column: $table.suggest, builder: (column) => column);
+
+  GeneratedColumn<bool> get fromLabel =>
+      $composableBuilder(column: $table.fromLabel, builder: (column) => column);
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
@@ -9472,6 +9545,7 @@ class $$PayeesTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> labelContains = const Value.absent(),
                 Value<bool> suggest = const Value.absent(),
+                Value<bool> fromLabel = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PayeesCompanion(
@@ -9480,6 +9554,7 @@ class $$PayeesTableTableManager
                 categoryId: categoryId,
                 labelContains: labelContains,
                 suggest: suggest,
+                fromLabel: fromLabel,
                 deleted: deleted,
                 rowid: rowid,
               ),
@@ -9490,6 +9565,7 @@ class $$PayeesTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String?> labelContains = const Value.absent(),
                 Value<bool> suggest = const Value.absent(),
+                Value<bool> fromLabel = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PayeesCompanion.insert(
@@ -9498,6 +9574,7 @@ class $$PayeesTableTableManager
                 categoryId: categoryId,
                 labelContains: labelContains,
                 suggest: suggest,
+                fromLabel: fromLabel,
                 deleted: deleted,
                 rowid: rowid,
               ),

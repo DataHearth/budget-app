@@ -58,6 +58,11 @@ class Amount extends ConsumerWidget {
   }
 }
 
+/// Whether the bank's [label] says more than [payee]: a line keeps its label
+/// as its payee until the user renames it, and the label would then repeat it.
+bool labelBeside(String label, String payee) =>
+    label.trim().isNotEmpty && label.trim() != payee;
+
 final _moneySpaces = RegExp('[\u00A0\u202F]+');
 
 /// [text], an amount or a sentence holding amounts, with its money spaces

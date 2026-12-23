@@ -26,6 +26,14 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_pecule._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Pécule utilise l’appareil photo uniquement pour lire le code QR affiché par votre autre appareil.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Pécule cherche vos autres appareils sur le réseau local pour y synchroniser votre budget.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

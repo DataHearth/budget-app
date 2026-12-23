@@ -1,6 +1,36 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Reading a YNAB plan through its API, with the user's token. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Reading a YNAB plan through its API, with the user's token, and
+         exchanging the budget with the user's other devices. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Reading the pairing QR code of another device. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- The permissions and the plugins make these mandatory: without this, a
+         store would hide Pécule from a device that lacks one of them. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false"/>
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false"
+        tools:replace="android:required"/>
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false"/>
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false"/>
+    <!-- Asked for by the camera plugin to record videos and save pictures,
+         which Pécule never does. -->
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove"/>
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove"/>
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        tools:node="remove"/>
     <application
         android:label="Pécule"
         android:name="${applicationName}"

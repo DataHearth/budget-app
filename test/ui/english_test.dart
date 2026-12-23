@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,8 +18,10 @@ import 'package:pecule/ui/budgets/broken_device.dart';
 import 'package:pecule/ui/settings/lock.dart';
 import 'package:pecule/ui/ynab/ynab_screen.dart';
 import 'package:pecule/app/backup.dart';
+import 'package:pecule/app/updates.dart';
 
 import '../bank_fake.dart';
+import '../update_fake.dart';
 import 'harness.dart';
 import 'sync_fake.dart';
 
@@ -353,6 +356,57 @@ void main() {
       (tester) async => _expectEnglish(tester, const ['pécule']),
     );
   }
+
+  late FakeUpdates updates;
+  var held = const <String>[];
+  testApp(
+    'the updates',
+    _narrow,
+    locale: const Locale('en', 'US'),
+    seed: false,
+    installed: fromApk,
+    overrides: [updateFetchProvider.overrideWith((ref) => updates.fetch)],
+    prepare: (repo) async {
+      updates = FakeUpdates()..plug();
+      l10n = AppLocalizationsEn();
+      await seedDemoBudget(repo);
+      held = _names(await repo.load());
+    },
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await settle(tester);
+      expect(find.text('New version'), findsOneWidget);
+      _expectEnglish(tester, held);
+
+      updates.allowed = false;
+      await _tapLabel(tester, 'Install');
+      expect(find.text('Open the settings'), findsOneWidget);
+      _expectEnglish(tester, held);
+
+      final apk = StreamController<List<int>>();
+      updates
+        ..allowed = true
+        ..apk = () => apk.stream;
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(find.text('Downloading: 0 bytes of 1.2 MB'), findsOneWidget);
+      _expectEnglish(tester, held);
+
+      apk.addError(const SocketException('No network'));
+      await settle(tester);
+      expect(find.text(l10n.updateUnreachable), findsOneWidget);
+      _expectEnglish(tester, held);
+
+      for (final label in ['Later', 'More', 'About']) {
+        await _tapLabel(tester, label);
+      }
+      expect(find.text(l10n.updateAuto), findsOneWidget);
+      _expectEnglish(tester, held);
+    },
+  );
 
   testWidgets('the device whose database is broken', (tester) async {
     tester.view.physicalSize = _narrow;

@@ -74,6 +74,12 @@ A local build does not have the release key: it is signed with the debug key
 and installs as `io.github.datahearth.pecule.debug`, next to the published
 version.
 
+The published APK updates itself: once a day, unless the settings say not to,
+the app reads `pecule-edge.json` in the `edge` release, and offers to download
+and install the APK next to it when its build number is higher. The request
+holds nothing about the user nor the device. This only concerns an APK
+installed by hand: a store that installed the app updates it.
+
 ## Continuous integration
 
 Every push and pull request runs formatting, analysis and tests. On `main`, CI

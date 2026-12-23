@@ -7553,4 +7553,78 @@ class AppLocalizationsFr extends AppLocalizations {
   String ynabSourceMark(String source, String mark) {
     return '$source : $mark';
   }
+
+  @override
+  String get updateTitle => 'Nouvelle version';
+
+  @override
+  String updateOffer(String version, String size) {
+    return 'La version $version est disponible ($size). Pécule se ferme pour l’installer, et votre budget reste tel quel.';
+  }
+
+  @override
+  String get updateInstall => 'Installer';
+
+  @override
+  String get updatePermission =>
+      'Android demande votre accord pour que Pécule installe ses mises à jour. Donnez-le dans les réglages, puis revenez ici.';
+
+  @override
+  String get updateOpenSettings => 'Ouvrir les réglages';
+
+  @override
+  String updateDownloading(String received, String total) {
+    return 'Téléchargement : $received sur $total';
+  }
+
+  @override
+  String get updateConfirm =>
+      'Confirmez l’installation dans la fenêtre d’Android. Pécule se ferme ensuite.';
+
+  @override
+  String get updateUnreachable =>
+      'Le téléchargement n’a pas abouti. Vérifiez la connexion et l’espace libre, puis réessayez.';
+
+  @override
+  String get updateDamaged =>
+      'Le fichier reçu n’est pas celui qui était attendu : il a été supprimé. Réessayez plus tard.';
+
+  @override
+  String get updateCancelled => 'L’installation a été annulée.';
+
+  @override
+  String get updateConflict =>
+      'Android refuse cette mise à jour : elle n’est pas signée comme la version installée, qui reste en place.';
+
+  @override
+  String get updateRefused =>
+      'Android n’a pas pu installer la mise à jour. La version actuelle reste en place.';
+
+  @override
+  String get updateNone => 'Pécule est à jour.';
+
+  @override
+  String get updateRow => 'Mise à jour';
+
+  @override
+  String updateAvailable(String version) {
+    return 'La version $version est disponible.';
+  }
+
+  @override
+  String get updateCheck => 'Vérifier';
+
+  @override
+  String get updateChecking => 'Recherche en cours…';
+
+  @override
+  String get updateCheckFailed =>
+      'La vérification a échoué. Réessayez plus tard.';
+
+  @override
+  String get updateAuto => 'Vérifier automatiquement';
+
+  @override
+  String get updateAutoDesc =>
+      'Une fois par jour, Pécule demande à GitHub quelle est la dernière version. Rien de votre budget n’est envoyé.';
 }

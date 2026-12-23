@@ -25,7 +25,8 @@ Android SDK, treefmt.
 
 CI (`.github/workflows/ci.yml`) requires `dart format`, `flutter analyze` and
 `flutter test` to pass, then on `main` publishes a signed APK as the `edge`
-release, joined by the unsigned Linux, Windows, macOS and iOS builds.
+release, with `pecule-edge.json` that describes it, joined by the unsigned
+Linux, Windows, macOS and iOS builds.
 
 ## Architecture
 
@@ -67,6 +68,11 @@ lib/ui        screens, one folder per area
   depend on the budget, never synced: the list of budgets, the one to open and
   the preferences. Paired devices, bank connections and the date of the last
   backup are in the `meta` table of each budget.
+- **The Android app updates itself** (`lib/app/updates.dart`, `AppUpdates.kt`)
+  only when a person installed the published APK: everywhere else, nothing of it
+  shows and no request is made. Installed apps read `pecule-edge.json`: a change
+  to its fields or to the address of the release cuts the older ones off from
+  every update.
 - **`BudgetRepository`** turns user actions into journal batches and exposes
   `watch()`; the UI touches neither the database nor the journal.
 - **Amounts are integer cents**, months are `Month` values, dates are

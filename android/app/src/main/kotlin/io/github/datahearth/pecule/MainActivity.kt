@@ -30,6 +30,8 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(messenger, "io.github.datahearth.pecule/updates")
+            .setMethodCallHandler(AppUpdates(this))
     }
 
     /** The name its user gave the device, or its model. */

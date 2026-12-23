@@ -5615,5 +5615,52 @@
         "type": "String"
       }
     }
-  }
+  },
+  "updateTitle": "Nouvelle version",
+  "updateOffer": "La version {version} est disponible ({size}). Pécule se ferme pour l’installer, et votre budget reste tel quel.",
+  "@updateOffer": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateInstall": "Installer",
+  "updatePermission": "Android demande votre accord pour que Pécule installe ses mises à jour. Donnez-le dans les réglages, puis revenez ici.",
+  "updateOpenSettings": "Ouvrir les réglages",
+  "updateDownloading": "Téléchargement : {received} sur {total}",
+  "@updateDownloading": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "updateConfirm": "Confirmez l’installation dans la fenêtre d’Android. Pécule se ferme ensuite.",
+  "updateUnreachable": "Le téléchargement n’a pas abouti. Vérifiez la connexion et l’espace libre, puis réessayez.",
+  "updateDamaged": "Le fichier reçu n’est pas celui qui était attendu : il a été supprimé. Réessayez plus tard.",
+  "updateCancelled": "L’installation a été annulée.",
+  "updateConflict": "Android refuse cette mise à jour : elle n’est pas signée comme la version installée, qui reste en place.",
+  "updateRefused": "Android n’a pas pu installer la mise à jour. La version actuelle reste en place.",
+  "updateNone": "Pécule est à jour.",
+  "updateRow": "Mise à jour",
+  "updateAvailable": "La version {version} est disponible.",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheck": "Vérifier",
+  "updateChecking": "Recherche en cours…",
+  "updateCheckFailed": "La vérification a échoué. Réessayez plus tard.",
+  "updateAuto": "Vérifier automatiquement",
+  "updateAutoDesc": "Une fois par jour, Pécule demande à GitHub quelle est la dernière version. Rien de votre budget n’est envoyé."
 }

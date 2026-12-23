@@ -15,6 +15,7 @@ import '../../app/device_sync.dart';
 import '../../app/preferences.dart';
 import '../../app/providers.dart';
 import '../../app/sealed_backup.dart';
+import '../../app/updates.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/payees.dart';
 import '../../budget/schedule.dart';
@@ -34,6 +35,7 @@ import '../labels.dart';
 import '../panel.dart';
 import '../stats/stats_export.dart';
 import '../sync/sync_line.dart';
+import '../update.dart';
 import '../widgets.dart';
 import 'backup_password.dart';
 import 'categories_screen.dart';
@@ -578,6 +580,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  String get _version =>
+      ref.watch(installedAppProvider).value?.version ?? appVersion;
+
   String _budgetName(BudgetData data) =>
       readSettings(data.settings).name ?? l10n.settingsUntitled;
 
@@ -607,7 +612,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case SettingsSection.data:
         return l10n.settingsDataSummary;
       case SettingsSection.about:
-        return l10n.settingsAboutSummary(appVersion);
+        return l10n.settingsAboutSummary(_version);
     }
   }
 
@@ -847,7 +852,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ]),
             Center(
               child: Text(
-                '$appName $appVersion',
+                '$appName $_version',
                 style: TextStyle(fontSize: 12, color: c.textTertiary),
               ),
             ),
@@ -1396,13 +1401,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               SettingRow(
                 label: l10n.settingsVersion,
                 trailing: Text(
-                  appVersion,
+                  _version,
                   style: TextStyle(
                     fontSize: 13.5,
                     color: c.textSecondary,
                   ).amount,
                 ),
               ),
+              if (ref.watch(installedAppProvider).value?.updatesItself ??
+                  false) ...[
+                const UpdateRow(),
+                ToggleRow(
+                  label: l10n.updateAuto,
+                  description: l10n.updateAutoDesc,
+                  value: prefs.updateCheck,
+                  onChanged: (on) => _pref('update_check', '$on'),
+                ),
+              ],
               SettingRow(
                 label: l10n.settingsSource,
                 description: '${l10n.settingsSourceDesc}\n$sourceUrl',

@@ -10,6 +10,7 @@ import '../app/budgets.dart';
 import '../app/device_sync.dart';
 import '../app/preferences.dart';
 import '../app/providers.dart';
+import '../app/updates.dart';
 import '../l10n/l10n.dart';
 import '../theme/pecule_theme.dart';
 import '../budget/budget_math.dart';
@@ -32,6 +33,7 @@ import 'settings/settings_screen.dart';
 import 'stats/stats_screen.dart';
 import 'sync/sync_line.dart';
 import 'transactions/transaction_form.dart';
+import 'update.dart';
 import 'widgets.dart';
 import 'ynab/ynab_screen.dart';
 
@@ -157,12 +159,17 @@ class _AppShellState extends ConsumerState<AppShell>
   /// One at a time: two at once would enter the same occurrences twice.
   Future<void> _entering = Future.value();
 
+  /// Below the theme that carries the metrics, which a panel opened from the
+  /// shell needs.
+  final _scaffold = GlobalKey();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _backUp();
     _catchUp();
+    _offerUpdate();
     _bankTimer = Timer.periodic(
       const Duration(minutes: 15),
       (_) => _syncBanks(),
@@ -192,6 +199,7 @@ class _AppShellState extends ConsumerState<AppShell>
     }
     _backUp();
     _catchUp();
+    _offerUpdate();
   }
 
   /// Syncs with the paired devices before the app writes anything on its own:
@@ -224,6 +232,30 @@ class _AppShellState extends ConsumerState<AppShell>
     try {
       await ref.read(backupsProvider).ifDue();
     } catch (_) {}
+  }
+
+  /// Offers a newer build once, unless the user is in the middle of
+  /// something: it then waits for the next time the app comes to the front.
+  Future<void> _offerUpdate() async {
+    await ref.read(updatesProvider).ifDue();
+    if (!mounted) return;
+    final build = ref.read(updateProvider)?.build;
+    final prefs = ref.read(prefsProvider);
+    if (build == null || !prefs.updateCheck || build == prefs.updateOffered) {
+      return;
+    }
+    final typing =
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<EditableText>() !=
+        null;
+    if (typing ||
+        _ynab ||
+        _importing ||
+        _destination == Destination.bank ||
+        Navigator.of(context).canPop()) {
+      return;
+    }
+    await showUpdate(_scaffold.currentContext!);
   }
 
   Future<void> _enterDue() =>
@@ -508,6 +540,7 @@ class _AppShellState extends ConsumerState<AppShell>
         ),
         child: Builder(
           builder: (context) => Scaffold(
+            key: _scaffold,
             body: wide
                 ? _WideFrame(
                     nav: sidebar

@@ -59,6 +59,19 @@ class Preferences {
   StartScreen get start =>
       _pick(StartScreen.values, 'start', StartScreen.budget);
 
+  /// Asks for the latest version once a day.
+  bool get updateCheck => _flag('update_check', true);
+
+  /// The day it was last asked for, `YYYY-MM-DD`.
+  String? get updateChecked => values['update_checked'];
+
+  /// The latest version seen, as `Release.parse` reads it.
+  String? get updateSeen => values['update_seen'];
+
+  /// The last build a panel offered, so that no panel offers it again on its
+  /// own.
+  int? get updateOffered => int.tryParse(values['update_offered'] ?? '');
+
   /// Null for the name of the system.
   String? get deviceName => values['device_name'];
   bool get syncVisible => _flag('sync_visible', true);

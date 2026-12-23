@@ -7508,4 +7508,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String ynabSourceMark(String source, String mark) {
     return '$source: $mark';
   }
+
+  @override
+  String get updateTitle => 'New version';
+
+  @override
+  String updateOffer(String version, String size) {
+    return 'Version $version is available ($size). Pécule closes to install it, and your budget stays as it is.';
+  }
+
+  @override
+  String get updateInstall => 'Install';
+
+  @override
+  String get updatePermission =>
+      'Android needs your permission for Pécule to install its updates. Give it in the settings, then come back here.';
+
+  @override
+  String get updateOpenSettings => 'Open the settings';
+
+  @override
+  String updateDownloading(String received, String total) {
+    return 'Downloading: $received of $total';
+  }
+
+  @override
+  String get updateConfirm =>
+      'Confirm the installation in the Android window. Pécule then closes.';
+
+  @override
+  String get updateUnreachable =>
+      'The download did not finish. Check the connection and the free space, then try again.';
+
+  @override
+  String get updateDamaged =>
+      'The file received is not the one expected, and was deleted. Try again later.';
+
+  @override
+  String get updateCancelled => 'The installation was cancelled.';
+
+  @override
+  String get updateConflict =>
+      'Android refuses this update: it is not signed like the installed version, which stays in place.';
+
+  @override
+  String get updateRefused =>
+      'Android could not install the update. The current version stays in place.';
+
+  @override
+  String get updateNone => 'Pécule is up to date.';
+
+  @override
+  String get updateRow => 'Update';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version is available.';
+  }
+
+  @override
+  String get updateCheck => 'Check';
+
+  @override
+  String get updateChecking => 'Checking…';
+
+  @override
+  String get updateCheckFailed => 'The check failed. Try again later.';
+
+  @override
+  String get updateAuto => 'Check automatically';
+
+  @override
+  String get updateAutoDesc =>
+      'Once a day, Pécule asks GitHub which version is the latest. Nothing of your budget is sent.';
 }

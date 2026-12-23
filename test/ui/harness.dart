@@ -11,6 +11,7 @@ import 'package:pecule/app/budgets.dart';
 import 'package:pecule/app/device_name.dart';
 import 'package:pecule/app/device_sync.dart';
 import 'package:pecule/app/providers.dart';
+import 'package:pecule/app/updates.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
@@ -59,7 +60,8 @@ late MemoryBudgetFiles budgetFiles;
 /// preferences are [prefs]. [overrides] stand
 /// in for what the device would do. [backups] is the folder backups go to;
 /// without it there is none. [biometrics] tells whether a fingerprint or a
-/// face is enrolled, [locale] what the system speaks.
+/// face is enrolled, [locale] what the system speaks, [installed] how the app
+/// was installed, when it was on Android.
 void testApp(
   String description,
   Size size,
@@ -72,6 +74,7 @@ void testApp(
   List<Override> overrides = const [],
   Directory? Function()? backups,
   bool biometrics = false,
+  InstalledApp? installed,
   Locale locale = const Locale('fr', 'FR'),
 }) {
   testWidgets(description, (tester) async {
@@ -118,6 +121,7 @@ void testApp(
           () async => (name: 'Cet appareil', kind: DeviceKind.phone),
         ),
         biometricsEnrolledProvider.overrideWith((ref) => biometrics),
+        installedAppProvider.overrideWith((ref) => installed),
         ...overrides,
       ],
     );

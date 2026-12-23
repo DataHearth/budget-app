@@ -11243,6 +11243,126 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{source} : {mark}'**
   String ynabSourceMark(String source, String mark);
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle version'**
+  String get updateTitle;
+
+  /// No description provided for @updateOffer.
+  ///
+  /// In fr, this message translates to:
+  /// **'La version {version} est disponible ({size}). Pécule se ferme pour l’installer, et votre budget reste tel quel.'**
+  String updateOffer(String version, String size);
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In fr, this message translates to:
+  /// **'Installer'**
+  String get updateInstall;
+
+  /// No description provided for @updatePermission.
+  ///
+  /// In fr, this message translates to:
+  /// **'Android demande votre accord pour que Pécule installe ses mises à jour. Donnez-le dans les réglages, puis revenez ici.'**
+  String get updatePermission;
+
+  /// No description provided for @updateOpenSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir les réglages'**
+  String get updateOpenSettings;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargement : {received} sur {total}'**
+  String updateDownloading(String received, String total);
+
+  /// No description provided for @updateConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmez l’installation dans la fenêtre d’Android. Pécule se ferme ensuite.'**
+  String get updateConfirm;
+
+  /// No description provided for @updateUnreachable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléchargement n’a pas abouti. Vérifiez la connexion et l’espace libre, puis réessayez.'**
+  String get updateUnreachable;
+
+  /// No description provided for @updateDamaged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier reçu n’est pas celui qui était attendu : il a été supprimé. Réessayez plus tard.'**
+  String get updateDamaged;
+
+  /// No description provided for @updateCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’installation a été annulée.'**
+  String get updateCancelled;
+
+  /// No description provided for @updateConflict.
+  ///
+  /// In fr, this message translates to:
+  /// **'Android refuse cette mise à jour : elle n’est pas signée comme la version installée, qui reste en place.'**
+  String get updateConflict;
+
+  /// No description provided for @updateRefused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Android n’a pas pu installer la mise à jour. La version actuelle reste en place.'**
+  String get updateRefused;
+
+  /// No description provided for @updateNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pécule est à jour.'**
+  String get updateNone;
+
+  /// No description provided for @updateRow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour'**
+  String get updateRow;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La version {version} est disponible.'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateCheck.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier'**
+  String get updateCheck;
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherche en cours…'**
+  String get updateChecking;
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'La vérification a échoué. Réessayez plus tard.'**
+  String get updateCheckFailed;
+
+  /// No description provided for @updateAuto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier automatiquement'**
+  String get updateAuto;
+
+  /// No description provided for @updateAutoDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une fois par jour, Pécule demande à GitHub quelle est la dernière version. Rien de votre budget n’est envoyé.'**
+  String get updateAutoDesc;
 }
 
 class _AppLocalizationsDelegate

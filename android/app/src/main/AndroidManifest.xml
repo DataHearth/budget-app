@@ -1,8 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Reading a YNAB plan through its API, with the user's token, and
-         exchanging the budget with the user's other devices. -->
+    <!-- Reading a YNAB plan through its API, with the user's token,
+         exchanging the budget with the user's other devices, and looking for
+         a newer APK. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Installing that APK, once the user confirmed it to the system. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Reading the pairing QR code of another device. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- The permissions and the plugins make these mandatory: without this, a

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../budget/stored_names.dart';
 import 'bank_api.dart';
+import 'bank_sync.dart';
 import 'rsa.dart';
 import 'statement.dart';
 
@@ -222,11 +224,7 @@ class EnableBankingApi implements BankApi {
               RemoteAccount(
                 uid: uid,
                 hash: a['identification_hash'] as String,
-                name:
-                    a['name'] as String? ??
-                    a['product'] as String? ??
-                    a['details'] as String? ??
-                    '',
+                name: _accountName(a),
                 type: a['cash_account_type'] as String? ?? 'OTHR',
                 iban: (a['account_id'] as Map?)?['iban'] as String?,
                 currency: a['currency'] as String?,
@@ -235,6 +233,18 @@ class EnableBankingApi implements BankApi {
       ),
     );
   }
+
+  /// What the bank calls the account. Not its `name`, which is that of its
+  /// holder: every account of the user would be called the same.
+  static String _accountName(Map a) =>
+      [a['details'], a['product']]
+          .whereType<String>()
+          .map((name) => name.trim())
+          .where((name) => name.isNotEmpty)
+          .firstOrNull ??
+      accountTypeLabel(
+        accountTypeOfBank(a['cash_account_type'] as String? ?? 'OTHR').$1,
+      );
 
   /// Booked balances first: the transactions brought in are booked ones.
   static const _balanceOrder = [

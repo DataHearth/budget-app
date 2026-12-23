@@ -141,7 +141,9 @@ void main() {
             {
               'uid': 'u1',
               'identification_hash': 'h1',
-              'name': 'Compte courant',
+              'name': 'Camille Martin',
+              'details': 'Compte de Camille',
+              'product': 'Compte Chèques',
               'cash_account_type': 'CACC',
               'currency': 'EUR',
               'account_id': {'iban': 'FR7630001007941234567890185'},
@@ -154,8 +156,17 @@ void main() {
             {
               'uid': 'u3',
               'identification_hash': 'h3',
+              'name': 'Camille Martin',
+              'details': ' ',
               'product': 'Livret A',
               'cash_account_type': 'SVGS',
+              'currency': 'EUR',
+            },
+            {
+              'uid': 'u4',
+              'identification_hash': 'h4',
+              'name': 'Camille Martin',
+              'cash_account_type': 'CARD',
               'currency': 'EUR',
             },
           ],
@@ -184,10 +195,14 @@ void main() {
     expect(session.id, 's1');
     expect(session.validUntil, DateTime.utc(2027, 6, 18, 10));
     // An account without a uid cannot be read: it is left out.
-    expect([for (final a in session.accounts) a.uid], ['u1', 'u3']);
+    expect([for (final a in session.accounts) a.uid], ['u1', 'u3', 'u4']);
+    // Never the name of the holder.
+    expect(
+      [for (final a in session.accounts) a.name],
+      ['Compte de Camille', 'Livret A', 'Carte de crédit'],
+    );
     expect(session.accounts.first.iban, 'FR7630001007941234567890185');
-    expect(session.accounts.last.name, 'Livret A');
-    expect(session.accounts.last.type, 'SVGS');
+    expect(session.accounts.last.type, 'CARD');
   });
 
   test('the balance given is a booked one when there is one', () async {

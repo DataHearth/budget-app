@@ -1,10 +1,15 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/import/classify.dart';
 import 'package:pecule/import/statement.dart';
+import 'package:pecule/l10n/l10n.dart';
+import 'package:pecule/ui/settings/settings_screen.dart';
+import 'package:pecule/ui/stats/stats_export.dart';
 
 const _bank = '''
 Date;Libellé;Débit;Crédit;Référence
@@ -38,6 +43,49 @@ TransactionRow _row(
 );
 
 void main() {
+  test('the transactions the app exports are read back in any language', () {
+    addTearDown(() => l10n = lookupAppLocalizations(const Locale('fr')));
+    final data = BudgetData(
+      groups: const [],
+      categories: const [],
+      assignments: const [],
+      accounts: const [
+        AccountRow(
+          id: 'a',
+          name: 'Courant',
+          kind: 'cash',
+          deleted: false,
+          pinned: false,
+        ),
+      ],
+      transactions: [
+        _row(
+          '1',
+          '2026-12-15',
+          -1845,
+        ).copyWith(payee: 'Monoprix', memo: 'Pain'),
+        _row('2', '2026-12-02', 150000).copyWith(payee: 'ACME; SAS'),
+      ],
+    );
+    for (final locale in AppLocalizations.supportedLocales) {
+      l10n = lookupAppLocalizations(locale);
+      final text = csvDocument([transactionsTable(data)]);
+      final rows = splitCsv(
+        decodeStatement(utf8.encode(text), StatementEncoding.utf8),
+        detectSeparator(text),
+      );
+      final lines = readCsv(rows, guessCsv(rows, detectSeparator(text)));
+      expect(
+        [for (final l in lines) (l.date, l.amount, l.label, l.memo)],
+        [
+          ('2026-12-15', -1845, 'Monoprix', 'Pain'),
+          ('2026-12-02', 150000, 'ACME; SAS', ''),
+        ],
+        reason: '$locale',
+      );
+    }
+  });
+
   test('a French bank export is read from its column titles', () {
     final separator = detectSeparator(_bank);
     final rows = splitCsv(_bank, separator);

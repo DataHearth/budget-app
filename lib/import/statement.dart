@@ -225,7 +225,8 @@ String detectSeparator(String text) {
 }
 
 /// Cuts [text] into rows of cells. A quoted cell may hold the separator, a
-/// line break, or a quote written twice. Empty lines are dropped.
+/// line break, or a quote written twice. Empty lines are dropped, and so is
+/// a title alone on the first line, like the one the app exports.
 List<List<String>> splitCsv(String text, String separator) {
   final rows = <List<String>>[];
   var row = <String>[];
@@ -264,6 +265,9 @@ List<List<String>> splitCsv(String text, String separator) {
     }
   }
   endRow();
+  if (rows.length > 1 && rows.first.length == 1 && rows[1].length > 1) {
+    rows.removeAt(0);
+  }
   return rows;
 }
 

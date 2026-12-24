@@ -20,6 +20,7 @@ import '../data/database.dart';
 import 'accounts/accounts_screen.dart';
 import 'accounts/add_account.dart';
 import 'accounts/register_screen.dart';
+import 'bank/bank_key.dart';
 import 'bank/bank_screen.dart';
 import 'budget/budget_screen.dart';
 import 'budget/category_screen.dart';
@@ -215,6 +216,35 @@ class _AppShellState extends ConsumerState<AppShell>
   void _writeOwn() {
     _enterDue();
     _syncBanks();
+    _tellBankKey();
+  }
+
+  /// Whether a panel nobody asked for can open: not in the middle of
+  /// something.
+  bool get _idle {
+    final typing =
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<EditableText>() !=
+        null;
+    return !typing &&
+        !_ynab &&
+        !_importing &&
+        _destination != Destination.bank &&
+        !Navigator.of(context).canPop();
+  }
+
+  /// Says once of a bank connected on another device that this one lacks its
+  /// key, which is never synced.
+  Future<void> _tellBankKey() async {
+    final repo = await ref.read(repositoryProvider.future);
+    if (await repo.halfMerged() || !mounted || !_idle) return;
+    final banks = await repo.takeMissingBankKeys();
+    if (banks.isEmpty || !mounted) return;
+    final add = await showMissingBankKey(_scaffold.currentContext!, [
+      for (final name in {for (final b in banks) b.bank}) name,
+    ]);
+    // Without an application, the flow of a new bank starts with it.
+    if (add && mounted) _openBank(connect: true);
   }
 
   /// A failure is logged by the sync itself, and tried again later.
@@ -244,17 +274,7 @@ class _AppShellState extends ConsumerState<AppShell>
     if (build == null || !prefs.updateCheck || build == prefs.updateOffered) {
       return;
     }
-    final typing =
-        FocusManager.instance.primaryFocus?.context
-            ?.findAncestorWidgetOfExactType<EditableText>() !=
-        null;
-    if (typing ||
-        _ynab ||
-        _importing ||
-        _destination == Destination.bank ||
-        Navigator.of(context).canPop()) {
-      return;
-    }
+    if (!_idle) return;
     await showUpdate(_scaffold.currentContext!);
   }
 

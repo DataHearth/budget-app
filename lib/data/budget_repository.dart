@@ -2544,6 +2544,7 @@ class BudgetRepository {
   static const _links = 'bank_links';
   static const _bankApp = 'bank.app';
   static const _bankLog = 'bank.log';
+  static const _bankKeyAsked = 'bank.key_asked';
   static String _bankTimes(String connectionId) => 'bank.times|$connectionId';
 
   /// How many syncs the log of this device remembers.
@@ -2607,6 +2608,32 @@ class BudgetRepository {
 
   Future<void> saveBankApp(BankAppSettings app) =>
       _setMeta(_bankApp, jsonEncode(app.toJson()));
+
+  /// The connections of other devices that this one was not yet told it lacks
+  /// the key of, and now is.
+  Future<List<BankConnectionRow>> takeMissingBankKeys() =>
+      _db.transaction(() async {
+        if ((await bankApp()).complete) return const [];
+        final text = await _meta(_bankKeyAsked);
+        final asked = {
+          if (text != null) ...(jsonDecode(text) as List).cast<String>(),
+        };
+        final missing = [
+          for (final c in await _db.select(_db.bankConnections).get())
+            // One synced from here once had its key, removed since.
+            if (!c.deleted &&
+                !asked.contains(c.id) &&
+                (await bankTimes(c.id)).attempt == null)
+              c,
+        ];
+        if (missing.isNotEmpty) {
+          await _setMeta(
+            _bankKeyAsked,
+            jsonEncode([...asked, for (final c in missing) c.id]),
+          );
+        }
+        return missing;
+      });
 
   /// Latest first.
   Future<List<BankLogEntry>> bankLog() async =>

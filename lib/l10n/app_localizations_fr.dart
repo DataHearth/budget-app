@@ -843,8 +843,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bankSyncing => 'Synchronisation…';
 
   @override
-  String get bankNotConfiguredSync =>
-      'Renseignez l’application Enable Banking pour synchroniser.';
+  String get bankKeyMissing => 'Clé absente';
+
+  @override
+  String get bankKeyMissingHere => 'Clé absente sur cet appareil';
+
+  @override
+  String get bankKeyMissingTitle => 'Il manque la clé de votre banque';
+
+  @override
+  String bankKeyMissingText(String banks) {
+    return 'Votre budget est relié à $banks depuis un autre appareil, mais la clé Enable Banking (.pem) ne quitte jamais l’appareil où elle a été saisie. Ajoutez-la ici pour que cet appareil interroge aussi la banque. Sinon, il recevra les opérations des autres appareils, à chaque synchro.';
+  }
+
+  @override
+  String get bankKeyMissingNote =>
+      'Cet appareil n’a pas la clé Enable Banking : il ne peut pas interroger la banque, et reçoit seulement les opérations de vos autres appareils.';
+
+  @override
+  String get bankKeyAdd => 'Ajouter la clé';
 
   @override
   String get bankConsent => 'Consentement';

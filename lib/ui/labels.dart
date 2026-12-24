@@ -945,8 +945,11 @@ abstract final class BankLabels {
     DateTime? last,
     DateTime now, {
     required bool renew,
+    required bool keyMissing,
   }) => first == null
       ? l10n.bankNoConnection
+      : keyMissing
+      ? l10n.bankKeyMissingHere
       : renew
       ? l10n.bankRenewConsent
       : synced(last, now);

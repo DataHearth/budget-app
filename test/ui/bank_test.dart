@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/bank_return.dart';
 import 'package:pecule/app/bank_sync.dart';
+import 'package:pecule/app/providers.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
@@ -13,6 +15,7 @@ import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/statement.dart';
 import 'package:pecule/l10n/l10n.dart';
+import 'package:pecule/main.dart';
 import 'package:pecule/ui/bank/bank_app.dart';
 import 'package:pecule/ui/bank/bank_flow.dart';
 import 'package:pecule/ui/labels.dart';
@@ -503,6 +506,86 @@ void main() {
         ),
       );
       await _connected(r);
+    },
+    overrides: overrides(),
+  );
+
+  /// A bank connected on another device, whose key stayed there.
+  Future<void> fromElsewhere(BudgetRepository r) async {
+    repo = r;
+    await r.connectBank(
+      bank: const BankInfo(name: 'Banque Populaire', country: 'FR'),
+      session: BankSession(
+        id: 'session-0',
+        validUntil: DateTime.utc(2027, 6, 18),
+        accounts: testAccounts,
+      ),
+      plans: const [],
+      today: DateTime(2026, 12, 20),
+    );
+  }
+
+  testApp(
+    'a bank that came without its key is told once, then on its screen',
+    _phone,
+    (tester) async {
+      expect(find.text(l10n.bankKeyMissingTitle), findsOneWidget);
+      expect(
+        find.text(l10n.bankKeyMissingText('Banque Populaire')),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.text(l10n.commonLater));
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(find.text(l10n.bankKeyMissingTitle), findsNothing);
+
+      await tapOn(tester, find.text('Plus'));
+      expect(find.text(l10n.bankKeyMissingHere), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonBankSync));
+      expect(find.text(l10n.bankKeyMissing), findsWidgets);
+      expect(find.text(l10n.bankKeyMissingNote), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankKeyAdd));
+      expect(find.text(l10n.bankAppIntro), findsOneWidget);
+
+      // Through the app's own repository, which its screens watch.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(PeculeApp)),
+      );
+      await tester.runAsync(() async {
+        final own = await container.read(repositoryProvider.future);
+        await own.saveBankApp(testBankApp);
+      });
+      await settle(tester);
+      await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
+      expect(find.text(l10n.bankKeyMissing), findsNothing);
+      expect(api.calls, isEmpty);
+    },
+    prepare: fromElsewhere,
+    overrides: overrides(),
+  );
+
+  testApp(
+    'the key a bank came without is filled in from the notice',
+    _desktop,
+    (tester) async {
+      await tapOn(tester, find.text(l10n.bankKeyAdd));
+      expect(find.text(l10n.bankAppIntro), findsOneWidget);
+    },
+    prepare: fromElsewhere,
+    overrides: overrides(),
+  );
+
+  testApp(
+    'a key removed from this device is not announced as missing',
+    _phone,
+    (tester) async {
+      expect(find.text(l10n.bankKeyMissingTitle), findsNothing);
+    },
+    prepare: (r) async {
+      await _connected(r);
+      await r.saveBankApp(const BankAppSettings());
     },
     overrides: overrides(),
   );

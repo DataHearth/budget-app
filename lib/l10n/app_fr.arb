@@ -553,7 +553,19 @@
   "bankAppTitle": "Application Enable Banking",
   "bankQuerying": "Interrogation de la banque…",
   "bankSyncing": "Synchronisation…",
-  "bankNotConfiguredSync": "Renseignez l’application Enable Banking pour synchroniser.",
+  "bankKeyMissing": "Clé absente",
+  "bankKeyMissingHere": "Clé absente sur cet appareil",
+  "bankKeyMissingTitle": "Il manque la clé de votre banque",
+  "bankKeyMissingText": "Votre budget est relié à {banks} depuis un autre appareil, mais la clé Enable Banking (.pem) ne quitte jamais l’appareil où elle a été saisie. Ajoutez-la ici pour que cet appareil interroge aussi la banque. Sinon, il recevra les opérations des autres appareils, à chaque synchro.",
+  "@bankKeyMissingText": {
+    "placeholders": {
+      "banks": {
+        "type": "String"
+      }
+    }
+  },
+  "bankKeyMissingNote": "Cet appareil n’a pas la clé Enable Banking : il ne peut pas interroger la banque, et reçoit seulement les opérations de vos autres appareils.",
+  "bankKeyAdd": "Ajouter la clé",
   "bankConsent": "Consentement",
   "bankValidUntil": "Valable jusqu’au {day}",
   "@bankValidUntil": {

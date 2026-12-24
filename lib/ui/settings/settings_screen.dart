@@ -832,6 +832,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   renew: banks.any(
                     (b) => bankStatus(b, now: bankNow) != BankStatus.connected,
                   ),
+                  keyMissing: !(bankDevice?.app.complete ?? true),
                 ),
                 onTap: widget.onOpenBank,
               ),

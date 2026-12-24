@@ -535,6 +535,7 @@ void main() {
     _phone,
     picked: (name: 'releve.csv', bytes: _bytes(_csv)),
     prepare: (repo) async {
+      await repo.saveBankApp(testBankApp);
       final courant = (await repo.load()).accounts.firstWhere(
         (a) => a.name == 'Compte courant',
       );

@@ -1365,11 +1365,41 @@ abstract class AppLocalizations {
   /// **'Synchronisation…'**
   String get bankSyncing;
 
-  /// No description provided for @bankNotConfiguredSync.
+  /// No description provided for @bankKeyMissing.
   ///
   /// In fr, this message translates to:
-  /// **'Renseignez l’application Enable Banking pour synchroniser.'**
-  String get bankNotConfiguredSync;
+  /// **'Clé absente'**
+  String get bankKeyMissing;
+
+  /// No description provided for @bankKeyMissingHere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clé absente sur cet appareil'**
+  String get bankKeyMissingHere;
+
+  /// No description provided for @bankKeyMissingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque la clé de votre banque'**
+  String get bankKeyMissingTitle;
+
+  /// No description provided for @bankKeyMissingText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre budget est relié à {banks} depuis un autre appareil, mais la clé Enable Banking (.pem) ne quitte jamais l’appareil où elle a été saisie. Ajoutez-la ici pour que cet appareil interroge aussi la banque. Sinon, il recevra les opérations des autres appareils, à chaque synchro.'**
+  String bankKeyMissingText(String banks);
+
+  /// No description provided for @bankKeyMissingNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet appareil n’a pas la clé Enable Banking : il ne peut pas interroger la banque, et reçoit seulement les opérations de vos autres appareils.'**
+  String get bankKeyMissingNote;
+
+  /// No description provided for @bankKeyAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter la clé'**
+  String get bankKeyAdd;
 
   /// No description provided for @bankConsent.
   ///

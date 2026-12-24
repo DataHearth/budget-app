@@ -845,8 +845,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankSyncing => 'Syncing…';
 
   @override
-  String get bankNotConfiguredSync =>
-      'Fill in the Enable Banking application to sync.';
+  String get bankKeyMissing => 'No key';
+
+  @override
+  String get bankKeyMissingHere => 'No key on this device';
+
+  @override
+  String get bankKeyMissingTitle => 'The key of your bank is missing';
+
+  @override
+  String bankKeyMissingText(String banks) {
+    return 'Your budget is linked to $banks from another device, but the Enable Banking key (.pem) never leaves the device it was entered on. Add it here for this device to ask the bank too. Otherwise, it receives the transactions of the other devices, at each sync.';
+  }
+
+  @override
+  String get bankKeyMissingNote =>
+      'This device does not have the Enable Banking key: it cannot ask the bank, and only receives the transactions of your other devices.';
+
+  @override
+  String get bankKeyAdd => 'Add the key';
 
   @override
   String get bankConsent => 'Consent';

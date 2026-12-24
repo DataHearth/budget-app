@@ -262,6 +262,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
           trailing: _statusTag(
             context,
             bankStatus(b, now: now, last: device.lastOf(b.id)),
+            ready: device.app.complete,
           ),
           onTap: () => setState(() {
             _selected = b.id;
@@ -526,8 +527,16 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     );
   }
 
-  Widget _statusTag(BuildContext context, BankStatus status) {
+  /// Not [ready] without the key: the bank is connected, but from elsewhere.
+  Widget _statusTag(
+    BuildContext context,
+    BankStatus status, {
+    required bool ready,
+  }) {
     final c = context.colors;
+    if (!ready && status == BankStatus.connected) {
+      return BankTag(l10n.bankKeyMissing, fg: c.warn, bg: c.warnBackground);
+    }
     final (fg, bg) = switch (status) {
       BankStatus.connected => (c.ok, c.okBackground),
       BankStatus.renewSoon => (c.warn, c.warnBackground),
@@ -729,7 +738,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          _statusTag(context, status),
+                          _statusTag(context, status, ready: ready),
                           Text(
                             busy
                                 ? l10n.bankQuerying
@@ -751,11 +760,23 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               busy: busy,
               onTap: ready && !expired ? () => _sync(connection) : null,
             ),
-            if (!ready)
-              Text(
-                l10n.bankNotConfiguredSync,
-                style: TextStyle(fontSize: 12.5, color: c.textTertiary),
+            if (!ready) ...[
+              BankNote(
+                l10n.bankKeyMissingNote,
+                icon: PcIcons.key,
+                fg: c.warn,
+                bg: c.warnBackground,
               ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: RowButton(
+                  label: l10n.bankKeyAdd,
+                  icon: PcIcons.key,
+                  tone: ButtonTone.accent,
+                  onTap: () => setState(() => _app = true),
+                ),
+              ),
+            ],
             if (result != null && !busy)
               result.failed
                   ? BankNote(

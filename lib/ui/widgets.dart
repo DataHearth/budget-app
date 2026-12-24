@@ -300,7 +300,9 @@ class Tappable extends StatelessWidget {
           borderRadius: BorderRadius.circular(radius ?? context.metrics.radius),
           hoverColor: c.surfaceMuted.withValues(alpha: 0.6),
           splashColor: c.surfaceMuted,
-          highlightColor: c.surfaceMuted.withValues(alpha: 0.6),
+          highlightColor: mouseDriven
+              ? null
+              : c.surfaceMuted.withValues(alpha: 0.6),
           focusColor: c.accentSoft,
           child: child,
         ),

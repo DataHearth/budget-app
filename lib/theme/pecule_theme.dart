@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pecule_colors.dart';
@@ -12,6 +13,15 @@ const peculeMonoFontFamily = 'IBM Plex Mono';
 /// Text size setting, as a zoom factor: small, normal, large.
 const peculeTextScales = [0.92, 1.0, 1.1];
 
+/// Driven by a mouse: hovering shows what can be pressed, and the ripple that
+/// answers a finger would only run across the whole row at every click.
+bool get mouseDriven => switch (defaultTargetPlatform) {
+  TargetPlatform.linux ||
+  TargetPlatform.macOS ||
+  TargetPlatform.windows => true,
+  _ => false,
+};
+
 ThemeData peculeTheme({
   required Brightness brightness,
   PeculeAccent accent = PeculeAccent.sarcelle,
@@ -24,6 +34,8 @@ ThemeData peculeTheme({
     fontFamily: peculeFontFamily,
     scaffoldBackgroundColor: colors.background,
     dividerColor: colors.line,
+    splashFactory: mouseDriven ? NoSplash.splashFactory : null,
+    highlightColor: mouseDriven ? Colors.transparent : null,
     colorScheme: ColorScheme(
       brightness: brightness,
       primary: colors.accent,

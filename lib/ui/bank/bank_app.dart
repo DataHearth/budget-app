@@ -146,7 +146,8 @@ class _EditPanelState extends State<_EditPanel> {
 String? validateRedirect(String text) {
   final uri = Uri.tryParse(text);
   return uri != null &&
-          (uri.scheme == 'https' && uri.host.isNotEmpty || isLocalReturn(uri))
+          (uri.scheme == 'https' && uri.host.isNotEmpty ||
+              localReturn(uri) != null)
       ? null
       : l10n.bankBadRedirect;
 }
@@ -197,7 +198,7 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
       context,
       title: l10n.bankRedirect,
       initial: app.redirectUrl,
-      hint: localBankReturn,
+      hint: bankReturnRelay,
       validate: validateRedirect,
     );
     if (url == null || url == app.redirectUrl) return;

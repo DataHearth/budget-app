@@ -74,6 +74,10 @@ lib/ui        screens, one folder per area
   manager, or when in doubt, nothing of it shows and no request is made. Installed apps read `pecule-edge.json`: a change
   to its fields or to the address of the release cuts the older ones off from
   every update.
+- **`docs/` is the site GitHub Pages publishes.** `docs/bank/` hands the answer
+  of a bank to the app waiting on the device (`lib/app/bank_return.dart`): users
+  declare its address to Enable Banking, so neither the address nor the port it
+  leads to may change.
 - **`BudgetRepository`** turns user actions into journal batches and exposes
   `watch()`; the UI touches neither the database nor the journal.
 - **Amounts are integer cents**, months are `Month` values, dates are

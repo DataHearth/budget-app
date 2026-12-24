@@ -114,7 +114,7 @@ void main() {
       await tapOn(tester, find.text(l10n.bankConfigure));
       expect(find.text(l10n.bankAppIntro), findsOneWidget);
       expect(find.text(l10n.bankNotSet), findsOneWidget);
-      expect(find.text(localBankReturn), findsOneWidget);
+      expect(find.text(bankReturnRelay), findsOneWidget);
       await tapOn(tester, find.text(l10n.bankTest));
       expect(find.text(l10n.bankIncomplete), findsOneWidget);
       expect(api.calls, isEmpty);
@@ -516,8 +516,8 @@ void main() {
       await tapOn(tester, find.text('Banque Populaire'));
       await tapOn(tester, find.text(l10n.commonContinue));
       await tapOn(tester, find.text('Continuer vers Banque Populaire'));
-      expect(api.lastRedirect, localBankReturn);
-      expect(waited, [(Uri.parse(localBankReturn), api.lastState)]);
+      expect(api.lastRedirect, bankReturnRelay);
+      expect(waited, [(Uri.parse(bankReturnRelay), api.lastState)]);
       expect(find.textContaining(l10n.bankReturnAlone), findsOneWidget);
 
       // Given up, then started again: a new wait.

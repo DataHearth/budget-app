@@ -986,7 +986,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bankRedirectText =>
-      'À déclarer telle quelle parmi les URL de redirection de votre application Enable Banking. Celle proposée ramène à cet appareil : Pécule reçoit la réponse de la banque sans rien vous demander. Avec une autre, vous copiez l’adresse de retour vous-même.';
+      'À déclarer telle quelle parmi les URL de redirection de votre application Enable Banking. Celle proposée, une page de Pécule hébergée par GitHub, ramène à cet appareil : Pécule reçoit la réponse de la banque sans rien vous demander. Avec une autre, vous copiez l’adresse de retour vous-même.';
 
   @override
   String get bankBadRedirect =>

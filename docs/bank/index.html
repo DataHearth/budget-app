@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Pécule</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color-scheme: light dark;
+    max-width: 26rem; margin: 20vh auto 0; padding: 0 1.5rem; text-align: center }
+  h1 { font-size: 1.35rem }
+</style>
+<h1>Pécule</h1>
+<p>Your bank sends you back here, then this page hands its answer to Pécule on
+  this device. If nothing happens, copy the full address of this page and paste
+  it in Pécule.</p>
+<p lang="fr">Votre banque vous renvoie ici, puis cette page remet sa réponse à
+  Pécule sur cet appareil. Si rien ne se passe, copiez l’adresse complète de
+  cette page et collez-la dans Pécule.</p>
+<script>
+  // Same address as `localBankReturn` in lib/import/bank_sync.dart.
+  if (new URLSearchParams(location.search).has('state')) {
+    location.replace('http://localhost:47801/bank' + location.search);
+  }
+</script>
+</html>

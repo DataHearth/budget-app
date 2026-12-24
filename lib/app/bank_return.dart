@@ -24,13 +24,11 @@ class BankReturnListener {
     Uri redirect, {
     required String state,
   }) async {
-    if (!isLocalReturn(redirect)) return null;
+    final local = localReturn(redirect);
+    if (local == null) return null;
     final HttpServer server;
     try {
-      server = await HttpServer.bind(
-        InternetAddress.loopbackIPv4,
-        redirect.port,
-      );
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, local.port);
     } on SocketException {
       return null;
     }
@@ -44,7 +42,7 @@ class BankReturnListener {
     } on SocketException {
       server6 = null;
     }
-    return BankReturnListener._([server, ?server6], redirect.path, state);
+    return BankReturnListener._([server, ?server6], local.path, state);
   }
 
   final List<HttpServer> _servers;

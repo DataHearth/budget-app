@@ -97,12 +97,25 @@ void main() {
   });
 
   test('an application set without an address comes back here', () {
-    expect(isLocalReturn(Uri.parse(localBankReturn)), isTrue);
     expect(
       BankAppSettings.fromJson({'redirectUrl': ''}).redirectUrl,
-      localBankReturn,
+      bankReturnRelay,
     );
-    expect(isLocalReturn(Uri.parse('http://example.org:80/bank')), isFalse);
-    expect(isLocalReturn(Uri.parse('http://localhost/bank')), isFalse);
+    final here = Uri.parse(localBankReturn);
+    expect(localReturn(Uri.parse(bankReturnRelay)), here);
+    expect(localReturn(here), here);
+    for (final elsewhere in [
+      'http://example.org:80/bank',
+      'http://localhost/bank',
+      'https://example.org/pecule/bank/',
+      '$bankReturnRelay?to=elsewhere',
+    ]) {
+      expect(localReturn(Uri.parse(elsewhere)), isNull, reason: elsewhere);
+    }
+  });
+
+  test('the published page leads where the app waits', () {
+    final page = File('docs/bank/index.html').readAsStringSync();
+    expect(page, contains("location.replace('$localBankReturn' + "));
   });
 }

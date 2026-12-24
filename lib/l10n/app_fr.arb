@@ -440,6 +440,7 @@
   "accountsRecent": "Dernières opérations",
   "accountsAddOne": "En ajouter une",
   "accountsManage": "Gérer le compte",
+  "accountsRename": "Renommer le compte",
   "accountsClose": "Clôturer le compte",
   "accountsCloseText": "Il quitte les listes et garde son historique. Vous pourrez le rouvrir.",
   "accountsCloseBlocked": "Ramenez son solde à zéro pour le clôturer.",

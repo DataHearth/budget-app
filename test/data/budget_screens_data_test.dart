@@ -195,6 +195,28 @@ void main() {
       expect((await repo.load()).categories.single.deleted, isTrue);
     });
 
+    test(
+      'follow the name of their account, unless they have their own',
+      () async {
+        await repo.createAccount('4970XXXX1234', kind: 'credit');
+        await repo.renameAccount((await repo.load()).accounts.single, 'Visa');
+        var data = await repo.load();
+        expect(data.accounts.single.name, 'Visa');
+        expect(data.categories.single.name, 'Visa');
+
+        await repo.undo();
+        data = await repo.load();
+        expect(data.accounts.single.name, '4970XXXX1234');
+        expect(data.categories.single.name, '4970XXXX1234');
+
+        await repo.renameCategory(data.categories.single, 'Facture');
+        await repo.renameAccount(data.accounts.single, 'Visa');
+        data = await repo.load();
+        expect(data.accounts.single.name, 'Visa');
+        expect(data.categories.single.name, 'Facture');
+      },
+    );
+
     test('are given to the credit accounts that lack one', () async {
       await repo.createAccount('Visa', kind: 'credit');
       final card = (await repo.load()).categories.single;

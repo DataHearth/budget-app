@@ -674,6 +674,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountsManage => 'Gérer le compte';
 
   @override
+  String get accountsRename => 'Renommer le compte';
+
+  @override
   String get accountsClose => 'Clôturer le compte';
 
   @override

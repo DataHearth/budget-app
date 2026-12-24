@@ -171,6 +171,7 @@
   "accountsRecent": "Latest transactions",
   "accountsAddOne": "Add one",
   "accountsManage": "Manage the account",
+  "accountsRename": "Rename the account",
   "accountsClose": "Close the account",
   "accountsCloseText": "It leaves the lists and keeps its history. You can reopen it.",
   "accountsCloseBlocked": "Bring its balance to zero to close it.",

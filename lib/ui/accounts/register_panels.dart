@@ -347,7 +347,7 @@ class LineDetail extends StatelessWidget {
   }
 }
 
-/// Closing, reopening or deleting an account.
+/// Renaming, closing, reopening or deleting an account.
 Future<void> showAccountOptions(
   BuildContext context,
   WidgetRef ref,
@@ -416,6 +416,10 @@ Future<void> showAccountOptions(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              option(l10n.accountsRename, PcIcons.edit, () {
+                Navigator.of(panel).pop();
+                showPanel(context, (_) => _RenameAccount(account: account));
+              }),
               option(
                 closed ? l10n.accountsReopenAccount : l10n.accountsClose,
                 PcIcons.lock,
@@ -452,6 +456,79 @@ Future<void> showAccountOptions(
       ],
     );
   });
+}
+
+class _RenameAccount extends ConsumerStatefulWidget {
+  const _RenameAccount({required this.account});
+
+  final AccountRow account;
+
+  @override
+  ConsumerState<_RenameAccount> createState() => _RenameAccountState();
+}
+
+class _RenameAccountState extends ConsumerState<_RenameAccount> {
+  late final _name = TextEditingController(text: widget.account.name);
+  var _missing = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _missing = true);
+      return;
+    }
+    final repo = await ref.read(repositoryProvider.future);
+    await repo.renameAccount(widget.account, name);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelHeader(title: l10n.accountsRename),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: LabeledField(
+            label: l10n.commonName,
+            controller: _name,
+            hint: l10n.accountsNameHint,
+            autofocus: true,
+            error: _missing ? l10n.accountsNameMissing : null,
+            onChanged: (_) {
+              if (_missing) setState(() => _missing = false);
+            },
+            onSubmitted: (_) => _save(),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: SecondaryButton(
+                  label: l10n.commonCancel,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ),
+              Expanded(
+                child: PrimaryButton(label: l10n.commonSave, onTap: _save),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 enum _Step { ask, enter, done }

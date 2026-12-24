@@ -474,6 +474,24 @@ class BudgetRepository {
     return id;
   }
 
+  /// Renames [account], and the category its bill is paid from unless the
+  /// user gave that one a name of its own.
+  Future<void> renameAccount(AccountRow account, String name) async {
+    if (name.isEmpty || name == account.name) return;
+    final card =
+        await (_db.select(_db.categories)..where(
+              (c) =>
+                  c.accountId.equals(account.id) &
+                  c.name.equals(account.name) &
+                  c.deleted.equals(false),
+            ))
+            .get();
+    await _journal.commit(l10n.journalRename(account.name), [
+      Change('accounts', account.id, 'name', name),
+      for (final c in card) Change('categories', c.id, 'name', name),
+    ]);
+  }
+
   /// Deletes [account] along with its transactions and the scheduled ones
   /// that would come in or out of it, as a single action.
   Future<void> deleteAccount(AccountRow account) async {

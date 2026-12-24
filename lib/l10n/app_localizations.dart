@@ -1125,6 +1125,12 @@ abstract class AppLocalizations {
   /// **'Gérer le compte'**
   String get accountsManage;
 
+  /// No description provided for @accountsRename.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer le compte'**
+  String get accountsRename;
+
   /// No description provided for @accountsClose.
   ///
   /// In fr, this message translates to:

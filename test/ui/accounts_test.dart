@@ -128,6 +128,27 @@ void main() {
     expect(_top(tester, 'Compte courant'), lessThan(_top(tester, 'Livret A')));
   });
 
+  testApp('an account is renamed, never to nothing', _phone, (tester) async {
+    await tapOn(tester, find.text('Comptes'));
+    await tapOn(tester, find.text('Livret A'));
+    await tapOn(tester, find.bySemanticsLabel('Gérer le compte'));
+    await tapOn(tester, find.text('Renommer le compte'));
+
+    final field = find.byType(TextField).last;
+    await tester.enterText(field, '  ');
+    await tapOn(tester, find.text('Enregistrer'));
+    expect(find.text('Donnez un nom au compte.'), findsOneWidget);
+
+    await tester.enterText(field, ' Vacances ');
+    await tapOn(tester, find.text('Enregistrer'));
+    expect(find.text('Renommer le compte'), findsNothing);
+    expect(find.text('Vacances'), findsOneWidget);
+
+    await tapOn(tester, find.bySemanticsLabel('Retour aux comptes'));
+    expect(find.text('Vacances'), findsOneWidget);
+    expect(find.text('Livret A'), findsNothing);
+  });
+
   testApp(
     'an account at zero is closed, out of the lists, and reopened',
     _tallPhone,

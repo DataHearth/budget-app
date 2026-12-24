@@ -7,11 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:uuid/uuid.dart';
 
+import '../budget/settings.dart';
 import '../data/budget_files.dart';
 import '../data/budget_repository.dart';
 import '../data/database.dart';
 import '../data/device_database.dart';
 import '../data/journal.dart';
+import '../l10n/l10n.dart';
 import 'device_sync.dart';
 import 'preferences.dart';
 import 'providers.dart';
@@ -84,7 +86,7 @@ class Budgets extends ChangeNotifier {
   /// back to.
   bool get canLeave => _open!.id != _home;
 
-  Future<void> _inTurn(Future<void> Function() work) {
+  Future<T> _inTurn<T>(Future<T> Function() work) {
     final done = _turn.then((_) => work());
     _turn = done.then<void>((_) {}, onError: (_) {});
     return done;
@@ -285,6 +287,47 @@ class Budgets extends ChangeNotifier {
       await _device.setHome(_home = id);
     });
   }
+
+  /// Names the budget [id], open or not; an empty [name] leaves it without
+  /// one. False when it cannot be read.
+  Future<bool> rename(String id, String name) => _inTurn(() async {
+    Future<void> write(BudgetRepository repo) {
+      final text = name.trim();
+      return repo.setSetting(
+        SettingKey.name,
+        text.isEmpty ? null : text,
+        label: l10n.commonBudgetName,
+      );
+    }
+
+    final open = _open!;
+    if (open.id == id) {
+      if (open.problem != null) return false;
+      await write(await open.container.read(repositoryProvider.future));
+      return true;
+    }
+    final (:db, needsSetup: _, :problem) = await _openDatabase(id);
+    try {
+      if (problem != null) return false;
+      final repo = BudgetRepository(db, await Journal.open(db));
+      await write(repo);
+      await _remember(id, repo);
+      return true;
+    } finally {
+      await _closeDatabase(db);
+    }
+  });
+
+  /// Deletes the budget [id], but not its backups, while another one is open.
+  Future<void> deleteClosed(String id) => _inTurn(() async {
+    // Opened since it was confirmed, or the one to go back to.
+    if (id == _open!.id || id == _home) return;
+    await _device.updateBudget(
+      id,
+      const DeviceBudgetsCompanion(state: Value(BudgetState.deleted)),
+    );
+    await _erase(id);
+  });
 
   /// Deletes the budget open, but not its backups, and opens the one that was
   /// open last, or a new one when there is no other.

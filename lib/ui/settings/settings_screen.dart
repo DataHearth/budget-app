@@ -29,6 +29,7 @@ import '../../import/bank_sync.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../budgets/budgets_panel.dart';
+import '../budgets/manage_budget.dart';
 import '../flow.dart';
 import '../icons.dart';
 import '../labels.dart';
@@ -420,12 +421,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _deleteBudget(String name) async {
-    final sure = await showPanel<bool>(
+    final sure = await confirmBudgetDeletion(
       context,
-      (_) =>
-          _DeleteBudget(name: name, paired: ref.read(_deviceCountProvider) > 0),
+      name: name,
+      paired: ref.read(_deviceCountProvider) > 0,
     );
-    if (sure != true || !mounted) return;
+    if (!sure || !mounted) return;
     await ref.read(budgetsProvider).delete();
   }
 
@@ -1650,87 +1651,6 @@ class _Swatches extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Asks for the name of the budget before erasing it. Pops true to go on.
-class _DeleteBudget extends StatefulWidget {
-  const _DeleteBudget({required this.name, required this.paired});
-
-  final String name;
-
-  /// With other devices, which this one does not erase.
-  final bool paired;
-
-  @override
-  State<_DeleteBudget> createState() => _DeleteBudgetState();
-}
-
-class _DeleteBudgetState extends State<_DeleteBudget> {
-  final _typed = TextEditingController();
-
-  @override
-  void dispose() {
-    _typed.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final ready = _typed.text.trim() == widget.name;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PanelHeader(title: l10n.settingsDeleteTitle(widget.name)),
-        Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 14,
-              children: [
-                Text(
-                  widget.paired
-                      ? '${l10n.settingsDeleteBudgetText} ${l10n.settingsDeleteBudgetDevices}'
-                      : l10n.settingsDeleteBudgetText,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: c.textSecondary,
-                  ),
-                ),
-                LabeledField(
-                  label: l10n.settingsDeleteBudgetField,
-                  controller: _typed,
-                  hint: widget.name,
-                  onChanged: (_) => setState(() {}),
-                ),
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    RowButton(
-                      label: l10n.commonCancel,
-                      onTap: () => Navigator.of(context).pop(false),
-                    ),
-                    RowButton(
-                      label: l10n.settingsDeleteBudgetConfirm,
-                      tone: ButtonTone.dangerFill,
-                      onTap: ready
-                          ? () => Navigator.of(context).pop(true)
-                          : null,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

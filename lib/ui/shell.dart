@@ -1537,6 +1537,7 @@ class _BudgetSwitcher extends ConsumerWidget {
           l10n.syncJoin,
           () => budgets.create(joining: true),
         ),
+        action(PcIcons.edit, l10n.budgetsManage, () => showBudgets(context)),
         Container(
           height: 1,
           width: 224,

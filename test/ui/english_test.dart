@@ -87,6 +87,7 @@ const _phoneScreens = [
   ['Stats', 'Advanced', 'Habits'],
   ['Stats', 'Advanced', 'All categories'],
   ['More', 'Budget perso', 'New budget'],
+  ['More', 'Budget perso', 'Manage Budget perso', 'Delete…'],
   ['More', 'Bank sync', 'Enable Banking application'],
   ['More', 'Bank sync', 'Banque Populaire'],
   ['More', 'Budget'],
@@ -102,6 +103,7 @@ const _phoneScreens = [
 
 const _desktopScreens = [
   ['Budget perso'],
+  ['Budget perso', 'Manage budgets', 'Manage Budget perso', 'Delete…'],
   ['New transaction'],
   ['Assign'],
   ['Auto-assign'],

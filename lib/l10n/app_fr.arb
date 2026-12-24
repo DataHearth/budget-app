@@ -1536,7 +1536,17 @@
   "budgetsCreateText": "Partir de zéro ou importer un fichier",
   "budgetsJoinText": "Recevoir son budget ici, à côté des autres",
   "budgetsChange": "Changer de budget",
-  "budgetsCard": "Changer de budget ou en créer un",
+  "budgetsCard": "Ouvrir, créer, renommer ou supprimer",
+  "budgetsManage": "Gérer les budgets",
+  "budgetsManageOne": "Gérer {name}",
+  "@budgetsManageOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetsRenameFailed": "Ce budget ne s’ouvre pas : son nom n’a pas changé.",
   "budgetsBroken": "« {name} » ne s’ouvre pas",
   "@budgetsBroken": {
     "placeholders": {

@@ -3456,8 +3456,26 @@ abstract class AppLocalizations {
   /// No description provided for @budgetsCard.
   ///
   /// In fr, this message translates to:
-  /// **'Changer de budget ou en créer un'**
+  /// **'Ouvrir, créer, renommer ou supprimer'**
   String get budgetsCard;
+
+  /// No description provided for @budgetsManage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer les budgets'**
+  String get budgetsManage;
+
+  /// No description provided for @budgetsManageOne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer {name}'**
+  String budgetsManageOne(String name);
+
+  /// No description provided for @budgetsRenameFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce budget ne s’ouvre pas : son nom n’a pas changé.'**
+  String get budgetsRenameFailed;
 
   /// No description provided for @budgetsBroken.
   ///

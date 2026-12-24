@@ -263,6 +263,46 @@ void main() {
     expect((await launch()).open!.id, asso);
   });
 
+  test('a budget is renamed whether it is open or not', () async {
+    final asso = await twoBudgets();
+    expect(await budgets.rename(asso, ' Club '), isTrue);
+    expect(await (await repo()).name(), 'Club');
+    expect(await budgets.rename(firstBudget, 'Maison'), isTrue);
+    expect(budgets.open!.id, asso);
+    expect(await ready(), contains('Maison'));
+
+    await budgets.switchTo(firstBudget);
+    expect(await (await repo()).name(), 'Maison');
+    expect(await ready(), ['Maison', 'Club']);
+    expect(await budgets.rename(firstBudget, ' '), isTrue);
+    expect(await (await repo()).name(), isNull);
+  });
+
+  test('a budget that cannot be read keeps its name, and can go', () async {
+    final asso = await twoBudgets();
+    files.held.remove(firstBudget);
+    expect(await budgets.rename(firstBudget, 'Maison'), isFalse);
+    expect(await ready(), contains('Foyer'));
+    expect(files.held.keys, [asso]);
+
+    await budgets.deleteClosed(firstBudget);
+    expect((await device.budgets()).single.id, asso);
+  });
+
+  test('deleting a closed budget leaves the one open where it is', () async {
+    final asso = await twoBudgets();
+    final open = budgets.open;
+    await budgets.deleteClosed(firstBudget);
+    expect(budgets.open, same(open));
+    expect(files.held.keys, [asso]);
+    expect((await launch()).open!.id, asso);
+
+    // Opened since it was confirmed.
+    await budgets.deleteClosed(asso);
+    expect(files.held.keys, [asso]);
+    expect((await device.budgets()).single.state, BudgetState.ready);
+  });
+
   test('deleting the only budget leads to a new setup', () async {
     await launch();
     await setUpAs('Foyer');

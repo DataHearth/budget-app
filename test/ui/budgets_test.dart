@@ -212,6 +212,61 @@ void main() {
     expect(await _held(tester), 1);
   });
 
+  testApp('the list renames and deletes a budget that is not open', _phone, (
+    tester,
+  ) async {
+    await _openList(tester);
+    await _createAsso(tester);
+    await _openList(tester);
+    await tapOn(
+      tester,
+      find.bySemanticsLabel(l10n.budgetsManageOne('Budget perso')),
+    );
+    await tester.enterText(find.byType(TextField), 'Maison');
+    await tapOn(tester, find.text(l10n.commonSave));
+    expect(find.text('Maison'), findsOneWidget);
+    expect(find.text('Budget perso'), findsNothing);
+
+    await tapOn(tester, find.bySemanticsLabel(l10n.budgetsManageOne('Maison')));
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetCta));
+    expect(find.text(l10n.settingsDeleteTitle('Maison')), findsOneWidget);
+    // Nothing goes until its name is typed.
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
+    expect(await _held(tester), 2);
+    await tester.enterText(find.byType(TextField).last, 'Maison');
+    await settle(tester);
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
+    expect(find.text('Maison'), findsNothing);
+    expect(find.text(l10n.budgetsOpen), findsOneWidget);
+    expect(await _held(tester), 1);
+  });
+
+  testApp('a computer manages the budget open from its menu', _desktop, (
+    tester,
+  ) async {
+    await tapOn(
+      tester,
+      find.bySemanticsLabel(l10n.settingsSwitchBudget('Budget perso')),
+    );
+    await tapOn(tester, find.text(l10n.budgetsManage));
+    await tapOn(
+      tester,
+      find.bySemanticsLabel(l10n.budgetsManageOne('Budget perso')),
+    );
+    await tester.enterText(find.byType(TextField).last, 'Maison');
+    await tapOn(tester, find.text(l10n.commonSave));
+    // In the list, and on the screen behind it.
+    expect(find.text('Maison'), findsWidgets);
+    expect(find.text('Budget perso'), findsNothing);
+
+    await tapOn(tester, find.bySemanticsLabel(l10n.budgetsManageOne('Maison')));
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetCta));
+    await tester.enterText(find.byType(TextField).last, 'Maison');
+    await settle(tester);
+    await tapOn(tester, find.text(l10n.settingsDeleteBudgetConfirm));
+    expect(find.text(l10n.onboardingCreateText), findsOneWidget);
+  }, platform: TargetPlatform.linux);
+
   testApp('a budget that does not open leaves the others open', _phone, (
     tester,
   ) async {

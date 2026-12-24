@@ -2165,7 +2165,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get budgetsChange => 'Changer de budget';
 
   @override
-  String get budgetsCard => 'Changer de budget ou en créer un';
+  String get budgetsCard => 'Ouvrir, créer, renommer ou supprimer';
+
+  @override
+  String get budgetsManage => 'Gérer les budgets';
+
+  @override
+  String budgetsManageOne(String name) {
+    return 'Gérer $name';
+  }
+
+  @override
+  String get budgetsRenameFailed =>
+      'Ce budget ne s’ouvre pas : son nom n’a pas changé.';
 
   @override
   String budgetsBroken(String name) {

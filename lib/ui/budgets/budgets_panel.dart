@@ -12,6 +12,7 @@ import '../icons.dart';
 import '../labels.dart';
 import '../panel.dart';
 import '../widgets.dart';
+import 'manage_budget.dart';
 
 /// A budget of this device as its list shows it.
 typedef BudgetEntry = ({String id, String name, bool open, String? closed});
@@ -84,6 +85,10 @@ class _BudgetList extends ConsumerWidget {
               onTap: b.open
                   ? () => Navigator.pop(context)
                   : () => unawaited(budgets.switchTo(b.id)),
+              // Not from a budget that does not open: its list only leads out.
+              onManage: withOpen
+                  ? () => showBudgetManager(context, id: b.id, name: b.name)
+                  : null,
             ),
         _BudgetRow(
           icon: PcIcons.plus,
@@ -108,6 +113,7 @@ class _BudgetRow extends StatelessWidget {
     required this.title,
     required this.text,
     required this.onTap,
+    this.onManage,
     this.selected = false,
   });
 
@@ -116,18 +122,18 @@ class _BudgetRow extends StatelessWidget {
   final String? text;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onManage;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Tappable(
+    final row = Tappable(
       onTap: onTap,
       selected: selected,
       radius: 0,
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
-        color: selected ? c.accentSoft : null,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: EdgeInsets.fromLTRB(20, 8, onManage == null ? 20 : 8, 8),
         child: Row(
           spacing: 14,
           children: [
@@ -154,6 +160,28 @@ class _BudgetRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+    return ColoredBox(
+      color: selected ? c.accentSoft : Colors.transparent,
+      child: Row(
+        children: [
+          Expanded(child: row),
+          if (onManage case final onManage?)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconAction(
+                icon: PcIcon(
+                  PcIcons.more,
+                  size: 24,
+                  stroke: 3,
+                  color: c.textSecondary,
+                ),
+                label: l10n.budgetsManageOne(title),
+                onTap: onManage,
+              ),
+            ),
+        ],
       ),
     );
   }

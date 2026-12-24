@@ -17,6 +17,7 @@ import '../budget/budget_math.dart';
 import '../budget/settings.dart';
 import '../core/month.dart';
 import '../data/database.dart';
+import '../import/bank_sync.dart';
 import 'accounts/accounts_screen.dart';
 import 'accounts/add_account.dart';
 import 'accounts/register_screen.dart';
@@ -171,10 +172,7 @@ class _AppShellState extends ConsumerState<AppShell>
     _backUp();
     _catchUp();
     _offerUpdate();
-    _bankTimer = Timer.periodic(
-      const Duration(minutes: 15),
-      (_) => _syncBanks(),
-    );
+    _bankTimer = Timer.periodic(bankCheckEvery, (_) => _syncBanks());
     // What the end of an exchange lets through, see [_catchUp].
     ref.listenManual(deviceSyncProvider.select((s) => s.running), (was, now) {
       if ((was ?? false) && !now && !_catchingUp) _writeOwn();

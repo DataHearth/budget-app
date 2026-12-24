@@ -847,7 +847,48 @@
   "bankStatusFailing": "En erreur",
   "bankStatusExpired": "Expirée",
   "bankManual": "Manuelle",
-  "bankEvery6h": "Toutes les 6 h",
+  "bankEveryMinutes": "Toutes les {count} min",
+  "@bankEveryMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankEveryHours": "{count, plural, =1{Toutes les heures} other{Toutes les {count} h}}",
+  "@bankEveryHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankEveryDays": "Tous les {count} jours",
+  "@bankEveryDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankEveryWeeks": "Toutes les {count} semaines",
+  "@bankEveryWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankUnitMinutes": "minutes",
+  "bankUnitHours": "heures",
+  "bankUnitDays": "jours",
+  "bankUnitWeeks": "semaines",
+  "bankFrequencyCustom": "Personnalisée",
+  "bankFrequencyOpen": "Tant que Pécule est ouvert, sinon dès sa prochaine ouverture.",
+  "bankFrequencyCount": "Intervalle",
+  "bankFrequencyUnit": "Unité",
+  "bankFrequencyInvalid": "Choisissez entre 15 minutes et un an.",
+  "bankFrequencyLimit": "Beaucoup de banques n’autorisent que 4 synchros automatiques par jour. Au-delà, elles les refusent un moment, et Pécule réessaie plus tard.",
   "bankFrance": "France",
   "bankBelgium": "Belgique",
   "bankGermany": "Allemagne",
@@ -902,8 +943,38 @@
   "@bankOther": {
     "description": "A type of bank account"
   },
-  "bankIn6Hours": "dans 6 heures",
-  "bankIn24Hours": "dans 24 heures",
+  "bankInMinutes": "dans {count} minutes",
+  "@bankInMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankInHours": "{count, plural, one{dans {count} heure} other{dans {count} heures}}",
+  "@bankInHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankInDays": "dans {count} jours",
+  "@bankInDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bankInWeeks": "{count, plural, one{dans {count} semaine} other{dans {count} semaines}}",
+  "@bankInWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bankRenewConsent": "Consentement à renouveler",
   "budgetAutoAssign": "Attribution automatique",
   "budgetAutoTool": "Attribution auto",

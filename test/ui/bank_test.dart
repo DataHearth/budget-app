@@ -280,7 +280,7 @@ void main() {
 
       // The frequencies share the width of their block equally.
       final centers = [
-        for (final f in BankFrequency.values)
+        for (final f in BankFrequency.presets)
           tester.getCenter(find.text(BankLabels.frequencyName(f))),
       ];
       expect(centers.map((c) => c.dy).toSet().length, 1);
@@ -315,6 +315,24 @@ void main() {
         find.text(BankLabels.frequencyName(BankFrequency.daily)),
       );
       expect((await load(tester)).bankConnections.single.frequency, 'daily');
+
+      await tapOn(tester, find.text(l10n.bankFrequencyCustom));
+      await tester.enterText(find.byType(TextField).last, '10');
+      await tapOn(tester, find.text(l10n.bankUnitMinutes));
+      expect(find.text(l10n.bankFrequencyLimit), findsNothing);
+      await tapOn(tester, find.text(l10n.commonSave));
+      expect(find.text(l10n.bankFrequencyInvalid), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '30');
+      await settle(tester);
+      expect(find.text(l10n.bankFrequencyLimit), findsOneWidget);
+      await tapOn(tester, find.text(l10n.commonSave));
+      expect((await load(tester)).bankConnections.single.frequency, 'every30m');
+      await tapOn(tester, find.text(l10n.bankEveryMinutes(30)));
+      await tester.enterText(find.byType(TextField).last, '1');
+      await tapOn(tester, find.text(l10n.bankUnitWeeks));
+      expect(find.text(l10n.bankFrequencyLimit), findsNothing);
+      await tapOn(tester, find.text(l10n.commonSave));
+      expect(find.text(l10n.commonEveryWeek), findsOneWidget);
 
       await tapOn(
         tester,

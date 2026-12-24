@@ -54,6 +54,42 @@ void main() {
       );
     });
 
+    test('an interval under an hour is not held back by the last success', () {
+      final now = DateTime(2026, 12, 20, 12);
+      bool due(Duration ago) => bankSyncDue(
+        frequency: const BankFrequency.every(30, BankUnit.minutes),
+        lastSuccess: now.subtract(ago),
+        lastAttempt: now.subtract(ago),
+        now: now,
+      );
+      expect(due(const Duration(minutes: 25)), isFalse);
+      expect(due(const Duration(minutes: 29, seconds: 59)), isTrue);
+    });
+
+    test('a frequency is kept by name, and an unknown one is every 6 h', () {
+      for (final (name, frequency) in const [
+        ('manual', BankFrequency.manual),
+        ('every6h', BankFrequency.every6h),
+        ('daily', BankFrequency.daily),
+        ('every30m', BankFrequency.every(30, BankUnit.minutes)),
+        ('every2h', BankFrequency.every(2, BankUnit.hours)),
+        ('every1w', BankFrequency.every(1, BankUnit.weeks)),
+      ]) {
+        expect(frequency.name, name);
+        expect(frequencyOf(name), frequency);
+      }
+      for (final name in [
+        null,
+        '',
+        'hourly',
+        'every0h',
+        'every5m',
+        'every99w',
+      ]) {
+        expect(frequencyOf(name), BankFrequency.every6h);
+      }
+    });
+
     test('a sync asks again for the week before the last one', () {
       final last = (success: DateTime(2026, 12, 20), since: '2026-12-01');
       expect(bankSyncFrom(since: '2026-12-01'), '2026-12-01');

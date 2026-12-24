@@ -78,6 +78,7 @@ void main() {
         'Type',
         'Version',
         'Version {version}',
+        'minutes',
         '{count} min',
       },
     );

@@ -2097,11 +2097,89 @@ abstract class AppLocalizations {
   /// **'Manuelle'**
   String get bankManual;
 
-  /// No description provided for @bankEvery6h.
+  /// No description provided for @bankEveryMinutes.
   ///
   /// In fr, this message translates to:
-  /// **'Toutes les 6 h'**
-  String get bankEvery6h;
+  /// **'Toutes les {count} min'**
+  String bankEveryMinutes(int count);
+
+  /// No description provided for @bankEveryHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Toutes les heures} other{Toutes les {count} h}}'**
+  String bankEveryHours(int count);
+
+  /// No description provided for @bankEveryDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les {count} jours'**
+  String bankEveryDays(int count);
+
+  /// No description provided for @bankEveryWeeks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les {count} semaines'**
+  String bankEveryWeeks(int count);
+
+  /// No description provided for @bankUnitMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'minutes'**
+  String get bankUnitMinutes;
+
+  /// No description provided for @bankUnitHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'heures'**
+  String get bankUnitHours;
+
+  /// No description provided for @bankUnitDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'jours'**
+  String get bankUnitDays;
+
+  /// No description provided for @bankUnitWeeks.
+  ///
+  /// In fr, this message translates to:
+  /// **'semaines'**
+  String get bankUnitWeeks;
+
+  /// No description provided for @bankFrequencyCustom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnalisée'**
+  String get bankFrequencyCustom;
+
+  /// No description provided for @bankFrequencyOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tant que Pécule est ouvert, sinon dès sa prochaine ouverture.'**
+  String get bankFrequencyOpen;
+
+  /// No description provided for @bankFrequencyCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intervalle'**
+  String get bankFrequencyCount;
+
+  /// No description provided for @bankFrequencyUnit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Unité'**
+  String get bankFrequencyUnit;
+
+  /// No description provided for @bankFrequencyInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez entre 15 minutes et un an.'**
+  String get bankFrequencyInvalid;
+
+  /// No description provided for @bankFrequencyLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Beaucoup de banques n’autorisent que 4 synchros automatiques par jour. Au-delà, elles les refusent un moment, et Pécule réessaie plus tard.'**
+  String get bankFrequencyLimit;
 
   /// No description provided for @bankFrance.
   ///
@@ -2241,17 +2319,29 @@ abstract class AppLocalizations {
   /// **'Autre'**
   String get bankOther;
 
-  /// No description provided for @bankIn6Hours.
+  /// No description provided for @bankInMinutes.
   ///
   /// In fr, this message translates to:
-  /// **'dans 6 heures'**
-  String get bankIn6Hours;
+  /// **'dans {count} minutes'**
+  String bankInMinutes(int count);
 
-  /// No description provided for @bankIn24Hours.
+  /// No description provided for @bankInHours.
   ///
   /// In fr, this message translates to:
-  /// **'dans 24 heures'**
-  String get bankIn24Hours;
+  /// **'{count, plural, one{dans {count} heure} other{dans {count} heures}}'**
+  String bankInHours(int count);
+
+  /// No description provided for @bankInDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'dans {count} jours'**
+  String bankInDays(int count);
+
+  /// No description provided for @bankInWeeks.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{dans {count} semaine} other{dans {count} semaines}}'**
+  String bankInWeeks(int count);
 
   /// No description provided for @bankRenewConsent.
   ///

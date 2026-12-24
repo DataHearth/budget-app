@@ -17,6 +17,7 @@ import '../transactions/day_picker.dart';
 import '../widgets.dart';
 import 'bank_app.dart';
 import 'bank_flow.dart';
+import 'bank_frequency.dart';
 import 'bank_widgets.dart';
 
 /// The bank connections, the application they go through, and what each
@@ -706,6 +707,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     };
     final balances = accountBalances(data);
     final frequency = frequencyOf(connection.frequency);
+    final custom = !BankFrequency.presets.contains(frequency);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1074,18 +1076,29 @@ class _BankScreenState extends ConsumerState<BankScreen> {
           spacing: 10,
           children: [
             BankHeading(l10n.commonFrequency, text: l10n.bankFrequencyText),
-            Segments<BankFrequency>(
+            Segments<BankFrequency?>(
               label: l10n.bankFrequencyGroup,
               options: [
-                for (final f in BankFrequency.values)
+                for (final f in BankFrequency.presets)
                   (f, BankLabels.frequencyName(f)),
+                (null, l10n.bankFrequencyCustom),
               ],
-              selected: frequency,
+              selected: custom ? null : frequency,
               fill: true,
-              onPick: (f) async =>
-                  (await ref.read(repositoryProvider.future))
-                      .setBankFrequency(connection, f),
+              onPick: (f) async => f == null
+                  ? showBankFrequency(context, connection)
+                  : (await ref.read(repositoryProvider.future))
+                        .setBankFrequency(connection, f),
             ),
+            if (custom)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextAction(
+                  label: BankLabels.frequencyName(frequency),
+                  icon: PcIcons.edit,
+                  onTap: () => showBankFrequency(context, connection),
+                ),
+              ),
           ],
         ),
         Align(

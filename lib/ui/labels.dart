@@ -893,10 +893,21 @@ abstract final class BankLabels {
   static String synced(DateTime? last, DateTime now) =>
       last == null ? l10n.bankNeverSynced : l10n.bankSynced(ago(last, now));
 
-  static String frequencyName(BankFrequency f) => switch (f) {
-    BankFrequency.manual => l10n.bankManual,
-    BankFrequency.every6h => l10n.bankEvery6h,
-    BankFrequency.daily => l10n.commonEveryDay,
+  static String frequencyName(BankFrequency f) => switch (f.unit) {
+    _ when f == BankFrequency.manual => l10n.bankManual,
+    BankUnit.minutes => l10n.bankEveryMinutes(f.count),
+    BankUnit.hours => l10n.bankEveryHours(f.count),
+    BankUnit.days when f.count == 1 => l10n.commonEveryDay,
+    BankUnit.days => l10n.bankEveryDays(f.count),
+    BankUnit.weeks when f.count == 1 => l10n.commonEveryWeek,
+    BankUnit.weeks => l10n.bankEveryWeeks(f.count),
+  };
+
+  static String unit(BankUnit unit) => switch (unit) {
+    BankUnit.minutes => l10n.bankUnitMinutes,
+    BankUnit.hours => l10n.bankUnitHours,
+    BankUnit.days => l10n.bankUnitDays,
+    BankUnit.weeks => l10n.bankUnitWeeks,
   };
 
   static List<(String, String)> get countries => [
@@ -934,10 +945,13 @@ abstract final class BankLabels {
     _ => l10n.bankOther,
   };
 
-  static String nextIn(BankFrequency f) => switch (f) {
-    BankFrequency.manual => l10n.bankManual,
-    BankFrequency.every6h => l10n.bankIn6Hours,
-    BankFrequency.daily => l10n.bankIn24Hours,
+  static String nextIn(BankFrequency f) => switch (f.unit) {
+    _ when f == BankFrequency.manual => l10n.bankManual,
+    BankUnit.minutes => l10n.bankInMinutes(f.count),
+    BankUnit.hours => l10n.bankInHours(f.count),
+    BankUnit.days when f.count == 1 => l10n.bankInHours(24),
+    BankUnit.days => l10n.bankInDays(f.count),
+    BankUnit.weeks => l10n.bankInWeeks(f.count),
   };
 
   static String settingsDesc(

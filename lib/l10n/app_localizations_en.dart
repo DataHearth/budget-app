@@ -1305,7 +1305,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankManual => 'Manual';
 
   @override
-  String get bankEvery6h => 'Every 6 h';
+  String bankEveryMinutes(int count) {
+    return 'Every $count min';
+  }
+
+  @override
+  String bankEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count h',
+      one: 'Every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bankEveryDays(int count) {
+    return 'Every $count days';
+  }
+
+  @override
+  String bankEveryWeeks(int count) {
+    return 'Every $count weeks';
+  }
+
+  @override
+  String get bankUnitMinutes => 'minutes';
+
+  @override
+  String get bankUnitHours => 'hours';
+
+  @override
+  String get bankUnitDays => 'days';
+
+  @override
+  String get bankUnitWeeks => 'weeks';
+
+  @override
+  String get bankFrequencyCustom => 'Custom';
+
+  @override
+  String get bankFrequencyOpen =>
+      'While Pécule is open, otherwise the next time it opens.';
+
+  @override
+  String get bankFrequencyCount => 'Interval';
+
+  @override
+  String get bankFrequencyUnit => 'Unit';
+
+  @override
+  String get bankFrequencyInvalid => 'Choose between 15 minutes and a year.';
+
+  @override
+  String get bankFrequencyLimit =>
+      'Many banks only allow 4 automatic syncs a day. Past that, they refuse them for a while, and Pécule tries again later.';
 
   @override
   String get bankFrance => 'France';
@@ -1390,10 +1445,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankOther => 'Other';
 
   @override
-  String get bankIn6Hours => 'in 6 hours';
+  String bankInMinutes(int count) {
+    return 'in $count minutes';
+  }
 
   @override
-  String get bankIn24Hours => 'in 24 hours';
+  String bankInHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'in $count hours',
+      one: 'in $count hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bankInDays(int count) {
+    return 'in $count days';
+  }
+
+  @override
+  String bankInWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'in $count weeks',
+      one: 'in $count week',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get bankRenewConsent => 'Consent to renew';

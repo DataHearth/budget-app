@@ -89,7 +89,7 @@ const _phoneScreens = [
   ['More', 'Budget perso', 'New budget'],
   ['More', 'Budget perso', 'Manage Budget perso', 'Delete…'],
   ['More', 'Bank sync', 'Enable Banking application'],
-  ['More', 'Bank sync', 'Banque Populaire'],
+  ['More', 'Bank sync', 'Banque Populaire', 'Custom'],
   ['More', 'Budget'],
   ['More', 'Devices and sync', 'Add'],
   ['More', 'Language and formats'],

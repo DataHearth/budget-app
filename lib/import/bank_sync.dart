@@ -5,21 +5,81 @@ import '../data/database.dart';
 import 'bank_api.dart';
 import 'rsa.dart';
 
-/// How often a connection is synced without being asked.
-enum BankFrequency {
-  manual(null),
-  every6h(Duration(hours: 6)),
-  daily(Duration(days: 1));
+/// What the interval between two syncs is counted in.
+enum BankUnit {
+  minutes('m', Duration(minutes: 1)),
+  hours('h', Duration(hours: 1)),
+  days('d', Duration(days: 1)),
+  weeks('w', Duration(days: 7));
 
-  const BankFrequency(this.interval);
+  const BankUnit(this.code, this.length);
 
-  final Duration? interval;
+  final String code;
+  final Duration length;
 }
 
-BankFrequency frequencyOf(String? name) => BankFrequency.values.firstWhere(
-  (f) => f.name == name,
-  orElse: () => BankFrequency.every6h,
-);
+/// How often a connection is synced without being asked.
+class BankFrequency {
+  const BankFrequency.every(this.count, this.unit);
+
+  static const manual = BankFrequency.every(0, BankUnit.hours);
+  static const every6h = BankFrequency.every(6, BankUnit.hours);
+  static const daily = BankFrequency.every(1, BankUnit.days);
+
+  /// Offered as they are; any other is the user's own.
+  static const presets = [manual, every6h, daily];
+
+  static const shortest = Duration(minutes: 15);
+  static const longest = Duration(days: 365);
+
+  final int count;
+  final BankUnit unit;
+
+  /// Null when only the user starts a sync.
+  Duration? get interval => count == 0 ? null : unit.length * count;
+
+  bool get valid => switch (interval) {
+    null => false,
+    final interval => interval >= shortest && interval <= longest,
+  };
+
+  /// What the database keeps. Versions of the app that only know the presets
+  /// read any other name as [every6h].
+  String get name => this == manual
+      ? 'manual'
+      : this == daily
+      ? 'daily'
+      : 'every$count${unit.code}';
+
+  @override
+  bool operator ==(Object other) =>
+      other is BankFrequency && other.count == count && other.unit == unit;
+
+  @override
+  int get hashCode => Object.hash(count, unit);
+}
+
+final _everyName = RegExp(r'^every(\d{1,6})([mhdw])$');
+
+BankFrequency frequencyOf(String? name) {
+  if (name == BankFrequency.manual.name) return BankFrequency.manual;
+  if (name == BankFrequency.daily.name) return BankFrequency.daily;
+  final match = _everyName.firstMatch(name ?? '');
+  if (match == null) return BankFrequency.every6h;
+  final read = BankFrequency.every(
+    int.parse(match[1]!),
+    BankUnit.values.firstWhere((u) => u.code == match[2]),
+  );
+  return read.valid ? read : BankFrequency.every6h;
+}
+
+/// Below this, a day holds more syncs than the four that many banks allow
+/// when their customer is not there to ask, as the FAQ of Enable Banking has
+/// it.
+const bankSafeInterval = Duration(hours: 6);
+
+/// How often an open app looks for connections that are due.
+const bankCheckEvery = Duration(minutes: 5);
 
 /// How long after a failed attempt the automatic sync tries again.
 const bankRetryAfter = Duration(hours: 1);
@@ -34,10 +94,14 @@ bool bankSyncDue({
 }) {
   final interval = frequency.interval;
   if (interval == null) return false;
-  if (lastAttempt != null && now.difference(lastAttempt) < bankRetryAfter) {
-    return false;
-  }
-  return lastSuccess == null || now.difference(lastSuccess) >= interval;
+  final failed =
+      lastAttempt != null &&
+      (lastSuccess == null || lastAttempt.isAfter(lastSuccess));
+  if (failed && now.difference(lastAttempt) < bankRetryAfter) return false;
+  // A sync is recorded a moment after the check that started it: held to the
+  // exact interval, the next one would always miss its check by that moment.
+  return lastSuccess == null ||
+      now.difference(lastSuccess) >= interval - bankCheckEvery ~/ 2;
 }
 
 /// Lines a bank books late can still arrive dated before the last sync:

@@ -17,6 +17,7 @@ import 'package:pecule/sync/pairing.dart';
 import 'package:pecule/ui/budgets/broken_device.dart';
 import 'package:pecule/ui/settings/lock.dart';
 import 'package:pecule/ui/widgets.dart';
+import 'package:pecule/ui/onboarding/start_file.dart';
 import 'package:pecule/ui/ynab/ynab_screen.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/updates.dart';
@@ -136,22 +137,9 @@ const _desktopScreens = [
 
 const _setUpScreens = [
   ['Create a budget on this device', 'Continue', 'Continue', 'Later'],
-  [
-    'Create a budget on this device',
-    'Continue',
-    'Import from another budgeting app',
-    'Import a YNAB budget',
-    'Direct access, with a token',
-  ],
-  [
-    'Create a budget on this device',
-    'Continue',
-    'Import from another budgeting app',
-    'Import a YNAB budget',
-    'Choose the archive exported from YNAB',
-    'Read the content',
-    'Continue',
-  ],
+  ['Import from YNAB', 'Direct access, with a token'],
+  ['Import from YNAB', 'Choose the archive exported from YNAB'],
+  ['Import a file', 'Read the content', 'Continue'],
   ['Join a device that already has the budget', 'Address'],
 ];
 
@@ -298,11 +286,12 @@ void _sweep(
         ),
         bankApiProvider.overrideWithValue((_) => FakeBankApi()),
         linkOpenerProvider.overrideWithValue((_) async => true),
-        ynabFilesPickerProvider.overrideWithValue(
-          () async => [
-            (name: _ynab, bytes: File('$_ynabDir/$_ynab').readAsBytesSync()),
-          ],
-        ),
+        for (final picker in [ynabFilesPickerProvider, startFilePickerProvider])
+          picker.overrideWithValue(
+            () async => [
+              (name: _ynab, bytes: File('$_ynabDir/$_ynab').readAsBytesSync()),
+            ],
+          ),
       ],
       (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = textScale;

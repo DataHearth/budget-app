@@ -3233,11 +3233,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingCreateText =>
-      'Your first device. You start from scratch or from an import.';
+      'Your first device. You start from scratch.';
 
   @override
-  String get onboardingCreateAnotherText =>
-      'You start from scratch or from an import.';
+  String get onboardingCreateAnotherText => 'You start from scratch.';
 
   @override
   String get onboardingJoin => 'Join a device that already has the budget';
@@ -3267,14 +3266,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose your payday if you think from one paycheck to the next.';
 
   @override
-  String get onboardingStartTitle => 'Where to start?';
+  String get onboardingYnab => 'Import from YNAB';
 
   @override
-  String get onboardingScratch => 'Start from scratch';
+  String get onboardingYnabText => 'With an access token or its export file.';
 
   @override
-  String get onboardingScratchText =>
-      'A few groups to begin with, to rename as you like.';
+  String get onboardingFileText =>
+      'A Pécule backup, a YNAB export or a statement from your bank.';
+
+  @override
+  String get onboardingFileTypes => 'Budgets and statements';
+
+  @override
+  String get onboardingFileUnknown =>
+      'Pécule does not recognize this file. Give a Pécule backup, a YNAB export, or a CSV, OFX, QFX or QIF bank statement.';
+
+  @override
+  String get onboardingGroupsTitle => 'Your first groups';
+
+  @override
+  String get onboardingGroupsText =>
+      'Your categories will go in them. Rename them as you like.';
 
   @override
   String onboardingRemoveGroup(String group) {
@@ -3283,30 +3296,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingRestoreGroups => 'Put them all back';
-
-  @override
-  String get onboardingImport => 'Import from another budgeting app';
-
-  @override
-  String get onboardingImportText =>
-      'Categories, accounts, assignments and history come along.';
-
-  @override
-  String get onboardingImportOther =>
-      'Another app? Create the budget, then import its transactions as CSV from the Accounts screen.';
-
-  @override
-  String get onboardingRestore => 'Restore a Pécule backup';
-
-  @override
-  String get onboardingRestoreText =>
-      'Pick up exactly where a backup copy left off.';
-
-  @override
-  String get onboardingPickBackup => 'Choose a backup file';
-
-  @override
-  String get onboardingPickOther => 'Choose another file';
 
   @override
   String onboardingBackupHolds(int accounts, int categories) {
@@ -3324,10 +3313,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0, $_temp1';
   }
-
-  @override
-  String get onboardingBackupWins =>
-      'The backup’s name, currency and formats replace those of the previous step.';
 
   @override
   String get onboardingBankTitle => 'Get your transactions';
@@ -7533,10 +7518,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ynabFromImportText =>
       'Import the whole budget at once rather than one account at a time.';
-
-  @override
-  String get ynabFromSetupText =>
-      'With its export file or an access token. Balances are checked before the import.';
 
   @override
   String get ynabStepCheck => 'Check';

@@ -86,6 +86,7 @@ class AppShell extends ConsumerStatefulWidget {
     this.destination,
     this.section,
     this.importing = false,
+    this.statement,
     this.connectBank = false,
   });
 
@@ -95,6 +96,9 @@ class AppShell extends ConsumerStatefulWidget {
 
   /// Opens on the import of a bank file, over [destination].
   final bool importing;
+
+  /// The bank file to import, already picked: opens on it.
+  final PickedStatement? statement;
 
   /// Opens bank sync on the connection of a new bank.
   final bool connectBank;
@@ -140,7 +144,10 @@ class _AppShellState extends ConsumerState<AppShell>
   String? _importInto;
 
   /// Set while a bank file is being imported, over whatever was shown.
-  late bool _importing = widget.importing;
+  late bool _importing = widget.importing || widget.statement != null;
+
+  /// The file that import starts with, until another one is asked for.
+  late PickedStatement? _statement = widget.statement;
 
   /// The category opened over the budget, which keeps its place beneath.
   String? _category;
@@ -359,6 +366,7 @@ class _AppShellState extends ConsumerState<AppShell>
   void _import([String? accountId]) => setState(() {
     _assigning = null;
     _importing = true;
+    _statement = null;
     _importInto = accountId ?? _account;
   });
 
@@ -465,6 +473,7 @@ class _AppShellState extends ConsumerState<AppShell>
         wide: wide,
         desktop: desktop,
         accountId: _importInto,
+        file: _statement,
         onExit: () => setState(() => _importing = false),
         onOpenReview: _openReview,
         onOpenBudget: () => _go(Destination.budget),

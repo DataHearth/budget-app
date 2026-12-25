@@ -14,6 +14,7 @@ import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/import/import_screen.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
+import 'package:pecule/ui/onboarding/start_file.dart';
 import 'package:pecule/ui/ynab/ynab_screen.dart';
 
 import 'harness.dart';
@@ -432,16 +433,14 @@ void main() {
     (tester) async {
       await tapOn(tester, find.text(l10n.onboardingCreate));
       await tapOn(tester, find.text('1,234.56'));
-      await tapOn(tester, find.text(l10n.commonContinue));
-      expect(find.text(l10n.commonYnabBudget), findsNothing);
-      await tapOn(tester, find.text(l10n.onboardingImport));
-      await tapOn(tester, find.text(l10n.commonYnabBudget));
+      await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
+      await tapOn(tester, find.text(l10n.onboardingYnab));
       expect(find.text(l10n.ynabTitle), findsOneWidget);
       expect(find.text(l10n.commonMore), findsNothing);
       await tapOn(tester, find.bySemanticsLabel(l10n.ynabExit));
-      expect(find.text(l10n.onboardingStartTitle), findsWidgets);
+      expect(find.text(l10n.onboardingCreate), findsOneWidget);
 
-      await tapOn(tester, find.text(l10n.commonYnabBudget));
+      await tapOn(tester, find.text(l10n.onboardingYnab));
       await tapOn(tester, find.text(l10n.ynabPickFile));
       await tapOn(tester, _button(l10n.ynabReadContent));
       await tapOn(tester, _button(l10n.commonContinue));
@@ -457,24 +456,22 @@ void main() {
   );
 
   testApp(
-    'leaving the takeover once done opens the budget taken over',
+    'an export picked on a new device is ready to be read',
     _phone,
     seed: false,
     overrides: [
-      _files(['$_eur.zip']),
+      startFilePickerProvider.overrideWithValue(
+        () async => [_picked('$_eur.zip')],
+      ),
     ],
     (tester) async {
-      await tapOn(tester, find.text(l10n.onboardingCreate));
-      await tapOn(tester, find.text(l10n.commonContinue));
-      await tapOn(tester, find.text(l10n.onboardingImport));
-      await tapOn(tester, find.text(l10n.commonYnabBudget));
-      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, find.text(l10n.commonImportFile));
       await tapOn(tester, _button(l10n.ynabReadContent));
       await tapOn(tester, _button(l10n.commonContinue));
       await tapOn(tester, _button(l10n.ynabTakeOver));
       await tapOn(tester, find.bySemanticsLabel(l10n.ynabExit));
 
-      expect(find.text(l10n.onboardingStartTitle), findsNothing);
+      expect(find.text(l10n.onboardingCreate), findsNothing);
       expect(find.text(l10n.commonMore), findsOneWidget);
       expect(find.text('Courses'), findsWidgets);
     },

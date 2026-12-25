@@ -4,10 +4,13 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/budgets.dart';
+import 'package:pecule/app/providers.dart';
 import 'package:pecule/app/sealed_backup.dart';
+import 'package:pecule/budget/budget_math.dart' show BudgetData;
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
@@ -20,7 +23,8 @@ import 'package:pecule/main.dart';
 import 'package:pecule/ui/icons.dart';
 import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
-import 'package:pecule/ui/settings/settings_screen.dart';
+import 'package:pecule/ui/import/import_screen.dart' show PickedStatement;
+import 'package:pecule/ui/onboarding/start_file.dart';
 
 import '../demo_seed.dart';
 import '../app/budget_files.dart';
@@ -62,8 +66,8 @@ bool _enabled(WidgetTester tester, String label) =>
         .onTap !=
     null;
 
-/// What the file dialog hands back when a backup is asked for.
-PickedFile? _picked;
+/// What the file dialog hands back.
+List<PickedStatement> _picked = const [];
 
 void main() {
   testApp(
@@ -101,7 +105,7 @@ void main() {
 
       await tapOn(tester, find.text(l10n.commonContinue));
       expect(find.text('3 sur 5'), findsOneWidget);
-      expect(find.text(l10n.onboardingStartTitle), findsWidgets);
+      expect(find.text(l10n.onboardingGroupsTitle), findsWidgets);
       await tapOn(tester, find.bySemanticsLabel('Retirer Loisirs'));
       expect(find.text('Loisirs'), findsNothing);
 
@@ -169,7 +173,7 @@ void main() {
     await tester.enterText(_field(l10n.onboardingNameHint), 'Gardé');
     await tapOn(tester, find.text('Autre jour'));
     await tapOn(tester, find.text(l10n.commonContinue));
-    await tapOn(tester, find.text(l10n.onboardingRestore));
+    await tapOn(tester, find.bySemanticsLabel('Retirer Loisirs'));
     await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
     expect(find.text('2 sur 5'), findsOneWidget);
     expect(_field('Gardé'), findsOneWidget);
@@ -177,8 +181,8 @@ void main() {
 
     await tapOn(tester, find.text(l10n.commonContinue));
     // The choice made is still the one picked.
-    expect(find.text(l10n.onboardingPickBackup), findsOneWidget);
-    expect(_enabled(tester, l10n.commonContinue), isFalse);
+    expect(find.text('Quotidien'), findsOneWidget);
+    expect(find.text('Loisirs'), findsNothing);
 
     // The system's back button goes back a step too, down to the first.
     await tester.binding.handlePopRoute();
@@ -226,33 +230,15 @@ void main() {
     'a backup brings the budget it holds',
     _phone,
     (tester) async {
-      await tapOn(tester, find.text(l10n.onboardingCreate));
-      await tapOn(tester, find.text(l10n.commonContinue));
-      await tapOn(tester, find.text(l10n.onboardingRestore));
-      expect(_enabled(tester, l10n.commonContinue), isFalse);
-      await tapOn(tester, find.text(l10n.commonContinue));
-      expect(find.text('3 sur 5'), findsOneWidget);
-
-      _picked = (name: 'x.json', bytes: Uint8List.fromList([1, 2]));
-      await tapOn(tester, find.text(l10n.onboardingPickBackup));
-      expect(find.text(l10n.settingsRestoreBad), findsOneWidget);
-      expect(_enabled(tester, l10n.commonContinue), isFalse);
-
-      // JSON, but from something else.
-      _picked = (
-        name: 'autre.json',
-        bytes: Uint8List.fromList(utf8.encode('{"tables": {}}')),
-      );
-      await tapOn(tester, find.text(l10n.onboardingPickBackup));
-      expect(find.text(l10n.settingsRestoreBad), findsOneWidget);
-      expect(find.textContaining('autre.json'), findsNothing);
-      expect(_enabled(tester, l10n.commonContinue), isFalse);
+      Future<void> pick() => tapOn(tester, find.text(l10n.commonImportFile));
 
       late final Uint8List sealed;
-      _picked = await tester.runAsync(() async {
+      late final BudgetData held;
+      final plain = (await tester.runAsync(() async {
         final db = AppDatabase(NativeDatabase.memory());
         final repo = BudgetRepository(db, await Journal.open(db));
         await seedDemoBudget(repo);
+        held = await repo.load();
         final bytes = utf8.encode(jsonEncode(await repo.snapshot()));
         final key = await BackupKey.derive('correct', {
           'salt': 'c2Vs',
@@ -262,44 +248,48 @@ void main() {
         });
         sealed = utf8.encode(await sealBackup(utf8.decode(bytes), key));
         await db.close();
-        return (
-          name: 'pecule-2026-12-19.json',
-          bytes: Uint8List.fromList(bytes),
-        );
-      });
-      await tapOn(tester, find.text(l10n.onboardingPickBackup));
-      expect(find.text(l10n.settingsRestoreBad), findsNothing);
-      expect(find.textContaining('pecule-2026-12-19.json · '), findsOneWidget);
-      expect(find.text(l10n.onboardingBackupWins), findsOneWidget);
-      expect(_enabled(tester, l10n.commonContinue), isTrue);
+        return Uint8List.fromList(bytes);
+      }))!;
 
-      _picked = (name: 'chiffree.json', bytes: sealed);
-      await tapOn(tester, find.text(l10n.onboardingPickOther));
+      // Cut short.
+      _picked = [(name: 'x.json', bytes: plain.sublist(0, 400))];
+      await pick();
+      expect(find.text(l10n.settingsRestoreDamaged), findsOneWidget);
+
+      // Nothing is written before the restore is confirmed.
+      _picked = [(name: 'pecule.json', bytes: plain)];
+      await pick();
+      expect(find.text(l10n.settingsRestoreDamaged), findsNothing);
+      expect(find.text(l10n.settingsRestoreTitle('pecule.json')), findsOne);
+      expect(
+        find.text(
+          l10n.onboardingBackupHolds(
+            held.accounts.length,
+            held.categories.length,
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.text(l10n.commonCancel));
+      expect(find.text(l10n.onboardingCreate), findsOneWidget);
+
+      _picked = [(name: 'chiffree.json', bytes: sealed)];
+      await pick();
       expect(find.text(l10n.settingsRestoreSealedText), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, 'faux');
       await tapOn(tester, find.text(l10n.settingsRestoreOpen));
       expect(find.text(l10n.settingsWrongPassword), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, 'correct');
       await tapOn(tester, find.text(l10n.settingsRestoreOpen));
-      expect(find.textContaining('chiffree.json · '), findsOneWidget);
-      expect(_enabled(tester, l10n.commonContinue), isTrue);
+      await tapOn(tester, find.text(l10n.commonRestore));
 
-      await tapOn(tester, find.text(l10n.commonContinue));
-      await tapOn(tester, find.text(l10n.commonLater));
+      expect(find.text('2 sur 2'), findsOneWidget);
       expect(find.text(l10n.onboardingDoneTitle), findsOneWidget);
       expect(
-        find.text(
-          (
-            l10n.onboardingAssign,
-            l10n.onboardingAssignText(formatCents(18400)),
-          ).$2,
-        ),
+        find.text(l10n.onboardingAssignText(formatCents(18400))),
         findsOneWidget,
       );
-      expect(
-        find.text((l10n.onboardingReview, l10n.onboardingReviewText).$1),
-        findsOneWidget,
-      );
+      expect(find.text(l10n.onboardingReview), findsOneWidget);
 
       await tapOn(tester, find.text(l10n.onboardingOpen));
       expect(find.text('Loyer'), findsOneWidget);
@@ -307,7 +297,46 @@ void main() {
       expect(find.text('Budget perso'), findsOneWidget);
     },
     seed: false,
-    overrides: [backupPickerProvider.overrideWithValue(() async => _picked)],
+    overrides: [startFilePickerProvider.overrideWithValue(() async => _picked)],
+  );
+
+  testApp(
+    'a bank statement starts a budget and waits for its account',
+    _phone,
+    (tester) async {
+      _picked = [
+        (name: 'photo.jpg', bytes: Uint8List.fromList([0xFF, 0xD8, 0, 1])),
+      ];
+      await tapOn(tester, find.text(l10n.commonImportFile));
+      expect(find.text(l10n.onboardingFileUnknown), findsOneWidget);
+
+      _picked = const [];
+      await tapOn(tester, find.text(l10n.commonImportFile));
+      expect(find.text(l10n.onboardingFileUnknown), findsOneWidget);
+
+      _picked = [
+        (
+          name: 'releve.csv',
+          bytes: utf8.encode('Date;Libellé;Montant\n05/12/2026;Pain;-1,20\n'),
+        ),
+      ];
+      await tapOn(tester, find.text(l10n.commonImportFile));
+      expect(find.text(l10n.importNoAccount), findsOneWidget);
+      final repo = await ProviderScope.containerOf(
+        tester.element(find.text(l10n.importNoAccount)),
+      ).read(repositoryProvider.future);
+      await tester.runAsync(() => repo.createAccount('Courant', kind: 'cash'));
+      await settle(tester);
+      // The file is still there, once an account can take it.
+      expect(find.text(l10n.importNoAccount), findsNothing);
+      expect(find.textContaining('releve.csv'), findsOneWidget);
+      expect(_enabled(tester, l10n.commonContinue), isTrue);
+
+      await tapOn(tester, find.text(l10n.commonBudget));
+      expect(find.text('CHARGES FIXES'), findsOneWidget);
+    },
+    seed: false,
+    overrides: [startFilePickerProvider.overrideWithValue(() async => _picked)],
   );
 
   testApp('the bank step leads to bank sync', _phone, (tester) async {

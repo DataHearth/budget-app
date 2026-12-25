@@ -228,6 +228,7 @@ class _HomeState extends ConsumerState<_Home> {
             destination: _opening?.destination,
             section: _opening?.section,
             importing: _opening?.importing ?? false,
+            statement: _opening?.statement,
             connectBank: _opening?.connectBank ?? false,
           );
   }

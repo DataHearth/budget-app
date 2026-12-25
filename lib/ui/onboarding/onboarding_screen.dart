@@ -14,18 +14,18 @@ import '../../sync/pairing.dart';
 import '../../theme/pecule_theme.dart';
 import '../flow.dart';
 import '../icons.dart';
+import '../import/import_screen.dart' show PickedStatement;
 import '../labels.dart';
 import '../panel.dart';
 import '../settings/backup_password.dart';
-import '../settings/settings_screen.dart'
-    show SettingsSection, backupPickerProvider;
+import '../settings/settings_screen.dart' show SettingsSection;
 import '../settings/settings_widgets.dart';
 import '../shell.dart' show Destination;
 import '../sync/qr_reader.dart';
 import '../widgets.dart';
-import '../ynab/ynab_entry.dart';
 import '../ynab/ynab_screen.dart';
 import 'join_step.dart';
+import 'start_file.dart';
 
 enum _Step { welcome, join, budget, start, bank, done }
 
@@ -41,7 +41,8 @@ const _creating = [
 /// The steps of a device that joins one which already holds the budget.
 const _joining = [_Step.welcome, _Step.join, _Step.done];
 
-enum _Start { scratch, import, restore }
+/// The steps of a budget that comes back from a backup.
+const _restoring = [_Step.welcome, _Step.done];
 
 /// Where the app opens once set up, when not on its start screen.
 class SetupOpening {
@@ -49,6 +50,7 @@ class SetupOpening {
     this.destination,
     this.section,
     this.importing = false,
+    this.statement,
     this.connectBank = false,
   });
 
@@ -58,14 +60,14 @@ class SetupOpening {
   /// On the import of a bank file.
   final bool importing;
 
+  /// The bank file to import, already picked.
+  final PickedStatement? statement;
+
   /// On the connection of a new bank.
   final bool connectBank;
 }
 
 typedef SetupDone = void Function(SetupOpening opening);
-
-/// A backup file picked to start from.
-typedef _Backup = ({String file, Map<String, Object?> content, String holds});
 
 /// The number formats in the order the setup offers them.
 const _numberStyles = [
@@ -75,8 +77,8 @@ const _numberStyles = [
 ];
 
 /// First launch: settles the budget's name and formats, then starts it from
-/// a few groups, from a YNAB budget or from a backup, and points at where
-/// its transactions will come from. Or receives it from another device.
+/// a few groups and points at where its transactions will come from. Or takes
+/// it from YNAB, from a file or from another device.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({
     super.key,
@@ -112,10 +114,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   var _monthKind = MonthStartKind.first;
   var _monthDay = 25;
 
-  var _start = _Start.scratch;
   final _removed = <String>{};
-  _Backup? _backup;
-  BackupProblem? _backupProblem;
+
+  /// The budget came back from a backup.
+  var _restored = false;
+
+  /// Why the budget cannot start from the file picked, as told to the user.
+  String? _fileProblem;
 
   final _form = JoinForm();
 
@@ -124,8 +129,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   late final DeviceSync _sync = ref.read(deviceSyncProvider.notifier);
 
-  /// Set while a YNAB budget is taken over instead.
-  var _ynab = false;
+  /// Set while a YNAB budget is taken over instead, to the files of its
+  /// export when they were already picked.
+  List<PickedStatement>? _ynab;
   var _busy = false;
 
   @override
@@ -145,11 +151,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _go(_Step step) => setState(() {
     _forward = step.index > _step.index;
+    _fileProblem = null;
     _step = step;
   });
 
-  List<_Step> get _steps =>
-      _step == _Step.join || _joined != null ? _joining : _creating;
+  List<_Step> get _steps => _step == _Step.join || _joined != null
+      ? _joining
+      : _restored
+      ? _restoring
+      : _creating;
 
   bool get _canBack => switch (_step) {
     _Step.welcome => widget.onLeave != null,
@@ -223,16 +233,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     };
   }
 
-  /// Creates the budget as chosen. A restored backup brings its own
+  /// Creates the budget as chosen, or from [backup], which brings its own
   /// settings.
-  Future<void> _create() async {
+  Future<void> _create(Map<String, Object?>? backup) async {
     final repo = await ref.read(repositoryProvider.future);
     // A join given up at the very moment it was accepted leaves this device
     // paired: a second budget would mix with the one of the other device.
     if (!await repo.needsSetup()) return;
-    final backup = _backup;
-    if (_start == _Start.restore && backup != null) {
-      await repo.restore(backup.content);
+    if (backup != null) {
+      await repo.restore(backup);
       await repo.finishSetup(const []);
     } else {
       await repo.finishSetup([
@@ -242,11 +251,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  Future<void> _finish(SetupOpening? opening) async {
+  Future<void> _finish(
+    SetupOpening? opening, {
+    Map<String, Object?>? backup,
+  }) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await _create();
+      await _create(backup);
+      _restored = backup != null;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -258,33 +271,51 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  Future<void> _pickBackup() async {
-    final picked = await ref.read(backupPickerProvider)();
-    if (picked == null || !mounted) return;
+  /// Opens the file picked with whatever reads it.
+  Future<void> _importFile() async {
+    if (_busy) return;
+    final files = await ref.read(startFilePickerProvider)();
+    if (files.isEmpty || !mounted) return;
+    setState(() => _fileProblem = null);
+    switch (recognize(files)) {
+      case StartFromBackup(:final file):
+        await _restore(file);
+      case StartFromYnab(:final files):
+        setState(() => _ynab = files);
+      case StartFromStatement(:final file):
+        await _finish(
+          SetupOpening(destination: Destination.accounts, statement: file),
+        );
+      case StartFromNothing(:final backup):
+        setState(
+          () => _fileProblem = backup == null
+              ? l10n.onboardingFileUnknown
+              : Prefs.backupProblem(backup),
+        );
+    }
+  }
+
+  Future<void> _restore(PickedStatement file) async {
     try {
-      final content = await openBackup(context, picked.bytes);
+      final content = await openBackup(context, file.bytes);
       if (content == null || !mounted) return;
       final tables = content['tables']! as Map;
       int live(String table) => (tables[table] as List? ?? const [])
           .whereType<Map>()
           .where((r) => r['deleted'] != true && r['deleted'] != 1)
           .length;
-      setState(() {
-        _backupProblem = null;
-        _backup = (
-          file: picked.name,
-          content: content,
-          holds: l10n.onboardingBackupHolds(
-            live('accounts'),
-            live('categories'),
-          ),
-        );
-      });
+      final sure = await askPanel(
+        context,
+        title: l10n.settingsRestoreTitle(file.name),
+        text: l10n.onboardingBackupHolds(live('accounts'), live('categories')),
+        confirm: l10n.commonRestore,
+      );
+      if (!sure || !mounted) return;
+      await _finish(null, backup: content);
     } on BackupException catch (e) {
-      setState(() {
-        _backupProblem = e.problem;
-        _backup = null;
-      });
+      if (mounted) {
+        setState(() => _fileProblem = Prefs.backupProblem(e.problem));
+      }
     }
   }
 
@@ -306,7 +337,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!await repo.needsSetup()) {
       return _afterYnab(const SetupOpening(destination: Destination.budget));
     }
-    if (mounted) setState(() => _ynab = false);
+    if (mounted) setState(() => _ynab = null);
   }
 
   @override
@@ -321,8 +352,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final apple =
         platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
 
-    if (_ynab) {
+    if (_ynab case final files?) {
       return YnabScreen(
+        files: files,
         wide: !phone,
         setup: true,
         onExit: _leaveYnab,
@@ -358,9 +390,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
       _Step.start => PrimaryButton(
         label: l10n.commonContinue,
-        onTap: _start == _Start.restore && _backup == null
-            ? null
-            : () => _go(_Step.bank),
+        onTap: () => _go(_Step.bank),
       ),
       _Step.bank => SecondaryButton(
         label: l10n.commonLater,
@@ -441,12 +471,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: switch (_step) {
                 _Step.welcome => _Welcome(
                   first: widget.onLeave == null,
+                  problem: _fileProblem,
+                  busy: _busy,
                   onCreate: () => _go(_Step.budget),
+                  onYnab: () => setState(() {
+                    _fileProblem = null;
+                    _ynab = const [];
+                  }),
+                  onFile: _importFile,
                   onJoin: _openJoin,
                 ),
                 _Step.join => JoinStep(_form, erasing: _busy),
                 _Step.budget => _budget(context),
-                _Step.start => _startChoice(context),
+                _Step.start => _groups(),
                 _Step.bank => _Bank(
                   busy: _busy,
                   onConnect: () => _finish(
@@ -671,102 +708,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _startChoice(BuildContext context) {
-    final c = context.colors;
-    final hint = TextStyle(fontSize: 12.5, height: 1.4, color: c.textTertiary);
-    void pick(_Start start) => setState(() => _start = start);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 18,
-      children: [
-        StepTitle(l10n.onboardingStartTitle),
-        Semantics(
-          container: true,
-          label: l10n.onboardingStartTitle,
-          explicitChildNodes: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: [
-              _Choice(
-                title: l10n.onboardingScratch,
-                text: l10n.onboardingScratchText,
-                selected: _start == _Start.scratch,
-                onPick: () => pick(_Start.scratch),
-                child: _Groups(
-                  removed: _removed,
-                  onRemove: (g) => setState(() => _removed.add(g)),
-                  onRestore: () => setState(_removed.clear),
-                ),
-              ),
-              _Choice(
-                title: l10n.onboardingImport,
-                text: l10n.onboardingImportText,
-                selected: _start == _Start.import,
-                onPick: () => pick(_Start.import),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 12,
-                  children: [
-                    YnabEntry(
-                      title: l10n.commonYnabBudget,
-                      text: l10n.ynabFromSetupText,
-                      onTap: () => setState(() => _ynab = true),
-                    ),
-                    Text(l10n.onboardingImportOther, style: hint),
-                  ],
-                ),
-              ),
-              _Choice(
-                title: l10n.onboardingRestore,
-                text: l10n.onboardingRestoreText,
-                selected: _start == _Start.restore,
-                onPick: () => pick(_Start.restore),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 10,
-                  children: [
-                    _DashedButton(
-                      label: _backup == null
-                          ? l10n.onboardingPickBackup
-                          : l10n.onboardingPickOther,
-                      onTap: _pickBackup,
-                    ),
-                    if (_backup case final backup?) ...[
-                      Semantics(
-                        liveRegion: true,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 8,
-                          children: [
-                            PcIcon(PcIcons.check, size: 16, color: c.ok),
-                            Expanded(
-                              child: Text(
-                                '${backup.file} · ${backup.holds}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  height: 1.4,
-                                  fontWeight: FontWeight.w500,
-                                  color: c.text,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Text(l10n.onboardingBackupWins, style: hint),
-                    ],
-                    if (_backupProblem case final problem?)
-                      WarnNote(Prefs.backupProblem(problem)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _groups() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 18,
+    children: [
+      StepTitle(l10n.onboardingGroupsTitle, text: l10n.onboardingGroupsText),
+      _Groups(
+        removed: _removed,
+        onRemove: (g) => setState(() => _removed.add(g)),
+        onRestore: () => setState(_removed.clear),
+      ),
+    ],
+  );
 }
 
 List<BoxShadow> _cardShadow(Brightness brightness) =>
@@ -885,13 +838,25 @@ class _Labeled extends StatelessWidget {
 class _Welcome extends StatelessWidget {
   const _Welcome({
     required this.first,
+    required this.problem,
+    required this.busy,
     required this.onCreate,
+    required this.onYnab,
+    required this.onFile,
     required this.onJoin,
   });
 
   /// The device holds no budget yet.
   final bool first;
+
+  /// What is wrong with the file picked.
+  final String? problem;
+
+  /// The budget is being written from that file.
+  final bool busy;
   final VoidCallback onCreate;
+  final VoidCallback onYnab;
+  final VoidCallback onFile;
   final VoidCallback onJoin;
 
   @override
@@ -944,15 +909,28 @@ class _Welcome extends StatelessWidget {
                     ? l10n.onboardingCreateText
                     : l10n.onboardingCreateAnotherText,
                 lead: true,
-                onTap: onCreate,
+                onTap: busy ? null : onCreate,
               ),
+              _WayIn(
+                icon: PcIcons.download,
+                title: l10n.onboardingYnab,
+                text: l10n.onboardingYnabText,
+                onTap: busy ? null : onYnab,
+              ),
+              _WayIn(
+                icon: PcIcons.note,
+                title: l10n.commonImportFile,
+                text: l10n.onboardingFileText,
+                onTap: busy ? null : onFile,
+              ),
+              if (problem case final problem?) WarnNote(problem),
               _WayIn(
                 icon: PcIcons.devices,
                 title: l10n.onboardingJoin,
                 text: (canReadQrCodes
                     ? l10n.onboardingJoinCamera
                     : l10n.onboardingJoinAddress),
-                onTap: onJoin,
+                onTap: busy ? null : onJoin,
               ),
             ],
           ),
@@ -982,7 +960,7 @@ class _Welcome extends StatelessWidget {
   }
 }
 
-/// One of the two ways in, on the first step.
+/// One of the ways in, on the first step.
 class _WayIn extends StatelessWidget {
   const _WayIn({
     required this.icon,
@@ -995,7 +973,7 @@ class _WayIn extends StatelessWidget {
   final String icon;
   final String title;
   final String text;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   /// The usual one, in the full accent.
   final bool lead;
@@ -1057,129 +1035,6 @@ class _WayIn extends StatelessWidget {
             PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// One of the exclusive ways to start, which unfolds what it needs once
-/// picked.
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.title,
-    required this.text,
-    required this.selected,
-    required this.onPick,
-    required this.child,
-  });
-
-  final String title;
-  final String text;
-  final bool selected;
-  final VoidCallback onPick;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final m = context.metrics;
-    final radius = BorderRadius.circular(m.radiusLarge);
-    const duration = Duration(milliseconds: 200);
-    return AnimatedContainer(
-      duration: duration,
-      decoration: BoxDecoration(
-        color: selected ? c.accentSoft : c.background,
-        borderRadius: radius,
-      ),
-      // Over the content, so that the thicker line of the chosen card does
-      // not shift what it holds.
-      foregroundDecoration: BoxDecoration(
-        border: Border.all(
-          color: selected ? c.accent : c.line,
-          width: selected ? 1.5 : 1,
-        ),
-        borderRadius: radius,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            inMutuallyExclusiveGroup: true,
-            checked: selected,
-            child: Tappable(
-              onTap: onPick,
-              radius: m.radiusLarge,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 64),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    AnimatedContainer(
-                      duration: duration,
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: selected ? c.accent : c.textTertiary,
-                          width: 2,
-                        ),
-                      ),
-                      child: AnimatedScale(
-                        duration: duration,
-                        curve: peculeCurve,
-                        scale: selected ? 1 : 0,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: c.accent,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 2,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            text,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: c.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Fold(
-            open: selected,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-              child: child,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1262,79 +1117,6 @@ class _Groups extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The button that asks for a file, drawn as a place to drop one.
-class _DashedButton extends StatelessWidget {
-  const _DashedButton({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final m = context.metrics;
-    return CustomPaint(
-      foregroundPainter: _Dashes(color: c.textTertiary, radius: m.radius),
-      child: Material(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(m.radius),
-        child: Tappable(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              spacing: 12,
-              children: [
-                PcIcon(PcIcons.download, size: 24, color: c.accentText),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Dashes extends CustomPainter {
-  const _Dashes({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final outline = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(0.5),
-          Radius.circular(radius),
-        ),
-      );
-    for (final metric in outline.computeMetrics()) {
-      for (var d = 0.0; d < metric.length; d += 7) {
-        canvas.drawPath(metric.extractPath(d, d + 4), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dashes old) => old.color != color || old.radius != radius;
 }
 
 class _Bank extends StatelessWidget {

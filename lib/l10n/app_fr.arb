@@ -2544,8 +2544,8 @@
   "onboardingIntro": "Votre budget vit sur vos appareils. Pas de compte à créer, pas de serveur : ils se synchronisent entre eux, en Wi-Fi.",
   "onboardingWays": "Comment commencer",
   "onboardingCreate": "Créer un budget sur cet appareil",
-  "onboardingCreateText": "Votre premier appareil. Vous partez de zéro ou d’un import.",
-  "onboardingCreateAnotherText": "Vous partez de zéro ou d’un import.",
+  "onboardingCreateText": "Votre premier appareil. Vous partez de zéro.",
+  "onboardingCreateAnotherText": "Vous partez de zéro.",
   "onboardingJoin": "Rejoindre un appareil qui a déjà le budget",
   "onboardingPrivate": "Rien ne quitte vos appareils : la synchro passe par votre réseau local et reste chiffrée de bout en bout.",
   "onboardingBudgetTitle": "Votre budget",
@@ -2554,9 +2554,13 @@
   "onboardingCurrencyLabel": "Devise du budget",
   "onboardingSample": "Les montants s’afficheront ainsi : ",
   "onboardingMonthStartHint": "Choisissez votre jour de paie si vous raisonnez d’une paie à l’autre.",
-  "onboardingStartTitle": "Par où commencer ?",
-  "onboardingScratch": "Partir de zéro",
-  "onboardingScratchText": "Quelques groupes de départ, à renommer à votre goût.",
+  "onboardingYnab": "Importer depuis YNAB",
+  "onboardingYnabText": "Avec un jeton d’accès ou son fichier d’export.",
+  "onboardingFileText": "Sauvegarde Pécule, export YNAB ou relevé de votre banque.",
+  "onboardingFileTypes": "Budgets et relevés",
+  "onboardingFileUnknown": "Pécule ne reconnaît pas ce fichier. Donnez une sauvegarde Pécule, un export YNAB, ou un relevé bancaire CSV, OFX, QFX ou QIF.",
+  "onboardingGroupsTitle": "Vos groupes de départ",
+  "onboardingGroupsText": "Vos catégories s’y rangeront. Tout se renomme à votre goût.",
   "onboardingRemoveGroup": "Retirer {group}",
   "@onboardingRemoveGroup": {
     "placeholders": {
@@ -2566,13 +2570,6 @@
     }
   },
   "onboardingRestoreGroups": "Tout remettre",
-  "onboardingImport": "Importer depuis une autre application de budget",
-  "onboardingImportText": "Catégories, comptes, attributions et historique suivent.",
-  "onboardingImportOther": "Une autre application ? Créez le budget, puis importez ses opérations en CSV depuis l’écran Comptes.",
-  "onboardingRestore": "Restaurer une sauvegarde Pécule",
-  "onboardingRestoreText": "Reprendre exactement là où une copie de secours s’est arrêtée.",
-  "onboardingPickBackup": "Choisir un fichier de sauvegarde",
-  "onboardingPickOther": "Choisir un autre fichier",
   "onboardingBackupHolds": "{accounts, plural, one{{accounts} compte} other{{accounts} comptes}}, {categories, plural, one{{categories} catégorie} other{{categories} catégories}}",
   "@onboardingBackupHolds": {
     "placeholders": {
@@ -2584,7 +2581,6 @@
       }
     }
   },
-  "onboardingBackupWins": "Le nom, la devise et les formats de la sauvegarde remplacent ceux de l’étape précédente.",
   "onboardingBankTitle": "Récupérer vos opérations",
   "onboardingBankText": "Vous validez chaque ligne bancaire avant qu’elle n’entre dans le budget.",
   "onboardingConnectText": "Automatique et en lecture seule, via Enable Banking.",
@@ -5634,7 +5630,6 @@
   "ynabFailed": "La reprise n’a pas pu être enregistrée. Rien n’a été modifié.",
   "ynabFromImport": "Vous venez de YNAB ?",
   "ynabFromImportText": "Reprenez tout le budget d’un coup plutôt qu’un compte à la fois.",
-  "ynabFromSetupText": "Avec son fichier d’export ou un jeton d’accès. Les soldes sont vérifiés avant la reprise.",
   "ynabStepCheck": "Vérification",
   "ynabStepSourceLong": "Choisir la source",
   "ynabStepContentLong": "Comptes et catégories",

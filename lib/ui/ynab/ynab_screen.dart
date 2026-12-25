@@ -77,12 +77,16 @@ class YnabScreen extends ConsumerStatefulWidget {
     this.onOpenBank,
     this.onOpenDevices,
     this.setup = false,
+    this.files = const [],
   });
 
   final bool wide;
 
   /// Opened from the first-launch setup: no navigation around it.
   final bool setup;
+
+  /// The files of an export, when they were already picked.
+  final List<PickedStatement> files;
   final VoidCallback onExit;
   final VoidCallback onOpenBudget;
   final VoidCallback? onOpenBank;
@@ -119,6 +123,12 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
   _Done? _done;
 
   ({YnabPlan plan, YnabChoices choices, BudgetData data})? _preview;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.files.isNotEmpty) _read(widget.files);
+  }
 
   @override
   void dispose() {
@@ -165,23 +175,25 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
   Future<void> _pick() async {
     final files = await ref.read(ynabFilesPickerProvider)();
     if (files.isEmpty || !mounted) return;
-    setState(() {
-      _files = files;
-      _fileProblem = null;
-      _filePlan = null;
-      try {
-        _filePlan = readYnabExport([
-          for (final f in files) (name: f.name, bytes: f.bytes),
-        ]);
-      } on YnabFileException catch (e) {
-        _fileProblem = switch (e.problem) {
-          YnabFileProblem.notYnab => l10n.ynabNotYnab,
-          YnabFileProblem.noRegister => l10n.ynabNoRegister,
-          YnabFileProblem.noPlan => l10n.ynabNoPlan,
-          YnabFileProblem.badArchive => l10n.ynabBadArchive,
-        };
-      }
-    });
+    setState(() => _read(files));
+  }
+
+  void _read(List<PickedStatement> files) {
+    _files = files;
+    _fileProblem = null;
+    _filePlan = null;
+    try {
+      _filePlan = readYnabExport([
+        for (final f in files) (name: f.name, bytes: f.bytes),
+      ]);
+    } on YnabFileException catch (e) {
+      _fileProblem = switch (e.problem) {
+        YnabFileProblem.notYnab => l10n.ynabNotYnab,
+        YnabFileProblem.noRegister => l10n.ynabNoRegister,
+        YnabFileProblem.noPlan => l10n.ynabNoPlan,
+        YnabFileProblem.badArchive => l10n.ynabBadArchive,
+      };
+    }
   }
 
   void _dropFiles() => setState(() {

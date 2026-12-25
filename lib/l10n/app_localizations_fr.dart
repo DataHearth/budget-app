@@ -3244,11 +3244,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingCreateText =>
-      'Votre premier appareil. Vous partez de zéro ou d’un import.';
+      'Votre premier appareil. Vous partez de zéro.';
 
   @override
-  String get onboardingCreateAnotherText =>
-      'Vous partez de zéro ou d’un import.';
+  String get onboardingCreateAnotherText => 'Vous partez de zéro.';
 
   @override
   String get onboardingJoin => 'Rejoindre un appareil qui a déjà le budget';
@@ -3278,14 +3277,29 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisissez votre jour de paie si vous raisonnez d’une paie à l’autre.';
 
   @override
-  String get onboardingStartTitle => 'Par où commencer ?';
+  String get onboardingYnab => 'Importer depuis YNAB';
 
   @override
-  String get onboardingScratch => 'Partir de zéro';
+  String get onboardingYnabText =>
+      'Avec un jeton d’accès ou son fichier d’export.';
 
   @override
-  String get onboardingScratchText =>
-      'Quelques groupes de départ, à renommer à votre goût.';
+  String get onboardingFileText =>
+      'Sauvegarde Pécule, export YNAB ou relevé de votre banque.';
+
+  @override
+  String get onboardingFileTypes => 'Budgets et relevés';
+
+  @override
+  String get onboardingFileUnknown =>
+      'Pécule ne reconnaît pas ce fichier. Donnez une sauvegarde Pécule, un export YNAB, ou un relevé bancaire CSV, OFX, QFX ou QIF.';
+
+  @override
+  String get onboardingGroupsTitle => 'Vos groupes de départ';
+
+  @override
+  String get onboardingGroupsText =>
+      'Vos catégories s’y rangeront. Tout se renomme à votre goût.';
 
   @override
   String onboardingRemoveGroup(String group) {
@@ -3294,31 +3308,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingRestoreGroups => 'Tout remettre';
-
-  @override
-  String get onboardingImport =>
-      'Importer depuis une autre application de budget';
-
-  @override
-  String get onboardingImportText =>
-      'Catégories, comptes, attributions et historique suivent.';
-
-  @override
-  String get onboardingImportOther =>
-      'Une autre application ? Créez le budget, puis importez ses opérations en CSV depuis l’écran Comptes.';
-
-  @override
-  String get onboardingRestore => 'Restaurer une sauvegarde Pécule';
-
-  @override
-  String get onboardingRestoreText =>
-      'Reprendre exactement là où une copie de secours s’est arrêtée.';
-
-  @override
-  String get onboardingPickBackup => 'Choisir un fichier de sauvegarde';
-
-  @override
-  String get onboardingPickOther => 'Choisir un autre fichier';
 
   @override
   String onboardingBackupHolds(int accounts, int categories) {
@@ -3336,10 +3325,6 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0, $_temp1';
   }
-
-  @override
-  String get onboardingBackupWins =>
-      'Le nom, la devise et les formats de la sauvegarde remplacent ceux de l’étape précédente.';
 
   @override
   String get onboardingBankTitle => 'Récupérer vos opérations';
@@ -7579,10 +7564,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get ynabFromImportText =>
       'Reprenez tout le budget d’un coup plutôt qu’un compte à la fois.';
-
-  @override
-  String get ynabFromSetupText =>
-      'Avec son fichier d’export ou un jeton d’accès. Les soldes sont vérifiés avant la reprise.';
 
   @override
   String get ynabStepCheck => 'Vérification';

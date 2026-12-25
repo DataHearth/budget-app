@@ -543,7 +543,7 @@ class ImportFileStep extends StatelessWidget {
             ],
           ),
         ),
-        if (onOpenYnab case final open?) YnabEntry.fromImport(onTap: open),
+        if (onOpenYnab case final open?) YnabEntry(onTap: open),
       ],
     );
   }

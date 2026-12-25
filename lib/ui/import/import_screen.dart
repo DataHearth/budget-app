@@ -72,6 +72,7 @@ class ImportScreen extends ConsumerStatefulWidget {
     required this.onOpenReview,
     required this.onOpenBudget,
     required this.onOpenAccount,
+    this.file,
     this.onOpenYnab,
     this.onConnectBank,
   });
@@ -84,6 +85,9 @@ class ImportScreen extends ConsumerStatefulWidget {
 
   /// The account the import was opened from, picked to start with.
   final String? accountId;
+
+  /// The file to start with, when it was already picked.
+  final PickedStatement? file;
   final VoidCallback onExit;
   final VoidCallback onOpenReview;
   final VoidCallback onOpenBudget;
@@ -126,6 +130,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   final _scroll = ScrollController(keepScrollOffset: false);
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.file case final file?) _read(file);
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
@@ -147,14 +157,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     _Step.done,
   ];
 
-  void _open(PickedStatement file) {
-    setState(() {
-      _file = file;
-      _fileProblem = null;
-      _format = formatOfFile(file.name) ?? _format;
-      _encoding = detectEncoding(file.bytes);
-      _decode();
-    });
+  void _open(PickedStatement file) => setState(() => _read(file));
+
+  void _read(PickedStatement file) {
+    _file = file;
+    _fileProblem = null;
+    _format = formatOfFile(file.name) ?? _format;
+    _encoding = detectEncoding(file.bytes);
+    _decode();
   }
 
   Future<void> _browse() async {

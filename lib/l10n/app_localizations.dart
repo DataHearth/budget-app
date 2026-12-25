@@ -4890,13 +4890,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingCreateText.
   ///
   /// In fr, this message translates to:
-  /// **'Votre premier appareil. Vous partez de zéro ou d’un import.'**
+  /// **'Votre premier appareil. Vous partez de zéro.'**
   String get onboardingCreateText;
 
   /// No description provided for @onboardingCreateAnotherText.
   ///
   /// In fr, this message translates to:
-  /// **'Vous partez de zéro ou d’un import.'**
+  /// **'Vous partez de zéro.'**
   String get onboardingCreateAnotherText;
 
   /// No description provided for @onboardingJoin.
@@ -4947,23 +4947,47 @@ abstract class AppLocalizations {
   /// **'Choisissez votre jour de paie si vous raisonnez d’une paie à l’autre.'**
   String get onboardingMonthStartHint;
 
-  /// No description provided for @onboardingStartTitle.
+  /// No description provided for @onboardingYnab.
   ///
   /// In fr, this message translates to:
-  /// **'Par où commencer ?'**
-  String get onboardingStartTitle;
+  /// **'Importer depuis YNAB'**
+  String get onboardingYnab;
 
-  /// No description provided for @onboardingScratch.
+  /// No description provided for @onboardingYnabText.
   ///
   /// In fr, this message translates to:
-  /// **'Partir de zéro'**
-  String get onboardingScratch;
+  /// **'Avec un jeton d’accès ou son fichier d’export.'**
+  String get onboardingYnabText;
 
-  /// No description provided for @onboardingScratchText.
+  /// No description provided for @onboardingFileText.
   ///
   /// In fr, this message translates to:
-  /// **'Quelques groupes de départ, à renommer à votre goût.'**
-  String get onboardingScratchText;
+  /// **'Sauvegarde Pécule, export YNAB ou relevé de votre banque.'**
+  String get onboardingFileText;
+
+  /// No description provided for @onboardingFileTypes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Budgets et relevés'**
+  String get onboardingFileTypes;
+
+  /// No description provided for @onboardingFileUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pécule ne reconnaît pas ce fichier. Donnez une sauvegarde Pécule, un export YNAB, ou un relevé bancaire CSV, OFX, QFX ou QIF.'**
+  String get onboardingFileUnknown;
+
+  /// No description provided for @onboardingGroupsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos groupes de départ'**
+  String get onboardingGroupsTitle;
+
+  /// No description provided for @onboardingGroupsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos catégories s’y rangeront. Tout se renomme à votre goût.'**
+  String get onboardingGroupsText;
 
   /// No description provided for @onboardingRemoveGroup.
   ///
@@ -4977,59 +5001,11 @@ abstract class AppLocalizations {
   /// **'Tout remettre'**
   String get onboardingRestoreGroups;
 
-  /// No description provided for @onboardingImport.
-  ///
-  /// In fr, this message translates to:
-  /// **'Importer depuis une autre application de budget'**
-  String get onboardingImport;
-
-  /// No description provided for @onboardingImportText.
-  ///
-  /// In fr, this message translates to:
-  /// **'Catégories, comptes, attributions et historique suivent.'**
-  String get onboardingImportText;
-
-  /// No description provided for @onboardingImportOther.
-  ///
-  /// In fr, this message translates to:
-  /// **'Une autre application ? Créez le budget, puis importez ses opérations en CSV depuis l’écran Comptes.'**
-  String get onboardingImportOther;
-
-  /// No description provided for @onboardingRestore.
-  ///
-  /// In fr, this message translates to:
-  /// **'Restaurer une sauvegarde Pécule'**
-  String get onboardingRestore;
-
-  /// No description provided for @onboardingRestoreText.
-  ///
-  /// In fr, this message translates to:
-  /// **'Reprendre exactement là où une copie de secours s’est arrêtée.'**
-  String get onboardingRestoreText;
-
-  /// No description provided for @onboardingPickBackup.
-  ///
-  /// In fr, this message translates to:
-  /// **'Choisir un fichier de sauvegarde'**
-  String get onboardingPickBackup;
-
-  /// No description provided for @onboardingPickOther.
-  ///
-  /// In fr, this message translates to:
-  /// **'Choisir un autre fichier'**
-  String get onboardingPickOther;
-
   /// No description provided for @onboardingBackupHolds.
   ///
   /// In fr, this message translates to:
   /// **'{accounts, plural, one{{accounts} compte} other{{accounts} comptes}}, {categories, plural, one{{categories} catégorie} other{{categories} catégories}}'**
   String onboardingBackupHolds(int accounts, int categories);
-
-  /// No description provided for @onboardingBackupWins.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le nom, la devise et les formats de la sauvegarde remplacent ceux de l’étape précédente.'**
-  String get onboardingBackupWins;
 
   /// No description provided for @onboardingBankTitle.
   ///
@@ -11393,12 +11369,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Reprenez tout le budget d’un coup plutôt qu’un compte à la fois.'**
   String get ynabFromImportText;
-
-  /// No description provided for @ynabFromSetupText.
-  ///
-  /// In fr, this message translates to:
-  /// **'Avec son fichier d’export ou un jeton d’accès. Les soldes sont vérifiés avant la reprise.'**
-  String get ynabFromSetupText;
 
   /// No description provided for @ynabStepCheck.
   ///

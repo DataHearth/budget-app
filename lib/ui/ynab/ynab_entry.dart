@@ -5,22 +5,11 @@ import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../widgets.dart';
 
-/// The way into the takeover of a YNAB budget from another screen.
+/// The way into the takeover of a YNAB budget, offered where a bank file is
+/// imported one account at a time.
 class YnabEntry extends StatelessWidget {
-  const YnabEntry({
-    super.key,
-    required this.title,
-    required this.text,
-    required this.onTap,
-  });
+  const YnabEntry({super.key, required this.onTap});
 
-  /// Offered where a bank file is imported, one account at a time.
-  YnabEntry.fromImport({super.key, required this.onTap})
-    : title = l10n.ynabFromImport,
-      text = l10n.ynabFromImportText;
-
-  final String title;
-  final String text;
   final VoidCallback onTap;
 
   @override
@@ -48,14 +37,14 @@ class YnabEntry extends StatelessWidget {
                 spacing: 1,
                 children: [
                   Text(
-                    title,
+                    l10n.ynabFromImport,
                     style: const TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
-                    text,
+                    l10n.ynabFromImportText,
                     style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,

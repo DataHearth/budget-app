@@ -1513,6 +1513,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'La banque n’a pas donné les opérations demandées. Choisissez une date de début plus récente, puis réessayez.';
 
   @override
+  String get bankHistoryLoading => 'Lecture de l’historique…';
+
+  @override
+  String bankHistorySince(String day) {
+    return 'Opérations disponibles depuis le $day';
+  }
+
+  @override
+  String get bankHistoryNone => 'Aucune opération disponible';
+
+  @override
   String get bankCard => 'Carte';
 
   @override

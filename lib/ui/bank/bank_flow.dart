@@ -13,6 +13,7 @@ import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../import/bank_api.dart';
 import '../../import/bank_sync.dart';
+import '../../import/statement.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/accounts_screen.dart' show accountType;
@@ -72,6 +73,13 @@ class _BankFlowState extends ConsumerState<BankFlow> {
 
   BankSession? _session;
   var _plans = <BankLinkPlan>[];
+
+  /// The transactions each account of the session gives, by uid: null for one
+  /// that could not be read.
+  var _histories = <String, Future<List<StatementLine>?>>{};
+
+  /// What came of [_histories] so far.
+  final _known = <String, List<StatementLine>?>{};
 
   /// The accounts of the session, by uid, whose destination the user chose.
   final _chosen = <String>{};
@@ -202,6 +210,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
           setState(() {
             _session = session;
             _chosen.clear();
+            _known.clear();
             _plans = [
               for (final account in session.accounts)
                 () {
@@ -231,6 +240,10 @@ class _BankFlowState extends ConsumerState<BankFlow> {
             _stopWaiting();
             _step = _Step.map;
           });
+          _histories = {
+            for (final account in session.accounts)
+              account.uid: _loadHistory(api, session, account),
+          };
           for (final account in session.accounts) {
             _loadBalance(api, account);
           }
@@ -281,6 +294,42 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     );
   }
 
+  Future<List<StatementLine>?> _loadHistory(
+    BankApi api,
+    BankSession session,
+    RemoteAccount account,
+  ) async {
+    List<StatementLine>? lines;
+    try {
+      lines = await api.history(account.uid);
+    } on BankApiException {
+      lines = null;
+    }
+    if (mounted && identical(_session, session)) {
+      setState(() => _known[account.uid] = lines);
+    }
+    return lines;
+  }
+
+  /// The day of the oldest transaction the bank gives of an account; null
+  /// while it is not known, or when it gives none.
+  String? _oldest(String uid) => (_known[uid] ?? const <StatementLine>[])
+      .map((l) => l.date)
+      .nonNulls
+      .fold(
+        null,
+        (first, d) => first == null || d.compareTo(first) < 0 ? d : first,
+      );
+
+  String? _historyText(String uid) {
+    if (!_known.containsKey(uid)) return l10n.bankHistoryLoading;
+    if (_known[uid] == null) return null;
+    return switch (_oldest(uid)) {
+      final day? => l10n.bankHistorySince(dayMonthYear(parseDay(day))),
+      null => l10n.bankHistoryNone,
+    };
+  }
+
   Future<void> _loadBalance(BankApi api, RemoteAccount account) async {
     int? balance;
     try {
@@ -300,14 +349,22 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   }
 
   Future<void> _connect() => _run((api) async {
-    final (_, entry) = await ref
-        .read(bankSyncProvider)
-        .connect(
-          bank: _bank!,
-          session: _session!,
-          plans: _plans,
-          connectionId: widget.renew?.id,
-        );
+    final sync = ref.read(bankSyncProvider);
+    final plans = _plans;
+    // One still being read is waited for rather than asked for again: banks
+    // allow few calls.
+    final history = {
+      for (final p in plans)
+        if (p.target is! SkipAccount)
+          p.account.uid: ?await _histories[p.account.uid],
+    };
+    final (_, entry) = await sync.connect(
+      bank: _bank!,
+      session: _session!,
+      plans: plans,
+      connectionId: widget.renew?.id,
+      history: history,
+    );
     if (mounted) {
       setState(() {
         _result = entry;
@@ -383,8 +440,12 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   }
 
   void _pickSince(BankLinkPlan plan) {
+    final oldest = _oldest(plan.account.uid);
     showDayPicker(
       context,
+      first: oldest == null
+          ? null
+          : parseDay(oldest.compareTo(plan.since) < 0 ? oldest : plan.since),
       selected: parseDay(plan.since),
       today: ref.read(todayProvider),
       onPick: (day) => setState(() {
@@ -967,6 +1028,11 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                 ].join(' · '),
                 style: TextStyle(fontSize: 12, color: c.textTertiary).amount,
               ),
+              if (_historyText(plan.account.uid) case final text?)
+                Text(
+                  text,
+                  style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                ),
               _TargetRow(
                 children: [
                   SelectBox(

@@ -78,6 +78,9 @@ class FakeBankApi implements BankApi {
   /// When set, every request fails so.
   BankProblem? fail;
 
+  /// When set, only the whole history of an account fails so.
+  BankProblem? historyFail;
+
   final calls = <String>[];
   String? lastState;
   DateTime? lastValidUntil;
@@ -148,6 +151,13 @@ class FakeBankApi implements BankApi {
       for (final l in lines[accountUid] ?? const <StatementLine>[])
         if (l.date == null || l.date!.compareTo(from) >= 0) l,
     ];
+  }
+
+  @override
+  Future<List<StatementLine>> history(String accountUid) async {
+    _check('history $accountUid');
+    if (historyFail case final problem?) throw BankApiException(problem);
+    return lines[accountUid] ?? const [];
   }
 
   @override

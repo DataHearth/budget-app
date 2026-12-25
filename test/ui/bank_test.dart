@@ -490,6 +490,70 @@ void main() {
   );
 
   testApp(
+    'each account says how far back the bank goes, and is read once',
+    _phone,
+    (tester) async {
+      await openBank(tester);
+      await tapOn(tester, find.text(l10n.bankAddBank).first);
+      await tapOn(tester, find.text('Banque Populaire'));
+      await tapOn(tester, find.text(l10n.commonContinue));
+      await tapOn(tester, find.text('Continuer vers Banque Populaire'));
+      await tester.enterText(
+        find.byType(TextField),
+        '$testRedirect?code=code-ok&state=${api.lastState}',
+      );
+      await tapOn(tester, find.text(l10n.bankFinished));
+      expect(
+        find.text(l10n.bankHistorySince(dayMonthYear(parseDay('2026-10-14')))),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.bankHistoryNone), findsOneWidget);
+
+      // The calendar stops at that day.
+      await tapOn(
+        tester,
+        find.bySemanticsLabel(
+          l10n.bankSinceOf(
+            'Compte courant',
+            dayMonthYear(parseDay('2026-12-01')),
+          ),
+        ),
+      );
+      final back = find.bySemanticsLabel(l10n.commonPreviousMonth);
+      await tapOn(tester, back);
+      await tapOn(tester, back);
+      await tapOn(tester, back);
+      expect(find.bySemanticsLabel('14 octobre 2026'), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel('13 octobre 2026'));
+      expect(find.bySemanticsLabel('14 octobre 2026'), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel('15 octobre 2026'));
+
+      await tapOn(tester, find.text(l10n.bankConnectAccounts(2)));
+      expect(find.text(l10n.bankAdded(1)), findsWidgets);
+      expect(api.calls.where((c) => c.startsWith('transactions')), isEmpty);
+      final data = await load(tester);
+      expect(
+        [
+          for (final t in data.transactions)
+            if (t.bankLabel == 'VIEUX' || t.bankLabel == 'RECENT') t.bankLabel,
+        ],
+        ['RECENT'],
+      );
+    },
+    prepare: (r) async {
+      repo = r;
+      await r.saveBankApp(testBankApp);
+      api.lines = {
+        'uid-courant': [
+          _line('2026-11-20', -77701, 'RECENT'),
+          _line('2026-10-14', -77702, 'VIEUX'),
+        ],
+      };
+    },
+    overrides: overrides(),
+  );
+
+  testApp(
     'transactions the bank does not give are not blamed on the code',
     _phone,
     (tester) async {
@@ -503,6 +567,9 @@ void main() {
         '$testRedirect?code=code-ok&state=${api.lastState}',
       );
       await tapOn(tester, find.text(l10n.bankFinished));
+      // A history that cannot be read says nothing.
+      expect(find.text(l10n.bankHistoryLoading), findsNothing);
+      expect(find.text(l10n.bankHistoryNone), findsNothing);
       api.fail = BankProblem.rejected;
       await tapOn(tester, find.text(l10n.bankConnectAccounts(2)));
       expect(find.text(l10n.bankMapRejected), findsOneWidget);
@@ -516,6 +583,7 @@ void main() {
     prepare: (r) async {
       repo = r;
       await r.saveBankApp(testBankApp);
+      api.historyFail = BankProblem.unreachable;
     },
     overrides: overrides(),
   );

@@ -312,9 +312,13 @@ class EnableBankingApi implements BankApi {
     }
   }
 
+  @override
+  Future<List<StatementLine>> history(String accountUid) =>
+      _transactions(accountUid, null, longest: true);
+
   Future<List<StatementLine>> _transactions(
     String accountUid,
-    String from, {
+    String? from, {
     bool longest = false,
   }) async {
     final lines = <StatementLine>[];
@@ -324,7 +328,7 @@ class EnableBankingApi implements BankApi {
         'GET',
         '/accounts/${Uri.encodeComponent(accountUid)}/transactions',
         query: {
-          'date_from': from,
+          'date_from': ?from,
           if (longest) 'strategy': 'longest',
           'continuation_key': ?next,
         },
@@ -335,9 +339,10 @@ class EnableBankingApi implements BankApi {
         }
       });
       next = json['continuation_key'] as String?;
-      if (next == null || next.isEmpty) break;
+      if (next == null || next.isEmpty) return lines;
     }
-    return lines;
+    // Cut short, it would pass for all there is.
+    throw const BankApiException(BankProblem.unreachable);
   }
 
   @override

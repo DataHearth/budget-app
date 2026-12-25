@@ -1509,6 +1509,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The bank did not give the transactions asked for. Choose a later start date, then try again.';
 
   @override
+  String get bankHistoryLoading => 'Reading the history…';
+
+  @override
+  String bankHistorySince(String day) {
+    return 'Transactions available since $day';
+  }
+
+  @override
+  String get bankHistoryNone => 'No transactions available';
+
+  @override
   String get bankCard => 'Card';
 
   @override

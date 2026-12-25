@@ -351,6 +351,29 @@ void main() {
     expect(closed.requests.length, 1);
   });
 
+  test('the whole history is asked for without a first day', () async {
+    HttpAnswer page(String? next) =>
+        _ok({'transactions': [], 'continuation_key': next});
+    final server = _Server({
+      // An empty page may still have a next one.
+      'GET /accounts/u1/transactions': [page('next'), page(null)],
+      'GET /accounts/u2/transactions': [page('again')],
+    });
+    expect(await _api(server).history('u1'), isEmpty);
+    expect(
+      [for (final r in server.requests) r.uri.queryParameters],
+      [
+        {'strategy': 'longest'},
+        {'strategy': 'longest', 'continuation_key': 'next'},
+      ],
+    );
+    // One that never ends is not taken for a whole one.
+    await expectLater(
+      _api(server).history('u2'),
+      throwsA(isA<BankApiException>()),
+    );
+  });
+
   test('the payments an account allows are not its name', () async {
     final server = _Server({
       'POST /sessions': [

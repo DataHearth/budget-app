@@ -136,6 +136,10 @@ abstract interface class BankApi {
     required String from,
   });
 
+  /// Every booked transaction of an account the bank gives. Meant for the
+  /// moment after an authorisation: many banks give less an hour later.
+  Future<List<StatementLine>> history(String accountUid);
+
   /// Ends a session: the consent is withdrawn.
   Future<void> closeSession(String sessionId);
 }

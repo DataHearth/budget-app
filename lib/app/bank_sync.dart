@@ -211,7 +211,8 @@ class BankSync {
   /// Links the accounts of [plans] to the budget and brings their
   /// transactions in, as the first sync of the connection. A new account
   /// opens at what the bank holds less the transactions brought in; the
-  /// balance is asked for here when the plan does not have it yet. Renews
+  /// balance is asked for here when the plan does not have it yet, and so are
+  /// the transactions of an account [history] does not hold, by uid. Renews
   /// [connectionId] when given. Returns the connection's id and its log
   /// entry.
   Future<(String, BankLogEntry)> connect({
@@ -219,6 +220,7 @@ class BankSync {
     required BankSession session,
     required List<BankLinkPlan> plans,
     String? connectionId,
+    Map<String, List<StatementLine>> history = const {},
   }) async {
     final api = await this.api();
     if (api == null) throw const BankApiException(BankProblem.refused);
@@ -228,7 +230,13 @@ class BankSync {
     final openings = <String, int>{};
     for (final plan in plans) {
       if (plan.target is SkipAccount) continue;
-      final lines = await api.transactions(plan.account.uid, from: plan.since);
+      final lines = switch (history[plan.account.uid]) {
+        final known? => [
+          for (final l in known)
+            if (l.date == null || l.date!.compareTo(plan.since) >= 0) l,
+        ],
+        null => await api.transactions(plan.account.uid, from: plan.since),
+      };
       fetched[plan.account.hash] = lines;
       if (plan.target is! NewAccount) continue;
       final balance = plan.balance ?? await api.balance(plan.account.uid);

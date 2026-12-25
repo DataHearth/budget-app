@@ -9,13 +9,14 @@ import '../panel.dart';
 import '../widgets.dart';
 
 /// Lets the user pick a day on a month grid: up to [today], or any day when
-/// [future] ones are allowed.
+/// [future] ones are allowed, and from [first] on when given.
 Future<void> showDayPicker(
   BuildContext context, {
   required DateTime selected,
   required DateTime today,
   required ValueChanged<DateTime> onPick,
   bool future = false,
+  DateTime? first,
 }) {
   return showPanel(
     context,
@@ -30,6 +31,7 @@ Future<void> showDayPicker(
             selected: selected,
             today: today,
             future: future,
+            first: first,
             onPick: (day) {
               onPick(day);
               Navigator.of(panel).pop();
@@ -42,7 +44,8 @@ Future<void> showDayPicker(
 }
 
 /// A month of days to pick one from, the month changed with the arrows
-/// above it: up to [today], or any day when [future] ones are allowed.
+/// above it: up to [today], or any day when [future] ones are allowed, and
+/// from [first] on when given.
 class DayGrid extends StatefulWidget {
   const DayGrid({
     super.key,
@@ -50,12 +53,14 @@ class DayGrid extends StatefulWidget {
     required this.today,
     required this.onPick,
     this.future = false,
+    this.first,
   });
 
   final DateTime selected;
   final DateTime today;
   final ValueChanged<DateTime> onPick;
   final bool future;
+  final DateTime? first;
 
   @override
   State<DayGrid> createState() => _DayGridState();
@@ -68,6 +73,7 @@ class _DayGridState extends State<DayGrid> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final current = Month.of(widget.today);
+    final first = widget.first;
     final days = DateTime(_month.year, _month.month + 1, 0).day;
     final blanks = weekColumn(DateTime(_month.year, _month.month));
     return Column(
@@ -90,7 +96,9 @@ class _DayGridState extends State<DayGrid> {
               IconAction(
                 icon: const PcIcon(PcIcons.chevL),
                 label: l10n.commonPreviousMonth,
-                onTap: () => setState(() => _month = _month.previous),
+                onTap: first == null || _month.compareTo(Month.of(first)) > 0
+                    ? () => setState(() => _month = _month.previous)
+                    : null,
               ),
               IconAction(
                 icon: const PcIcon(PcIcons.chevR),
@@ -125,7 +133,8 @@ class _DayGridState extends State<DayGrid> {
     final selected = date == widget.selected;
     final today = date == widget.today;
     final later = date.isAfter(widget.today);
-    final blocked = !widget.future && later;
+    final early = widget.first != null && date.isBefore(widget.first!);
+    final blocked = early || (!widget.future && later);
     final radius = BorderRadius.circular(context.metrics.radius);
     return Tappable(
       semanticLabel: longDate(date),
@@ -148,7 +157,7 @@ class _DayGridState extends State<DayGrid> {
                   ? c.onAccent
                   : today
                   ? c.accentText
-                  : later
+                  : later || early
                   ? c.textTertiary
                   : c.text,
             ).amount,

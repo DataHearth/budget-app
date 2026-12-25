@@ -2421,6 +2421,24 @@ abstract class AppLocalizations {
   /// **'La banque n’a pas donné les opérations demandées. Choisissez une date de début plus récente, puis réessayez.'**
   String get bankMapRejected;
 
+  /// No description provided for @bankHistoryLoading.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture de l’historique…'**
+  String get bankHistoryLoading;
+
+  /// No description provided for @bankHistorySince.
+  ///
+  /// In fr, this message translates to:
+  /// **'Opérations disponibles depuis le {day}'**
+  String bankHistorySince(String day);
+
+  /// No description provided for @bankHistoryNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération disponible'**
+  String get bankHistoryNone;
+
   /// No description provided for @bankCard.
   ///
   /// In fr, this message translates to:

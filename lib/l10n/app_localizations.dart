@@ -1143,6 +1143,24 @@ abstract class AppLocalizations {
   /// **'Ramenez son solde à zéro pour le clôturer.'**
   String get accountsCloseBlocked;
 
+  /// No description provided for @accountsLinkBank.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lier à un compte bancaire'**
+  String get accountsLinkBank;
+
+  /// No description provided for @accountsLinkBankText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses opérations arriveront de la banque, dans « À valider ».'**
+  String get accountsLinkBankText;
+
+  /// No description provided for @accountsConnectBankText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connectez une banque, puis choisissez ce compte à l’étape « Associer les comptes ».'**
+  String get accountsConnectBankText;
+
   /// No description provided for @accountsReopenAccount.
   ///
   /// In fr, this message translates to:
@@ -1502,6 +1520,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun compte lié.'**
   String get bankNoLinks;
+
+  /// No description provided for @bankUnlinked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non lié'**
+  String get bankUnlinked;
+
+  /// No description provided for @bankChangeAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de compte'**
+  String get bankChangeAccount;
+
+  /// No description provided for @bankPickAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un compte'**
+  String get bankPickAccount;
+
+  /// No description provided for @bankNoAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun compte'**
+  String get bankNoAccount;
+
+  /// No description provided for @bankNoBankAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun compte bancaire'**
+  String get bankNoBankAccount;
+
+  /// No description provided for @bankAlreadyLinked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà lié à {name}'**
+  String bankAlreadyLinked(String name);
+
+  /// No description provided for @bankOfAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte bancaire de {name}'**
+  String bankOfAccount(String name);
+
+  /// No description provided for @bankReplacedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder « {name} » ?'**
+  String bankReplacedTitle(String name);
+
+  /// No description provided for @bankReplacedText.
+  ///
+  /// In fr, this message translates to:
+  /// **'La banque alimentera désormais « {target} ». Si « {old} » est le même compte, supprimez-le avec ses opérations : sinon elles compteraient deux fois. Si c’est un autre compte, gardez-le ; il ne sera plus synchronisé.'**
+  String bankReplacedText(String old, String target);
 
   /// No description provided for @bankSince.
   ///
@@ -4868,6 +4940,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Déconnexion de {name}'**
   String journalDisconnect(String name);
+
+  /// No description provided for @journalLink.
+  ///
+  /// In fr, this message translates to:
+  /// **'Liaison de {name}'**
+  String journalLink(String name);
+
+  /// No description provided for @journalUnlink.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de la liaison de {name}'**
+  String journalUnlink(String name);
 
   /// No description provided for @navStatsShort.
   ///
@@ -11015,6 +11099,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le fichier ne dit pas de quel type est chaque compte : il est déduit du nom et des opérations. Corrigez-le si besoin, surtout pour les cartes et les comptes de suivi.'**
   String get ynabTypeNote;
+
+  /// No description provided for @ynabBanks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Banques connectées'**
+  String get ynabBanks;
+
+  /// No description provided for @ynabBanksText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos banques restent connectées. Choisissez le compte repris de YNAB que chaque compte bancaire alimentera. Les opérations déjà dans YNAB sont reconnues, pas ajoutées deux fois.'**
+  String get ynabBanksText;
+
+  /// No description provided for @ynabLinkLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lier plus tard'**
+  String get ynabLinkLater;
 
   /// No description provided for @ynabCategoriesHint.
   ///

@@ -687,6 +687,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountsCloseBlocked => 'Bring its balance to zero to close it.';
 
   @override
+  String get accountsLinkBank => 'Link to a bank account';
+
+  @override
+  String get accountsLinkBankText =>
+      'Its transactions will come from the bank, in “To review”.';
+
+  @override
+  String get accountsConnectBankText =>
+      'Connect a bank, then choose this account at the “Match the accounts” step.';
+
+  @override
   String get accountsReopenAccount => 'Reopen the account';
 
   @override
@@ -931,6 +942,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankNoLinks => 'No linked accounts.';
+
+  @override
+  String get bankUnlinked => 'Not linked';
+
+  @override
+  String get bankChangeAccount => 'Change account';
+
+  @override
+  String get bankPickAccount => 'Choose an account';
+
+  @override
+  String get bankNoAccount => 'No account';
+
+  @override
+  String get bankNoBankAccount => 'No bank account';
+
+  @override
+  String bankAlreadyLinked(String name) {
+    return 'Already linked to $name';
+  }
+
+  @override
+  String bankOfAccount(String name) {
+    return 'Bank account of $name';
+  }
+
+  @override
+  String bankReplacedTitle(String name) {
+    return 'Keep “$name”?';
+  }
+
+  @override
+  String bankReplacedText(String old, String target) {
+    return 'The bank will now feed “$target”. If “$old” is the same account, delete it with its transactions, or they would count twice. If it is another account, keep it; it will no longer be synced.';
+  }
 
   @override
   String bankSince(String day) {
@@ -3227,6 +3273,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String journalDisconnect(String name) {
     return 'Disconnect $name';
+  }
+
+  @override
+  String journalLink(String name) {
+    return 'Link $name';
+  }
+
+  @override
+  String journalUnlink(String name) {
+    return 'Unlink $name';
   }
 
   @override
@@ -7188,6 +7244,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ynabTypeNote =>
       'The file does not say what type each account is: it is worked out from its name and transactions. Correct it if needed, especially for cards and tracking accounts.';
+
+  @override
+  String get ynabBanks => 'Connected banks';
+
+  @override
+  String get ynabBanksText =>
+      'Your banks stay connected. Choose the account taken over from YNAB that each bank account will feed. Transactions already in YNAB are recognised, not added twice.';
+
+  @override
+  String get ynabLinkLater => 'Link later';
 
   @override
   String ynabCategoriesHint(int groups, int categories) {

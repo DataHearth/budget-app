@@ -769,7 +769,10 @@ class _ContentStep extends StatelessWidget {
     required this.plan,
     required this.choices,
     required this.roomy,
+    required this.banks,
+    required this.targets,
     required this.onChoices,
+    required this.onLink,
   });
 
   final YnabPlan plan;
@@ -777,7 +780,14 @@ class _ContentStep extends StatelessWidget {
 
   /// Wide enough for an account on one line.
   final bool roomy;
+
+  /// The bank accounts the budget is connected to already.
+  final List<(BankLinkRow, BankConnectionRow)> banks;
+
+  /// The account of the plan each of them will lead to, by link id.
+  final Map<String, String?> targets;
   final ValueChanged<YnabChoices> onChoices;
+  final void Function(String link, String? account) onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -890,6 +900,41 @@ class _ContentStep extends StatelessWidget {
             ],
           ),
         ),
+        if (banks.isNotEmpty)
+          LabeledBlock(
+            l10n.ynabBanks,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                LinedCard(
+                  large: true,
+                  children: [
+                    for (final (link, connection) in banks)
+                      _BankRow(
+                        link: link,
+                        connection: connection,
+                        accounts: [
+                          for (final a in kept)
+                            if (!a.closed) a,
+                        ],
+                        targets: targets,
+                        roomy: roomy,
+                        onLink: (account) => onLink(link.id, account),
+                      ),
+                  ],
+                ),
+                Text(
+                  l10n.ynabBanksText,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: c.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
         LabeledBlock(
           l10n.commonCategories,
           aside: l10n.ynabCategoriesHint(plan.groups.length, categories),
@@ -1081,6 +1126,90 @@ class _ContentStep extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A bank account and the account taken over it will lead to.
+class _BankRow extends StatelessWidget {
+  const _BankRow({
+    required this.link,
+    required this.connection,
+    required this.accounts,
+    required this.targets,
+    required this.roomy,
+    required this.onLink,
+  });
+
+  final BankLinkRow link;
+  final BankConnectionRow connection;
+  final List<YnabAccount> accounts;
+  final Map<String, String?> targets;
+  final bool roomy;
+  final ValueChanged<String?> onLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final target = targets[link.id];
+    final taken = {
+      for (final MapEntry(:key, :value) in targets.entries)
+        if (key != link.id) value,
+    };
+    final main = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 1,
+      children: [
+        Text(
+          link.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+        ),
+        Text(
+          [connection.bank, ?link.iban].join(' · '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 12.5, color: c.textSecondary).amount,
+        ),
+      ],
+    );
+    final select = SelectBox(
+      width: roomy ? 220 : double.infinity,
+      fontSize: roomy ? 13 : 13.5,
+      label: l10n.bankDestination(link.name),
+      value:
+          accounts.where((a) => a.id == target).firstOrNull?.name ??
+          l10n.ynabLinkLater,
+      muted: target == null,
+      onTap: () => showPicker<String?>(
+        context,
+        title: l10n.bankDestination(link.name),
+        selected: target,
+        options: [
+          for (final a in accounts)
+            if (!taken.contains(a.id))
+              PickOption(a.id, a.name, amount: a.balance),
+          PickOption(null, l10n.ynabLinkLater),
+        ],
+        onPick: onLink,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: roomy
+          ? Row(
+              spacing: 12,
+              children: [
+                Expanded(child: main),
+                select,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [main, select],
+            ),
     );
   }
 }
@@ -1786,6 +1915,8 @@ class _DoneStep extends StatelessWidget {
                     ),
                     if (extras != null)
                       (l10n.ynabDoneExtras, '${extras.$1} · ${extras.$2}'),
+                    if (done.linked case final linked?)
+                      (l10n.bankLinked, thousands(linked)),
                   ])
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -1837,7 +1968,9 @@ class _DoneStep extends StatelessWidget {
                       children: [
                         const PcIcon(PcIcons.sync, size: 16),
                         Text(
-                          l10n.ynabOpenBank,
+                          done.linked == null
+                              ? l10n.ynabOpenBank
+                              : l10n.commonBankSync,
                           style: const TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,

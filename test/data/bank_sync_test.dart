@@ -1,4 +1,5 @@
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart'
+    show StringExpressionOperators, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,12 +92,78 @@ void main() {
     });
 
     test('a sync asks again for the week before the last one', () {
-      final last = (success: DateTime(2026, 12, 20), since: '2026-12-01');
-      expect(bankSyncFrom(since: '2026-12-01'), '2026-12-01');
-      expect(bankSyncFrom(since: '2026-12-01', last: last), '2026-12-13');
-      expect(bankSyncFrom(since: '2026-12-15', last: last), '2026-12-15');
+      final last = (
+        success: DateTime(2026, 12, 20),
+        since: '2026-12-01',
+        account: 'a',
+      );
+      String from(String since, {String into = 'a', LinkSync? last}) =>
+          bankSyncFrom(since: since, accountId: into, last: last);
+      expect(from('2026-12-01'), '2026-12-01');
+      expect(from('2026-12-01', last: last), '2026-12-13');
+      expect(from('2026-12-15', last: last), '2026-12-15');
       // A start moved earlier is read again from there.
-      expect(bankSyncFrom(since: '2026-11-15', last: last), '2026-11-15');
+      expect(from('2026-11-15', last: last), '2026-11-15');
+      // So is an account the lines read before did not go to.
+      expect(from('2026-12-01', into: 'b', last: last), '2026-12-01');
+      // Earlier versions did not record the account.
+      expect(
+        from(
+          '2026-12-01',
+          into: 'b',
+          last: (success: last.success, since: last.since, account: null),
+        ),
+        '2026-12-13',
+      );
+    });
+
+    test('a link starts where the account stops, after its opening', () {
+      TransactionRow on(String date, {String payee = '', bool gone = false}) =>
+          TransactionRow(
+            id: '$date$payee',
+            accountId: 'a',
+            date: date,
+            payee: payee,
+            memo: '',
+            amount: 100,
+            inflow: false,
+            cleared: true,
+            pending: false,
+            bankLabel: '',
+            deleted: gone,
+            reconciled: false,
+          );
+      String start(List<TransactionRow> rows) =>
+          linkStart('a', rows, DateTime(2026, 12, 20));
+      expect(start(const []), '2026-12-01');
+      expect(start([on('2026-12-18')]), '2026-12-01');
+      expect(start([on('2026-10-04'), on('2026-09-01')]), '2026-10-04');
+      expect(
+        start([on('2026-10-04'), on('2026-11-02', gone: true)]),
+        '2026-10-04',
+      );
+      expect(start([on('2027-01-04')]), '2026-12-01');
+      expect(start([on('2026-12-10', payee: openingPayee)]), '2026-12-10');
+      expect(
+        start([on('2026-01-01', payee: openingPayee), on('2026-12-02')]),
+        '2026-12-01',
+      );
+    });
+
+    test('an account is recognised by its name, else by its balance', () {
+      const among = [
+        (id: 'a', name: 'Joint', balance: 1200),
+        (id: 'b', name: 'Livret', balance: 500),
+        (id: 'c', name: 'Vieux livret', balance: 500),
+        (id: 'd', name: 'Vide', balance: 0),
+      ];
+      String? likely(String name, [int? balance]) =>
+          likelyAccount(among, names: [name], balance: balance);
+      expect(likely('livret ', 1200), 'b');
+      expect(likely('M OU MME', 1200), 'a');
+      expect(likely('M OU MME', 500), isNull);
+      expect(likely('M OU MME', 0), isNull);
+      expect(likely('M OU MME'), isNull);
     });
 
     test('an IBAN is kept masked', () {
@@ -520,6 +587,121 @@ void main() {
       // Read last on 21 December: from a week before that.
       expect(api.transactionsFrom['uid-livret'], '2026-12-14');
       expect(api.transactionsFrom['uid-courant'], '2027-01-03');
+    });
+
+    test('an account linked elsewhere is read again in full', () async {
+      await repo.saveBankApp(testBankApp);
+      api.lines = {
+        'uid-courant': [
+          _line('2026-12-02', -4210, 'PRLV EDF'),
+          _line('2026-12-14', -2360, 'CB CARREFOUR 14/12'),
+        ],
+      };
+      final connection = await connect();
+      final imported = await repo.createAccount('Joint', kind: 'cash');
+      await repo.saveTransaction(
+        const TransactionInput(
+          accountId: '',
+          date: '2026-12-03',
+          amount: -4210,
+          payee: 'EDF',
+        ).copyWithAccount(imported),
+      );
+      // As a version that did not record the account left it.
+      final times = await (db.select(
+        db.meta,
+      )..where((m) => m.key.like('bank.times|%'))).getSingle();
+      await db
+          .update(db.meta)
+          .replace(
+            MetaData(
+              key: times.key,
+              value: times.value.replaceAll(RegExp(',"account":"[^"]*"'), ''),
+            ),
+          );
+      expect(
+        (await repo.bankTimes(connection.id)).links.values.first.account,
+        isNull,
+      );
+
+      var data = await repo.load();
+      final link = data.bankLinks.firstWhere((l) => l.hash == 'hash-courant');
+      await repo.linkBankAccount(
+        link,
+        imported,
+        since: linkStart(imported, data.transactions, now),
+        replaced: data.accounts.firstWhere((a) => a.id == courant),
+      );
+      now = DateTime(2026, 12, 21, 12);
+      expect((await sync().sync(connection))!.added, 1);
+      expect(api.transactionsFrom['uid-courant'], '2026-12-01');
+      data = await repo.load();
+      expect(
+        [
+          for (final t in data.transactions)
+            if (t.accountId == imported) (t.amount, t.payee, t.pending),
+        ],
+        unorderedEquals([
+          (-4210, 'EDF', false),
+          (-2360, 'CB CARREFOUR 14/12', true),
+        ]),
+      );
+      expect(data.accounts.firstWhere((a) => a.id == courant).deleted, isTrue);
+
+      // The import, then the link along with the account it replaced.
+      await repo.undo();
+      expect(await repo.undoable(), 'Liaison de Compte courant');
+      await repo.undo();
+      data = await repo.load();
+      expect(
+        data.bankLinks.firstWhere((l) => l.id == link.id).accountId,
+        courant,
+      );
+      expect(data.accounts.firstWhere((a) => a.id == courant).deleted, isFalse);
+      expect(data.transactions.where((t) => t.accountId == courant).length, 2);
+    });
+
+    test('a bank account feeds one account, or none until linked', () async {
+      await repo.saveBankApp(testBankApp);
+      final connection = await connect();
+      BankLinkRow of(BudgetData data, String hash) =>
+          data.bankLinks.firstWhere((l) => l.hash == hash);
+      var data = await repo.load();
+      await repo.linkBankAccount(of(data, 'hash-livret'), courant);
+      data = await repo.load();
+      expect(of(data, 'hash-livret').accountId, courant);
+      expect(of(data, 'hash-courant').accountId, isNull);
+
+      api.calls.clear();
+      await sync().sync(connection);
+      expect(api.calls, ['transactions uid-livret']);
+
+      // A renewal leaves it aside, and it can still be linked after.
+      final target = proposedTarget(
+        testAccounts[0],
+        accounts: [
+          for (final a in data.accounts)
+            if (a.id != courant) a,
+        ],
+        links: data.bankLinks,
+        connectionId: connection.id,
+      );
+      expect(target, const SkipAccount());
+      await sync().connect(
+        bank: api.bankList.first,
+        session: await api.openSession('code-ok'),
+        plans: [
+          BankLinkPlan(
+            account: testAccounts[0],
+            target: const SkipAccount(),
+            since: '2026-12-01',
+          ),
+        ],
+        connectionId: connection.id,
+      );
+      data = await repo.load();
+      expect(of(data, 'hash-courant').deleted, isFalse);
+      expect(of(data, 'hash-livret').deleted, isTrue);
     });
 
     test('a new account asks for its balance when the plan has none', () async {

@@ -137,24 +137,33 @@ class BankSync {
     }
     final times = await repo.bankTimes(connection.id);
     final data = await repo.load();
+    final accounts = {
+      for (final a in data.accounts)
+        if (!a.deleted) a.id,
+    };
     var added = 0;
-    final read = <String, String>{};
+    final read = <String, LinkRead>{};
     BankProblem? problem;
     try {
       for (final link in data.bankLinks) {
         if (link.deleted ||
             !link.enabled ||
             link.connectionId != connection.id ||
-            link.uid == null) {
+            link.uid == null ||
+            !accounts.contains(link.accountId)) {
           continue;
         }
         final since = link.since ?? dayKey(now);
         final lines = await api.transactions(
           link.uid!,
-          from: bankSyncFrom(since: since, last: times.links[link.id]),
+          from: bankSyncFrom(
+            since: since,
+            accountId: link.accountId,
+            last: times.links[link.id],
+          ),
         );
         added += await _bring(link.accountId, lines);
-        read[link.id] = since;
+        read[link.id] = (since: since, account: link.accountId!);
       }
     } on BankApiException catch (e) {
       problem = e.problem;
@@ -238,11 +247,14 @@ class BankSync {
       openings: openings,
     );
     var added = 0;
-    final read = <String, String>{};
+    final read = <String, LinkRead>{};
     for (final link in (await repo.load()).bankLinks) {
-      if (link.deleted || link.connectionId != id) continue;
-      added += await _bring(link.accountId, fetched[link.hash] ?? const []);
-      if (link.since case final since?) read[link.id] = since;
+      final account = link.accountId;
+      if (link.deleted || link.connectionId != id || account == null) continue;
+      added += await _bring(account, fetched[link.hash] ?? const []);
+      if (link.since case final since?) {
+        read[link.id] = (since: since, account: account);
+      }
     }
     final entry = BankLogEntry(
       at: now,

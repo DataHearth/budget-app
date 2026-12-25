@@ -556,7 +556,12 @@ class BudgetRepository {
 
   /// Deletes [account] along with its transactions and the scheduled ones
   /// that would come in or out of it, as a single action.
-  Future<void> deleteAccount(AccountRow account) async {
+  Future<void> deleteAccount(AccountRow account) async => _journal.commit(
+    l10n.journalDelete(account.name),
+    await _deletion(account),
+  );
+
+  Future<List<Change>> _deletion(AccountRow account) async {
     final transactions =
         await (_db.select(_db.transactions)..where(
               (t) => t.accountId.equals(account.id) & t.deleted.equals(false),
@@ -580,14 +585,14 @@ class BudgetRepository {
               (r) => r.accountId.equals(account.id) & r.deleted.equals(false),
             ))
             .get();
-    await _journal.commit(l10n.journalDelete(account.name), [
+    return [
       for (final t in transactions)
         Change('transactions', t.id, 'deleted', true),
       for (final s in scheduled) Change(_scheduled, s.id, 'deleted', true),
       for (final c in card) Change('categories', c.id, 'deleted', true),
       for (final r in rules) Change(_rules, r.id, 'deleted', true),
       Change('accounts', account.id, 'deleted', true),
-    ]);
+    ];
   }
 
   /// The changes that give each credit account of [accounts], by id and
@@ -2500,8 +2505,15 @@ class BudgetRepository {
 
   /// Replaces the budget with [budget], a budget taken over from YNAB, as a
   /// single action that can be undone. The settings of the budget are kept,
-  /// except its [name].
-  Future<void> takeOver(BudgetData budget, {required String name}) async {
+  /// except its [name], and so are its bank connections: [links] says, by the
+  /// id of a link, which account of [budget] it now leads to and from which
+  /// day. The other links lead nowhere until the user links them.
+  Future<void> takeOver(
+    BudgetData budget, {
+    required String name,
+    Map<String, LinkRead> links = const {},
+  }) async {
+    await _nameReadAccounts();
     Map<String, Object?> row(Map<String, Object?> json) => {
       for (final MapEntry(:key, :value) in json.entries)
         key.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}'):
@@ -2554,6 +2566,17 @@ class BudgetRepository {
       'transactions': [for (final r in budget.transactions) row(r.toJson())],
       _scheduled: [for (final r in budget.scheduled) row(r.toJson())],
       _settings: settings.values.toList(),
+      _connections: await _rows(_db.bankConnections),
+      _links: [
+        for (final r in await _rows(_db.bankLinks))
+          {
+            ...r,
+            if (r['deleted'] != true) ...{
+              'account_id': links[r['id']]?.account,
+              'since': links[r['id']]?.since ?? r['since'],
+            },
+          },
+      ],
     }, l10n.journalYnab);
   }
 
@@ -2678,11 +2701,15 @@ class BudgetRepository {
       attempt: DateTime.tryParse(json['attempt'] as String? ?? ''),
       links: {
         for (final MapEntry(:key, :value) in links.entries)
-          if (value case {
+          if (value case <String, Object?>{
             'success': final String success,
             'since': final String since,
           })
-            key: (success: DateTime.parse(success), since: since),
+            key: (
+              success: DateTime.parse(success),
+              since: since,
+              account: value['account'] as String?,
+            ),
       },
     );
   }
@@ -2730,14 +2757,41 @@ class BudgetRepository {
   Future<BankSyncTimes> bankTimes(String connectionId) async =>
       _timesOf(await _meta(_bankTimes(connectionId)));
 
+  /// Writes down which account each link was read into, where an earlier
+  /// version of the app did not: once the link leads elsewhere, nothing else
+  /// tells that its lines have to be read again.
+  Future<void> _nameReadAccounts() => _db.transaction(() async {
+    final accounts = {
+      for (final l in await _db.select(_db.bankLinks).get()) l.id: l.accountId,
+    };
+    final rows = await (_db.select(
+      _db.meta,
+    )..where((m) => m.key.like('bank.times|%'))).get();
+    for (final row in rows) {
+      final json = jsonDecode(row.value) as Map<String, Object?>;
+      final links = json['links'] as Map<String, Object?>? ?? const {};
+      var changed = false;
+      for (final MapEntry(key: id, :value) in links.entries) {
+        final account = accounts[id];
+        if (value is Map<String, Object?> &&
+            value['account'] == null &&
+            account != null) {
+          value['account'] = account;
+          changed = true;
+        }
+      }
+      if (changed) await _setMeta(row.key, jsonEncode(json));
+    }
+  });
+
   /// Records a sync of [connectionId] tried at the time of [entry], which
   /// [succeeded] or not, and what it did in the log. [read] holds the links
-  /// read in full, with the day each was read from.
+  /// read in full.
   Future<void> recordBankSync(
     String connectionId,
     BankLogEntry entry, {
     required bool succeeded,
-    Map<String, String> read = const {},
+    Map<String, LinkRead> read = const {},
   }) async {
     final times = await bankTimes(connectionId);
     await _db.transaction(() async {
@@ -2751,9 +2805,14 @@ class BudgetRepository {
               key: {
                 'success': value.success.toIso8601String(),
                 'since': value.since,
+                'account': ?value.account,
               },
             for (final MapEntry(:key, :value) in read.entries)
-              key: {'success': entry.at.toIso8601String(), 'since': value},
+              key: {
+                'success': entry.at.toIso8601String(),
+                'since': value.since,
+                'account': value.account,
+              },
           },
         }),
       );
@@ -2795,9 +2854,19 @@ class BudgetRepository {
     final cards = <(String, String)>[];
     for (final plan in plans) {
       final remote = plan.account;
+      final linkId = '$id|${remote.hash}';
+      final old = held.where((l) => l.id == linkId).firstOrNull;
       final String accountId;
       switch (plan.target) {
         case SkipAccount():
+          // One left unlinked can still be linked later, through the new
+          // session.
+          if (old != null && !old.deleted && old.accountId == null) {
+            kept.add(linkId);
+            if (old.uid != remote.uid) {
+              changes.add(Change(_links, linkId, 'uid', remote.uid));
+            }
+          }
           continue;
         case IntoAccount(accountId: final existing):
           accountId = existing;
@@ -2835,9 +2904,7 @@ class BudgetRepository {
             ],
           ]);
       }
-      final linkId = '$id|${remote.hash}';
       kept.add(linkId);
-      final old = held.where((l) => l.id == linkId).firstOrNull;
       final fields = <String, Object?>{
         'deleted': false,
         'connection_id': id,
@@ -2901,6 +2968,42 @@ class BudgetRepository {
     await _journal.commit(l10n.journalSyncStart(link.name), [
       Change(_links, link.id, 'since', since),
     ]);
+  }
+
+  /// Sends what the bank account of [link] brings into [accountId], from the
+  /// day [since] on, or nowhere when null. The account takes the place of the
+  /// one the link led to: any other bank account linked to it is let go, and
+  /// [replaced], when given, is deleted with its transactions. A single
+  /// action.
+  Future<void> linkBankAccount(
+    BankLinkRow link,
+    String? accountId, {
+    String? since,
+    AccountRow? replaced,
+  }) async {
+    await _nameReadAccounts();
+    final others = accountId == null
+        ? const <BankLinkRow>[]
+        : await (_db.select(_db.bankLinks)..where(
+                (l) =>
+                    l.accountId.equals(accountId) &
+                    l.id.equals(link.id).not() &
+                    l.deleted.equals(false),
+              ))
+              .get();
+    await _journal.commit(
+      accountId == null
+          ? l10n.journalUnlink(link.name)
+          : l10n.journalLink(link.name),
+      [
+        for (final l in others) Change(_links, l.id, 'account_id', null),
+        Change(_links, link.id, 'account_id', accountId),
+        if (since != null) Change(_links, link.id, 'since', since),
+        if (accountId != null && !link.enabled)
+          Change(_links, link.id, 'enabled', true),
+        if (replaced != null) ...await _deletion(replaced),
+      ],
+    );
   }
 
   /// Forgets [connection] and its links. Accounts and transactions stay.

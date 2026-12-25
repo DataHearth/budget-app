@@ -10,6 +10,8 @@ import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/import/bank_api.dart';
+import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/ui/import/import_screen.dart';
 import 'package:pecule/ui/labels.dart';
@@ -17,6 +19,7 @@ import 'package:pecule/ui/panel.dart';
 import 'package:pecule/ui/onboarding/start_file.dart';
 import 'package:pecule/ui/ynab/ynab_screen.dart';
 
+import '../bank_fake.dart';
 import 'harness.dart';
 
 const _phone = Size(390, 844);
@@ -237,6 +240,105 @@ void main() {
       final name = tester.getRect(find.text('Compte courant').first);
       final type = tester.getRect(find.text('Compte courant').last);
       expect(type.top, greaterThan(name.bottom));
+    },
+  );
+
+  late BudgetRepository repo;
+
+  testApp(
+    'connected banks follow into the accounts taken over, and undo brings '
+    'them back',
+    _phone,
+    overrides: [
+      _files(['$_eur.zip']),
+    ],
+    prepare: (r) async {
+      repo = r;
+      await r.saveBankApp(testBankApp);
+      final data = await r.load();
+      await r.connectBank(
+        bank: const BankInfo(name: 'Banque Populaire', country: 'FR'),
+        session: BankSession(
+          id: 'session-0',
+          validUntil: DateTime.utc(2027, 6, 18),
+          accounts: testAccounts,
+        ),
+        plans: [
+          BankLinkPlan(
+            account: testAccounts[0],
+            target: IntoAccount(
+              data.accounts.firstWhere((a) => a.name == 'Compte courant').id,
+            ),
+            since: '2026-12-05',
+          ),
+          BankLinkPlan(
+            account: testAccounts[1],
+            target: const NewAccount(),
+            since: '2026-12-05',
+          ),
+        ],
+        today: DateTime(2026, 12, 20),
+      );
+    },
+    (tester) async {
+      Future<Map<String?, (String?, String?)>> links() async {
+        final data = (await tester.runAsync(repo.load))!;
+        expect(data.bankConnections.single.deleted, isFalse);
+        final names = {
+          for (final a in data.accounts)
+            if (!a.deleted) a.id: a.name,
+        };
+        return {
+          for (final l in data.bankLinks)
+            if (!l.deleted) l.hash: (names[l.accountId], l.since),
+        };
+      }
+
+      final before = await links();
+      await _fromSettings(tester);
+      await tapOn(tester, find.text(l10n.ynabPickFile));
+      await tapOn(tester, _button(l10n.ynabReadContent));
+      expect(find.text(l10n.ynabBanksText), findsOneWidget);
+      // The first bears the name of an account of the plan, the other none.
+      Finder box(String bank, String value) => find.bySemanticsLabel(
+        l10n.flowSelect(l10n.bankDestination(bank), value),
+      );
+      expect(box('Compte courant', 'Compte courant'), findsOneWidget);
+      await tapOn(tester, box('Livret Bleu', l10n.ynabLinkLater));
+      // The one taken by the other bank account is not offered.
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Compte courant'),
+        ),
+        findsNothing,
+      );
+      await tapOn(
+        tester,
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Livret A'),
+        ),
+      );
+      expect(box('Livret Bleu', 'Livret A'), findsOneWidget);
+
+      // An account left out feeds nothing.
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabTake('Livret A')));
+      expect(box('Livret Bleu', l10n.ynabLinkLater), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(l10n.ynabTake('Livret A')));
+
+      await tapOn(tester, _button(l10n.commonContinue));
+      await tapOn(tester, _button(l10n.ynabTakeOver));
+      expect(find.text(l10n.bankLinked), findsOneWidget);
+      expect(find.text(l10n.ynabOpenBank), findsNothing);
+      expect(await links(), {
+        'hash-courant': ('Compte courant', '2026-12-01'),
+        // Its last transaction there, so that no day is missed.
+        'hash-livret': ('Livret A', '2026-10-10'),
+      });
+
+      await tester.runAsync(repo.undo);
+      expect(await links(), before);
     },
   );
 
@@ -488,6 +590,9 @@ class _Refusing extends BudgetRepository {
   _Refusing(super.db, super.journal);
 
   @override
-  Future<void> takeOver(BudgetData budget, {required String name}) =>
-      Future.error(StateError('disk full'));
+  Future<void> takeOver(
+    BudgetData budget, {
+    required String name,
+    Map<String, LinkRead> links = const {},
+  }) => Future.error(StateError('disk full'));
 }

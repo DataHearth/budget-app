@@ -10,11 +10,14 @@ import '../../budget/account_types.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/stored_names.dart';
 import '../../core/month.dart';
+import '../../data/database.dart';
+import '../../import/bank_sync.dart';
 import '../../import/ynab.dart';
 import '../../import/ynab_api.dart';
 import '../../import/ynab_takeover.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
+import '../bank/bank_link.dart';
 import '../flow.dart';
 import '../icons.dart';
 import '../import/import_screen.dart' show PickedStatement;
@@ -96,7 +99,15 @@ class YnabScreen extends ConsumerStatefulWidget {
   ConsumerState<YnabScreen> createState() => _YnabScreenState();
 }
 
-typedef _Done = ({int accounts, int categories, int operations, bool match});
+typedef _Done = ({
+  int accounts,
+  int categories,
+  int operations,
+  bool match,
+
+  /// Bank accounts that lead to an account taken over; null without a bank.
+  int? linked,
+});
 
 class _YnabScreenState extends ConsumerState<YnabScreen> {
   var _step = _Step.source;
@@ -116,6 +127,10 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
   YnabPlan? _apiPlan;
 
   var _choices = const YnabChoices();
+
+  /// The account of the plan the user chose for a bank account, or none, by
+  /// the id of its link.
+  final _linked = <String, String?>{};
   final _name = TextEditingController();
   var _reading = false;
   var _writing = false;
@@ -169,7 +184,38 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
   void _usePlan(YnabPlan plan) {
     _used = plan;
     _choices = const YnabChoices();
+    _linked.clear();
     _name.text = plan.name;
+  }
+
+  /// The account of [plan] each bank account of the budget will lead to, by
+  /// the id of its link: the one chosen, else the one it most likely is.
+  Map<String, String?> _linkTargets(YnabPlan plan, BudgetData? data) {
+    if (data == null) return const {};
+    final open = [
+      for (final a in plan.accounts)
+        if (!a.closed && !_choices.off.contains(a.id))
+          (id: a.id, name: a.name, balance: a.balance),
+    ];
+    final ids = {for (final a in open) a.id};
+    final names = {for (final a in data.accounts) a.id: a.name};
+    final balances = accountBalances(data);
+    final targets = {
+      for (final MapEntry(:key, :value) in _linked.entries)
+        key: ids.contains(value) ? value : null,
+    };
+    for (final (link, _) in bankAccountsOf(data)) {
+      if (targets.containsKey(link.id)) continue;
+      targets[link.id] = likelyAccount(
+        [
+          for (final a in open)
+            if (!targets.containsValue(a.id)) a,
+        ],
+        names: [link.name, ?names[link.accountId]],
+        balance: balances[link.accountId],
+      );
+    }
+    return targets;
   }
 
   Future<void> _pick() async {
@@ -282,6 +328,7 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
     final plan = _plan!;
     final preview = _budget(plan);
     final check = _check(plan, _choices, preview, _today);
+    final held = ref.read(budgetDataProvider).value;
     setState(() {
       _writing = true;
       _failed = false;
@@ -290,7 +337,22 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
       const uuid = Uuid();
       final data = ynabBudget(plan, _choices, today: _today, newId: uuid.v4);
       final repo = await ref.read(repositoryProvider.future);
-      await repo.takeOver(data, name: _name.text.trim());
+      final targets = _linkTargets(plan, held);
+      // The budget lists the accounts kept in the order of the plan.
+      final accounts = {
+        for (final (i, a)
+            in plan.accounts.where((a) => !_choices.off.contains(a.id)).indexed)
+          a.id: data.accounts[i].id,
+      };
+      final links = <String, LinkRead>{
+        for (final MapEntry(key: link, value: target) in targets.entries)
+          if (accounts[target] case final account?)
+            link: (
+              since: linkStart(account, data.transactions, _today),
+              account: account,
+            ),
+      };
+      await repo.takeOver(data, name: _name.text.trim(), links: links);
       if (!mounted) return;
       setState(() {
         _done = (
@@ -298,6 +360,7 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
           categories: data.categories.length,
           operations: _countFrom(plan, _choices, _today),
           match: check.differ == 0,
+          linked: targets.isEmpty ? null : links.length,
         );
         _step = _Step.done;
       });
@@ -374,7 +437,10 @@ class _YnabScreenState extends ConsumerState<YnabScreen> {
         plan: plan!,
         choices: _choices,
         roomy: width >= _roomyFrom,
+        banks: data == null ? const [] : bankAccountsOf(data),
+        targets: _linkTargets(plan, data),
         onChoices: _setChoices,
+        onLink: (link, account) => setState(() => _linked[link] = account),
       ),
       _Step.check => _CheckStep(
         plan: plan!,

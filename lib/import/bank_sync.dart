@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../budget/budget_math.dart';
 import '../core/month.dart';
 import '../data/database.dart';
 import 'bank_api.dart';
@@ -108,15 +109,73 @@ bool bankSyncDue({
 /// each sync asks again for this many days before it.
 const bankOverlapDays = 7;
 
-/// The first day to ask a linked account's transactions for, given when
-/// the account was last read in full, and from which day. A start moved
-/// earlier since then is read again from its new day.
-String bankSyncFrom({required String since, LinkSync? last}) {
-  if (last == null || since.compareTo(last.since) < 0) return since;
+/// The first day to ask for the transactions of a bank account linked to
+/// [accountId], given what was [last] read of it. A start moved earlier since
+/// then is read again from its new day, and so is a bank account linked to
+/// another account: that one holds none of the lines read before.
+String bankSyncFrom({
+  required String since,
+  required String? accountId,
+  LinkSync? last,
+}) {
+  if (last == null ||
+      since.compareTo(last.since) < 0 ||
+      (last.account != null && last.account != accountId)) {
+    return since;
+  }
   final back = dayKey(
     last.success.subtract(const Duration(days: bankOverlapDays)),
   );
   return back.compareTo(since) > 0 ? back : since;
+}
+
+/// The first day a bank account linked to [accountId] is read from: the 1st
+/// of the month, or the last day the account holds a transaction of when that
+/// is earlier, so that no day is missed. What comes before its opening
+/// balance is in that balance already.
+String linkStart(
+  String accountId,
+  Iterable<TransactionRow> transactions,
+  DateTime today,
+) {
+  final now = dayKey(today);
+  String? last;
+  String? opening;
+  for (final t in transactions) {
+    final date = t.date;
+    if (t.deleted || t.accountId != accountId || date == null) continue;
+    if (date.compareTo(now) > 0) continue;
+    if (last == null || date.compareTo(last) > 0) last = date;
+    if (t.payee == openingPayee &&
+        (opening == null || date.compareTo(opening) > 0)) {
+      opening = date;
+    }
+  }
+  var start = dayKey(DateTime(today.year, today.month));
+  if (last != null && last.compareTo(start) < 0) start = last;
+  if (opening != null && opening.compareTo(start) > 0) start = opening;
+  return start;
+}
+
+/// The account of [among] a bank account most likely is: the one that bears
+/// one of [names], else the only one that holds [balance]. An empty account
+/// says nothing by its balance.
+String? likelyAccount(
+  List<({String id, String name, int balance})> among, {
+  required Iterable<String> names,
+  int? balance,
+}) {
+  final wanted = {for (final n in names) n.trim().toLowerCase()};
+  final named = among
+      .where((a) => wanted.contains(a.name.trim().toLowerCase()))
+      .firstOrNull;
+  if (named != null) return named.id;
+  if (balance == null || balance == 0) return null;
+  final same = [
+    for (final a in among)
+      if (a.balance == balance) a.id,
+  ];
+  return same.length == 1 ? same.single : null;
 }
 
 /// `FR76 •••• 4417`: enough to tell accounts apart, not to pay into one.
@@ -304,8 +363,12 @@ typedef BankSyncTimes = ({
   Map<String, LinkSync> links,
 });
 
-/// When a link was last read in full, and from which day.
-typedef LinkSync = ({DateTime success, String since});
+/// When a link was last read in full, from which day, and into which account.
+/// The account is null on what earlier versions of the app recorded.
+typedef LinkSync = ({DateTime success, String since, String? account});
+
+/// The day a link was read from, and the account its lines went to.
+typedef LinkRead = ({String since, String account});
 
 /// Where an account shared by the bank goes.
 sealed class BankTarget {
@@ -376,7 +439,7 @@ class BankLinkPlan {
 
 /// The target proposed for [account]: its account of the budget when a
 /// renewal finds it linked already, else the account of the budget that
-/// bears its name, else a new one.
+/// bears its name, else a new one. One the user left unlinked stays so.
 BankTarget proposedTarget(
   RemoteAccount account, {
   required List<AccountRow> accounts,
@@ -387,16 +450,15 @@ BankTarget proposedTarget(
     for (final a in accounts)
       if (!a.deleted) a.id: a,
   };
-  final linked = links
+  final held = links
       .where(
         (l) =>
             !l.deleted &&
             l.connectionId == connectionId &&
-            l.hash == account.hash &&
-            live.containsKey(l.accountId),
+            l.hash == account.hash,
       )
       .firstOrNull;
-  if (linked != null) return IntoAccount(linked.accountId!);
+  if (live.containsKey(held?.accountId)) return IntoAccount(held!.accountId!);
   final taken = {
     for (final l in links)
       if (!l.deleted) l.accountId,
@@ -409,7 +471,10 @@ BankTarget proposedTarget(
             a.name.toLowerCase() == account.name.toLowerCase(),
       )
       .firstOrNull;
-  return named == null ? const NewAccount() : IntoAccount(named.id);
+  if (named != null) return IntoAccount(named.id);
+  return held != null && held.accountId == null
+      ? const SkipAccount()
+      : const NewAccount();
 }
 
 /// The bank [accountId] is synced from, if any.

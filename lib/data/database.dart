@@ -355,6 +355,9 @@ class BankLinks extends Table {
   /// Always `connectionId|hash`: renewing the consent finds the same row.
   TextColumn get id => text()();
   TextColumn get connectionId => text().nullable()();
+
+  /// Null while the user has not said where its transactions go: it is then
+  /// left out of every sync.
   TextColumn get accountId => text().nullable()();
 
   /// The aggregator's identification hash, the same in every session.

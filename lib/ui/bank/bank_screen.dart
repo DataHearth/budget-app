@@ -18,6 +18,7 @@ import '../widgets.dart';
 import 'bank_app.dart';
 import 'bank_flow.dart';
 import 'bank_frequency.dart';
+import 'bank_link.dart';
 import 'bank_widgets.dart';
 
 /// The bank connections, the application they go through, and what each
@@ -116,6 +117,58 @@ class _BankScreenState extends ConsumerState<BankScreen> {
       onPick: (day) async =>
           (await ref.read(repositoryProvider.future))
               .setBankLinkSince(link, dayKey(day)),
+    );
+  }
+
+  Future<void> _pickAccount(
+    BankLinkRow link,
+    BankConnectionRow connection,
+  ) async {
+    final linked = await pickAccountOfBank(context, ref, link);
+    if (!linked || !mounted) return;
+    final data = await (await ref.read(repositoryProvider.future)).load();
+    final leads = data.bankLinks.any(
+      (l) => l.id == link.id && l.accountId != null,
+    );
+    if (leads && mounted) await _sync(connection);
+  }
+
+  Widget _chip(
+    BuildContext context, {
+    required String icon,
+    required String label,
+    required String semanticLabel,
+    required VoidCallback onTap,
+  }) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      radius: 6,
+      semanticLabel: semanticLabel,
+      // The label says the text already.
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              PcIcon(icon, size: 14, color: c.textSecondary),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 12.5, color: c.textSecondary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1005,68 +1058,51 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                         : c.textSecondary,
                                   ),
                                 ),
-                              if (link.since != null)
-                                Tappable(
-                                  onTap: () => _pickSince(link),
-                                  radius: 6,
-                                  semanticLabel: l10n.bankSinceOf(
-                                    accounts[link.accountId]?.name ?? link.name,
-                                    dayMonthYear(parseDay(link.since!)),
-                                  ),
-                                  // The label says the day already.
-                                  child: ExcludeSemantics(
-                                    child: Container(
-                                      constraints: const BoxConstraints(
-                                        minHeight: 28,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        border: Border.all(color: c.line),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        spacing: 6,
-                                        children: [
-                                          PcIcon(
-                                            PcIcons.calendar,
-                                            size: 14,
-                                            color: c.textSecondary,
-                                          ),
-                                          Flexible(
-                                            child: Text(
-                                              l10n.bankSince(
-                                                dayMonthYear(
-                                                  parseDay(link.since!),
-                                                ),
-                                              ),
-                                              style: TextStyle(
-                                                fontSize: 12.5,
-                                                color: c.textSecondary,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                              if (accounts[link.accountId] case final a?) ...[
+                                if (link.since case final since?)
+                                  _chip(
+                                    context,
+                                    icon: PcIcons.calendar,
+                                    label: l10n.bankSince(
+                                      dayMonthYear(parseDay(since)),
                                     ),
+                                    semanticLabel: l10n.bankSinceOf(
+                                      a.name,
+                                      dayMonthYear(parseDay(since)),
+                                    ),
+                                    onTap: () => _pickSince(link),
                                   ),
+                              ] else
+                                Text(
+                                  l10n.bankUnlinked,
+                                  style: TextStyle(fontSize: 13, color: c.warn),
                                 ),
+                              _chip(
+                                context,
+                                icon: PcIcons.accounts,
+                                label: accounts.containsKey(link.accountId)
+                                    ? l10n.bankChangeAccount
+                                    : l10n.bankPickAccount,
+                                semanticLabel: l10n.flowSelect(
+                                  l10n.bankDestination(link.name),
+                                  accounts[link.accountId]?.name ??
+                                      l10n.bankUnlinked,
+                                ),
+                                onTap: () => _pickAccount(link, connection),
+                              ),
                             ],
                           ),
                         ],
                       ),
                     ),
-                    PcSwitch(
-                      value: link.enabled,
-                      label: l10n.bankImportOf(
-                        accounts[link.accountId]?.name ?? link.name,
+                    if (accounts[link.accountId] case final a?)
+                      PcSwitch(
+                        value: link.enabled,
+                        label: l10n.bankImportOf(a.name),
+                        onChanged: (on) async =>
+                            (await ref.read(repositoryProvider.future))
+                                .setBankLinkEnabled(link, on),
                       ),
-                      onChanged: (on) async =>
-                          (await ref.read(repositoryProvider.future))
-                              .setBankLinkEnabled(link, on),
-                    ),
                   ],
                 ),
               ),

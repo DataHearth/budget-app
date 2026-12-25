@@ -443,6 +443,9 @@
   "accountsClose": "Clôturer le compte",
   "accountsCloseText": "Il quitte les listes et garde son historique. Vous pourrez le rouvrir.",
   "accountsCloseBlocked": "Ramenez son solde à zéro pour le clôturer.",
+  "accountsLinkBank": "Lier à un compte bancaire",
+  "accountsLinkBankText": "Ses opérations arriveront de la banque, dans « À valider ».",
+  "accountsConnectBankText": "Connectez une banque, puis choisissez ce compte à l’étape « Associer les comptes ».",
   "accountsReopenAccount": "Rouvrir le compte",
   "accountsDelete": "Supprimer le compte",
   "accountsCashHint": "Compté dans le budget : son solde s’ajoute au « Reste à attribuer ».",
@@ -610,6 +613,46 @@
   "bankExpiryText": "La synchro se met en pause. Rien n’est supprimé : comptes, opérations et catégories restent tels quels. Pour reprendre, reconnectez-vous chez votre banque ; les jours manqués sont récupérés à la synchro suivante. En attendant, vous pouvez saisir vos opérations à la main ou importer un fichier.",
   "bankLinked": "Comptes liés",
   "bankNoLinks": "Aucun compte lié.",
+  "bankUnlinked": "Non lié",
+  "bankChangeAccount": "Changer de compte",
+  "bankPickAccount": "Choisir un compte",
+  "bankNoAccount": "Aucun compte",
+  "bankNoBankAccount": "Aucun compte bancaire",
+  "bankAlreadyLinked": "Déjà lié à {name}",
+  "@bankAlreadyLinked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bankOfAccount": "Compte bancaire de {name}",
+  "@bankOfAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bankReplacedTitle": "Garder « {name} » ?",
+  "@bankReplacedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bankReplacedText": "La banque alimentera désormais « {target} ». Si « {old} » est le même compte, supprimez-le avec ses opérations : sinon elles compteraient deux fois. Si c’est un autre compte, gardez-le ; il ne sera plus synchronisé.",
+  "@bankReplacedText": {
+    "placeholders": {
+      "old": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "bankSince": "Depuis le {day}",
   "@bankSince": {
     "placeholders": {
@@ -2539,6 +2582,22 @@
   },
   "journalDisconnect": "Déconnexion de {name}",
   "@journalDisconnect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalLink": "Liaison de {name}",
+  "@journalLink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalUnlink": "Fin de la liaison de {name}",
+  "@journalUnlink": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -5459,6 +5518,9 @@
     }
   },
   "ynabTypeNote": "Le fichier ne dit pas de quel type est chaque compte : il est déduit du nom et des opérations. Corrigez-le si besoin, surtout pour les cartes et les comptes de suivi.",
+  "ynabBanks": "Banques connectées",
+  "ynabBanksText": "Vos banques restent connectées. Choisissez le compte repris de YNAB que chaque compte bancaire alimentera. Les opérations déjà dans YNAB sont reconnues, pas ajoutées deux fois.",
+  "ynabLinkLater": "Lier plus tard",
   "ynabCategoriesHint": "{groups, plural, one{{groups} groupe} other{{groups} groupes}} · {categories, plural, one{{categories} catégorie} other{{categories} catégories}}",
   "@ynabCategoriesHint": {
     "placeholders": {

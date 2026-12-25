@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../app/bank_return.dart';
 import '../../app/bank_sync.dart';
 import '../../app/providers.dart';
+import '../../budget/budget_math.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
 import '../../import/bank_api.dart';
@@ -71,6 +72,9 @@ class _BankFlowState extends ConsumerState<BankFlow> {
 
   BankSession? _session;
   var _plans = <BankLinkPlan>[];
+
+  /// The accounts of the session, by uid, whose destination the user chose.
+  final _chosen = <String>{};
   var _busy = false;
   BankProblem? _error;
   BankLogEntry? _result;
@@ -193,34 +197,36 @@ class _BankFlowState extends ConsumerState<BankFlow> {
           final session = await api.openSession(code);
           final data = await (await ref.read(repositoryProvider.future)).load();
           final today = ref.read(todayProvider);
-          final firstOfMonth = dayKey(DateTime(today.year, today.month));
           final renew = widget.renew?.id;
           if (!mounted) return;
           setState(() {
             _session = session;
+            _chosen.clear();
             _plans = [
               for (final account in session.accounts)
-                BankLinkPlan(
-                  account: account,
-                  target: proposedTarget(
+                () {
+                  final target = proposedTarget(
                     account,
                     accounts: data.accounts,
                     links: data.bankLinks,
                     connectionId: renew,
-                  ),
-                  since:
-                      data.bankLinks
-                          .where(
-                            (l) =>
-                                !l.deleted &&
-                                l.connectionId == renew &&
-                                renew != null &&
-                                l.hash == account.hash,
-                          )
-                          .firstOrNull
-                          ?.since ??
-                      firstOfMonth,
-                ),
+                  );
+                  final held = data.bankLinks
+                      .where(
+                        (l) =>
+                            !l.deleted &&
+                            l.accountId != null &&
+                            l.connectionId == renew &&
+                            renew != null &&
+                            l.hash == account.hash,
+                      )
+                      .firstOrNull;
+                  return BankLinkPlan(
+                    account: account,
+                    target: target,
+                    since: held?.since ?? _startOf(target, data, today),
+                  );
+                }(),
             ];
             _stopWaiting();
             _step = _Step.map;
@@ -232,6 +238,49 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     }
   }
 
+  String _startOf(BankTarget target, BudgetData? data, DateTime today) =>
+      linkStart(
+        target is IntoAccount ? target.accountId : '',
+        data?.transactions ?? const [],
+        today,
+      );
+
+  /// [plan] with the balance the bank gave. One meant for a new account goes
+  /// to the only account of the budget with that balance, unless the user
+  /// chose: imported accounts seldom bear the name the bank gives them.
+  BankLinkPlan _withBalance(BankLinkPlan plan, int balance, BudgetData? data) {
+    var target = plan.target;
+    if (data != null &&
+        target is NewAccount &&
+        !_chosen.contains(plan.account.uid)) {
+      final taken = {
+        for (final l in data.bankLinks)
+          if (!l.deleted) l.accountId,
+        for (final p in _plans)
+          if (p.target case IntoAccount(:final accountId)) accountId,
+      };
+      final balances = accountBalances(data);
+      final id = likelyAccount(
+        [
+          for (final a in data.accounts)
+            if (!a.deleted && a.closedOn == null && !taken.contains(a.id))
+              (id: a.id, name: a.name, balance: balances[a.id] ?? 0),
+        ],
+        names: [plan.account.name],
+        balance: balance,
+      );
+      if (id != null) target = IntoAccount(id);
+    }
+    return BankLinkPlan(
+      account: plan.account,
+      target: target,
+      since: target == plan.target
+          ? plan.since
+          : _startOf(target, data, ref.read(todayProvider)),
+      balance: balance,
+    );
+  }
+
   Future<void> _loadBalance(BankApi api, RemoteAccount account) async {
     int? balance;
     try {
@@ -240,17 +289,12 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       return;
     }
     if (!mounted || balance == null) return;
+    final known = balance;
+    final data = ref.read(budgetDataProvider).value;
     setState(() {
       _plans = [
         for (final p in _plans)
-          p.account.uid == account.uid
-              ? BankLinkPlan(
-                  account: p.account,
-                  target: p.target,
-                  since: p.since,
-                  balance: balance,
-                )
-              : p,
+          p.account.uid == account.uid ? _withBalance(p, known, data) : p,
       ];
     });
   }
@@ -306,6 +350,8 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   }
 
   void _pickTarget(BankLinkPlan plan, List<AccountRow> accounts) {
+    final data = ref.read(budgetDataProvider).value;
+    final today = ref.read(todayProvider);
     showPicker<BankTarget>(
       context,
       title: l10n.bankDestination(plan.account.name),
@@ -321,8 +367,16 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       ],
       selected: plan.target,
       onPick: (target) => setState(() {
+        _chosen.add(plan.account.uid);
+        if (target == plan.target) return;
         _plans = [
-          for (final p in _plans) p == plan ? p.copyWith(target: target) : p,
+          for (final p in _plans)
+            p.account.uid == plan.account.uid
+                ? p.copyWith(
+                    target: target,
+                    since: _startOf(target, data, today),
+                  )
+                : p,
         ];
       }),
     );

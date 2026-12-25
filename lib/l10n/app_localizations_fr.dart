@@ -685,6 +685,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ramenez son solde à zéro pour le clôturer.';
 
   @override
+  String get accountsLinkBank => 'Lier à un compte bancaire';
+
+  @override
+  String get accountsLinkBankText =>
+      'Ses opérations arriveront de la banque, dans « À valider ».';
+
+  @override
+  String get accountsConnectBankText =>
+      'Connectez une banque, puis choisissez ce compte à l’étape « Associer les comptes ».';
+
+  @override
   String get accountsReopenAccount => 'Rouvrir le compte';
 
   @override
@@ -930,6 +941,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bankNoLinks => 'Aucun compte lié.';
+
+  @override
+  String get bankUnlinked => 'Non lié';
+
+  @override
+  String get bankChangeAccount => 'Changer de compte';
+
+  @override
+  String get bankPickAccount => 'Choisir un compte';
+
+  @override
+  String get bankNoAccount => 'Aucun compte';
+
+  @override
+  String get bankNoBankAccount => 'Aucun compte bancaire';
+
+  @override
+  String bankAlreadyLinked(String name) {
+    return 'Déjà lié à $name';
+  }
+
+  @override
+  String bankOfAccount(String name) {
+    return 'Compte bancaire de $name';
+  }
+
+  @override
+  String bankReplacedTitle(String name) {
+    return 'Garder « $name » ?';
+  }
+
+  @override
+  String bankReplacedText(String old, String target) {
+    return 'La banque alimentera désormais « $target ». Si « $old » est le même compte, supprimez-le avec ses opérations : sinon elles compteraient deux fois. Si c’est un autre compte, gardez-le ; il ne sera plus synchronisé.';
+  }
 
   @override
   String bankSince(String day) {
@@ -3238,6 +3284,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String journalDisconnect(String name) {
     return 'Déconnexion de $name';
+  }
+
+  @override
+  String journalLink(String name) {
+    return 'Liaison de $name';
+  }
+
+  @override
+  String journalUnlink(String name) {
+    return 'Fin de la liaison de $name';
   }
 
   @override
@@ -7234,6 +7290,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get ynabTypeNote =>
       'Le fichier ne dit pas de quel type est chaque compte : il est déduit du nom et des opérations. Corrigez-le si besoin, surtout pour les cartes et les comptes de suivi.';
+
+  @override
+  String get ynabBanks => 'Banques connectées';
+
+  @override
+  String get ynabBanksText =>
+      'Vos banques restent connectées. Choisissez le compte repris de YNAB que chaque compte bancaire alimentera. Les opérations déjà dans YNAB sont reconnues, pas ajoutées deux fois.';
+
+  @override
+  String get ynabLinkLater => 'Lier plus tard';
 
   @override
   String ynabCategoriesHint(int groups, int categories) {

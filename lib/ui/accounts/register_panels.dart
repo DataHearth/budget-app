@@ -15,6 +15,7 @@ import '../panel.dart';
 import '../transactions/split_view.dart';
 import '../widgets.dart';
 import 'account_widgets.dart';
+import '../bank/bank_link.dart';
 import 'accounts_screen.dart' show deleteAccount;
 import 'loan_fields.dart';
 import 'register_rows.dart';
@@ -356,7 +357,13 @@ Future<void> showAccountOptions(
   AccountRow account, {
   required int balance,
   VoidCallback? onGone,
+  VoidCallback? onOpenBank,
 }) {
+  final data = ref.read(budgetDataProvider).value;
+  final banks = data == null
+      ? const <(BankLinkRow, BankConnectionRow)>[]
+      : bankAccountsOf(data);
+  final bank = banks.where((b) => b.$1.accountId == account.id).firstOrNull;
   return showPanel(context, (panel) {
     final c = panel.colors;
     final closed = account.closedOn != null;
@@ -427,6 +434,23 @@ Future<void> showAccountOptions(
                   Navigator.of(panel).pop();
                   showLoanTerms(context, account);
                 }, sub: l10n.accountsLoanTermsText),
+              if (!closed && banks.isNotEmpty)
+                option(
+                  l10n.accountsLinkBank,
+                  PcIcons.sync,
+                  () {
+                    Navigator.of(panel).pop();
+                    pickBankOfAccount(context, ref, account);
+                  },
+                  sub: bank == null
+                      ? l10n.accountsLinkBankText
+                      : bankAccountName(bank.$1, bank.$2),
+                )
+              else if (!closed && onOpenBank != null)
+                option(l10n.commonConnectBank, PcIcons.sync, () {
+                  Navigator.of(panel).pop();
+                  onOpenBank();
+                }, sub: l10n.accountsConnectBankText),
               option(
                 closed ? l10n.accountsReopenAccount : l10n.accountsClose,
                 PcIcons.lock,

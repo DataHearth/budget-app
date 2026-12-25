@@ -285,6 +285,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               account,
               balance: balance,
               onGone: widget.onGone ?? widget.onBack,
+              onOpenBank: widget.onOpenBank,
             ),
           );
     final back = widget.onBack == null

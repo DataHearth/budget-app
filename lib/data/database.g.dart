@@ -7010,6 +7010,9 @@ class BankLinkRow extends DataClass implements Insertable<BankLinkRow> {
   /// Always `connectionId|hash`: renewing the consent finds the same row.
   final String id;
   final String? connectionId;
+
+  /// Null while the user has not said where its transactions go: it is then
+  /// left out of every sync.
   final String? accountId;
 
   /// The aggregator's identification hash, the same in every session.

@@ -384,6 +384,147 @@ void main() {
   );
 
   testApp(
+    'a bank account is moved to an imported account, from the bank',
+    _desktop,
+    (tester) async {
+      api.lines = {
+        'uid-courant': [_line('2026-12-19', -480, 'BOULANGERIE')],
+      };
+      await tapOn(tester, find.text(l10n.commonBankSync).first);
+      await tapOn(tester, find.text(l10n.bankChangeAccount));
+      await tapOn(tester, find.text('Joint YNAB').last);
+      expect(find.text(l10n.bankReplacedTitle('Compte courant')), findsOne);
+      // Closed without an answer, nothing changes.
+      await tester.tapAt(const Offset(5, 5));
+      await settle(tester);
+      var data = await load(tester);
+      String nameOf(String? id) =>
+          data.accounts.firstWhere((a) => a.id == id).name;
+      expect(nameOf(data.bankLinks.single.accountId), 'Compte courant');
+
+      await tapOn(tester, find.text(l10n.bankChangeAccount));
+      await tapOn(tester, find.text('Joint YNAB').last);
+      await tapOn(tester, find.text(l10n.commonKeep));
+      data = await load(tester);
+      expect(nameOf(data.bankLinks.single.accountId), 'Joint YNAB');
+      expect(data.bankLinks.single.since, '2026-12-01');
+      expect(
+        data.accounts.firstWhere((a) => a.name == 'Compte courant').deleted,
+        isFalse,
+      );
+      expect(
+        nameOf(
+          data.transactions
+              .singleWhere((t) => t.bankLabel == 'BOULANGERIE')
+              .accountId,
+        ),
+        'Joint YNAB',
+      );
+
+      await tapOn(tester, find.text(l10n.bankChangeAccount));
+      await tapOn(tester, find.text(l10n.bankNoAccount));
+      expect((await load(tester)).bankLinks.single.accountId, isNull);
+      expect(find.text(l10n.bankUnlinked), findsOneWidget);
+      expect(find.text(l10n.bankPickAccount), findsOneWidget);
+    },
+    platform: TargetPlatform.linux,
+    prepare: (r) async {
+      repo = r;
+      await r.createAccount('Joint YNAB', kind: 'cash');
+      await _connected(r);
+    },
+    overrides: overrides(),
+  );
+
+  testApp(
+    'an imported account takes its bank account, from its own menu',
+    _phone,
+    (tester) async {
+      api.lines = {
+        'uid-courant': [_line('2026-12-19', -480, 'BOULANGERIE')],
+      };
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Joint YNAB'));
+      await tapOn(tester, find.bySemanticsLabel(l10n.accountsManage));
+      await tapOn(tester, find.text(l10n.accountsLinkBank));
+      await tapOn(tester, find.text('Banque Populaire · Compte courant'));
+      await tapOn(tester, find.text(l10n.commonDelete));
+
+      final data = await load(tester);
+      final joint = data.accounts.firstWhere((a) => a.name == 'Joint YNAB');
+      expect(data.bankLinks.single.accountId, joint.id);
+      expect(
+        data.accounts.where((a) => a.name == 'Compte courant' && !a.deleted),
+        isEmpty,
+      );
+      expect(
+        data.transactions
+            .singleWhere((t) => t.bankLabel == 'BOULANGERIE')
+            .accountId,
+        joint.id,
+      );
+      await tapOn(tester, find.bySemanticsLabel(l10n.accountsManage));
+      expect(find.text('Banque Populaire · Compte courant'), findsWidgets);
+    },
+    prepare: (r) async {
+      repo = r;
+      await r.createAccount('Joint YNAB', kind: 'cash');
+      await _connected(r);
+    },
+    overrides: overrides(),
+  );
+
+  testApp(
+    'without a bank, the menu of an account offers to connect one',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Compte courant'));
+      await tapOn(tester, find.bySemanticsLabel(l10n.accountsManage));
+      expect(find.text(l10n.accountsLinkBank), findsNothing);
+      await tapOn(tester, find.text(l10n.commonConnectBank));
+      expect(find.text(l10n.bankNotConfigured), findsOneWidget);
+    },
+    prepare: (r) async => repo = r,
+    overrides: overrides(),
+  );
+
+  testApp(
+    'an imported account is proposed for the bank account of its balance',
+    _phone,
+    (tester) async {
+      await openBank(tester);
+      await tapOn(tester, find.text(l10n.bankAddBank).first);
+      await tapOn(tester, find.text('Banque Populaire'));
+      await tapOn(tester, find.text(l10n.commonContinue));
+      await tapOn(tester, find.text('Continuer vers Banque Populaire'));
+      await tester.enterText(
+        find.byType(TextField),
+        '$testRedirect?code=code-ok&state=${api.lastState}',
+      );
+      await tapOn(tester, find.text(l10n.bankFinished));
+      expect(find.text(l10n.bankExisting('Mes économies')), findsOneWidget);
+      // Its opening balance holds what came before the 10th.
+      expect(
+        find.text(l10n.bankSince(dayMonthYear(parseDay('2026-12-10')))),
+        findsOneWidget,
+      );
+    },
+    prepare: (r) async {
+      repo = r;
+      await r.saveBankApp(testBankApp);
+      await r.createAccount(
+        'Mes économies',
+        kind: 'cash',
+        balance: 450000,
+        today: DateTime(2026, 12, 10),
+      );
+      api.balances = {'uid-livret': 450000};
+    },
+    overrides: overrides(),
+  );
+
+  testApp(
     'a consent close to its end is renewed, keeping the links',
     _desktop,
     (tester) async {

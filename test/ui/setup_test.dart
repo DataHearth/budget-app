@@ -13,7 +13,6 @@ import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
-import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/l10n/l10n.dart';
@@ -23,6 +22,7 @@ import 'package:pecule/ui/labels.dart';
 import 'package:pecule/ui/panel.dart';
 import 'package:pecule/ui/settings/settings_screen.dart';
 
+import '../demo_seed.dart';
 import '../app/budget_files.dart';
 import 'harness.dart';
 

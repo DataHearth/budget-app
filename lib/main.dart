@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +11,6 @@ import 'budget/settings.dart';
 import 'core/money.dart';
 import 'core/month.dart';
 import 'data/budget_files.dart';
-import 'data/demo_seed.dart';
 import 'data/device_database.dart';
 import 'l10n/l10n.dart';
 import 'theme/pecule_theme.dart';
@@ -50,11 +48,6 @@ Future<void> _launch() async {
       ),
     );
     return;
-  }
-  if (kDebugMode && budgets.open!.needsSetup) {
-    final container = budgets.open!.container;
-    await seedDemoBudget(await container.read(repositoryProvider.future));
-    await budgets.keep();
   }
   runApp(BudgetsApp(budgets));
 }

@@ -1,10 +1,10 @@
-import '../budget/budget_math.dart' show openingPayee;
-import '../budget/payees.dart';
-import '../budget/schedule.dart';
-import '../budget/settings.dart';
-import '../core/month.dart';
-import '../import/rules.dart';
-import 'budget_repository.dart';
+import 'package:pecule/budget/budget_math.dart' show openingPayee;
+import 'package:pecule/budget/payees.dart';
+import 'package:pecule/budget/schedule.dart';
+import 'package:pecule/budget/settings.dart';
+import 'package:pecule/core/month.dart';
+import 'package:pecule/data/budget_repository.dart';
+import 'package:pecule/import/rules.dart';
 
 typedef _Cat = (
   String name,
@@ -17,7 +17,7 @@ typedef _Cat = (
 });
 
 /// Fills an empty budget with the figures of the design mock-ups, so the
-/// screens can be checked against them. Debug builds only.
+/// screens can be checked against them.
 Future<void> seedDemoBudget(BudgetRepository repo) async {
   const month = Month(2026, 12);
   final previous = month.previous;

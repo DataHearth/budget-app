@@ -14,8 +14,6 @@ flutter pub get
 flutter run -d linux
 ```
 
-In debug mode, a device without a budget starts on one filled with demo data.
-
 | Command                              | Purpose                               |
 | ------------------------------------ | ------------------------------------- |
 | `flutter analyze`                    | Static analysis                       |

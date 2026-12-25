@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/bank_sync.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/data/budget_repository.dart';
-import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/l10n/app_localizations_en.dart';
@@ -22,6 +21,7 @@ import 'package:pecule/ui/ynab/ynab_screen.dart';
 import 'package:pecule/app/backup.dart';
 import 'package:pecule/app/updates.dart';
 
+import '../demo_seed.dart';
 import '../bank_fake.dart';
 import '../update_fake.dart';
 import 'harness.dart';

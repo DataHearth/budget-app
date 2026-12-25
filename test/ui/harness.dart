@@ -17,7 +17,6 @@ import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
-import 'package:pecule/data/demo_seed.dart';
 import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/l10n/app_localizations_fr.dart';
@@ -29,6 +28,7 @@ import 'package:pecule/ui/settings/lock.dart';
 import 'package:pecule/ui/transactions/form_parts.dart';
 import 'package:pecule/ui/transactions/pickers.dart';
 
+import '../demo_seed.dart';
 import '../app/budget_files.dart';
 
 Future<void> loadFonts() async {

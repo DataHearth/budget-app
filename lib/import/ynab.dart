@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../budget/account_types.dart';
+import '../budget/loans.dart';
 import '../budget/schedule.dart';
 import '../core/month.dart';
 import 'statement.dart';
@@ -15,6 +17,7 @@ class YnabAccount {
     required this.type,
     required this.balance,
     this.closed = false,
+    this.loan,
   });
 
   final String id;
@@ -28,6 +31,9 @@ class YnabAccount {
   /// say it: there it is the sum of the account's lines.
   final int balance;
   final bool closed;
+
+  /// What a loan is charged each month, when the source says it.
+  final LoanTerms? loan;
 }
 
 class YnabGroup {
@@ -91,17 +97,21 @@ class YnabTransaction {
   /// both halves of the transfer were found.
   final String? transferId;
 
-  YnabTransaction pairedWith(String other) => YnabTransaction(
+  YnabTransaction pairedWith(String other) => _copy(transferId: other);
+
+  YnabTransaction of(int amount) => _copy(amount: amount);
+
+  YnabTransaction _copy({int? amount, String? transferId}) => YnabTransaction(
     id: id,
     accountId: accountId,
     date: date,
-    amount: amount,
+    amount: amount ?? this.amount,
     payee: payee,
     memo: memo,
     categoryId: categoryId,
     inflow: inflow,
     cleared: cleared,
-    transferId: other,
+    transferId: transferId ?? this.transferId,
   );
 }
 
@@ -740,6 +750,80 @@ YnabGoal? _goal(Map c, void Function() skipped) {
   return goal;
 }
 
+/// Values by the date they start on, `YYYY-MM-DD`, oldest first.
+List<(String, int)> _periodic(Object? json) => [
+  for (final MapEntry(:key, :value) in (json as Map? ?? const {}).entries)
+    (key as String, (value as num).toInt()),
+]..sort((a, b) => a.$1.compareTo(b.$1));
+
+/// The value of [periods] in [month], or the first one for a month before it.
+int? _at(List<(String, int)> periods, String month) {
+  int? found;
+  for (final (start, value) in periods) {
+    if (found != null && start.compareTo('$month-31') > 0) break;
+    found = value;
+  }
+  return found;
+}
+
+/// The interest and the escrow YNAB estimates for each month a payment was
+/// made on loan [account]. It counts them in what is owed without giving them
+/// as transactions, unless the user edited them.
+///
+/// YNAB's description leaves the unit of the rates out: they are read as its
+/// other numbers, in thousandths, here of a percent.
+List<YnabTransaction> _loanCharges(
+  String account,
+  List<YnabTransaction> lines,
+  Map<String, String> debtTypes,
+  List<(String, int)> rates,
+  List<(String, int)> escrow,
+) {
+  final sorted = [...lines]..sort((a, b) => a.date.compareTo(b.date));
+  final months = {for (final t in sorted) t.date.substring(0, 7)};
+  final charges = <YnabTransaction>[];
+  var owed = 0;
+  for (final month in months) {
+    final inMonth = [
+      for (final t in sorted)
+        if (t.date.startsWith(month)) t,
+    ];
+    final before = owed != 0
+        ? owed
+        : inMonth
+              .where((t) => t.payee == ynabStartingBalance)
+              .fold(0, (sum, t) => sum + t.amount);
+    owed += inMonth.fold(0, (sum, t) => sum + t.amount);
+    final payment = inMonth
+        .where(
+          (t) =>
+              t.amount > 0 &&
+              (debtTypes[t.id] == 'payment' || t.transferId != null),
+        )
+        .firstOrNull;
+    if (payment == null) continue;
+    final rate = _at(rates, month) ?? 0;
+    for (final (payee, amount) in [
+      (interestPayee, before < 0 ? monthlyInterest(before, rate) : 0),
+      (insurancePayee, -_cents(_at(escrow, month))),
+    ]) {
+      if (amount == 0 || inMonth.any((t) => t.payee == payee)) continue;
+      owed += amount;
+      charges.add(
+        YnabTransaction(
+          id: '$account|$month|$payee',
+          accountId: account,
+          date: payment.date,
+          amount: amount,
+          payee: payee,
+          cleared: true,
+        ),
+      );
+    }
+  }
+  return charges;
+}
+
 /// The plan returned by `GET /plans/{plan_id}` (the `data.plan` object), as
 /// documented by YNAB's OpenAPI description, version 1.95.0. Amounts there
 /// are milliunits: thousandths of the currency.
@@ -829,15 +913,23 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
     parts.putIfAbsent(s['transaction_id'] as String, () => []).add(s);
   }
   final transactions = <YnabTransaction>[];
+  // What each line of a loan is, by its id.
+  final debtTypes = <String, String>{};
   // The other half of a transfer made from a split names the split itself:
   // its own half is the part that moves money to that account.
   final partOf = <(String, String), String>{};
   for (final t in list('transactions')) {
     final id = t['id'] as String;
+    final debt = t['debt_transaction_type'] as String?;
+    if (debt != null) debtTypes[id] = debt;
     final base = (
       account: t['account_id'] as String,
       date: t['date'] as String,
-      payee: payees[t['payee_id']] ?? '',
+      payee: switch (debt) {
+        'interest' => interestPayee,
+        'escrow' => insurancePayee,
+        _ => payees[t['payee_id']] ?? '',
+      },
       memo: t['memo'] as String? ?? '',
       cleared: t['cleared'] != 'uncleared',
     );
@@ -922,6 +1014,45 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
     );
   }
 
+  final loans = {
+    for (final a in list('accounts'))
+      a['id'] as String: (
+        rates: _periodic(a['debt_interest_rates']),
+        escrow: _periodic(a['debt_escrow_amounts']),
+      ),
+  };
+  final charged = <YnabTransaction>[];
+  for (final (i, a) in accounts.indexed) {
+    final (:rates, :escrow) = loans[a.id]!;
+    if (a.type != loanType || (rates.isEmpty && escrow.isEmpty)) continue;
+    final lines = [
+      for (final t in resolved)
+        if (t.accountId == a.id) t,
+    ];
+    final charges = _loanCharges(a.id, lines, debtTypes, rates, escrow);
+    final bare = lines.fold(0, (sum, t) => sum + t.amount);
+    // YNAB works in fractions of a cent: the last charge takes what rounding
+    // each month leaves.
+    final left = charges.fold(a.balance - bare, (sum, t) => sum - t.amount);
+    if (charges.isNotEmpty && left.abs() <= charges.length) {
+      charges.last = charges.last.of(charges.last.amount + left);
+    }
+    charged.addAll(charges);
+    final rate = _at(rates, current.key);
+    final insurance = _cents(_at(escrow, current.key));
+    accounts[i] = YnabAccount(
+      id: a.id,
+      name: a.name,
+      type: a.type,
+      // The app of YNAB counts the charges it estimates in what is owed.
+      balance: a.balance == bare
+          ? charges.fold(bare, (sum, t) => sum + t.amount)
+          : a.balance,
+      closed: a.closed,
+      loan: (rate: rate, insurance: insurance, other: null),
+    );
+  }
+
   return YnabPlan(
     name: plan['name'] as String? ?? '',
     source: YnabSource.api,
@@ -929,7 +1060,7 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
     groups: groups,
     categories: categories,
     assignments: assignments,
-    transactions: resolved,
+    transactions: [...resolved, ...charged],
     scheduled: scheduled,
     months: months,
     toAssign: toAssign,

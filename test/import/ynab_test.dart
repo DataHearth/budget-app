@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/budget/budget_math.dart';
+import 'package:pecule/budget/loans.dart';
 import 'package:pecule/budget/schedule.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/import/statement.dart';
@@ -508,6 +509,84 @@ void main() {
           reason: '$range',
         );
         expect(uncategorized(data), isEmpty, reason: '$range');
+      }
+    });
+
+    group('the interest YNAB estimates on a loan', () {
+      Map<String, Object?> line(
+        String id,
+        String date,
+        int amount, {
+        String? type,
+        String? payee,
+      }) => {
+        'id': id,
+        'date': date,
+        'amount': amount,
+        'cleared': 'cleared',
+        'account_id': 'acc-loan',
+        'payee_id': payee,
+        'category_id': null,
+        'debt_transaction_type': type,
+        'deleted': false,
+      };
+
+      YnabPlan loan(int balance) {
+        final json = _apiPlan();
+        (json['accounts']! as List).cast<Map>().singleWhere(
+            (a) => a['name'] == 'Crédit auto',
+          )
+          ..['closed'] = false
+          ..['balance'] = balance
+          ..['debt_interest_rates'] = {'2026-01-01': 6000}
+          ..['debt_escrow_amounts'] = <String, Object?>{};
+        (json['transactions']! as List).addAll([
+          line('l0', '2026-09-30', -10000000, payee: 'p-start'),
+          line('l1', '2026-10-04', 500000, type: 'payment'),
+          line('l2', '2026-10-31', -49000, type: 'interest'),
+          line('l3', '2026-11-04', 500000, type: 'payment'),
+          line('l4', '2026-12-04', 500000, type: 'payment'),
+        ]);
+        return ynabPlanFromApi(json, current: const Month(2026, 12));
+      }
+
+      // 0.5 % of 9 549,00 in November, then of 9 096,75 in December.
+      const owed = -854900 - 4775 - 4548;
+
+      for (final (what, balance) in [
+        ('left out of its balance', -8549000),
+        ('counted in its balance', owed * 10),
+        ('counted in fractions of a cent', owed * 10 + 14),
+      ]) {
+        test('is written month by month when $what', () {
+          final plan = loan(balance);
+          final data = _convert(plan, const YnabChoices());
+          final account = data.accounts.singleWhere(
+            (a) => a.name == 'Crédit auto',
+          );
+          final rounding = balance == owed * 10 + 14 ? 1 : 0;
+          expect(
+            [
+              for (final t in data.transactions)
+                if (t.accountId == account.id && t.payee == interestPayee)
+                  (t.date, t.amount),
+            ],
+            [
+              ('2026-10-31', -4900),
+              ('2026-11-04', -4775),
+              ('2026-12-04', -4548 + rounding),
+            ],
+          );
+          expect(_balancesByName(data)['Crédit auto'], owed + rounding);
+          expect(_account(plan, 'Crédit auto').balance, owed + rounding);
+          expect(
+            data.transactions.where((t) => t.payee == adjustmentPayee),
+            isEmpty,
+          );
+          expect((account.loanRate, account.loanFrom), (6000, '2026-12'));
+          // The app takes over without charging the month a second time.
+          expect(loanCharges(account, data.transactions, _today), isEmpty);
+        });
       }
     });
 

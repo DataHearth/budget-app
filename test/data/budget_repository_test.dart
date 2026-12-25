@@ -55,6 +55,10 @@ void _dropVersion9(Database raw) {
     ..execute('ALTER TABLE accounts DROP COLUMN pinned')
     ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
     ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
+    ..execute('ALTER TABLE accounts DROP COLUMN loan_rate')
+    ..execute('ALTER TABLE accounts DROP COLUMN loan_insurance')
+    ..execute('ALTER TABLE accounts DROP COLUMN loan_other')
+    ..execute('ALTER TABLE accounts DROP COLUMN loan_from')
     ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
     ..execute('ALTER TABLE transactions DROP COLUMN flag');
 }
@@ -721,7 +725,7 @@ void main() {
       today: DateTime(2026, 12, 20),
     );
     expect((await oldRepo.watch().first).scheduled.single.day, 5);
-    expect(raw.select('PRAGMA user_version').single.values.single, 13);
+    expect(raw.select('PRAGMA user_version').single.values.single, 14);
   });
 
   test('a database from before bank sync is upgraded', () async {
@@ -768,7 +772,7 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.bankConnections.single.bank, 'Banque test');
     expect(data.bankLinks.single.accountId, account);
-    expect(raw.select('PRAGMA user_version').single.values.single, 13);
+    expect(raw.select('PRAGMA user_version').single.values.single, 14);
   });
 
   test('a database from before settings and payees is upgraded', () async {
@@ -802,7 +806,7 @@ void main() {
       (data.payees.single.name, data.payees.single.suggest),
       ('EDF', false),
     );
-    expect(raw.select('PRAGMA user_version').single.values.single, 13);
+    expect(raw.select('PRAGMA user_version').single.values.single, 14);
   });
 
   group('scheduled transactions', () {

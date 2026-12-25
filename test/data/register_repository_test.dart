@@ -259,6 +259,10 @@ void main() {
       ..execute('ALTER TABLE accounts DROP COLUMN pinned')
       ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
       ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_rate')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_insurance')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_other')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_from')
       ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
       ..execute('ALTER TABLE transactions DROP COLUMN flag')
       ..execute('ALTER TABLE transactions DROP COLUMN split')
@@ -283,6 +287,6 @@ void main() {
     await oldRepo.setPinned(kept, true);
     expect((await oldRepo.watch().first).accounts.single.id, id);
     expect((await oldRepo.watch().first).accounts.single.pinned, isTrue);
-    expect(raw.select('PRAGMA user_version').single.values.single, 13);
+    expect(raw.select('PRAGMA user_version').single.values.single, 14);
   });
 }

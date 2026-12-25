@@ -10,6 +10,7 @@ import '../../theme/pecule_theme.dart';
 import '../icons.dart';
 import '../panel.dart';
 import '../widgets.dart';
+import 'loan_fields.dart';
 
 /// Asks for a new account. With [onConnectBank], connecting a bank is
 /// offered first, as the other way to bring accounts in.
@@ -35,15 +36,18 @@ class _AddAccountPanel extends ConsumerStatefulWidget {
 class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
   final _name = TextEditingController();
   final _balance = TextEditingController();
+  final _loan = LoanControllers();
   var _type = accountTypes.first;
   var _nameMissing = false;
   var _balanceInvalid = false;
+  var _loanChecked = false;
   late var _choosing = widget.onConnectBank != null;
 
   @override
   void dispose() {
     _name.dispose();
     _balance.dispose();
+    _loan.dispose();
     super.dispose();
   }
 
@@ -64,9 +68,11 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
     setState(() {
       _nameMissing = name.isEmpty;
       _balanceInvalid = typed == null;
+      _loanChecked = true;
     });
     if (name.isEmpty || typed == null) return;
     final (type, kind) = _type;
+    if (type == loanType && !_loan.valid) return;
     // What is owed is typed as a plain number; it is a debt all the same.
     final owed = kind == 'credit' || type == loanType;
     final repo = await ref.read(repositoryProvider.future);
@@ -76,6 +82,7 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
       type: type,
       balance: owed ? -typed.abs() : typed,
       today: ref.read(todayProvider),
+      loan: type == loanType ? _loan.terms : null,
     );
     if (mounted) Navigator.of(context).pop();
   }
@@ -272,6 +279,12 @@ class _AddAccountPanelState extends ConsumerState<_AddAccountPanel> {
                   },
                   onSubmitted: (_) => _create(),
                 ),
+                if (_type.$1 == loanType)
+                  LoanFields(
+                    _loan,
+                    checked: _loanChecked,
+                    onChanged: () => setState(() {}),
+                  ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 8,

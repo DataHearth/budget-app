@@ -132,6 +132,7 @@ BudgetData ynabBudget(
       if (!choices.off.contains(a.id))
         () {
           final type = choices.types[a.id] ?? a.type;
+          final loan = type == loanType ? a.loan : null;
           return AccountRow(
             id: id(a.id),
             name: a.name,
@@ -139,6 +140,9 @@ BudgetData ynabBudget(
             type: type,
             deleted: false,
             pinned: false,
+            loanRate: loan?.rate,
+            loanInsurance: loan?.insurance == 0 ? null : loan?.insurance,
+            loanFrom: loan == null ? null : Month.of(today).key,
           );
         }(),
   ];

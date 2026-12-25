@@ -784,6 +784,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountsBalanceToday => 'Balance today';
 
   @override
+  String get accountsLoanTerms => 'Interest and charges of the loan';
+
+  @override
+  String get accountsLoanTermsText =>
+      'Rate, insurance and other charges, taken out of each payment.';
+
+  @override
+  String get accountsLoanRate => 'Yearly interest rate (%)';
+
+  @override
+  String get accountsLoanInsurance => 'Insurance per month';
+
+  @override
+  String get accountsLoanOther => 'Other, per month';
+
+  @override
+  String get accountsLoanHint =>
+      'Taken out of each payment, from this month on. “Other” adds to the debt; put a minus for a reduction.';
+
+  @override
+  String get accountsLoanRateInvalid => 'A rate between 0 and 99.999.';
+
+  @override
   String get accountsCreate => 'Create account';
 
   @override
@@ -2852,6 +2875,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String journalRename(String name) {
     return 'Rename $name';
   }
+
+  @override
+  String journalLoanTerms(String name) {
+    return 'Interest and charges of $name';
+  }
+
+  @override
+  String get journalLoanCharges => 'Loan interest and charges';
 
   @override
   String journalDeleteGoal(String name) {
@@ -5959,6 +5990,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storedAdjustment => 'Reconciliation adjustment';
+
+  @override
+  String get storedInterest => 'Interest';
+
+  @override
+  String get storedInsurance => 'Insurance';
+
+  @override
+  String get storedLoanOther => 'Other charges';
 
   @override
   String get storedCardPayments => 'Card payments';

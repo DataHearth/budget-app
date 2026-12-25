@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../budget/budget_math.dart';
+import '../budget/loans.dart';
 import '../budget/payees.dart';
 import '../budget/schedule.dart';
 import '../budget/settings.dart';
@@ -444,6 +445,7 @@ class BudgetRepository {
     String? type,
     int balance = 0,
     DateTime? today,
+    LoanTerms? loan,
   }) async {
     final id = _uuid.v4();
     final opening = _uuid.v4();
@@ -453,6 +455,7 @@ class BudgetRepository {
       Change('accounts', id, 'name', name),
       Change('accounts', id, 'kind', kind),
       if (type != null) Change('accounts', id, 'type', type),
+      if (loan != null) ..._loanTerms(id, loan, today ?? DateTime.now()),
       if (balance != 0) ...[
         Change('transactions', opening, 'deleted', false),
         Change('transactions', opening, 'account_id', id),
@@ -490,6 +493,61 @@ class BudgetRepository {
       Change('accounts', account.id, 'name', name),
       for (final c in card) Change('categories', c.id, 'name', name),
     ]);
+  }
+
+  static List<Change> _loanTerms(String id, LoanTerms terms, DateTime today) {
+    int? kept(int? value) => value == 0 ? null : value;
+    final rate = kept(terms.rate);
+    final insurance = kept(terms.insurance);
+    final other = kept(terms.other);
+    final none = rate == null && insurance == null && other == null;
+    return [
+      Change('accounts', id, 'loan_rate', rate),
+      Change('accounts', id, 'loan_insurance', insurance),
+      Change('accounts', id, 'loan_other', other),
+      Change('accounts', id, 'loan_from', none ? null : Month.of(today).key),
+    ];
+  }
+
+  /// Sets what the loan [account] is charged from the month of [today] on.
+  /// The months before are charged first, on the terms they ran under.
+  Future<void> setLoanTerms(
+    AccountRow account,
+    LoanTerms terms, {
+    required DateTime today,
+  }) async {
+    await enterLoanCharges(today);
+    await _journal.commit(
+      l10n.journalLoanTerms(account.name),
+      _loanTerms(account.id, terms, today),
+    );
+    await enterLoanCharges(today);
+  }
+
+  /// Writes the interest, the insurance and the other charges of the loans
+  /// paid up to [today], as a single action. Returns how many: none while
+  /// [halfMerged].
+  Future<int> enterLoanCharges(DateTime today) async {
+    final loans = await (_db.select(
+      _db.accounts,
+    )..where((a) => a.loanFrom.isNotNull() & a.deleted.equals(false))).get();
+    if (loans.isEmpty || await halfMerged()) return 0;
+    final rows = await _db.select(_db.transactions).get();
+    final charges = [for (final a in loans) ...loanCharges(a, rows, today)];
+    if (charges.isEmpty) return 0;
+    await _journal.commit(l10n.journalLoanCharges, [
+      for (final c in charges)
+        for (final change in [
+          Change('transactions', c.id, 'deleted', false),
+          Change('transactions', c.id, 'account_id', c.accountId),
+          Change('transactions', c.id, 'date', c.date),
+          Change('transactions', c.id, 'amount', c.amount),
+          Change('transactions', c.id, 'payee', c.payee),
+          Change('transactions', c.id, 'cleared', true),
+        ])
+          change.asInitial(),
+    ]);
+    return charges.length;
   }
 
   /// Deletes [account] along with its transactions and the scheduled ones

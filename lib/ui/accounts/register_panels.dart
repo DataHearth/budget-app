@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../budget/account_types.dart';
 import '../../budget/split.dart';
 import '../../core/money.dart';
 import '../../data/budget_repository.dart';
@@ -15,6 +16,7 @@ import '../transactions/split_view.dart';
 import '../widgets.dart';
 import 'account_widgets.dart';
 import 'accounts_screen.dart' show deleteAccount;
+import 'loan_fields.dart';
 import 'register_rows.dart';
 
 /// What can be done with one transaction, in a sheet over the phone's list.
@@ -420,6 +422,11 @@ Future<void> showAccountOptions(
                 Navigator.of(panel).pop();
                 showPanel(context, (_) => _RenameAccount(account: account));
               }),
+              if (account.type == loanType)
+                option(l10n.accountsLoanTerms, PcIcons.edit, () {
+                  Navigator.of(panel).pop();
+                  showLoanTerms(context, account);
+                }, sub: l10n.accountsLoanTermsText),
               option(
                 closed ? l10n.accountsReopenAccount : l10n.accountsClose,
                 PcIcons.lock,

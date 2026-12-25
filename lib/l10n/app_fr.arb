@@ -523,6 +523,13 @@
   "accountsNameHint": "Compte joint",
   "accountsNameMissing": "Donnez un nom au compte.",
   "accountsBalanceToday": "Solde aujourd’hui",
+  "accountsLoanTerms": "Intérêts et frais du prêt",
+  "accountsLoanTermsText": "Taux, assurance et autres frais, déduits à chaque mensualité.",
+  "accountsLoanRate": "Taux d’intérêt annuel (%)",
+  "accountsLoanInsurance": "Assurance par mois",
+  "accountsLoanOther": "Autre, par mois",
+  "accountsLoanHint": "Déduits de chaque mensualité, dès ce mois-ci. « Autre » s’ajoute à la dette ; mettez un moins pour une réduction.",
+  "accountsLoanRateInvalid": "Un taux entre 0 et 99,999.",
   "accountsCreate": "Créer le compte",
   "accountsColumnSync": "Synchro",
   "@accountsColumnSync": {
@@ -2059,6 +2066,15 @@
       }
     }
   },
+  "journalLoanTerms": "Intérêts et frais de {name}",
+  "@journalLoanTerms": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "journalLoanCharges": "Intérêts et frais de prêt",
   "journalDeleteGoal": "Suppression de l’objectif de {name}",
   "@journalDeleteGoal": {
     "placeholders": {
@@ -4787,6 +4803,9 @@
   "storedLoan": "Prêt",
   "storedOpeningBalance": "Solde de départ",
   "storedAdjustment": "Ajustement de rapprochement",
+  "storedInterest": "Intérêts",
+  "storedInsurance": "Assurance",
+  "storedLoanOther": "Autres frais",
   "storedCardPayments": "Paiements carte",
   "storedTransfer": "Virement : {accounts}",
   "@storedTransfer": {

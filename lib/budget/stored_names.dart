@@ -2,6 +2,7 @@ import '../data/database.dart';
 import '../l10n/l10n.dart';
 import 'account_types.dart';
 import 'budget_math.dart';
+import 'loans.dart';
 
 // Every device of a budget compares the names the app itself writes in it, so
 // they are stored in French whatever its language, and only shown translated.
@@ -28,6 +29,9 @@ String groupLabel(GroupRow group) =>
 String payeeLabel(String payee) => switch (payee) {
   openingPayee => l10n.storedOpeningBalance,
   adjustmentPayee => l10n.storedAdjustment,
+  interestPayee => l10n.storedInterest,
+  insurancePayee => l10n.storedInsurance,
+  loanOtherPayee => l10n.storedLoanOther,
   _ when payee.startsWith(transferPrefix) => l10n.storedTransfer(
     payee.substring(transferPrefix.length),
   ),
@@ -40,5 +44,8 @@ String storedPayee(String label, {String was = ''}) {
   if (label == payeeLabel(was)) return was;
   if (label == l10n.storedOpeningBalance) return openingPayee;
   if (label == l10n.storedAdjustment) return adjustmentPayee;
+  if (label == l10n.storedInterest) return interestPayee;
+  if (label == l10n.storedInsurance) return insurancePayee;
+  if (label == l10n.storedLoanOther) return loanOtherPayee;
   return label;
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/app/providers.dart';
+import 'package:pecule/budget/loans.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/l10n/l10n.dart';
@@ -285,6 +288,66 @@ void main() {
       expect(find.text('Masquer'), findsOneWidget);
     },
   );
+
+  testApp('a loan is given a rate, an insurance and a reduction', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Comptes'));
+    await tapOn(tester, find.bySemanticsLabel('Ajouter un compte').first);
+    await tapOn(tester, find.text('Compte manuel'));
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(LabeledField, label),
+      matching: find.byType(TextField),
+    );
+    expect(field(l10n.accountsLoanRate), findsNothing);
+    await tester.enterText(field(l10n.commonName), 'Moto');
+    await tapOn(tester, find.text('Prêt'));
+    await tester.enterText(field(l10n.accountsBalanceToday), '10000');
+    await tester.enterText(field(l10n.accountsLoanRate), 'beaucoup');
+    await tapOn(tester, find.text('Créer le compte'));
+    expect(find.text(l10n.accountsLoanRateInvalid), findsOneWidget);
+    await tester.enterText(field(l10n.accountsLoanRate), '5,9');
+    await tester.enterText(field(l10n.accountsLoanInsurance), '17,40');
+    await tapOn(tester, find.text('Créer le compte'));
+
+    await tester.scrollUntilVisible(
+      find.text('Moto'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapOn(tester, find.text('Moto'));
+    expect(find.text(interestPayee), findsNothing);
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Moto').first),
+    );
+    await tester.runAsync(() async {
+      final repo = await container.read(repositoryProvider.future);
+      final data = await repo.load();
+      await repo.saveTransaction(
+        TransactionInput(
+          accountId: data.accounts.singleWhere((a) => a.name == 'Moto').id,
+          date: '2026-12-20',
+          amount: 50000,
+          payee: 'Mensualité',
+        ),
+      );
+    });
+    await settle(tester);
+    // 5.9 % a year of 10 000,00, taken out with no launch in between.
+    expect(find.text(interestPayee), findsOneWidget);
+    expect(find.textContaining(formatCents(4917)), findsWidgets);
+    expect(find.text(insurancePayee), findsOneWidget);
+    await tapOn(tester, find.bySemanticsLabel('Gérer le compte'));
+    await tapOn(tester, find.text(l10n.accountsLoanTerms));
+    expect(find.text('5,9'), findsOneWidget);
+    expect(find.text('17,40'), findsOneWidget);
+    await tester.enterText(field(l10n.accountsLoanOther), '-2');
+    await tapOn(tester, find.text('Enregistrer'));
+    await tapOn(tester, find.bySemanticsLabel('Gérer le compte'));
+    await tapOn(tester, find.text(l10n.accountsLoanTerms));
+    expect(find.text('5,9'), findsOneWidget);
+    expect(find.textContaining('2,00'), findsWidgets);
+  });
 
   testApp('the manual step of a new account goes back to the choice', _phone, (
     tester,

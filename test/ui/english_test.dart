@@ -56,7 +56,7 @@ const _phoneScreens = [
   ['Underfunded', 'Nouvel ordinateur', 'Details', 'Edit'],
   ['Underfunded', 'Nouvel ordinateur', 'Details', 'Delete goal'],
   ['Overspent', 'Restaurants', 'Cover'],
-  ['Accounts', 'Add an account', 'Manual account'],
+  ['Accounts', 'Add an account', 'Manual account', 'Loan'],
   ['Accounts', 'Add an account', 'Connect a bank'],
   ['Accounts', 'Scheduled', 'New scheduled transaction'],
   ['Accounts', 'Scheduled', 'Virement vers Livret A'],

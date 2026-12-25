@@ -1269,6 +1269,48 @@ abstract class AppLocalizations {
   /// **'Solde aujourd’hui'**
   String get accountsBalanceToday;
 
+  /// No description provided for @accountsLoanTerms.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intérêts et frais du prêt'**
+  String get accountsLoanTerms;
+
+  /// No description provided for @accountsLoanTermsText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux, assurance et autres frais, déduits à chaque mensualité.'**
+  String get accountsLoanTermsText;
+
+  /// No description provided for @accountsLoanRate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taux d’intérêt annuel (%)'**
+  String get accountsLoanRate;
+
+  /// No description provided for @accountsLoanInsurance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Assurance par mois'**
+  String get accountsLoanInsurance;
+
+  /// No description provided for @accountsLoanOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre, par mois'**
+  String get accountsLoanOther;
+
+  /// No description provided for @accountsLoanHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déduits de chaque mensualité, dès ce mois-ci. « Autre » s’ajoute à la dette ; mettez un moins pour une réduction.'**
+  String get accountsLoanHint;
+
+  /// No description provided for @accountsLoanRateInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un taux entre 0 et 99,999.'**
+  String get accountsLoanRateInvalid;
+
   /// No description provided for @accountsCreate.
   ///
   /// In fr, this message translates to:
@@ -4406,6 +4448,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Renommage de {name}'**
   String journalRename(String name);
+
+  /// No description provided for @journalLoanTerms.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intérêts et frais de {name}'**
+  String journalLoanTerms(String name);
+
+  /// No description provided for @journalLoanCharges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intérêts et frais de prêt'**
+  String get journalLoanCharges;
 
   /// No description provided for @journalDeleteGoal.
   ///
@@ -9119,6 +9173,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ajustement de rapprochement'**
   String get storedAdjustment;
+
+  /// No description provided for @storedInterest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intérêts'**
+  String get storedInterest;
+
+  /// No description provided for @storedInsurance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Assurance'**
+  String get storedInsurance;
+
+  /// No description provided for @storedLoanOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autres frais'**
+  String get storedLoanOther;
 
   /// No description provided for @storedCardPayments.
   ///

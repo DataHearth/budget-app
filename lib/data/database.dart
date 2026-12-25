@@ -149,6 +149,14 @@ class Accounts extends Table {
   /// `YYYY-MM-DD` of the last reconciliation with the bank's statement.
   TextColumn get reconciledOn => text().nullable()();
 
+  /// What a loan is charged each month, see `LoanTerms`; null when nothing.
+  IntColumn get loanRate => integer().nullable()();
+  IntColumn get loanInsurance => integer().nullable()();
+  IntColumn get loanOther => integer().nullable()();
+
+  /// `YYYY-MM` of the first month the app writes these charges in itself.
+  TextColumn get loanFrom => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -477,7 +485,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -530,6 +538,12 @@ class AppDatabase extends _$AppDatabase {
       // whole, this column included.
       if (from >= 6 && from < 12) await m.addColumn(payees, payees.fromLabel);
       if (from < 13) await m.createTable(payeeRules);
+      if (from < 14) {
+        await m.addColumn(accounts, accounts.loanRate);
+        await m.addColumn(accounts, accounts.loanInsurance);
+        await m.addColumn(accounts, accounts.loanOther);
+        await m.addColumn(accounts, accounts.loanFrom);
+      }
     },
   );
 }

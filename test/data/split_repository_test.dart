@@ -186,6 +186,10 @@ void main() {
     await before.close();
     raw
       ..execute('DROP TABLE payee_rules')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_rate')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_insurance')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_other')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_from')
       ..execute('ALTER TABLE payees DROP COLUMN from_label')
       ..execute('ALTER TABLE transactions DROP COLUMN split')
       ..execute('ALTER TABLE transactions DROP COLUMN bank_reference')
@@ -221,6 +225,6 @@ void main() {
     final data = await oldRepo.watch().first;
     expect(data.transactions.single.splitShares.length, 2);
     expect(data.scheduled.single.flag, 'green');
-    expect(raw.select('PRAGMA user_version').single.values.single, 13);
+    expect(raw.select('PRAGMA user_version').single.values.single, 14);
   });
 }

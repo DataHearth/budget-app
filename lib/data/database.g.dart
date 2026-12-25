@@ -2491,6 +2491,50 @@ class $AccountsTable extends Accounts
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _loanRateMeta = const VerificationMeta(
+    'loanRate',
+  );
+  @override
+  late final GeneratedColumn<int> loanRate = GeneratedColumn<int>(
+    'loan_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loanInsuranceMeta = const VerificationMeta(
+    'loanInsurance',
+  );
+  @override
+  late final GeneratedColumn<int> loanInsurance = GeneratedColumn<int>(
+    'loan_insurance',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loanOtherMeta = const VerificationMeta(
+    'loanOther',
+  );
+  @override
+  late final GeneratedColumn<int> loanOther = GeneratedColumn<int>(
+    'loan_other',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loanFromMeta = const VerificationMeta(
+    'loanFrom',
+  );
+  @override
+  late final GeneratedColumn<String> loanFrom = GeneratedColumn<String>(
+    'loan_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2501,6 +2545,10 @@ class $AccountsTable extends Accounts
     pinned,
     closedOn,
     reconciledOn,
+    loanRate,
+    loanInsurance,
+    loanOther,
+    loanFrom,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2564,6 +2612,33 @@ class $AccountsTable extends Accounts
         ),
       );
     }
+    if (data.containsKey('loan_rate')) {
+      context.handle(
+        _loanRateMeta,
+        loanRate.isAcceptableOrUnknown(data['loan_rate']!, _loanRateMeta),
+      );
+    }
+    if (data.containsKey('loan_insurance')) {
+      context.handle(
+        _loanInsuranceMeta,
+        loanInsurance.isAcceptableOrUnknown(
+          data['loan_insurance']!,
+          _loanInsuranceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('loan_other')) {
+      context.handle(
+        _loanOtherMeta,
+        loanOther.isAcceptableOrUnknown(data['loan_other']!, _loanOtherMeta),
+      );
+    }
+    if (data.containsKey('loan_from')) {
+      context.handle(
+        _loanFromMeta,
+        loanFrom.isAcceptableOrUnknown(data['loan_from']!, _loanFromMeta),
+      );
+    }
     return context;
   }
 
@@ -2605,6 +2680,22 @@ class $AccountsTable extends Accounts
         DriftSqlType.string,
         data['${effectivePrefix}reconciled_on'],
       ),
+      loanRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}loan_rate'],
+      ),
+      loanInsurance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}loan_insurance'],
+      ),
+      loanOther: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}loan_other'],
+      ),
+      loanFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}loan_from'],
+      ),
     );
   }
 
@@ -2635,6 +2726,14 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
 
   /// `YYYY-MM-DD` of the last reconciliation with the bank's statement.
   final String? reconciledOn;
+
+  /// What a loan is charged each month, see `LoanTerms`; null when nothing.
+  final int? loanRate;
+  final int? loanInsurance;
+  final int? loanOther;
+
+  /// `YYYY-MM` of the first month the app writes these charges in itself.
+  final String? loanFrom;
   const AccountRow({
     required this.id,
     required this.name,
@@ -2644,6 +2743,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     required this.pinned,
     this.closedOn,
     this.reconciledOn,
+    this.loanRate,
+    this.loanInsurance,
+    this.loanOther,
+    this.loanFrom,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2662,6 +2765,18 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     if (!nullToAbsent || reconciledOn != null) {
       map['reconciled_on'] = Variable<String>(reconciledOn);
     }
+    if (!nullToAbsent || loanRate != null) {
+      map['loan_rate'] = Variable<int>(loanRate);
+    }
+    if (!nullToAbsent || loanInsurance != null) {
+      map['loan_insurance'] = Variable<int>(loanInsurance);
+    }
+    if (!nullToAbsent || loanOther != null) {
+      map['loan_other'] = Variable<int>(loanOther);
+    }
+    if (!nullToAbsent || loanFrom != null) {
+      map['loan_from'] = Variable<String>(loanFrom);
+    }
     return map;
   }
 
@@ -2679,6 +2794,18 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       reconciledOn: reconciledOn == null && nullToAbsent
           ? const Value.absent()
           : Value(reconciledOn),
+      loanRate: loanRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loanRate),
+      loanInsurance: loanInsurance == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loanInsurance),
+      loanOther: loanOther == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loanOther),
+      loanFrom: loanFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loanFrom),
     );
   }
 
@@ -2696,6 +2823,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       pinned: serializer.fromJson<bool>(json['pinned']),
       closedOn: serializer.fromJson<String?>(json['closedOn']),
       reconciledOn: serializer.fromJson<String?>(json['reconciledOn']),
+      loanRate: serializer.fromJson<int?>(json['loanRate']),
+      loanInsurance: serializer.fromJson<int?>(json['loanInsurance']),
+      loanOther: serializer.fromJson<int?>(json['loanOther']),
+      loanFrom: serializer.fromJson<String?>(json['loanFrom']),
     );
   }
   @override
@@ -2710,6 +2841,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'pinned': serializer.toJson<bool>(pinned),
       'closedOn': serializer.toJson<String?>(closedOn),
       'reconciledOn': serializer.toJson<String?>(reconciledOn),
+      'loanRate': serializer.toJson<int?>(loanRate),
+      'loanInsurance': serializer.toJson<int?>(loanInsurance),
+      'loanOther': serializer.toJson<int?>(loanOther),
+      'loanFrom': serializer.toJson<String?>(loanFrom),
     };
   }
 
@@ -2722,6 +2857,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     bool? pinned,
     Value<String?> closedOn = const Value.absent(),
     Value<String?> reconciledOn = const Value.absent(),
+    Value<int?> loanRate = const Value.absent(),
+    Value<int?> loanInsurance = const Value.absent(),
+    Value<int?> loanOther = const Value.absent(),
+    Value<String?> loanFrom = const Value.absent(),
   }) => AccountRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2731,6 +2870,12 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     pinned: pinned ?? this.pinned,
     closedOn: closedOn.present ? closedOn.value : this.closedOn,
     reconciledOn: reconciledOn.present ? reconciledOn.value : this.reconciledOn,
+    loanRate: loanRate.present ? loanRate.value : this.loanRate,
+    loanInsurance: loanInsurance.present
+        ? loanInsurance.value
+        : this.loanInsurance,
+    loanOther: loanOther.present ? loanOther.value : this.loanOther,
+    loanFrom: loanFrom.present ? loanFrom.value : this.loanFrom,
   );
   AccountRow copyWithCompanion(AccountsCompanion data) {
     return AccountRow(
@@ -2744,6 +2889,12 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       reconciledOn: data.reconciledOn.present
           ? data.reconciledOn.value
           : this.reconciledOn,
+      loanRate: data.loanRate.present ? data.loanRate.value : this.loanRate,
+      loanInsurance: data.loanInsurance.present
+          ? data.loanInsurance.value
+          : this.loanInsurance,
+      loanOther: data.loanOther.present ? data.loanOther.value : this.loanOther,
+      loanFrom: data.loanFrom.present ? data.loanFrom.value : this.loanFrom,
     );
   }
 
@@ -2757,7 +2908,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('deleted: $deleted, ')
           ..write('pinned: $pinned, ')
           ..write('closedOn: $closedOn, ')
-          ..write('reconciledOn: $reconciledOn')
+          ..write('reconciledOn: $reconciledOn, ')
+          ..write('loanRate: $loanRate, ')
+          ..write('loanInsurance: $loanInsurance, ')
+          ..write('loanOther: $loanOther, ')
+          ..write('loanFrom: $loanFrom')
           ..write(')'))
         .toString();
   }
@@ -2772,6 +2927,10 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     pinned,
     closedOn,
     reconciledOn,
+    loanRate,
+    loanInsurance,
+    loanOther,
+    loanFrom,
   );
   @override
   bool operator ==(Object other) =>
@@ -2784,7 +2943,11 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.deleted == this.deleted &&
           other.pinned == this.pinned &&
           other.closedOn == this.closedOn &&
-          other.reconciledOn == this.reconciledOn);
+          other.reconciledOn == this.reconciledOn &&
+          other.loanRate == this.loanRate &&
+          other.loanInsurance == this.loanInsurance &&
+          other.loanOther == this.loanOther &&
+          other.loanFrom == this.loanFrom);
 }
 
 class AccountsCompanion extends UpdateCompanion<AccountRow> {
@@ -2796,6 +2959,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
   final Value<bool> pinned;
   final Value<String?> closedOn;
   final Value<String?> reconciledOn;
+  final Value<int?> loanRate;
+  final Value<int?> loanInsurance;
+  final Value<int?> loanOther;
+  final Value<String?> loanFrom;
   final Value<int> rowid;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -2806,6 +2973,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     this.pinned = const Value.absent(),
     this.closedOn = const Value.absent(),
     this.reconciledOn = const Value.absent(),
+    this.loanRate = const Value.absent(),
+    this.loanInsurance = const Value.absent(),
+    this.loanOther = const Value.absent(),
+    this.loanFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -2817,6 +2988,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     this.pinned = const Value.absent(),
     this.closedOn = const Value.absent(),
     this.reconciledOn = const Value.absent(),
+    this.loanRate = const Value.absent(),
+    this.loanInsurance = const Value.absent(),
+    this.loanOther = const Value.absent(),
+    this.loanFrom = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<AccountRow> custom({
@@ -2828,6 +3003,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Expression<bool>? pinned,
     Expression<String>? closedOn,
     Expression<String>? reconciledOn,
+    Expression<int>? loanRate,
+    Expression<int>? loanInsurance,
+    Expression<int>? loanOther,
+    Expression<String>? loanFrom,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2839,6 +3018,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       if (pinned != null) 'pinned': pinned,
       if (closedOn != null) 'closed_on': closedOn,
       if (reconciledOn != null) 'reconciled_on': reconciledOn,
+      if (loanRate != null) 'loan_rate': loanRate,
+      if (loanInsurance != null) 'loan_insurance': loanInsurance,
+      if (loanOther != null) 'loan_other': loanOther,
+      if (loanFrom != null) 'loan_from': loanFrom,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2852,6 +3035,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     Value<bool>? pinned,
     Value<String?>? closedOn,
     Value<String?>? reconciledOn,
+    Value<int?>? loanRate,
+    Value<int?>? loanInsurance,
+    Value<int?>? loanOther,
+    Value<String?>? loanFrom,
     Value<int>? rowid,
   }) {
     return AccountsCompanion(
@@ -2863,6 +3050,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
       pinned: pinned ?? this.pinned,
       closedOn: closedOn ?? this.closedOn,
       reconciledOn: reconciledOn ?? this.reconciledOn,
+      loanRate: loanRate ?? this.loanRate,
+      loanInsurance: loanInsurance ?? this.loanInsurance,
+      loanOther: loanOther ?? this.loanOther,
+      loanFrom: loanFrom ?? this.loanFrom,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2894,6 +3085,18 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
     if (reconciledOn.present) {
       map['reconciled_on'] = Variable<String>(reconciledOn.value);
     }
+    if (loanRate.present) {
+      map['loan_rate'] = Variable<int>(loanRate.value);
+    }
+    if (loanInsurance.present) {
+      map['loan_insurance'] = Variable<int>(loanInsurance.value);
+    }
+    if (loanOther.present) {
+      map['loan_other'] = Variable<int>(loanOther.value);
+    }
+    if (loanFrom.present) {
+      map['loan_from'] = Variable<String>(loanFrom.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2911,6 +3114,10 @@ class AccountsCompanion extends UpdateCompanion<AccountRow> {
           ..write('pinned: $pinned, ')
           ..write('closedOn: $closedOn, ')
           ..write('reconciledOn: $reconciledOn, ')
+          ..write('loanRate: $loanRate, ')
+          ..write('loanInsurance: $loanInsurance, ')
+          ..write('loanOther: $loanOther, ')
+          ..write('loanFrom: $loanFrom, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8630,6 +8837,10 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<bool> pinned,
   Value<String?> closedOn,
   Value<String?> reconciledOn,
+  Value<int?> loanRate,
+  Value<int?> loanInsurance,
+  Value<int?> loanOther,
+  Value<String?> loanFrom,
   Value<int> rowid,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -8641,6 +8852,10 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<bool> pinned,
   Value<String?> closedOn,
   Value<String?> reconciledOn,
+  Value<int?> loanRate,
+  Value<int?> loanInsurance,
+  Value<int?> loanOther,
+  Value<String?> loanFrom,
   Value<int> rowid,
 });
 
@@ -8690,6 +8905,26 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<String> get reconciledOn => $composableBuilder(
     column: $table.reconciledOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get loanRate => $composableBuilder(
+    column: $table.loanRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get loanInsurance => $composableBuilder(
+    column: $table.loanInsurance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get loanOther => $composableBuilder(
+    column: $table.loanOther,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get loanFrom => $composableBuilder(
+    column: $table.loanFrom,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -8742,6 +8977,26 @@ class $$AccountsTableOrderingComposer
     column: $table.reconciledOn,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get loanRate => $composableBuilder(
+    column: $table.loanRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get loanInsurance => $composableBuilder(
+    column: $table.loanInsurance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get loanOther => $composableBuilder(
+    column: $table.loanOther,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get loanFrom => $composableBuilder(
+    column: $table.loanFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AccountsTableAnnotationComposer
@@ -8778,6 +9033,20 @@ class $$AccountsTableAnnotationComposer
     column: $table.reconciledOn,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get loanRate =>
+      $composableBuilder(column: $table.loanRate, builder: (column) => column);
+
+  GeneratedColumn<int> get loanInsurance => $composableBuilder(
+    column: $table.loanInsurance,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get loanOther =>
+      $composableBuilder(column: $table.loanOther, builder: (column) => column);
+
+  GeneratedColumn<String> get loanFrom =>
+      $composableBuilder(column: $table.loanFrom, builder: (column) => column);
 }
 
 class $$AccountsTableTableManager
@@ -8819,6 +9088,10 @@ class $$AccountsTableTableManager
                 Value<bool> pinned = const Value.absent(),
                 Value<String?> closedOn = const Value.absent(),
                 Value<String?> reconciledOn = const Value.absent(),
+                Value<int?> loanRate = const Value.absent(),
+                Value<int?> loanInsurance = const Value.absent(),
+                Value<int?> loanOther = const Value.absent(),
+                Value<String?> loanFrom = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -8829,6 +9102,10 @@ class $$AccountsTableTableManager
                 pinned: pinned,
                 closedOn: closedOn,
                 reconciledOn: reconciledOn,
+                loanRate: loanRate,
+                loanInsurance: loanInsurance,
+                loanOther: loanOther,
+                loanFrom: loanFrom,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8841,6 +9118,10 @@ class $$AccountsTableTableManager
                 Value<bool> pinned = const Value.absent(),
                 Value<String?> closedOn = const Value.absent(),
                 Value<String?> reconciledOn = const Value.absent(),
+                Value<int?> loanRate = const Value.absent(),
+                Value<int?> loanInsurance = const Value.absent(),
+                Value<int?> loanOther = const Value.absent(),
+                Value<String?> loanFrom = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -8851,6 +9132,10 @@ class $$AccountsTableTableManager
                 pinned: pinned,
                 closedOn: closedOn,
                 reconciledOn: reconciledOn,
+                loanRate: loanRate,
+                loanInsurance: loanInsurance,
+                loanOther: loanOther,
+                loanFrom: loanFrom,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

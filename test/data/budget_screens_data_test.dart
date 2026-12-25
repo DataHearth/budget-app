@@ -243,6 +243,10 @@ void main() {
       ..execute('ALTER TABLE accounts DROP COLUMN pinned')
       ..execute('ALTER TABLE accounts DROP COLUMN closed_on')
       ..execute('ALTER TABLE accounts DROP COLUMN reconciled_on')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_rate')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_insurance')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_other')
+      ..execute('ALTER TABLE accounts DROP COLUMN loan_from')
       ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
       ..execute('ALTER TABLE transactions DROP COLUMN flag')
       ..execute('DROP TABLE payee_rules')
@@ -271,6 +275,6 @@ void main() {
     expect(data.categories.first.note, 'Marché');
     expect(data.monthNotes.single.note, 'Prime');
     expect(data.categories.where((c) => c.accountId != null), hasLength(1));
-    expect(raw.select('PRAGMA user_version').single.values.single, 13);
+    expect(raw.select('PRAGMA user_version').single.values.single, 14);
   });
 }

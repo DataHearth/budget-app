@@ -14,6 +14,7 @@ import '../app/updates.dart';
 import '../l10n/l10n.dart';
 import '../theme/pecule_theme.dart';
 import '../budget/budget_math.dart';
+import '../budget/loans.dart';
 import '../budget/settings.dart';
 import '../core/month.dart';
 import '../data/database.dart';
@@ -184,6 +185,19 @@ class _AppShellState extends ConsumerState<AppShell>
     ref.listenManual(deviceSyncProvider.select((s) => s.running), (was, now) {
       if ((was ?? false) && !now && !_catchingUp) _writeOwn();
     });
+    // A payment just entered is charged at once, not at the next launch.
+    ref.listenManual(budgetDataProvider, (_, now) {
+      final data = now.value;
+      if (data == null || _catchingUp || ref.read(deviceSyncProvider).running) {
+        return;
+      }
+      final today = ref.read(todayProvider);
+      if (data.accounts.any(
+        (a) => loanCharges(a, data.transactions, today).isNotEmpty,
+      )) {
+        _enterDue();
+      }
+    });
   }
 
   @override
@@ -290,6 +304,8 @@ class _AppShellState extends ConsumerState<AppShell>
         final repo = await ref.read(repositoryProvider.future);
         if (!mounted) return;
         await repo.enterDue(ref.read(todayProvider));
+        if (!mounted) return;
+        await repo.enterLoanCharges(ref.read(todayProvider));
         await repo.ensureCardCategories();
       });
 

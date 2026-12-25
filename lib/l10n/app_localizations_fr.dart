@@ -782,6 +782,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountsBalanceToday => 'Solde aujourd’hui';
 
   @override
+  String get accountsLoanTerms => 'Intérêts et frais du prêt';
+
+  @override
+  String get accountsLoanTermsText =>
+      'Taux, assurance et autres frais, déduits à chaque mensualité.';
+
+  @override
+  String get accountsLoanRate => 'Taux d’intérêt annuel (%)';
+
+  @override
+  String get accountsLoanInsurance => 'Assurance par mois';
+
+  @override
+  String get accountsLoanOther => 'Autre, par mois';
+
+  @override
+  String get accountsLoanHint =>
+      'Déduits de chaque mensualité, dès ce mois-ci. « Autre » s’ajoute à la dette ; mettez un moins pour une réduction.';
+
+  @override
+  String get accountsLoanRateInvalid => 'Un taux entre 0 et 99,999.';
+
+  @override
   String get accountsCreate => 'Créer le compte';
 
   @override
@@ -2863,6 +2886,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String journalRename(String name) {
     return 'Renommage de $name';
   }
+
+  @override
+  String journalLoanTerms(String name) {
+    return 'Intérêts et frais de $name';
+  }
+
+  @override
+  String get journalLoanCharges => 'Intérêts et frais de prêt';
 
   @override
   String journalDeleteGoal(String name) {
@@ -5997,6 +6028,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get storedAdjustment => 'Ajustement de rapprochement';
+
+  @override
+  String get storedInterest => 'Intérêts';
+
+  @override
+  String get storedInsurance => 'Assurance';
+
+  @override
+  String get storedLoanOther => 'Autres frais';
 
   @override
   String get storedCardPayments => 'Paiements carte';

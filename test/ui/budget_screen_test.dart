@@ -406,6 +406,37 @@ void main() {
   );
 
   testApp(
+    'the amounts of a category line up with the total of its group',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      double right(int cents) =>
+          tester.getRect(find.text(formatCents(cents))).right;
+      // Assigned, activity and available: Quotidien, then Courses.
+      expect(right(38000), moreOrLessEquals(right(65500), epsilon: 0.5));
+      expect(right(-20207), moreOrLessEquals(right(-52247), epsilon: 0.5));
+      expect(right(17793), moreOrLessEquals(right(24053), epsilon: 0.5));
+      // A coloured tag lines up on its figures too, not on its edge.
+      expect(right(-10760), moreOrLessEquals(right(24053), epsilon: 0.5));
+    },
+  );
+
+  testApp(
+    'the links of the side panel end where its amounts do',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      double right(String text) => tester.getRect(find.text(text).last).right;
+      final edge = right(formatCents(295000, plus: true));
+      expect(right('Tout voir'), moreOrLessEquals(edge, epsilon: 0.5));
+
+      await tapOn(tester, find.text('Courses'));
+      expect(right('Tout voir'), moreOrLessEquals(edge, epsilon: 0.5));
+      expect(right(formatCents(-5412)), moreOrLessEquals(edge, epsilon: 0.5));
+    },
+  );
+
+  testApp(
     'a mouse lights up the assigned cell, not the row',
     _desktop,
     platform: TargetPlatform.linux,
@@ -466,7 +497,7 @@ void main() {
   );
 
   /// Whether [amount], in the budget table, is drawn whole and clear of
-  /// the padding of its cell.
+  /// the padding of its cell, which only its tag goes into.
   void expectWhole(WidgetTester tester, String amount) {
     final found = find.text(amount);
     final text = tester.renderObject<RenderParagraph>(found);
@@ -481,7 +512,13 @@ void main() {
     final row = tester.getRect(
       find.ancestor(of: found, matching: find.byType(Tappable)).first,
     );
-    expect(tag.right, lessThanOrEqualTo(row.right - 12 + 0.5), reason: amount);
+    // A tag that shrinks has less padding, and its figures end a hair further.
+    expect(
+      tester.getRect(found).right,
+      lessThanOrEqualTo(row.right - 12 + 1),
+      reason: amount,
+    );
+    expect(tag.right, lessThanOrEqualTo(row.right - 4 + 0.5), reason: amount);
   }
 
   testApp(

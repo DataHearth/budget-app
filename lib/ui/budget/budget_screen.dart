@@ -1225,11 +1225,16 @@ class _WideBudget extends ConsumerWidget {
                   border: Border(left: BorderSide(color: c.line)),
                 ),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  // The right margin is the panel's own to give: the cross that
+                  // closes it goes past the text, to line up on its strokes.
+                  padding: const EdgeInsets.fromLTRB(20, 20, 8, 20),
                   child: selected == null
-                      ? _MonthSummary(
-                          budget: budget,
-                          onOpenScheduled: onOpenScheduled,
+                      ? Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: _MonthSummary(
+                            budget: budget,
+                            onOpenScheduled: onOpenScheduled,
+                          ),
                         )
                       : _CategoryInspector(
                           line: selected,
@@ -1291,11 +1296,20 @@ class _Tool extends StatelessWidget {
 }
 
 class _TableRow extends StatelessWidget {
-  const _TableRow({required this.cells, this.height, this.color});
+  const _TableRow({
+    required this.cells,
+    this.height,
+    this.color,
+    this.boxed = false,
+  });
 
   final List<Widget> cells;
   final double? height;
   final Color? color;
+
+  /// The assigned and available amounts sit in a box, whose padding goes into
+  /// that of the column: the figures line up with the titles, not the box.
+  final bool boxed;
 
   @override
   Widget build(BuildContext context) {
@@ -1311,7 +1325,10 @@ class _TableRow extends StatelessWidget {
             Expanded(
               flex: _columns[i],
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: EdgeInsets.only(
+                  left: 12,
+                  right: boxed && (i == 1 || i == 3) ? 4 : 12,
+                ),
                 child: Align(
                   alignment: i == 0
                       ? Alignment.centerLeft
@@ -1443,6 +1460,7 @@ class _WideRow extends ConsumerWidget {
       hover: false,
       child: _TableRow(
         color: selected ? c.accentSoft : null,
+        boxed: true,
         cells: [
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1604,7 +1622,7 @@ class _MonthSummary extends ConsumerWidget {
                   onTap: onOpenScheduled,
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 28),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.only(left: 4),
                     alignment: Alignment.center,
                     child: Text(
                       l10n.commonSeeAll,
@@ -1800,124 +1818,149 @@ class _CategoryInspector extends ConsumerWidget {
             ),
           ],
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 2,
-          children: [
-            CapsLabel(l10n.commonAvailable),
-            Amount(
-              line.available,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w600,
-                color: line.available < 0 ? c.bad : c.text,
-              ),
-            ),
-          ],
-        ),
-        Column(
-          children: [
-            _KeyValue(
-              l10n.budgetCarryFrom(monthName(month.previous)),
-              line.carry,
-            ),
-            _KeyValue(l10n.budgetAssignedThisMonth, line.assigned),
-            _KeyValue(l10n.budgetActivity, line.activity),
-          ],
-        ),
-        CategoryActions(line),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: c.background,
-            borderRadius: BorderRadius.circular(m.radiusLarge),
-          ),
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
+            spacing: 20,
             children: [
-              Row(
-                spacing: 8,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
                 children: [
-                  PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
-                  Expanded(child: CapsLabel(l10n.commonGoal)),
-                  GoalLink(line),
-                ],
-              ),
-              Amount.text(
-                goalText(line.category, month),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              GoalProgress(line, month),
-              GoalFill(line),
-            ],
-          ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 4,
-          children: [
-            Row(
-              children: [
-                Expanded(child: CapsLabel(l10n.budgetMonthActivity)),
-                Tappable(
-                  onTap: () => onOpenCategory(line.category.id),
-                  child: SizedBox(
-                    height: 28,
-                    child: Center(
-                      child: Text(
-                        l10n.commonSeeAll,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: c.accentText,
-                        ),
-                      ),
+                  CapsLabel(l10n.commonAvailable),
+                  Amount(
+                    line.available,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
+                      color: line.available < 0 ? c.bad : c.text,
                     ),
                   ),
-                ),
-              ],
-            ),
-            for (final t in transactions.take(4))
+                ],
+              ),
+              Column(
+                children: [
+                  _KeyValue(
+                    l10n.budgetCarryFrom(monthName(month.previous)),
+                    line.carry,
+                  ),
+                  _KeyValue(l10n.budgetAssignedThisMonth, line.assigned),
+                  _KeyValue(l10n.budgetActivity, line.activity),
+                ],
+              ),
+              CategoryActions(line),
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                // The bin goes past the text too.
+                padding: EdgeInsets.fromLTRB(14, 14, line.hasGoal ? 4 : 8, 14),
                 decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: c.line)),
+                  color: c.background,
+                  borderRadius: BorderRadius.circular(m.radiusLarge),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 10,
                   children: [
-                    SizedBox(
-                      width: 48,
-                      child: Text(
-                        shortDate(t.date!),
-                        style: TextStyle(fontSize: 13, color: c.textTertiary),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        PcIcon(PcIcons.target, size: 16, color: c.textTertiary),
+                        Expanded(child: CapsLabel(l10n.commonGoal)),
+                        GoalLink(line),
+                      ],
+                    ),
+                    Padding(
+                      padding: EdgeInsets.only(right: line.hasGoal ? 10 : 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 10,
+                        children: [
+                          Amount.text(
+                            goalText(line.category, month),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          GoalProgress(line, month),
+                          GoalFill(line),
+                        ],
                       ),
                     ),
-                    Expanded(
-                      child: Text(
-                        payeeLabel(t.payee),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    Amount(t.amount, style: const TextStyle(fontSize: 13)),
                   ],
                 ),
               ),
-            if (transactions.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  l10n.commonNoSpending,
-                  style: TextStyle(fontSize: 13, color: c.textTertiary),
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: CapsLabel(l10n.budgetMonthActivity)),
+                      Tappable(
+                        onTap: () => onOpenCategory(line.category.id),
+                        child: SizedBox(
+                          height: 28,
+                          child: Center(
+                            child: Text(
+                              l10n.commonSeeAll,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.accentText,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  for (final t in transactions.take(4))
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        border: Border(bottom: BorderSide(color: c.line)),
+                      ),
+                      child: Row(
+                        spacing: 10,
+                        children: [
+                          SizedBox(
+                            width: 48,
+                            child: Text(
+                              shortDate(t.date!),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.textTertiary,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              payeeLabel(t.payee),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                          Amount(
+                            t.amount,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (transactions.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        l10n.commonNoSpending,
+                        style: TextStyle(fontSize: 13, color: c.textTertiary),
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ],
+          ),
         ),
       ],
     );

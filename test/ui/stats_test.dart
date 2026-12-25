@@ -546,6 +546,31 @@ void main() {
     expect(find.text(l10n.statsAtDay(dayOfMonth(16))), findsOneWidget);
   }, prepare: addHistory);
 
+  testApp('a finger held on a chart goes past today and back', _phone, (
+    tester,
+  ) async {
+    await _openStats(tester);
+    await tester.ensureVisible(find.byType(LineChart).first);
+    await settle(tester);
+
+    final chart = tester.getRect(find.byType(LineChart).first);
+    Offset at(int day) =>
+        Offset(chart.left + chart.width * (day - 1) / 30, chart.top + 60);
+    final finger = await tester.startGesture(at(4));
+    // Far enough to be taken for a drag, which the first move only starts.
+    await finger.moveTo(at(10));
+    for (final day in [12, 15, 20, 24, 20, 8]) {
+      await finger.moveTo(at(day));
+      await settle(tester);
+      expect(
+        find.text(l10n.statsAtDay(dayOfMonth(day))),
+        findsOneWidget,
+        reason: '$day',
+      );
+    }
+    await finger.up();
+  }, prepare: addHistory);
+
   testApp(
     'a column and a day of the calendar are read under the mouse',
     _desktop,

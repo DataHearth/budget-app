@@ -450,7 +450,10 @@ class _LineChartState extends State<LineChart> {
             right: x / w > 0.55 ? w - x + 8 : null,
             child: TipBox(tip),
           ),
+        // What is drawn above comes and goes with the point picked: without a
+        // key this area would be rebuilt then, and drop the drag under way.
         Positioned(
+          key: const ValueKey('pick'),
           left: gut,
           top: 0,
           width: w,

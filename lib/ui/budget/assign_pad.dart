@@ -71,6 +71,8 @@ class AssignPadState extends ConsumerState<AssignPad> {
   void _press(String key) {
     if (key == FormKeypad.done) {
       _done();
+    } else if (key == FormKeypad.cancel) {
+      widget.onClose();
     } else {
       setState(() => _tape = _tape.press(key));
     }
@@ -117,6 +119,42 @@ class AssignPadState extends ConsumerState<AssignPad> {
       if (average != null) (l10n.budgetAverageSpent, average - line.assigned),
     ].where((q) => q.$2 > 0).toList();
     final details = widget.onOpenDetails;
+    final tiles = [
+      if (details != null) ...[
+        if (line.available < 0)
+          _Pill(
+            icon: PcIcons.shield,
+            label: l10n.budgetCover,
+            color: c.bad,
+            onTap: () async {
+              await save();
+              if (context.mounted) await showCover(context, categoryId: id);
+            },
+          ),
+        _Pill(
+          label: l10n.budgetDetails,
+          onTap: () async {
+            await save();
+            details();
+          },
+        ),
+        _Pill(
+          label: l10n.budgetMove,
+          onTap: () async {
+            await save();
+            if (context.mounted) await showMove(context, categoryId: id);
+          },
+        ),
+      ],
+      for (final (label, amount) in quick)
+        QuickAmount(
+          label: label,
+          amount: amount,
+          small: true,
+          onTap: () =>
+              setState(() => _tape = AmountTape(line.assigned).add(amount)),
+        ),
+    ];
 
     return Focus(
       autofocus: true,
@@ -126,29 +164,18 @@ class AssignPadState extends ConsumerState<AssignPad> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.budgetAssignTo(line.category.name),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Semantics(
+              header: true,
+              child: Text(
+                l10n.budgetAssignTo(line.category.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
-                IconAction(
-                  icon: const PcIcon(PcIcons.x),
-                  label: l10n.commonCancel,
-                  onTap: widget.onClose,
-                ),
-              ],
+              ),
             ),
           ),
           Padding(
@@ -176,64 +203,50 @@ class AssignPadState extends ConsumerState<AssignPad> {
               ],
             ),
           ),
-          if (details != null || quick.isNotEmpty)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                spacing: 8,
-                children: [
-                  if (details != null) ...[
-                    if (line.available < 0)
-                      _Pill(
-                        icon: PcIcons.shield,
-                        label: l10n.budgetCover,
-                        color: c.bad,
-                        onTap: () async {
-                          await save();
-                          if (context.mounted) {
-                            await showCover(context, categoryId: id);
-                          }
-                        },
-                      ),
-                    _Pill(
-                      label: l10n.budgetDetails,
-                      onTap: () async {
-                        await save();
-                        details();
-                      },
-                    ),
-                    _Pill(
-                      icon: PcIcons.swap,
-                      label: l10n.budgetMove,
-                      onTap: () async {
-                        await save();
-                        if (context.mounted) {
-                          await showMove(context, categoryId: id);
-                        }
-                      },
-                    ),
-                  ],
-                  for (final (label, amount) in quick)
-                    QuickAmount(
-                      label: label,
-                      amount: amount,
-                      onTap: () => setState(
-                        () => _tape = AmountTape(line.assigned).add(amount),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+          if (tiles.isNotEmpty) _Tiles(tiles),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             child: FormKeypad(
               onKey: _press,
               operator: _tape.operator,
               tall: false,
+              cancels: true,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The shortcuts over the keys. Up to three hold in the width of the screen,
+/// shrunk if they must: a row that slides by a few pixels looks broken.
+class _Tiles extends StatelessWidget {
+  const _Tiles(this.tiles);
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    const padding = EdgeInsets.symmetric(horizontal: 16);
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: tiles,
+    );
+    if (tiles.length > 3) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        child: row,
+      );
+    }
+    return Padding(
+      padding: padding,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: row,
       ),
     );
   }
@@ -347,8 +360,8 @@ class _Pill extends StatelessWidget {
       onTap: onTap,
       radius: 999,
       child: Container(
-        constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        constraints: const BoxConstraints(minHeight: QuickAmount.smallHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           border: Border.all(color: c.line),
           borderRadius: BorderRadius.circular(999),
@@ -358,11 +371,11 @@ class _Pill extends StatelessWidget {
           spacing: 6,
           children: [
             if (icon case final icon?)
-              PcIcon(icon, size: 16, color: foreground),
+              PcIcon(icon, size: 14, color: foreground),
             Text(
               label,
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: foreground,
               ),

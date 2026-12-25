@@ -416,11 +416,17 @@ class QuickAmount extends StatelessWidget {
     required this.label,
     required this.amount,
     required this.onTap,
+    this.small = false,
   });
+
+  static const smallHeight = 36.0;
 
   final String label;
   final int amount;
   final VoidCallback onTap;
+
+  /// Beside others, over a keypad.
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
@@ -429,27 +435,29 @@ class QuickAmount extends StatelessWidget {
       onTap: onTap,
       radius: 999,
       child: Container(
-        constraints: BoxConstraints(minHeight: context.metrics.controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        constraints: BoxConstraints(
+          minHeight: small ? smallHeight : context.metrics.controlHeight,
+        ),
+        padding: EdgeInsets.symmetric(horizontal: small ? 10 : 12),
         decoration: BoxDecoration(
           border: Border.all(color: c.line),
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 8,
+          spacing: small ? 6 : 8,
           children: [
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 13.5,
+              style: TextStyle(
+                fontSize: small ? 12.5 : 13.5,
                 fontWeight: FontWeight.w600,
               ),
             ),
             Amount(
               amount,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: small ? 12 : 13,
                 fontWeight: FontWeight.w500,
                 color: c.textSecondary,
               ),

@@ -12,6 +12,9 @@ import 'icons.dart';
 
 const peculeCurve = Cubic(0.2, 0.8, 0.2, 1);
 
+/// How long the keypad of the budget takes to come up or go down.
+const dockDuration = Duration(milliseconds: 220);
+
 /// An amount of money: mono, tabular, and blurred while amounts are hidden.
 class Amount extends ConsumerWidget {
   const Amount(this.cents, {super.key, this.style, this.plus = false})
@@ -139,10 +142,16 @@ Color hintColor(PeculeColors c, CategoryStatus status) {
 /// The available amount of a category. Only the states that call for action
 /// get a filled background.
 class AvailableTag extends StatelessWidget {
-  const AvailableTag(this.line, {super.key, this.fontSize = 15});
+  const AvailableTag(
+    this.line, {
+    super.key,
+    this.fontSize = 15,
+    this.height = 28,
+  });
 
   final CategoryBudget line;
   final double fontSize;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +167,7 @@ class AvailableTag extends StatelessWidget {
         status == CategoryStatus.funded ||
         status == CategoryStatus.available;
     return Container(
-      height: 28,
+      height: height,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: filled ? bg : null,

@@ -147,6 +147,10 @@ class _AppShellState extends ConsumerState<AppShell>
   /// The category whose amount is typed under the budget.
   String? _assigning;
 
+  /// The navigation comes back up as the keypad goes down, rather than at once
+  /// as it does with another screen.
+  bool _navRises = false;
+
   /// Set while a YNAB budget is being taken over, over whatever was shown,
   /// which leaving it returns to.
   bool _ynab = false;
@@ -383,7 +387,10 @@ class _AppShellState extends ConsumerState<AppShell>
     _assigning = null;
   });
 
-  void _assign(String? categoryId) => setState(() => _assigning = categoryId);
+  void _assign(String? categoryId) => setState(() {
+    _assigning = categoryId;
+    _navRises = categoryId == null;
+  });
 
   void _closeCategory() => setState(() => _category = null);
 
@@ -605,10 +612,29 @@ class _AppShellState extends ConsumerState<AppShell>
                 : screen,
             bottomNavigationBar: wide || typing
                 ? null
-                : _BottomBar(
-                    current: _destination,
-                    onGo: _go,
-                    onAdd: () => _addTransaction(context),
+                : TweenAnimationBuilder<double>(
+                    tween: Tween(begin: _navRises ? 0 : 1, end: 1),
+                    duration: dockDuration,
+                    curve: peculeCurve,
+                    // The keypad stood clear of the system bar: the
+                    // navigation starts from there, or the keypad would jump.
+                    builder: (context, shown, child) => ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: MediaQuery.viewPaddingOf(context).bottom,
+                      ),
+                      child: ClipRect(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: shown,
+                          child: child,
+                        ),
+                      ),
+                    ),
+                    child: _BottomBar(
+                      current: _destination,
+                      onGo: _go,
+                      onAdd: () => _addTransaction(context),
+                    ),
                   ),
           ),
         ),

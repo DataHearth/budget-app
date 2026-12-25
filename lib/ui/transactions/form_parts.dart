@@ -520,9 +520,13 @@ class FormKeypad extends StatelessWidget {
     required this.onKey,
     required this.operator,
     required this.tall,
+    this.cancels = false,
   });
 
   final ValueChanged<String> onKey;
+
+  /// Whether a key leaves without keeping anything, in place of « 00 ».
+  final bool cancels;
 
   /// The operator of the calculation under way, highlighted.
   final String? operator;
@@ -531,37 +535,27 @@ class FormKeypad extends StatelessWidget {
   final bool tall;
 
   static const done = 'done';
+  static const cancel = 'cancel';
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
-    final keys = [
-      '1',
-      '2',
-      '3',
-      CalcKey.erase,
-      '4',
-      '5',
-      '6',
-      CalcKey.plus,
-      '7',
-      '8',
-      '9',
-      CalcKey.minus,
-      '0',
-      CalcKey.doubleZero,
-      done,
-    ];
     final gap = tall ? 10.0 : 6.0;
-    Widget key(String k) {
-      final isOperator =
-          k == CalcKey.plus || k == CalcKey.minus || k == CalcKey.erase;
+    final keyHeight = tall ? 72.0 : 52.0;
+    Widget key(String k, {double? height}) {
+      final isOperator = const {
+        CalcKey.plus,
+        CalcKey.minus,
+        CalcKey.erase,
+        cancel,
+      }.contains(k);
       final isDone = k == done;
       final on = k == operator;
       final label = switch (k) {
         CalcKey.erase => l10n.commonEraseDigit,
         done => l10n.commonDone,
+        cancel => l10n.commonCancel,
         CalcKey.plus => l10n.commonAdd,
         CalcKey.minus => l10n.transactionKeypadMinus,
         _ => k,
@@ -570,7 +564,7 @@ class FormKeypad extends StatelessWidget {
       return Expanded(
         child: Semantics(
           button: true,
-          selected: isOperator && k != CalcKey.erase ? on : null,
+          selected: k == CalcKey.plus || k == CalcKey.minus ? on : null,
           label: label,
           excludeSemantics: true,
           child: Material(
@@ -593,7 +587,7 @@ class FormKeypad extends StatelessWidget {
               onTap: () => onKey(k),
               borderRadius: BorderRadius.circular(m.radiusLarge),
               child: SizedBox(
-                height: tall ? 72 : 52,
+                height: height ?? keyHeight,
                 child: Center(
                   child: switch (k) {
                     CalcKey.erase => PcIcon(
@@ -602,6 +596,7 @@ class FormKeypad extends StatelessWidget {
                       color: foreground,
                     ),
                     done => PcIcon(PcIcons.check, size: 24, color: foreground),
+                    cancel => PcIcon(PcIcons.x, size: 24, color: foreground),
                     _ => Text(
                       k == CalcKey.minus ? '−' : k,
                       style: TextStyle(
@@ -619,6 +614,49 @@ class FormKeypad extends StatelessWidget {
       );
     }
 
+    if (cancels) {
+      return Row(
+        spacing: gap,
+        children: [
+          for (final column in const [
+            ['1', '4', '7', cancel],
+            ['2', '5', '8', '0'],
+            ['3', '6', '9', CalcKey.erase],
+            [CalcKey.plus, CalcKey.minus, done],
+          ])
+            Expanded(
+              child: Column(
+                spacing: gap,
+                children: [
+                  for (final k in column)
+                    Row(
+                      children: [
+                        key(k, height: k == done ? 2 * keyHeight + gap : null),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    const keys = [
+      '1',
+      '2',
+      '3',
+      CalcKey.erase,
+      '4',
+      '5',
+      '6',
+      CalcKey.plus,
+      '7',
+      '8',
+      '9',
+      CalcKey.minus,
+      '0',
+      CalcKey.doubleZero,
+      done,
+    ];
     return Column(
       spacing: gap,
       children: [

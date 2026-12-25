@@ -256,16 +256,17 @@ class _PhoneBudgetState extends ConsumerState<_PhoneBudget> {
                 child: _list(context),
               ),
             ),
-            if (line != null)
-              _AssignDock(
-                maxHeight: constraints.maxHeight * 0.75,
-                child: AssignPad(
-                  budget: budget,
-                  line: line,
-                  onClose: () => onAssign(null),
-                  onOpenDetails: () => onOpenCategory(line.category.id),
-                ),
-              ),
+            _AssignDock(
+              maxHeight: constraints.maxHeight * 0.75,
+              child: line == null
+                  ? null
+                  : AssignPad(
+                      budget: budget,
+                      line: line,
+                      onClose: () => onAssign(null),
+                      onOpenDetails: () => onOpenCategory(line.category.id),
+                    ),
+            ),
           ],
         ),
       ),
@@ -435,32 +436,109 @@ class _PhoneBudgetState extends ConsumerState<_PhoneBudget> {
   }
 }
 
-/// Holds the keypad under the list, coming up from the bottom edge.
-class _AssignDock extends StatelessWidget {
+/// Holds the keypad under the list: it comes up from the bottom edge, and goes
+/// back down once [child] is null, the list following its top edge.
+class _AssignDock extends StatefulWidget {
   const _AssignDock({required this.maxHeight, required this.child});
 
   final double maxHeight;
-  final Widget child;
+  final Widget? child;
+
+  @override
+  State<_AssignDock> createState() => _AssignDockState();
+}
+
+class _AssignDockState extends State<_AssignDock>
+    with SingleTickerProviderStateMixin {
+  late final _controller =
+      AnimationController(vsync: this, duration: dockDuration)
+        ..addStatusListener((status) {
+          // Also told when a keypad opened meanwhile starts over from zero.
+          if (status.isDismissed && widget.child == null) {
+            setState(() => _shown = null);
+          }
+        });
+  late final _open = CurvedAnimation(
+    parent: _controller,
+    curve: peculeCurve,
+    reverseCurve: peculeCurve.flipped,
+  );
+
+  /// The keypad on screen, kept while it goes down.
+  Widget? _shown;
+
+  /// A keypad opened while the last one goes down must not take over its
+  /// state: it would save what the cross has just dropped.
+  int _opening = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.child != null) _show();
+  }
+
+  @override
+  void didUpdateWidget(_AssignDock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.child == null) {
+      if (oldWidget.child != null) _controller.reverse();
+    } else if (oldWidget.child == null) {
+      _opening++;
+      _show();
+    } else {
+      _shown = widget.child;
+    }
+  }
+
+  void _show() {
+    _shown = widget.child;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _open.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final shown = _shown;
+    if (shown == null) return const SizedBox.shrink();
     final c = context.colors;
+    final closing = widget.child == null;
     return ClipRect(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 1, end: 0),
-        duration: const Duration(milliseconds: 220),
-        curve: peculeCurve,
-        builder: (context, offset, child) =>
-            FractionalTranslation(translation: Offset(0, offset), child: child),
-        child: Container(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          decoration: BoxDecoration(
-            color: c.surface,
-            border: Border(top: BorderSide(color: c.line)),
+      child: AnimatedBuilder(
+        animation: _open,
+        builder: (context, child) => Align(
+          alignment: Alignment.topCenter,
+          heightFactor: closing ? _open.value : 1,
+          child: FractionalTranslation(
+            translation: Offset(0, closing ? 0 : 1 - _open.value),
+            child: child,
           ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(child: child),
+        ),
+        child: IgnorePointer(
+          ignoring: closing,
+          child: ExcludeFocus(
+            excluding: closing,
+            child: ExcludeSemantics(
+              excluding: closing,
+              child: Container(
+                constraints: BoxConstraints(maxHeight: widget.maxHeight),
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  border: Border(top: BorderSide(color: c.line)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    child: KeyedSubtree(key: ValueKey(_opening), child: shown),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -924,6 +1002,15 @@ class _PhoneRowState extends ConsumerState<_PhoneRow> {
     final bars = ref.watch(prefsProvider).bars;
     final c = context.colors;
     final line = widget.line;
+    final name = Text(
+      line.category.name,
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+    );
+    final hint = Amount.text(
+      statusHint(line, widget.month),
+      wrap: true,
+      style: TextStyle(fontSize: 12, color: hintColor(c, line.status)),
+    );
     return ColoredBox(
       color: widget.selected ? c.accentSoft : Colors.transparent,
       child: Tappable(
@@ -933,41 +1020,41 @@ class _PhoneRowState extends ConsumerState<_PhoneRow> {
         semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
-          child: Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: Column(
+          padding: EdgeInsets.fromLTRB(14, bars ? 6 : 8, 12, bars ? 6 : 8),
+          child: bars
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,
                   children: [
-                    Text(
-                      line.category.name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(child: name),
+                        AvailableTag(line, height: 24),
+                      ],
+                    ),
+                    // Below the amount rather than beside it: every bar has
+                    // the same length, whatever the amount.
+                    Meter(
+                      percent: line.percent,
+                      color: meterColor(c, line.status),
+                    ),
+                    hint,
+                  ],
+                )
+              : Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 4,
+                        children: [name, hint],
                       ),
                     ),
-                    if (bars)
-                      Meter(
-                        percent: line.percent,
-                        color: meterColor(c, line.status),
-                      ),
-                    Amount.text(
-                      statusHint(line, widget.month),
-                      wrap: true,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: hintColor(c, line.status),
-                      ),
-                    ),
+                    AvailableTag(line),
                   ],
                 ),
-              ),
-              AvailableTag(line),
-            ],
-          ),
         ),
       ),
     );

@@ -10,6 +10,7 @@ import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/budget/assign_pad.dart';
+import 'package:pecule/ui/budget/assign_sheet.dart';
 import 'package:pecule/ui/budget/assigned_cell.dart';
 import 'package:pecule/ui/widgets.dart';
 
@@ -155,6 +156,89 @@ void main() {
     expect(find.text('Dépassement de ${formatCents(10760)}'), findsOneWidget);
     await scrollToTop(tester);
     expect(find.text(formatCents(16400)), findsOneWidget);
+  });
+
+  testApp('the keypad goes down as the navigation comes back up', _phone, (
+    tester,
+  ) async {
+    tester.view.viewPadding = const FakeViewPadding(bottom: 24);
+    tester.view.padding = const FakeViewPadding(bottom: 24);
+    addTearDown(tester.view.resetViewPadding);
+    addTearDown(tester.view.resetPadding);
+    await tapOn(tester, find.text('Courses'));
+    double top() => tester.getTopLeft(find.byType(AssignPad)).dy;
+    var last = top();
+    final open = last;
+
+    await tester.tap(find.bySemanticsLabel('Annuler'));
+    await tester.pump();
+    expect(top(), moreOrLessEquals(open, epsilon: 1));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(top(), greaterThan(last));
+      last = top();
+    }
+    await settle(tester);
+    expect(find.byType(AssignPad), findsNothing);
+    expect(find.text('Comptes').hitTestable(), findsOneWidget);
+  });
+
+  testApp('a row tapped as the keypad goes down saves nothing', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Courses'));
+    await typeKeys(tester, '40000');
+    await reveal(tester, find.text('Restaurants'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Annuler'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byType(AssignPad), findsOneWidget);
+    await tester.tap(find.text('Restaurants'));
+    await settle(tester);
+
+    expect(find.text('Attribuer à Restaurants'), findsOneWidget);
+    expect(find.textContaining(formatCents(40000)), findsNothing);
+  });
+
+  testApp(
+    'three shortcuts of the keypad hold without sliding',
+    const Size(411, 918),
+    (tester) async {
+      await tester.scrollUntilVisible(
+        find.text('Cadeaux'),
+        200,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
+      await tapOn(tester, find.text('Cadeaux'));
+      final pad = find.byType(AssignPad);
+      expect(
+        find.descendant(of: pad, matching: find.text(l10n.budgetDetails)),
+        findsOneWidget,
+      );
+      final goal = find.descendant(of: pad, matching: find.byType(QuickAmount));
+      expect(goal, findsOneWidget);
+      expect(tester.getRect(goal).right, lessThanOrEqualTo(411 - 16));
+      expect(
+        find.descendant(of: pad, matching: find.byType(Scrollable)),
+        findsNothing,
+      );
+    },
+  );
+
+  testApp('every bar has the same length, whatever the amount', _phone, (
+    tester,
+  ) async {
+    final bars = find.byType(Meter);
+    expect(bars.evaluate().length, greaterThan(3));
+    expect({
+      for (var i = 0; i < bars.evaluate().length; i++)
+        tester.getSize(bars.at(i)).width,
+    }, hasLength(1));
   });
 
   testApp('leaving the budget puts the keypad away', _phone, (tester) async {

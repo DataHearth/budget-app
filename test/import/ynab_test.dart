@@ -487,6 +487,30 @@ void main() {
       expect((account.type, account.kind), ('Épargne', 'cash'));
     });
 
+    test('a loan that owes more than its lines opens on what YNAB says', () {
+      final json = _apiPlan();
+      final loan = (json['accounts']! as List).cast<Map>().singleWhere(
+        (a) => a['name'] == 'Crédit auto',
+      );
+      loan['balance'] = -14000120;
+      final plan = ynabPlanFromApi(json, current: const Month(2026, 12));
+      for (final range in YnabRange.values) {
+        final data = _convert(plan, YnabChoices(range: range));
+        expect(_balancesByName(data), {
+          'Joint': 153000,
+          'Amex': -500,
+          'Maison': 25000000,
+          'Crédit auto': -1400012,
+        }, reason: '$range');
+        expect(
+          data.transactions.where((t) => t.payee == adjustmentPayee),
+          hasLength(1),
+          reason: '$range',
+        );
+        expect(uncategorized(data), isEmpty, reason: '$range');
+      }
+    });
+
     test('from the API, goals, hidden categories and schedules follow', () {
       final plan = ynabPlanFromApi(_apiPlan(), current: const Month(2026, 12));
       final data = _convert(plan, const YnabChoices());

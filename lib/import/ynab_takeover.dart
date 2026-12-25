@@ -69,6 +69,46 @@ String _payee(String payee) {
   return payee;
 }
 
+/// Brings each account followed off the budget to the balance YNAB gives it:
+/// a loan can owe more there than its lines add up to. A budget account is
+/// left as it is, since the line would have to be filed somewhere: the check
+/// before the takeover shows the gap.
+List<TransactionRow> _adjustments(
+  YnabPlan plan,
+  List<AccountRow> accounts,
+  String Function(String planId) id,
+  String Function() newId,
+  String day,
+) {
+  if (plan.source != YnabSource.api) return const [];
+  final tracked = {
+    for (final a in accounts)
+      if (a.kind == 'tracking') a.id,
+  };
+  final sums = <String, int>{};
+  for (final t in plan.transactions) {
+    sums[t.accountId] = (sums[t.accountId] ?? 0) + t.amount;
+  }
+  return [
+    for (final a in plan.accounts)
+      if (tracked.contains(id(a.id)) && a.balance != (sums[a.id] ?? 0))
+        TransactionRow(
+          id: newId(),
+          accountId: id(a.id),
+          date: day,
+          payee: adjustmentPayee,
+          memo: '',
+          amount: a.balance - (sums[a.id] ?? 0),
+          inflow: false,
+          cleared: true,
+          pending: false,
+          bankLabel: '',
+          deleted: false,
+          reconciled: false,
+        ),
+  ];
+}
+
 /// The budget [plan] becomes with [choices], as the rows Pécule stores,
 /// each given an id by [newId]. Reading it as a budget gives the balances
 /// and the « à attribuer » the takeover will show.
@@ -159,6 +199,7 @@ BudgetData ynabBudget(
             reconciled: false,
           );
         }(),
+    ..._adjustments(plan, accounts, id, newId, dayKey(today)),
   ];
   final assignments = [
     for (final MapEntry(key: (planId, month), value: amount)

@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/budget/settings.dart';
@@ -8,6 +10,7 @@ import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/budget/assign_pad.dart';
+import 'package:pecule/ui/budget/assigned_cell.dart';
 import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
@@ -17,6 +20,22 @@ const _desktop = Size(1280, 824);
 
 Finder _assignTo(String category) =>
     find.bySemanticsLabel(RegExp('Attribuer de l’argent à $category'));
+
+/// The assigned amount being typed in the table.
+final _cell = find.descendant(
+  of: find.byType(AssignedCell),
+  matching: find.byType(TextField),
+);
+
+Future<void> _typeCell(
+  WidgetTester tester,
+  String text,
+  LogicalKeyboardKey key,
+) async {
+  await tester.enterText(_cell, text);
+  await tester.sendKeyEvent(key);
+  await settle(tester);
+}
 
 void main() {
   testApp('phone shows the month, what is left and the categories', _phone, (
@@ -191,7 +210,8 @@ void main() {
     _desktop,
     platform: TargetPlatform.linux,
     (tester) async {
-      await tapOn(tester, _assignTo('Courses'));
+      await tapOn(tester, find.text('Courses'));
+      await tapOn(tester, find.text('Attribuer').last);
       expect(find.byType(AssignPad), findsNothing);
       expect(find.textContaining('tapez + − * /'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '-80');
@@ -324,9 +344,7 @@ void main() {
       expect(find.text('Biocoop'), findsOneWidget);
 
       await tapOn(tester, _assignTo('Courses'));
-      await tester.enterText(find.byType(TextField), '20');
-      await settle(tester);
-      await tapOn(tester, find.text('Attribuer ${formatCents(2000)}'));
+      await _typeCell(tester, '+20', LogicalKeyboardKey.enter);
       expect(find.text(formatCents(16400)), findsOneWidget);
 
       await scrollToTop(tester);
@@ -336,6 +354,78 @@ void main() {
       );
       await tapOn(tester, find.text('Annuler'));
       expect(find.text(formatCents(18400)), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'an assigned amount is typed in its cell, the arrows go on to the next',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, _assignTo('Courses'));
+      expect(find.byType(Dialog), findsNothing);
+      final field = tester.widget<TextField>(_cell).controller!;
+      expect(field.text, '380,00');
+      expect(
+        field.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 6),
+      );
+      expect(find.text('Attribué ce mois-ci'), findsOneWidget);
+
+      await _typeCell(tester, '400', LogicalKeyboardKey.arrowDown);
+      expect(find.text(formatCents(16400)), findsOneWidget);
+      // Restaurants, under Courses.
+      expect(tester.widget<TextField>(_cell).controller!.text, '120,00');
+      expect(tester.widget<TextField>(_cell).focusNode!.hasFocus, isTrue);
+
+      await _typeCell(tester, '120*2-100', LogicalKeyboardKey.arrowUp);
+      expect(find.text(formatCents(14400)), findsOneWidget);
+      expect(tester.widget<TextField>(_cell).controller!.text, '400,00');
+
+      await _typeCell(tester, '1', LogicalKeyboardKey.escape);
+      expect(_cell, findsNothing);
+      expect(find.text(formatCents(14400)), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'a cell keeps what is typed when left, and stays on what it cannot read',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, _assignTo('Courses'));
+      await _typeCell(tester, '380+', LogicalKeyboardKey.enter);
+      expect(_cell, findsOneWidget);
+      expect(find.text(formatCents(18400)), findsOneWidget);
+
+      await tester.enterText(_cell, '390');
+      await tapOn(tester, find.text('Loyer'));
+      expect(_cell, findsNothing);
+      expect(find.text(formatCents(17400)), findsOneWidget);
+    },
+  );
+
+  testApp(
+    'a mouse lights up the assigned cell, not the row',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      final row = find.ancestor(
+        of: find.text('Courses'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.widget<InkWell>(row).hoverColor, Colors.transparent);
+
+      expect(find.text('+ −\n× ÷'), findsNothing);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(_assignTo('Courses')));
+      await settle(tester);
+      expect(find.text('+ −\n× ÷'), findsOneWidget);
+      await mouse.moveTo(tester.getCenter(find.text('Courses')));
+      await settle(tester);
+      expect(find.text('+ −\n× ÷'), findsNothing);
     },
   );
 

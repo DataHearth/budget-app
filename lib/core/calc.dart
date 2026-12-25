@@ -1,3 +1,5 @@
+import 'money.dart';
+
 /// The keypad keys that are not a digit.
 abstract final class CalcKey {
   static const erase = 'erase';
@@ -82,4 +84,48 @@ class AmountTape {
       if (i == 0 || line.cents != 0) line,
     (minus: cents < 0, cents: cents.abs()),
   ]);
+}
+
+/// What [input] comes to, in cents: an amount, or a calculation such as
+/// `380 + 20` or `45*2`. One that starts with an operator goes on from [from],
+/// except that a minus over an amount below zero is its sign. Nothing at all
+/// is zero; null when it cannot be read.
+int? calculate(String input, int from) {
+  final text = input
+      .replaceAll(RegExp(r'\s'), '')
+      .replaceAll('−', '-')
+      .replaceAll(RegExp('[×x]'), '*')
+      .replaceAll(RegExp('[÷:]'), '/');
+  if (text.isEmpty) return 0;
+  final tokens = RegExp(r'[+\-*/]|[^+\-*/]+')
+      .allMatches(text)
+      .map((m) => m[0]!)
+      .toList();
+  var sum = 0.0;
+  double term;
+  var at = 0;
+  if ('+-*/'.contains(tokens.first)) {
+    term = tokens.first == '-' && from < 0 ? 0 : from.toDouble();
+  } else {
+    final first = parseCents(tokens.first);
+    if (first == null) return null;
+    term = first.toDouble();
+    at = 1;
+  }
+  for (; at < tokens.length; at += 2) {
+    final typed = at + 1 < tokens.length ? parseCents(tokens[at + 1]) : null;
+    if (typed == null) return null;
+    switch (tokens[at]) {
+      case '+' || '-':
+        sum += term;
+        term = (tokens[at] == '-' ? -typed : typed).toDouble();
+      case '*':
+        term = term * typed / 100;
+      default:
+        if (typed == 0) return null;
+        term = term * 100 / typed;
+    }
+  }
+  final total = (sum + term).round();
+  return total.abs() > 999999999 ? null : total;
 }

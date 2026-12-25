@@ -43,4 +43,34 @@ void main() {
       expect(press('1 + 2 erase erase erase').total, 0);
     });
   });
+
+  group('a calculation typed in a cell', () {
+    test('is an amount, or operations on amounts', () {
+      expect(calculate('400', 38000), 40000);
+      expect(calculate('1\u202F234,56', 0), 123456);
+      expect(calculate('380 + 20', 0), 40000);
+      expect(calculate('100+20*2-10/4', 0), 13750);
+      expect(calculate('380,00×1,1', 0), 41800);
+      expect(calculate('', 38000), 0);
+    });
+
+    test('goes on from the amount when it starts with an operator', () {
+      expect(calculate('+20', 38000), 40000);
+      expect(calculate('−80', 38000), 30000);
+      expect(calculate('*2', 38000), 76000);
+      expect(calculate('/2', 38000), 19000);
+    });
+
+    test('keeps the sign of an amount below zero', () {
+      expect(calculate('−20,00', -2000), -2000);
+      expect(calculate('-25+5', -2000), -2000);
+      expect(calculate('+5', -2000), -1500);
+    });
+
+    test('refuses what it cannot read', () {
+      for (final input in ['abc', '380+', '5/0', '1,2,3', '++5', '99999999']) {
+        expect(calculate(input, 100), isNull, reason: input);
+      }
+    });
+  });
 }

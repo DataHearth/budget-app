@@ -16,6 +16,7 @@ import '../transactions/split_view.dart';
 import '../widgets.dart';
 import 'assign_pad.dart';
 import 'assign_sheet.dart';
+import 'assigned_cell.dart';
 import 'auto_sheet.dart';
 import 'category_actions.dart';
 import 'goal_sheet.dart';
@@ -48,6 +49,26 @@ bool _passes(BudgetFilter filter, CategoryBudget line) => switch (filter) {
 /// Width the table and its inspector need next to each other. A window
 /// with a rail can be narrower than that: it gets the list layout instead.
 const _tableFrom = 900.0;
+
+/// The category whose assigned amount is typed in the table.
+class _Editing extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void open(String categoryId) => state = categoryId;
+
+  /// Leaves alone a cell opened since.
+  void close(String categoryId) {
+    if (state == categoryId) state = null;
+  }
+}
+
+final _editingProvider = NotifierProvider<_Editing, String?>(_Editing.new);
+
+void _edit(WidgetRef ref, String categoryId) {
+  ref.read(selectedCategoryProvider.notifier).pick(categoryId);
+  ref.read(_editingProvider.notifier).open(categoryId);
+}
 
 class BudgetScreen extends ConsumerWidget {
   const BudgetScreen({
@@ -987,6 +1008,12 @@ class _WideBudget extends ConsumerWidget {
         .where((line) => line.category.id == selectedId)
         .firstOrNull;
     final undoable = ref.watch(undoableProvider).value;
+    final folded = ref.watch(_collapsedProvider);
+    final rows = [
+      for (final group in groups)
+        if (!folded.contains(group.group.id))
+          for (final line in group.categories) line.category.id,
+    ];
 
     return Column(
       children: [
@@ -1182,6 +1209,10 @@ class _WideBudget extends ConsumerWidget {
                       _WideGroup(
                         group: group,
                         month: month,
+                        onMove: (from, step) {
+                          final to = rows.indexOf(from) + step;
+                          if (to >= 0 && to < rows.length) _edit(ref, rows[to]);
+                        },
                         onAddCategory: onManageCategories,
                       ),
                   ],
@@ -1308,11 +1339,15 @@ class _WideGroup extends ConsumerWidget {
   const _WideGroup({
     required this.group,
     required this.month,
+    required this.onMove,
     required this.onAddCategory,
   });
 
   final GroupBudget group;
   final Month month;
+
+  /// Types in the cell so many rows below that of a category.
+  final void Function(String categoryId, int step) onMove;
   final VoidCallback onAddCategory;
 
   @override
@@ -1372,6 +1407,7 @@ class _WideGroup extends ConsumerWidget {
                     line: line,
                     month: month,
                     selected: line.category.id == selectedId,
+                    onMove: (step) => onMove(line.category.id, step),
                   ),
               ],
             ),
@@ -1387,11 +1423,13 @@ class _WideRow extends ConsumerWidget {
     required this.line,
     required this.month,
     required this.selected,
+    required this.onMove,
   });
 
   final CategoryBudget line;
   final Month month;
   final bool selected;
+  final ValueChanged<int> onMove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1402,6 +1440,7 @@ class _WideRow extends ConsumerWidget {
           ref.read(selectedCategoryProvider.notifier).pick(line.category.id),
       radius: 0,
       selected: selected,
+      hover: false,
       child: _TableRow(
         color: selected ? c.accentSoft : null,
         cells: [
@@ -1439,23 +1478,17 @@ class _WideRow extends ConsumerWidget {
                 Meter(percent: line.percent, color: meterColor(c, line.status)),
             ],
           ),
-          Tappable(
-            onTap: () => showAssign(context, categoryId: line.category.id),
-            radius: 6,
-            semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
-            child: Container(
-              height: m.controlHeight - 4,
-              constraints: const BoxConstraints(minWidth: 104),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              alignment: Alignment.centerRight,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Amount(
-                  line.assigned,
-                  style: const TextStyle(fontSize: 13.5),
-                ),
-              ),
-            ),
+          AssignedCell(
+            line: line,
+            month: month,
+            editing: ref.watch(_editingProvider) == line.category.id,
+            // A finger has no keys to type with: it gets the keypad.
+            onEdit: m.touch
+                ? () => showAssign(context, categoryId: line.category.id)
+                : () => _edit(ref, line.category.id),
+            onClose: () =>
+                ref.read(_editingProvider.notifier).close(line.category.id),
+            onMove: onMove,
           ),
           line.activity == 0
               ? Text('—', style: TextStyle(color: c.textSecondary))

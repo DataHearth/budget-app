@@ -278,6 +278,7 @@ class Tappable extends StatelessWidget {
     this.radius,
     this.semanticLabel,
     this.selected,
+    this.hover = true,
   });
 
   final VoidCallback? onTap;
@@ -285,6 +286,9 @@ class Tappable extends StatelessWidget {
   final double? radius;
   final String? semanticLabel;
   final bool? selected;
+
+  /// Lights up under a mouse.
+  final bool hover;
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +302,9 @@ class Tappable extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(radius ?? context.metrics.radius),
-          hoverColor: c.surfaceMuted.withValues(alpha: 0.6),
+          hoverColor: hover
+              ? c.surfaceMuted.withValues(alpha: 0.6)
+              : Colors.transparent,
           splashColor: c.surfaceMuted,
           highlightColor: mouseDriven
               ? null

@@ -224,6 +224,18 @@
           "deleted": false
         }
       ]
+    },
+    {
+      "month": "2027-01-01",
+      "to_be_budgeted": 335000,
+      "deleted": false,
+      "categories": [
+        {
+          "id": "c-rent",
+          "budgeted": 120000,
+          "deleted": false
+        }
+      ]
     }
   ],
   "transactions": [

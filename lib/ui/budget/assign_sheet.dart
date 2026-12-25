@@ -339,7 +339,7 @@ class _AssignPanelState extends ConsumerState<AssignPanel> {
                     EffectRow(
                       label: l10n.commonLeftToAssign,
                       before: budget.toAssign,
-                      after: budget.toAssign - delta,
+                      after: budget.toAssignAfter(delta),
                     ),
                     EffectRow(
                       label: l10n.budgetAvailableIn(line.category.name),

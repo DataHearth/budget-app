@@ -3327,6 +3327,12 @@ abstract class AppLocalizations {
   /// **'Financée'**
   String get budgetStatusFunded;
 
+  /// No description provided for @budgetStatusPaused.
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause'**
+  String get budgetStatusPaused;
+
   /// No description provided for @budgetStatusCard.
   ///
   /// In fr, this message translates to:
@@ -3411,6 +3417,12 @@ abstract class AppLocalizations {
   /// **'Rien d’attribué'**
   String get budgetHintEmpty;
 
+  /// No description provided for @budgetHintPaused.
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause ce mois-ci'**
+  String get budgetHintPaused;
+
   /// No description provided for @budgetHintSpentOf.
   ///
   /// In fr, this message translates to:
@@ -3470,6 +3482,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Tous les objectifs du mois sont financés'**
   String get budgetGoalsFunded;
+
+  /// No description provided for @budgetTakenLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} déjà attribués aux mois suivants'**
+  String budgetTakenLater(String amount);
+
+  /// No description provided for @budgetGoalsPaused.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} objectif en pause, rien d’autre à compléter} other{{count} objectifs en pause, rien d’autre à compléter}}'**
+  String budgetGoalsPaused(int count);
 
   /// No description provided for @budgetUnderfunded.
   ///

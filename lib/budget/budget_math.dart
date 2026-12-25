@@ -24,6 +24,9 @@ enum CategoryStatus {
   /// Money left, and the goal of the month is met.
   funded,
 
+  /// The goal is paused this month: it asks for nothing, met or not.
+  paused,
+
   /// Money left, in a category without a goal.
   available,
 
@@ -38,6 +41,7 @@ class CategoryBudget {
     required this.assigned,
     required this.activity,
     required this.need,
+    this.paused = false,
   });
 
   final CategoryRow category;
@@ -53,6 +57,9 @@ class CategoryBudget {
 
   /// What the goal asks to assign this month; 0 without a goal.
   final int need;
+
+  /// Whether the goal is paused this month.
+  final bool paused;
 
   int get available => carry + assigned + activity;
 
@@ -71,6 +78,9 @@ class CategoryBudget {
     if (isCard) return CategoryStatus.card;
     if (available < 0) return CategoryStatus.over;
     if (missing > 0) return CategoryStatus.under;
+    if (paused && !(available == 0 && activity < 0)) {
+      return CategoryStatus.paused;
+    }
     if (_savesTowardsAmount) return CategoryStatus.onTrack;
     if (available == 0) {
       return activity < 0 ? CategoryStatus.spent : CategoryStatus.empty;
@@ -95,6 +105,7 @@ class CategoryBudget {
         final goal = category.goalAmount!;
         return goal <= 0 ? 100 : (100 * available / goal).round().clamp(0, 100);
       case CategoryStatus.funded:
+      case CategoryStatus.paused:
       case CategoryStatus.available:
         final budgeted = assigned + carry;
         return budgeted <= 0
@@ -137,7 +148,8 @@ enum Shortfall {
 class BudgetMonth {
   const BudgetMonth({
     required this.month,
-    required this.toAssign,
+    required this.unassigned,
+    this.neededLater = 0,
     required this.income,
     required this.groups,
     this.uncategorized = const [],
@@ -153,9 +165,23 @@ class BudgetMonth {
 
   ({DateTime first, DateTime last}) get period => monthPeriod(month, startDay);
 
-  /// Income not yet given to a category; negative when more was assigned
-  /// than there is.
-  final int toAssign;
+  /// Income through this month not given to a category by its end; negative
+  /// when more was assigned than there is.
+  final int unassigned;
+
+  /// What the months after this one assign beyond their own income.
+  final int neededLater;
+
+  /// What is left of [unassigned] once the later months have taken what they
+  /// already assigned. It stops at zero: beyond, those months are the ones
+  /// that assign too much, and they say so.
+  int get toAssign => toAssignAfter(0);
+
+  /// [toAssign] once [delta] more is assigned this month.
+  int toAssignAfter(int delta) {
+    final left = unassigned - delta;
+    return left <= 0 ? left : math.max(0, left - neededLater);
+  }
 
   /// Income received during the month.
   final int income;
@@ -566,6 +592,10 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
                 setAside: goalSetAside(c, m, (m) => assigned[(c.id, m)] ?? 0),
               )
             : 0,
+        paused:
+            c.goalKind != null &&
+            c.goalAmount != null &&
+            c.goalSnoozed == m.key,
       );
       toAssign -= line.assigned;
       if (m == month) {
@@ -577,13 +607,33 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
     }
   }
 
+  final live = {
+    for (final c in data.categories)
+      if (!c.deleted) c.id,
+  };
+  final later = <Month, int>{};
+  inflows.forEach((m, amount) => later[m] = amount);
+  assigned.forEach((key, amount) {
+    final (category, m) = key;
+    if (live.contains(category)) later[m] = (later[m] ?? 0) - amount;
+  });
+  // Income of a later month only covers what is assigned from then on.
+  var balance = 0;
+  var neededLater = 0;
+  for (final m
+      in later.keys.where((m) => m.compareTo(month) > 0).toList()..sort()) {
+    balance += later[m]!;
+    neededLater = math.max(neededLater, -balance);
+  }
+
   final groups = data.groups.where((g) => !g.deleted).toList()
     ..sort((a, b) => a.position.compareTo(b.position));
   final past = loose.where((t) => monthOf(t.date!).compareTo(month) <= 0);
   return BudgetMonth(
     month: month,
     startDay: startDay,
-    toAssign: toAssign,
+    unassigned: toAssign,
+    neededLater: neededLater,
     income: inflows[month] ?? 0,
     uncategorized: past.where((t) => !t.pending).toList()
       ..sort((a, b) => b.date!.compareTo(a.date!)),

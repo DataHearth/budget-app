@@ -350,12 +350,13 @@ void main() {
 
     test('assignments and what is left to assign this month', () {
       final p = plan();
-      expect(p.months, 2);
+      expect(p.months, 3);
       expect(p.toAssign, 45500);
       expect(p.assignments, {
         ('c-rent', '2026-11'): 85000,
         ('c-food', '2026-11'): 30000,
         ('c-rent', '2026-12'): 85000,
+        ('c-rent', '2027-01'): 12000,
       });
     });
 

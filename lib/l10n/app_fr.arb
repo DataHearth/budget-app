@@ -1384,6 +1384,7 @@
   "budgetStatusOnTrack": "En bonne voie",
   "budgetStatusEmpty": "Vide",
   "budgetStatusFunded": "Financée",
+  "budgetStatusPaused": "En pause",
   "budgetStatusCard": "Paiement",
   "budgetNoGoal": "Sans objectif",
   "budgetGoalTextMonthly": "{amount} chaque mois",
@@ -1485,6 +1486,7 @@
   "budgetHintCard": "Réservé au prochain prélèvement de la carte",
   "budgetHintSpent": "Tout dépensé",
   "budgetHintEmpty": "Rien d’attribué",
+  "budgetHintPaused": "En pause ce mois-ci",
   "budgetHintSpentOf": "Dépensé {spent} sur {total}",
   "@budgetHintSpentOf": {
     "placeholders": {
@@ -1522,6 +1524,22 @@
   "budgetShortCheck": "Vérifier",
   "budgetNothingToShare": "Plus rien à répartir ce mois-ci",
   "budgetGoalsFunded": "Tous les objectifs du mois sont financés",
+  "budgetTakenLater": "{amount} déjà attribués aux mois suivants",
+  "@budgetTakenLater": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalsPaused": "{count, plural, one{{count} objectif en pause, rien d’autre à compléter} other{{count} objectifs en pause, rien d’autre à compléter}}",
+  "@budgetGoalsPaused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "budgetUnderfunded": "{count, plural, one{{count} catégorie} other{{count} catégories}} à compléter : {amount}",
   "@budgetUnderfunded": {
     "placeholders": {

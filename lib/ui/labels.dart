@@ -107,6 +107,7 @@ String statusLabel(CategoryStatus status) => switch (status) {
   CategoryStatus.spent => l10n.commonSpent,
   CategoryStatus.empty => l10n.budgetStatusEmpty,
   CategoryStatus.funded => l10n.budgetStatusFunded,
+  CategoryStatus.paused => l10n.budgetStatusPaused,
   CategoryStatus.available => l10n.commonAvailable,
   CategoryStatus.card => l10n.budgetStatusCard,
 };
@@ -174,6 +175,8 @@ String statusHint(CategoryBudget line, Month month) {
       return l10n.budgetHintSpent;
     case CategoryStatus.empty:
       return l10n.budgetHintEmpty;
+    case CategoryStatus.paused:
+      return l10n.budgetHintPaused;
     case CategoryStatus.funded:
     case CategoryStatus.available:
       if (line.activity < 0) {
@@ -213,9 +216,15 @@ String toAssignHint(BudgetMonth budget) {
       return l10n.budgetShortOverspent;
     case null:
   }
-  if (toAssign == 0) return l10n.budgetNothingToShare;
+  if (toAssign == 0) {
+    return budget.unassigned > 0
+        ? l10n.budgetTakenLater(formatCents(budget.unassigned))
+        : l10n.budgetNothingToShare;
+  }
   final count = budget.underfunded.length;
   if (count == 0) {
+    final paused = budget.categories.where((c) => c.paused).length;
+    if (paused > 0) return l10n.budgetGoalsPaused(paused);
     return budget.categories.any((c) => c.hasGoal && !c.isCard)
         ? l10n.budgetGoalsFunded
         : l10n.budgetToShareOut;

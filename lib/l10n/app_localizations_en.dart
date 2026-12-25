@@ -2073,6 +2073,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetStatusFunded => 'Funded';
 
   @override
+  String get budgetStatusPaused => 'Paused';
+
+  @override
   String get budgetStatusCard => 'Payment';
 
   @override
@@ -2133,6 +2136,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetHintEmpty => 'Nothing assigned';
 
   @override
+  String get budgetHintPaused => 'Paused this month';
+
+  @override
   String budgetHintSpentOf(String spent, String total) {
     return 'Spent $spent of $total';
   }
@@ -2173,6 +2179,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetGoalsFunded => 'All of this month’s goals are funded';
+
+  @override
+  String budgetTakenLater(String amount) {
+    return '$amount already assigned to later months';
+  }
+
+  @override
+  String budgetGoalsPaused(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count goals paused, nothing else to fund',
+      one: '$count goal paused, nothing else to fund',
+    );
+    return '$_temp0';
+  }
 
   @override
   String budgetUnderfunded(int count, String amount) {

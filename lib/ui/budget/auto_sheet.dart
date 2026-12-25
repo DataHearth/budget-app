@@ -69,7 +69,9 @@ class _AutoAssignPanelState extends ConsumerState<AutoAssignPanel> {
     final plans = autoPlans(data, budget);
     final picked = _picked;
     final changes = picked == null ? null : plans[picked]!;
-    final after = budget.toAssign - (changes == null ? 0 : autoDelta(changes));
+    final after = budget.toAssignAfter(
+      changes == null ? 0 : autoDelta(changes),
+    );
     final wide = MediaQuery.sizeOf(context).width >= 600;
 
     final apply = PrimaryButton(

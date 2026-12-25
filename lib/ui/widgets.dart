@@ -114,6 +114,7 @@ InlineSpan amountSpan(String text, {TextStyle? style}) {
     CategoryStatus.under => (c.warn, c.warnBackground),
     CategoryStatus.onTrack ||
     CategoryStatus.funded ||
+    CategoryStatus.paused ||
     CategoryStatus.available => (c.ok, c.okBackground),
     CategoryStatus.spent ||
     CategoryStatus.empty => (c.textTertiary, c.surfaceMuted),
@@ -165,7 +166,8 @@ class AvailableTag extends StatelessWidget {
     final positive =
         status == CategoryStatus.onTrack ||
         status == CategoryStatus.funded ||
-        status == CategoryStatus.available;
+        status == CategoryStatus.available ||
+        status == CategoryStatus.paused && line.available > 0;
     return Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 8),

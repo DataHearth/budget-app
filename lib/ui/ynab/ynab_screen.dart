@@ -775,7 +775,8 @@ _Check _check(
     for (final (i, a) in kept.indexed)
       (a.name, a.balance, balances[budget.accounts[i].id] ?? 0),
   ];
-  final toAssign = computeBudget(budget, Month.of(today)).toAssign;
+  // YNAB gives what is left before the later months take their share.
+  final toAssign = computeBudget(budget, Month.of(today)).unassigned;
   final differ =
       accounts.where((a) => a.$2 != a.$3).length +
       (plan.toAssign != null && plan.toAssign != toAssign ? 1 : 0);

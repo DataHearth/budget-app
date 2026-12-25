@@ -389,6 +389,77 @@ void main() {
     expect(budget.categories, isEmpty);
   });
 
+  group('what later months assign', () {
+    BudgetMonth budget(
+      Month month, {
+      int january = 0,
+      int february = 0,
+      int salary = 0,
+    }) => _budget(
+      month: month,
+      categories: [_category('food')],
+      assignments: [
+        _assign('food', '2026-12', 40000),
+        _assign('food', '2027-01', january),
+        _assign('food', '2027-02', february),
+        _assign('gone', '2027-01', 90000),
+      ],
+      transactions: [
+        _txn('2026-12-01', 100000, inflow: true),
+        if (salary > 0) _txn('2027-01-28', salary, inflow: true),
+      ],
+    );
+
+    test('is no longer left to assign', () {
+      final december = budget(_december, january: 25000);
+      expect(december.toAssign, 35000);
+      expect(december.unassigned, 60000);
+      expect(december.toAssignAfter(10000), 25000);
+      expect(december.toAssignAfter(50000), 0);
+      expect(december.toAssignAfter(70000), -10000);
+    });
+
+    test('takes no more than there is, and shows where it is too much', () {
+      expect(budget(_december, january: 80000).toAssign, 0);
+      expect(budget(const Month(2027, 1), january: 80000).toAssign, -20000);
+    });
+
+    test('comes out of their own income first', () {
+      expect(budget(_december, january: 25000, salary: 30000).toAssign, 60000);
+      // What January leaves of its income goes to February.
+      expect(
+        budget(
+          _december,
+          january: 25000,
+          february: 20000,
+          salary: 30000,
+        ).toAssign,
+        45000,
+      );
+    });
+  });
+
+  test('a paused goal is not told as funded', () {
+    CategoryBudget line(String snoozed, {int spent = 0}) => _budget(
+      categories: [
+        _category(
+          'fund',
+          goalKind: 'monthly',
+          goalAmount: 50000,
+          goalSnoozed: snoozed,
+        ),
+      ],
+      assignments: [_assign('fund', '2026-12', 10000)],
+      transactions: [
+        if (spent != 0) _txn('2026-12-05', spent, category: 'fund'),
+      ],
+    ).categories.single;
+    expect(line('2026-12').status, CategoryStatus.paused);
+    expect(line('2026-11').status, CategoryStatus.under);
+    expect(line('2026-12', spent: -10000).status, CategoryStatus.spent);
+    expect(line('2026-12', spent: -12000).status, CategoryStatus.over);
+  });
+
   test('spending without a category is taken out of what is left', () {
     final budget = _budget(
       categories: [_category('food')],

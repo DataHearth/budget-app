@@ -340,6 +340,8 @@ void main() {
       expect(find.text(l10n.ynabSkippedGoals(1)), findsOneWidget);
       expect(find.text(l10n.ynabSkippedScheduled(1)), findsOneWidget);
       expect(find.text(l10n.ynabToAssignCards), findsOneWidget);
+      // As YNAB, before January takes what it already assigned.
+      expect(find.text(formatCents(50000)), findsOneWidget);
       expect(find.text(l10n.ynabUseToken), findsNothing);
       await tapOn(tester, _button(l10n.ynabTakeOver));
 

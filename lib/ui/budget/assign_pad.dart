@@ -196,7 +196,7 @@ class AssignPadState extends ConsumerState<AssignPad> {
                 Expanded(
                   child: _After(
                     label: l10n.commonLeftToAssign,
-                    cents: budget.toAssign - delta,
+                    cents: budget.toAssignAfter(delta),
                     end: true,
                   ),
                 ),

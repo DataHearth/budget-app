@@ -264,6 +264,68 @@ void main() {
     },
   );
 
+  testApp(
+    'what January assigned is not left to assign in December',
+    _phone,
+    (tester) async {
+      expect(find.text(l10n.budgetAllAssigned.toUpperCase()), findsOneWidget);
+      expect(find.text(formatCents(0)), findsWidgets);
+      expect(
+        find.text(l10n.budgetTakenLater(formatCents(18400))),
+        findsOneWidget,
+      );
+      await tapOn(tester, find.bySemanticsLabel(RegExp('^Choisir un mois')));
+      await tapOn(tester, find.text('Janvier 2027'));
+      expect(find.text(l10n.budgetOverassigned.toUpperCase()), findsOneWidget);
+    },
+    prepare: (repo) async {
+      final data = await repo.load();
+      final rent = data.categories.firstWhere((c) => c.name == 'Loyer');
+      await repo.assign(rent, const Month(2027, 1), 20000);
+    },
+  );
+
+  testApp(
+    'a paused goal is told as paused, not as funded',
+    _phone,
+    (tester) async {
+      expect(find.text(l10n.budgetGoalsPaused(1)), findsOneWidget);
+      expect(find.text(l10n.budgetGoalsFunded), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Fonds de secours'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(l10n.budgetHintPaused), findsOneWidget);
+    },
+    seed: false,
+    prepare: (repo) async {
+      await repo.finishSetup(const ['Projets']);
+      await repo.createAccount(
+        'Courant',
+        kind: 'cash',
+        balance: 100000,
+        today: DateTime(2026, 12, 1),
+      );
+      final group = (await repo.load()).groups.first;
+      await repo.createCategory(
+        'Fonds de secours',
+        groupId: group.id,
+        position: 0,
+      );
+      final fund = (await repo.load()).categories.firstWhere(
+        (c) => c.name == 'Fonds de secours',
+      );
+      await repo.assign(fund, const Month(2026, 12), 20000);
+      await repo.setGoal(
+        fund,
+        kind: 'monthly',
+        amount: 50000,
+        snoozed: '2026-12',
+      );
+    },
+  );
+
   testApp('assigning money updates the category and what is left', _phone, (
     tester,
   ) async {

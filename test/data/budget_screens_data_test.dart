@@ -247,6 +247,8 @@ void main() {
       ..execute('ALTER TABLE accounts DROP COLUMN loan_insurance')
       ..execute('ALTER TABLE accounts DROP COLUMN loan_other')
       ..execute('ALTER TABLE accounts DROP COLUMN loan_from')
+      ..execute('ALTER TABLE categories DROP COLUMN goal_every')
+      ..execute('ALTER TABLE categories DROP COLUMN goal_refill')
       ..execute('ALTER TABLE transactions DROP COLUMN reconciled')
       ..execute('ALTER TABLE transactions DROP COLUMN flag')
       ..execute('DROP TABLE payee_rules')
@@ -275,6 +277,6 @@ void main() {
     expect(data.categories.first.note, 'Marché');
     expect(data.monthNotes.single.note, 'Prime');
     expect(data.categories.where((c) => c.accountId != null), hasLength(1));
-    expect(raw.select('PRAGMA user_version').single.values.single, 14);
+    expect(raw.select('PRAGMA user_version').single.values.single, 15);
   });
 }

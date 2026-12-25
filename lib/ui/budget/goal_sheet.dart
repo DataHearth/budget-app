@@ -8,6 +8,7 @@ import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
+import '../../data/database.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../icons.dart';
@@ -28,7 +29,7 @@ List<(String, String, String, String)> get _kinds => [
   ),
   (
     'yearly',
-    l10n.commonEveryYear,
+    l10n.budgetGoalYearly,
     l10n.budgetGoalYearlyHint,
     l10n.budgetGoalYearlyAmount,
   ),
@@ -47,6 +48,9 @@ List<(String, String, String, String)> get _kinds => [
 ];
 
 const _days = [1, 5, 12, 15, null];
+
+/// Months between two due dates offered for a yearly goal.
+const _periods = [2, 3, 6, 12, 24];
 
 /// Opens the goal editor of a category: « Modifier » when it has a goal,
 /// « Ajouter un objectif » otherwise.
@@ -113,6 +117,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
   String? _kind;
   int? _day;
   Month? _due;
+  var _every = 12;
+  var _refill = false;
   var _repeat = false;
   var _snooze = false;
   var _pickingDay = false;
@@ -123,13 +129,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
     super.dispose();
   }
 
-  Month _defaultDue(String kind, Month month) {
-    var due = month;
-    for (var i = 0; i < (kind == 'yearly' ? 12 : 6); i++) {
-      due = due.next;
-    }
-    return due;
-  }
+  Month _defaultDue(String kind, Month month) =>
+      month.plus(kind == 'yearly' ? _every : 6);
 
   @override
   Widget build(BuildContext context) {
@@ -145,9 +146,9 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
     if (_kind == null) {
       _kind = category.goalKind ?? 'monthly';
       _day = category.goalDay;
-      _due = category.goalMonth == null
-          ? null
-          : Month.parse(category.goalMonth!);
+      _due = category.goalMonth == null ? null : goalDueMonth(category, month);
+      _every = goalPeriod(category);
+      _refill = category.goalRefill;
       _repeat = category.goalRepeat;
       _snooze = category.goalSnoozed == month.key;
       if (category.goalAmount != null) {
@@ -168,12 +169,26 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
       goalAmount: Value(amount),
       goalDay: Value(kind == 'monthly' ? _day : null),
       goalMonth: Value(due?.key),
+      goalEvery: Value(kind == 'yearly' && _every != 12 ? _every : null),
+      goalRefill: (kind == 'monthly' || kind == 'yearly') && _refill,
       goalRepeat: kind == 'target' && _repeat,
       goalSnoozed: Value(snoozed),
     );
+    final assigned = {
+      for (final a
+          in ref.watch(budgetDataProvider).value?.assignments ??
+              const <AssignmentRow>[])
+        if (a.categoryId == category.id) a.month: a.amount,
+    };
     final missing = math.max(
       0,
-      goalNeed(preview, month, line.carry) - line.assigned,
+      goalNeed(
+            preview,
+            month,
+            line.carry,
+            setAside: goalSetAside(preview, month, (m) => assigned[m.key] ?? 0),
+          ) -
+          line.assigned,
     );
     final wide = MediaQuery.sizeOf(context).width >= 600;
     final plan = _snooze
@@ -195,6 +210,8 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
           amount: amount,
           day: preview.goalDay,
           month: preview.goalMonth,
+          every: preview.goalEvery,
+          refill: preview.goalRefill,
           repeat: preview.goalRepeat,
           snoozed: preview.goalSnoozed,
         );
@@ -315,6 +332,29 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                         ),
                     ],
                   ),
+                if (kind == 'yearly')
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 6,
+                    children: [
+                      label(l10n.budgetComesBack),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final months in {
+                            ..._periods,
+                            _every,
+                          }.toList()..sort())
+                            ChoicePill(
+                              label: periodText(months),
+                              selected: months == _every,
+                              onTap: () => setState(() => _every = months),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 if (due != null)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -362,6 +402,13 @@ class _GoalPanelState extends ConsumerState<GoalPanel> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (kind == 'monthly' || kind == 'yearly')
+                      _Toggle(
+                        label: l10n.budgetRefill,
+                        description: l10n.budgetRefillSub,
+                        on: _refill,
+                        onTap: () => setState(() => _refill = !_refill),
+                      ),
                     if (kind == 'target')
                       _Toggle(
                         label: l10n.budgetRepeat,

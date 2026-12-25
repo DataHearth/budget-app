@@ -44,8 +44,16 @@ class YnabGroup {
 }
 
 /// A goal in the terms of Pécule: [kind] is `monthly`, `yearly`, `target` or
-/// `balance`.
-typedef YnabGoal = ({String kind, int amount, int? day, String? month});
+/// `balance`, and the rest is as a category stores it.
+typedef YnabGoal = ({
+  String kind,
+  int amount,
+  int? day,
+  String? month,
+  int? every,
+  bool refill,
+  String? snoozed,
+});
 
 class YnabCategory {
   const YnabCategory({
@@ -703,44 +711,60 @@ const _repeats = {
 
 /// The goal of a category as Pécule can follow it, or null. [skipped] is
 /// called for a goal it cannot.
-YnabGoal? _goal(Map c, void Function() skipped) {
+YnabGoal? _goal(Map c, Month current, void Function() skipped) {
   final type = c['goal_type'] as String?;
   if (type == null) return null;
   final amount = _cents(c['goal_target']);
+  final frequency = c['goal_cadence_frequency'] as int? ?? 1;
+  // Months between two due dates; null when the goal does not come back, or
+  // comes back every few weeks.
+  final every = switch (c['goal_cadence'] as int?) {
+    null || 1 => frequency,
+    13 => 12 * frequency,
+    14 => 24,
+    final n when n >= 3 && n <= 12 => n - 1,
+    _ => null,
+  };
+  final weekly = c['goal_cadence'] == 2;
   final date = c['goal_target_date'] as String?;
-  final month = date == null || date.length < 7 ? null : date.substring(0, 7);
-  final cadence = c['goal_cadence'] as int?;
-  final every = c['goal_cadence_frequency'] as int? ?? 1;
+  final left = c['goal_months_to_budget'] as int?;
+  // YNAB leaves the date out of a goal that comes back.
+  final month = date != null && date.length >= 7
+      ? date.substring(0, 7)
+      : left != null && left > 0
+      ? current.plus(left - 1).key
+      : null;
+  final snoozedAt = DateTime.tryParse(c['goal_snoozed_at'] as String? ?? '');
+  YnabGoal of(
+    String kind, {
+    int? day,
+    String? month,
+    int? every,
+    bool refill = false,
+  }) => (
+    kind: kind,
+    amount: amount,
+    day: day,
+    month: month,
+    every: every,
+    refill: refill,
+    snoozed: snoozedAt == null ? null : Month.of(snoozedAt.toLocal()).key,
+  );
+
   final day = c['goal_day'] as int?;
-  final monthly = (cadence == null || cadence == 1) && every == 1;
-  final yearly = cadence == 13 && every == 1;
-  final YnabGoal? goal = switch (type) {
-    'MF' when monthly => (
-      kind: 'monthly',
-      amount: amount,
-      day: day,
-      month: null,
-    ),
-    'NEED' when monthly => (
-      kind: 'monthly',
-      amount: amount,
-      day: day,
-      month: null,
-    ),
-    'NEED' when yearly => (
-      kind: 'yearly',
-      amount: amount,
-      day: null,
+  final refill = c['goal_needs_whole_amount'] == false;
+  final goal = switch (type) {
+    'MF' when every == 1 => of('monthly', day: day),
+    'NEED' when every == 1 => of('monthly', day: day, refill: refill),
+    'NEED' when every != null => of(
+      'yearly',
       month: month,
+      every: every == 12 ? null : every,
+      refill: refill,
     ),
-    'NEED' when month != null => (
-      kind: 'target',
-      amount: amount,
-      day: null,
-      month: month,
-    ),
-    'TB' => (kind: 'balance', amount: amount, day: null, month: null),
-    'TBD' => (kind: 'target', amount: amount, day: null, month: month),
+    'NEED' when month != null && !weekly => of('target', month: month),
+    'TB' => of('balance'),
+    'TBD' => of('target', month: month),
     _ => null,
   };
   if (goal == null || amount <= 0) {
@@ -749,6 +773,15 @@ YnabGoal? _goal(Map c, void Function() skipped) {
   }
   return goal;
 }
+
+/// The payee of a line on a loan. YNAB lets one have none, where the insurance
+/// is told by its memo alone.
+String _loanPayee(String payee, String? memo, int amount) =>
+    payee.isEmpty &&
+        amount < 0 &&
+        const {'assurance', 'insurance'}.contains(memo?.trim().toLowerCase())
+    ? insurancePayee
+    : payee;
 
 /// Values by the date they start on, `YYYY-MM-DD`, oldest first.
 List<(String, int)> _periodic(Object? json) => [
@@ -873,7 +906,7 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
         groupId: groupId,
         name: name,
         hidden: c['hidden'] == true || hiddenGroups.contains(groupId),
-        goal: _goal(c, () => skippedGoals.add(name)),
+        goal: _goal(c, current, () => skippedGoals.add(name)),
       ),
     );
   }
@@ -908,6 +941,11 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
       ),
   ];
 
+  final loanIds = {
+    for (final a in accounts)
+      if (a.type == loanType) a.id,
+  };
+
   final parts = <String, List<Map>>{};
   for (final s in list('subtransactions')) {
     parts.putIfAbsent(s['transaction_id'] as String, () => []).add(s);
@@ -928,6 +966,11 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
       payee: switch (debt) {
         'interest' => interestPayee,
         'escrow' => insurancePayee,
+        _ when loanIds.contains(t['account_id']) => _loanPayee(
+          payees[t['payee_id']] ?? '',
+          t['memo'] as String?,
+          _cents(t['amount']),
+        ),
         _ => payees[t['payee_id']] ?? '',
       },
       memo: t['memo'] as String? ?? '',
@@ -1005,7 +1048,9 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
         date: s['date_next'] as String,
         amount: _cents(s['amount']),
         every: _repeats[frequency],
-        payee: payee,
+        payee: loanIds.contains(s['account_id'])
+            ? _loanPayee(payee, s['memo'] as String?, _cents(s['amount']))
+            : payee,
         memo: s['memo'] as String? ?? '',
         categoryId: category(s['category_id']),
         inflow: inflowCategories.contains(s['category_id']),

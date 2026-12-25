@@ -246,12 +246,18 @@ void main() {
         amount: 85000,
         day: 5,
         month: null,
+        every: null,
+        refill: false,
+        snoozed: null,
       ));
       expect(byName['Vacances']!.goal, (
         kind: 'target',
         amount: 120000,
         day: null,
         month: '2027-07',
+        every: null,
+        refill: false,
+        snoozed: null,
       ));
       expect(byName['Prêt étudiant']!.goal, isNull);
       expect(p.skippedGoals, ['Prêt étudiant']);
@@ -259,6 +265,87 @@ void main() {
       expect(byName['Club']!.hidden, isTrue);
       expect(p.hiddenCategories, 2);
       expect(p.goals, 2);
+    });
+
+    group('a goal of what is needed for spending', () {
+      /// The goal read from [fields], or null when it is skipped.
+      YnabGoal? goal(Map<String, Object?> fields) {
+        final json = _apiPlan();
+        final category = (json['categories']! as List).cast<Map>().singleWhere(
+          (c) => c['name'] == 'Courses',
+        );
+        for (final MapEntry(:key, :value) in {
+          'goal_type': 'NEED',
+          'goal_target': 240000,
+          ...fields,
+        }.entries) {
+          category[key] = value;
+        }
+        final p = ynabPlanFromApi(json, current: const Month(2026, 12));
+        final read = p.categories.singleWhere((c) => c.name == 'Courses').goal;
+        expect(p.skippedGoals.contains('Courses'), read == null);
+        return read;
+      }
+
+      test('refills when YNAB does not ask for the whole amount again', () {
+        for (final (whole, refill) in [
+          (true, false),
+          (false, true),
+          (null, false),
+        ]) {
+          final read = goal({
+            'goal_cadence': 1,
+            'goal_cadence_frequency': 1,
+            'goal_needs_whole_amount': whole,
+          })!;
+          expect((read.kind, read.refill), ('monthly', refill));
+        }
+      });
+
+      test('comes back at the pace YNAB gives, due when its months end', () {
+        for (final (cadence, frequency, every) in [
+          (13, 1, null),
+          (13, 2, 24),
+          (14, null, 24),
+          (1, 3, 3),
+          (3, null, 2),
+          (7, null, 6),
+          (12, null, 11),
+        ]) {
+          final read = goal({
+            'goal_cadence': cadence,
+            'goal_cadence_frequency': frequency,
+            'goal_months_to_budget': 4,
+          })!;
+          expect(
+            (read.kind, read.every, read.month),
+            ('yearly', every, '2027-03'),
+            reason: '$cadence × $frequency',
+          );
+        }
+        expect(
+          goal({
+            'goal_cadence': 13,
+            'goal_months_to_budget': 4,
+            'goal_target_date': '2027-05-11',
+          })!.month,
+          '2027-05',
+        );
+      });
+
+      test('is due once, or left out when it comes back every week', () {
+        final once = goal({'goal_cadence': 0, 'goal_months_to_budget': 1})!;
+        expect((once.kind, once.month), ('target', '2026-12'));
+        expect(goal({'goal_cadence': 2, 'goal_months_to_budget': 1}), isNull);
+      });
+
+      test('stays paused for the month it was paused in', () {
+        final paused = goal({
+          'goal_cadence': 1,
+          'goal_snoozed_at': '2026-12-15T12:00:00Z',
+        })!;
+        expect(paused.snoozed, '2026-12');
+      });
     });
 
     test('assignments and what is left to assign this month', () {
@@ -590,6 +677,72 @@ void main() {
       }
     });
 
+    test('a closed account closes on its last line', () {
+      final json = _apiPlan();
+      (json['accounts']! as List).cast<Map>().singleWhere(
+        (a) => a['name'] == 'Joint',
+      )['closed'] = true;
+      final plan = ynabPlanFromApi(json, current: const Month(2026, 12));
+      final id = _account(plan, 'Joint').id;
+      final last = [
+        for (final t in plan.transactions)
+          if (t.accountId == id) t.date,
+      ]..sort();
+      final data = _convert(plan, const YnabChoices());
+      final joint = data.accounts.singleWhere((a) => a.name == 'Joint');
+      expect(joint.closedOn, last.last);
+      expect(last.last, isNot('2026-12-20'));
+    });
+
+    test('the insurance of a loan told by its memo gets its payee', () {
+      final json = _apiPlan();
+      Map<String, Object?> line(
+        String id,
+        String account,
+        String memo, {
+        int amount = -15000,
+        String? payee,
+      }) => {
+        'id': id,
+        'date': '2026-12-05',
+        'date_next': '2027-01-05',
+        'frequency': 'monthly',
+        'amount': amount,
+        'memo': memo,
+        'account_id': account,
+        'payee_id': payee,
+        'deleted': false,
+      };
+      (json['transactions']! as List).addAll([
+        line('i1', 'acc-loan', 'Assurance '),
+        line('i2', 'acc-loan', 'Frais'),
+        line('i3', 'acc-loan', 'Assurance', amount: 15000),
+        line('i4', 'acc-loan', 'Assurance', payee: 'p-rent'),
+        line('i5', 'acc-checking', 'Assurance'),
+      ]);
+      (json['scheduled_transactions']! as List).add(
+        line('s1', 'acc-loan', 'insurance'),
+      );
+      final plan = ynabPlanFromApi(json, current: const Month(2026, 12));
+      expect(
+        [
+          for (final t in plan.transactions)
+            if (t.id.startsWith('i')) (t.id, t.payee),
+        ],
+        [
+          ('i1', insurancePayee),
+          ('i2', ''),
+          ('i3', ''),
+          ('i4', 'Foncia'),
+          ('i5', ''),
+        ],
+      );
+      expect(
+        plan.scheduled.singleWhere((s) => s.id == 's1').payee,
+        insurancePayee,
+      );
+    });
+
     test('from the API, goals, hidden categories and schedules follow', () {
       final plan = ynabPlanFromApi(_apiPlan(), current: const Month(2026, 12));
       final data = _convert(plan, const YnabChoices());
@@ -613,6 +766,15 @@ void main() {
         'Maison': 25000000,
         'Crédit auto': 0,
       });
+      expect(
+        {for (final a in data.accounts) a.name: a.closedOn},
+        {
+          'Joint': null,
+          'Amex': null,
+          'Maison': null,
+          'Crédit auto': '2026-12-20',
+        },
+      );
 
       final without = _convert(plan, const YnabChoices(hidden: false));
       expect(without.categories.where((c) => c.hidden), isEmpty);

@@ -2997,16 +2997,58 @@ abstract class AppLocalizations {
   /// **'Montant par mois'**
   String get budgetGoalMonthlyAmount;
 
+  /// No description provided for @budgetGoalYearly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échéance régulière'**
+  String get budgetGoalYearly;
+
+  /// No description provided for @budgetComesBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revient'**
+  String get budgetComesBack;
+
+  /// No description provided for @budgetEveryMonths.
+  ///
+  /// In fr, this message translates to:
+  /// **'tous les {count} mois'**
+  String budgetEveryMonths(int count);
+
+  /// No description provided for @budgetEveryYears.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{chaque année} other{tous les {count} ans}}'**
+  String budgetEveryYears(int count);
+
+  /// No description provided for @budgetRefill.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compter ce qui reste'**
+  String get budgetRefill;
+
+  /// No description provided for @budgetRefillSub.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander seulement ce qui manque pour revenir au montant'**
+  String get budgetRefillSub;
+
+  /// No description provided for @budgetGoalTextRefill.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à {amount} chaque mois'**
+  String budgetGoalTextRefill(String amount);
+
   /// No description provided for @budgetGoalYearlyHint.
   ///
   /// In fr, this message translates to:
-  /// **'Une facture qui tombe une fois par an'**
+  /// **'Une facture qui revient à date fixe'**
   String get budgetGoalYearlyHint;
 
   /// No description provided for @budgetGoalYearlyAmount.
   ///
   /// In fr, this message translates to:
-  /// **'Montant par an'**
+  /// **'Montant à chaque échéance'**
   String get budgetGoalYearlyAmount;
 
   /// No description provided for @budgetGoalTarget.
@@ -3303,17 +3345,17 @@ abstract class AppLocalizations {
   /// **'{amount} chaque mois'**
   String budgetGoalTextMonthly(String amount);
 
-  /// No description provided for @budgetGoalTextYearly.
+  /// No description provided for @budgetGoalTextEvery.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} par an'**
-  String budgetGoalTextYearly(String amount);
+  /// **'{amount} {every}'**
+  String budgetGoalTextEvery(String amount, String every);
 
-  /// No description provided for @budgetGoalTextYearlyDue.
+  /// No description provided for @budgetGoalTextEveryDue.
   ///
   /// In fr, this message translates to:
-  /// **'{amount} par an · prochaine échéance {due}'**
-  String budgetGoalTextYearlyDue(String amount, String due);
+  /// **'{amount} {every} · prochaine échéance {due}'**
+  String budgetGoalTextEveryDue(String amount, String every, String due);
 
   /// No description provided for @budgetGoalTextTarget.
   ///

@@ -269,6 +269,42 @@ void main() {
     );
   });
 
+  testApp('a goal comes back every two years and counts what is left', _phone, (
+    tester,
+  ) async {
+    await tester.scrollUntilVisible(
+      find.text('Passe-temps'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await openCategory(tester, 'Passe-temps');
+    await tapOn(tester, find.text('Ajouter un objectif'));
+    await tester.enterText(find.widgetWithText(TextField, '0,00'), '240');
+    await settle(tester);
+    await tapOn(tester, find.text('Compter ce qui reste'));
+    expect(
+      find.text('Revenir à ${formatCents(24000)} chaque mois'),
+      findsOneWidget,
+    );
+    await tapOn(tester, find.text('Échéance régulière'));
+    await tapOn(tester, find.text('tous les 2 ans'));
+    final text =
+        '${formatCents(24000)} tous les 2 ans · '
+        'prochaine échéance décembre 2028';
+    expect(find.text(text), findsOneWidget);
+    await tapOn(tester, find.text('Enregistrer'));
+    await tester.scrollUntilVisible(find.text('Modifier'), 100);
+    expect(find.text(text), findsOneWidget);
+
+    await tapOn(tester, find.text('Modifier'));
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel(RegExp('Compter ce qui reste')),
+      ),
+      isSemantics(isToggled: true),
+    );
+  });
+
   testApp('a card is paid from a category of its own', _phone, (tester) async {
     await tester.scrollUntilVisible(
       find.text('PAIEMENTS CARTE'),

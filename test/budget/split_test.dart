@@ -15,6 +15,7 @@ CategoryRow _category(String id, {String? accountId}) => CategoryRow(
   position: 0,
   hidden: false,
   deleted: false,
+  goalRefill: false,
   goalRepeat: false,
   accountId: accountId,
 );

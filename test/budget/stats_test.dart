@@ -25,6 +25,7 @@ CategoryRow _category(
   goalKind: goalKind,
   goalAmount: goalAmount,
   goalMonth: goalMonth,
+  goalRefill: false,
   goalRepeat: false,
 );
 

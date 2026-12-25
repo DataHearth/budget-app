@@ -794,6 +794,9 @@ void main() {
     // What each schema version brought, down to 6, the first that wrote
     // backups: a backup from before it holds none of it.
     const since = <int, Map<String, List<String>?>>{
+      15: {
+        'categories': ['goal_every', 'goal_refill'],
+      },
       13: {'payee_rules': null},
       12: {
         'payees': ['from_label'],

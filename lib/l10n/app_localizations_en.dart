@@ -1869,10 +1869,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetGoalMonthlyAmount => 'Amount per month';
 
   @override
-  String get budgetGoalYearlyHint => 'A bill that comes once a year';
+  String get budgetGoalYearly => 'Recurring bill';
 
   @override
-  String get budgetGoalYearlyAmount => 'Amount per year';
+  String get budgetComesBack => 'Comes back';
+
+  @override
+  String budgetEveryMonths(int count) {
+    return 'every $count months';
+  }
+
+  @override
+  String budgetEveryYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'every $count years',
+      one: 'every year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetRefill => 'Count what is left';
+
+  @override
+  String get budgetRefillSub =>
+      'Only ask for what is missing to get back to the amount';
+
+  @override
+  String budgetGoalTextRefill(String amount) {
+    return 'Back up to $amount every month';
+  }
+
+  @override
+  String get budgetGoalYearlyHint => 'A bill that comes back on a set date';
+
+  @override
+  String get budgetGoalYearlyAmount => 'Amount each time';
 
   @override
   String get budgetGoalTarget => 'Amount by a date';
@@ -2050,13 +2084,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String budgetGoalTextYearly(String amount) {
-    return '$amount a year';
+  String budgetGoalTextEvery(String amount, String every) {
+    return '$amount $every';
   }
 
   @override
-  String budgetGoalTextYearlyDue(String amount, String due) {
-    return '$amount a year · next due $due';
+  String budgetGoalTextEveryDue(String amount, String every, String due) {
+    return '$amount $every · next due $due';
   }
 
   @override

@@ -396,30 +396,62 @@ Attention totalAttention(Iterable<Attention> accounts) => accounts.fold(
   ),
 );
 
-/// The month the goal of [category] falls due for [month]: a repeating
-/// target moves on a year at a time once its month has passed.
+/// Months between two due dates of a goal that comes back.
+int goalPeriod(CategoryRow category) => math.max(1, category.goalEvery ?? 12);
+
+/// The month the goal of [category] falls due for [month]: a goal that comes
+/// back moves on to its next due date once its month has passed.
 Month? goalDueMonth(CategoryRow category, Month month) {
   final key = category.goalMonth;
   if (key == null) return null;
   var due = Month.parse(key);
-  if (category.goalKind == 'target' && category.goalRepeat) {
+  if (category.goalKind == 'yearly' ||
+      (category.goalKind == 'target' && category.goalRepeat)) {
+    final period = goalPeriod(category);
     while (due.compareTo(month) < 0) {
-      due = Month(due.year + 1, due.month);
+      due = due.plus(period);
     }
   }
   return due;
 }
 
+/// What was assigned to [category] for the coming due date of its yearly goal
+/// before [month], [assigned] giving what each month was assigned.
+int goalSetAside(
+  CategoryRow category,
+  Month month,
+  int Function(Month month) assigned,
+) {
+  if (category.goalKind != 'yearly') return 0;
+  final due = goalDueMonth(category, month);
+  if (due == null) return 0;
+  var sum = 0;
+  for (
+    var m = due.plus(1 - goalPeriod(category));
+    m.compareTo(month) < 0;
+    m = m.next
+  ) {
+    sum += assigned(m);
+  }
+  return sum;
+}
+
 /// What the goal of [category] asks to assign in [month], given what the
-/// category carried over; 0 without a goal, or in the month it is paused.
-int goalNeed(CategoryRow category, Month month, int carry) {
+/// category carried over and its [goalSetAside]; 0 without a goal, or in the
+/// month it is paused.
+int goalNeed(CategoryRow category, Month month, int carry, {int setAside = 0}) {
   final amount = category.goalAmount;
   if (amount == null || category.goalSnoozed == month.key) return 0;
   switch (category.goalKind) {
     case 'monthly':
-      return amount;
+      return category.goalRefill ? math.max(0, amount - carry) : amount;
     case 'yearly':
-      return (amount / 12).ceil();
+      final due = goalDueMonth(category, month);
+      final monthsLeft = due == null
+          ? goalPeriod(category)
+          : month.monthsUntil(due) + 1;
+      final have = category.goalRefill ? carry : setAside;
+      return math.max(0, ((amount - have) / monthsLeft).ceil());
     case 'target':
       final due = goalDueMonth(category, month);
       final monthsLeft = due == null
@@ -526,7 +558,14 @@ BudgetMonth computeBudget(BudgetData data, Month month) {
         carry: carry[c.id]!,
         assigned: assigned[(c.id, m)] ?? 0,
         activity: activity[(c.id, m)] ?? 0,
-        need: goalNeed(c, m, carry[c.id]!),
+        need: m == month
+            ? goalNeed(
+                c,
+                m,
+                carry[c.id]!,
+                setAside: goalSetAside(c, m, (m) => assigned[(c.id, m)] ?? 0),
+              )
+            : 0,
       );
       toAssign -= line.assigned;
       if (m == month) {

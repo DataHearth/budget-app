@@ -533,7 +533,11 @@ class BudgetRepository {
     )..where((a) => a.loanFrom.isNotNull() & a.deleted.equals(false))).get();
     if (loans.isEmpty || await halfMerged()) return 0;
     final rows = await _db.select(_db.transactions).get();
-    final charges = [for (final a in loans) ...loanCharges(a, rows, today)];
+    final scheduled = await _db.select(_db.scheduledTransactions).get();
+    final charges = [
+      for (final a in loans)
+        ...loanCharges(a, rows, today, scheduled: scheduled),
+    ];
     if (charges.isEmpty) return 0;
     await _journal.commit(l10n.journalLoanCharges, [
       for (final c in charges)
@@ -687,6 +691,8 @@ class BudgetRepository {
     int? amount,
     int? day,
     String? month,
+    int? every,
+    bool refill = false,
     bool repeat = false,
     String? snoozed,
   }) async {
@@ -695,6 +701,11 @@ class BudgetRepository {
       'goal_amount': (category.goalAmount, kind == null ? null : amount),
       'goal_day': (category.goalDay, kind == null ? null : day),
       'goal_month': (category.goalMonth, kind == null ? null : month),
+      'goal_every': (category.goalEvery, kind == 'yearly' ? every : null),
+      'goal_refill': (
+        category.goalRefill,
+        (kind == 'monthly' || kind == 'yearly') && refill,
+      ),
       'goal_repeat': (category.goalRepeat, kind == 'target' ? repeat : false),
       'goal_snoozed': (category.goalSnoozed, kind == null ? null : snoozed),
     };
@@ -2532,6 +2543,7 @@ class BudgetRepository {
               position: i,
               hidden: false,
               deleted: false,
+              goalRefill: false,
               goalRepeat: false,
               accountId: a.id,
             ).toJson(),

@@ -351,9 +351,8 @@ bool savesAhead(CategoryRow category, Month month) {
   if (category.goalAmount == null) return false;
   return switch (category.goalKind) {
     'balance' => true,
-    'target' || 'yearly' =>
-      category.goalMonth != null &&
-          Month.parse(category.goalMonth!).compareTo(month) > 0,
+    'target' ||
+    'yearly' => (goalDueMonth(category, month) ?? month).compareTo(month) > 0,
     _ => false,
   };
 }
@@ -433,7 +432,9 @@ List<GoalForecast> goalForecasts(
           final rate = recentRate(data, line.category.id, budget.month);
           final due = line.category.goalKind == 'balance'
               ? null
-              : budget.month.monthsUntil(Month.parse(line.category.goalMonth!));
+              : budget.month.monthsUntil(
+                  goalDueMonth(line.category, budget.month)!,
+                );
           return GoalForecast(
             line: line,
             have: have,

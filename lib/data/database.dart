@@ -84,6 +84,13 @@ class Categories extends Table {
   /// `YYYY-MM` a target must be reached by, or a yearly goal falls due.
   TextColumn get goalMonth => text().nullable()();
 
+  /// Months between two due dates of a yearly goal; null means a year.
+  IntColumn get goalEvery => integer().nullable()();
+
+  /// A monthly or yearly goal that counts what the category still holds and
+  /// only asks for what brings it back to its amount.
+  BoolColumn get goalRefill => boolean().withDefault(const Constant(false))();
+
   /// A target that starts again, a year later, once its month has passed.
   BoolColumn get goalRepeat => boolean().withDefault(const Constant(false))();
 
@@ -485,7 +492,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -543,6 +550,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(accounts, accounts.loanInsurance);
         await m.addColumn(accounts, accounts.loanOther);
         await m.addColumn(accounts, accounts.loanFrom);
+      }
+      if (from < 15) {
+        await m.addColumn(categories, categories.goalEvery);
+        await m.addColumn(categories, categories.goalRefill);
       }
     },
   );

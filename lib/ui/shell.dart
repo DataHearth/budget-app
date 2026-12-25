@@ -193,7 +193,12 @@ class _AppShellState extends ConsumerState<AppShell>
       }
       final today = ref.read(todayProvider);
       if (data.accounts.any(
-        (a) => loanCharges(a, data.transactions, today).isNotEmpty,
+        (a) => loanCharges(
+          a,
+          data.transactions,
+          today,
+          scheduled: data.scheduled,
+        ).isNotEmpty,
       )) {
         _enterDue();
       }

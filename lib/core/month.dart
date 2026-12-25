@@ -24,6 +24,9 @@ class Month implements Comparable<Month> {
   Month get previous =>
       month == 1 ? Month(year - 1, 12) : Month(year, month - 1);
 
+  /// The month [months] after this one, before it when negative.
+  Month plus(int months) => Month.of(DateTime(year, month + months));
+
   /// Whole months from this one to [other]; negative when [other] is earlier.
   int monthsUntil(Month other) =>
       (other.year - year) * 12 + other.month - month;

@@ -13,6 +13,8 @@ CategoryRow _category(
   int? goalAmount,
   String? goalMonth,
   bool hidden = false,
+  int? goalEvery,
+  bool goalRefill = false,
   bool goalRepeat = false,
   String? goalSnoozed,
   String? accountId,
@@ -26,6 +28,8 @@ CategoryRow _category(
   goalKind: goalKind,
   goalAmount: goalAmount,
   goalMonth: goalMonth,
+  goalEvery: goalEvery,
+  goalRefill: goalRefill,
   goalRepeat: goalRepeat,
   goalSnoozed: goalSnoozed,
   accountId: accountId,
@@ -237,6 +241,97 @@ void main() {
       transactions: [_txn('2026-12-02', -800, category: 'subs')],
     ).categories.single;
     expect((funded.status, funded.percent), (CategoryStatus.funded, 25));
+  });
+
+  test('a monthly goal that refills counts what is left', () {
+    int need(int left, {bool refill = true}) => _budget(
+      categories: [
+        _category(
+          'food',
+          goalKind: 'monthly',
+          goalAmount: 40000,
+          goalRefill: refill,
+        ),
+      ],
+      assignments: [_assign('food', '2026-11', left)],
+    ).categories.single.need;
+    expect(need(0), 40000);
+    expect(need(12500), 27500);
+    expect(need(45000), 0);
+    expect(need(12500, refill: false), 40000);
+  });
+
+  group('a goal that comes back', () {
+    CategoryBudget line({
+      required String due,
+      required Map<String, int> assigned,
+      int? every,
+      bool refill = false,
+      int spent = 0,
+    }) => _budget(
+      categories: [
+        _category(
+          'bill',
+          goalKind: 'yearly',
+          goalAmount: 12000,
+          goalMonth: due,
+          goalEvery: every,
+          goalRefill: refill,
+        ),
+      ],
+      assignments: [
+        for (final MapEntry(:key, :value) in assigned.entries)
+          _assign('bill', key, value),
+      ],
+      transactions: [
+        if (spent != 0) _txn('2026-11-10', -spent, category: 'bill'),
+      ],
+    ).categories.single;
+
+    test('spreads what it still lacks over the months left', () {
+      // 120,00 less 100,00, over December and January.
+      expect(line(due: '2027-01', assigned: {'2026-10': 10000}).need, 1000);
+      // All that is missing the month it falls due.
+      expect(line(due: '2026-12', assigned: {'2026-10': 2000}).need, 10000);
+      expect(line(due: '2027-11', assigned: {}).need, 1000);
+    });
+
+    test('leaves out what was assigned before its last due date', () {
+      final next = line(
+        due: '2026-11',
+        assigned: {'2026-11': 12000, '2026-12': 1000},
+      );
+      expect((next.carry, next.need, next.missing), (12000, 1000, 0));
+    });
+
+    test('counts what was assigned even once spent, unless it refills', () {
+      const assigned = {'2026-10': 10000};
+      expect(line(due: '2027-01', assigned: assigned, spent: 4000).need, 1000);
+      expect(
+        line(
+          due: '2027-01',
+          assigned: assigned,
+          spent: 4000,
+          refill: true,
+        ).need,
+        3000,
+      );
+    });
+
+    test('follows its own pace', () {
+      const paid = {'2025-06': 6000, '2026-08': 3000};
+      // Every two years: what 2025 gave still counts.
+      expect(line(due: '2027-02', assigned: paid, every: 24).need, 1000);
+      expect(line(due: '2027-02', assigned: paid).need, 3000);
+      final quarter = _category(
+        'bill',
+        goalKind: 'yearly',
+        goalAmount: 12000,
+        goalMonth: '2026-08',
+        goalEvery: 3,
+      );
+      expect(goalDueMonth(quarter, _december), const Month(2027, 2));
+    });
   });
 
   test('a target spreads what is missing over the months left', () {

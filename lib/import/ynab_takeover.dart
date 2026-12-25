@@ -127,6 +127,14 @@ BudgetData ynabBudget(
   final ids = <String, String>{};
   String id(String planId) => ids.putIfAbsent(planId, newId);
 
+  // YNAB says an account is closed, not when.
+  final lastLine = <String, String>{};
+  for (final t in plan.transactions) {
+    final last = lastLine[t.accountId];
+    if (last == null || t.date.compareTo(last) > 0) {
+      lastLine[t.accountId] = t.date;
+    }
+  }
   final accounts = [
     for (final a in plan.accounts)
       if (!choices.off.contains(a.id))
@@ -140,6 +148,7 @@ BudgetData ynabBudget(
             type: type,
             deleted: false,
             pinned: false,
+            closedOn: a.closed ? lastLine[a.id] ?? dayKey(today) : null,
             loanRate: loan?.rate,
             loanInsurance: loan?.insurance == 0 ? null : loan?.insurance,
             loanFrom: loan == null ? null : Month.of(today).key,
@@ -169,7 +178,10 @@ BudgetData ynabBudget(
           goalAmount: c.goal?.amount,
           goalDay: c.goal?.day,
           goalMonth: c.goal?.month,
+          goalEvery: c.goal?.every,
+          goalRefill: c.goal?.refill ?? false,
           goalRepeat: false,
+          goalSnoozed: c.goal?.snoozed,
         ),
   ];
   final keptCategories = {

@@ -1236,8 +1236,36 @@
   "budgetCategoryOps": "Opérations de la catégorie",
   "budgetGoalMonthlyHint": "Un montant fixe tous les mois",
   "budgetGoalMonthlyAmount": "Montant par mois",
-  "budgetGoalYearlyHint": "Une facture qui tombe une fois par an",
-  "budgetGoalYearlyAmount": "Montant par an",
+  "budgetGoalYearly": "Échéance régulière",
+  "budgetComesBack": "Revient",
+  "budgetEveryMonths": "tous les {count} mois",
+  "@budgetEveryMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetEveryYears": "{count, plural, =1{chaque année} other{tous les {count} ans}}",
+  "@budgetEveryYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetRefill": "Compter ce qui reste",
+  "budgetRefillSub": "Demander seulement ce qui manque pour revenir au montant",
+  "budgetGoalTextRefill": "Revenir à {amount} chaque mois",
+  "@budgetGoalTextRefill": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetGoalYearlyHint": "Une facture qui revient à date fixe",
+  "budgetGoalYearlyAmount": "Montant à chaque échéance",
   "budgetGoalTarget": "Montant à une date",
   "budgetGoalTargetHint": "Épargner pour une échéance",
   "budgetGoalTargetAmount": "Montant à atteindre",
@@ -1366,18 +1394,24 @@
       }
     }
   },
-  "budgetGoalTextYearly": "{amount} par an",
-  "@budgetGoalTextYearly": {
+  "budgetGoalTextEvery": "{amount} {every}",
+  "@budgetGoalTextEvery": {
     "placeholders": {
       "amount": {
+        "type": "String"
+      },
+      "every": {
         "type": "String"
       }
     }
   },
-  "budgetGoalTextYearlyDue": "{amount} par an · prochaine échéance {due}",
-  "@budgetGoalTextYearlyDue": {
+  "budgetGoalTextEveryDue": "{amount} {every} · prochaine échéance {due}",
+  "@budgetGoalTextEveryDue": {
     "placeholders": {
       "amount": {
+        "type": "String"
+      },
+      "every": {
         "type": "String"
       },
       "due": {

@@ -128,6 +128,11 @@ String? goalDue(CategoryRow category, Month month) {
   }
 }
 
+/// How often a goal comes back, [months] apart, worded to follow an amount.
+String periodText(int months) => months % 12 == 0
+    ? l10n.budgetEveryYears(months ~/ 12)
+    : l10n.budgetEveryMonths(months);
+
 String goalText(CategoryRow category, Month month) {
   if (category.goalKind == null || category.goalAmount == null) {
     return l10n.budgetNoGoal;
@@ -135,11 +140,14 @@ String goalText(CategoryRow category, Month month) {
   final amount = formatCents(category.goalAmount!);
   final due = goalDue(category, month);
   return switch (category.goalKind) {
-    'monthly' => l10n.budgetGoalTextMonthly(amount),
-    'yearly' =>
-      due == null
-          ? l10n.budgetGoalTextYearly(amount)
-          : l10n.budgetGoalTextYearlyDue(amount, due),
+    'monthly' =>
+      category.goalRefill
+          ? l10n.budgetGoalTextRefill(amount)
+          : l10n.budgetGoalTextMonthly(amount),
+    'yearly' => switch (periodText(goalPeriod(category))) {
+      final every when due == null => l10n.budgetGoalTextEvery(amount, every),
+      final every => l10n.budgetGoalTextEveryDue(amount, every, due),
+    },
     'target' => due == null ? amount : l10n.budgetGoalTextTarget(amount, due),
     _ => l10n.budgetGoalTextReserve(amount),
   };

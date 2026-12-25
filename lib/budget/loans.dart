@@ -41,12 +41,14 @@ int monthlyInterest(int owed, int rate) =>
 ///
 /// A month is charged once a payment is made in it, on what was owed when the
 /// month before ended. Whatever already bears the payee of a charge that month
-/// stands for it: the user, or YNAB, wrote it first.
+/// stands for it: the user, or YNAB, wrote it first. So does a line of
+/// [scheduled] that bears it, whose own date comes later in the month.
 List<LoanCharge> loanCharges(
   AccountRow loan,
   Iterable<TransactionRow> rows,
-  DateTime today,
-) {
+  DateTime today, {
+  Iterable<ScheduledRow> scheduled = const [],
+}) {
   final from = loan.loanFrom;
   if (from == null || loan.deleted) return const [];
   final own = [
@@ -59,6 +61,10 @@ List<LoanCharge> loanCharges(
     for (final t in own)
       if (!t.deleted) t,
   ];
+  final planned = {
+    for (final s in scheduled)
+      if (!s.deleted && s.accountId == loan.id && s.every != null) s.payee,
+  };
   final charges = <LoanCharge>[];
   for (
     var month = Month.parse(from);
@@ -110,6 +116,7 @@ List<LoanCharge> loanCharges(
       final id = '${loan.id}|${month.key}|$kind';
       if (amount == 0 ||
           ids.contains(id) ||
+          planned.contains(payee) ||
           inMonth.any((t) => t.payee == payee)) {
         continue;
       }

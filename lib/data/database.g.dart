@@ -1384,6 +1384,32 @@ class $CategoriesTable extends Categories
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _goalEveryMeta = const VerificationMeta(
+    'goalEvery',
+  );
+  @override
+  late final GeneratedColumn<int> goalEvery = GeneratedColumn<int>(
+    'goal_every',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _goalRefillMeta = const VerificationMeta(
+    'goalRefill',
+  );
+  @override
+  late final GeneratedColumn<bool> goalRefill = GeneratedColumn<bool>(
+    'goal_refill',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("goal_refill" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _goalRepeatMeta = const VerificationMeta(
     'goalRepeat',
   );
@@ -1442,6 +1468,8 @@ class $CategoriesTable extends Categories
     goalAmount,
     goalDay,
     goalMonth,
+    goalEvery,
+    goalRefill,
     goalRepeat,
     goalSnoozed,
     note,
@@ -1516,6 +1544,18 @@ class $CategoriesTable extends Categories
       context.handle(
         _goalMonthMeta,
         goalMonth.isAcceptableOrUnknown(data['goal_month']!, _goalMonthMeta),
+      );
+    }
+    if (data.containsKey('goal_every')) {
+      context.handle(
+        _goalEveryMeta,
+        goalEvery.isAcceptableOrUnknown(data['goal_every']!, _goalEveryMeta),
+      );
+    }
+    if (data.containsKey('goal_refill')) {
+      context.handle(
+        _goalRefillMeta,
+        goalRefill.isAcceptableOrUnknown(data['goal_refill']!, _goalRefillMeta),
       );
     }
     if (data.containsKey('goal_repeat')) {
@@ -1594,6 +1634,14 @@ class $CategoriesTable extends Categories
         DriftSqlType.string,
         data['${effectivePrefix}goal_month'],
       ),
+      goalEvery: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_every'],
+      ),
+      goalRefill: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}goal_refill'],
+      )!,
       goalRepeat: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}goal_repeat'],
@@ -1637,6 +1685,13 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   /// `YYYY-MM` a target must be reached by, or a yearly goal falls due.
   final String? goalMonth;
 
+  /// Months between two due dates of a yearly goal; null means a year.
+  final int? goalEvery;
+
+  /// A monthly or yearly goal that counts what the category still holds and
+  /// only asks for what brings it back to its amount.
+  final bool goalRefill;
+
   /// A target that starts again, a year later, once its month has passed.
   final bool goalRepeat;
 
@@ -1658,6 +1713,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     this.goalAmount,
     this.goalDay,
     this.goalMonth,
+    this.goalEvery,
+    required this.goalRefill,
     required this.goalRepeat,
     this.goalSnoozed,
     this.note,
@@ -1686,6 +1743,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     if (!nullToAbsent || goalMonth != null) {
       map['goal_month'] = Variable<String>(goalMonth);
     }
+    if (!nullToAbsent || goalEvery != null) {
+      map['goal_every'] = Variable<int>(goalEvery);
+    }
+    map['goal_refill'] = Variable<bool>(goalRefill);
     map['goal_repeat'] = Variable<bool>(goalRepeat);
     if (!nullToAbsent || goalSnoozed != null) {
       map['goal_snoozed'] = Variable<String>(goalSnoozed);
@@ -1721,6 +1782,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       goalMonth: goalMonth == null && nullToAbsent
           ? const Value.absent()
           : Value(goalMonth),
+      goalEvery: goalEvery == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goalEvery),
+      goalRefill: Value(goalRefill),
       goalRepeat: Value(goalRepeat),
       goalSnoozed: goalSnoozed == null && nullToAbsent
           ? const Value.absent()
@@ -1748,6 +1813,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       goalAmount: serializer.fromJson<int?>(json['goalAmount']),
       goalDay: serializer.fromJson<int?>(json['goalDay']),
       goalMonth: serializer.fromJson<String?>(json['goalMonth']),
+      goalEvery: serializer.fromJson<int?>(json['goalEvery']),
+      goalRefill: serializer.fromJson<bool>(json['goalRefill']),
       goalRepeat: serializer.fromJson<bool>(json['goalRepeat']),
       goalSnoozed: serializer.fromJson<String?>(json['goalSnoozed']),
       note: serializer.fromJson<String?>(json['note']),
@@ -1768,6 +1835,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'goalAmount': serializer.toJson<int?>(goalAmount),
       'goalDay': serializer.toJson<int?>(goalDay),
       'goalMonth': serializer.toJson<String?>(goalMonth),
+      'goalEvery': serializer.toJson<int?>(goalEvery),
+      'goalRefill': serializer.toJson<bool>(goalRefill),
       'goalRepeat': serializer.toJson<bool>(goalRepeat),
       'goalSnoozed': serializer.toJson<String?>(goalSnoozed),
       'note': serializer.toJson<String?>(note),
@@ -1786,6 +1855,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     Value<int?> goalAmount = const Value.absent(),
     Value<int?> goalDay = const Value.absent(),
     Value<String?> goalMonth = const Value.absent(),
+    Value<int?> goalEvery = const Value.absent(),
+    bool? goalRefill,
     bool? goalRepeat,
     Value<String?> goalSnoozed = const Value.absent(),
     Value<String?> note = const Value.absent(),
@@ -1801,6 +1872,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     goalAmount: goalAmount.present ? goalAmount.value : this.goalAmount,
     goalDay: goalDay.present ? goalDay.value : this.goalDay,
     goalMonth: goalMonth.present ? goalMonth.value : this.goalMonth,
+    goalEvery: goalEvery.present ? goalEvery.value : this.goalEvery,
+    goalRefill: goalRefill ?? this.goalRefill,
     goalRepeat: goalRepeat ?? this.goalRepeat,
     goalSnoozed: goalSnoozed.present ? goalSnoozed.value : this.goalSnoozed,
     note: note.present ? note.value : this.note,
@@ -1820,6 +1893,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           : this.goalAmount,
       goalDay: data.goalDay.present ? data.goalDay.value : this.goalDay,
       goalMonth: data.goalMonth.present ? data.goalMonth.value : this.goalMonth,
+      goalEvery: data.goalEvery.present ? data.goalEvery.value : this.goalEvery,
+      goalRefill: data.goalRefill.present
+          ? data.goalRefill.value
+          : this.goalRefill,
       goalRepeat: data.goalRepeat.present
           ? data.goalRepeat.value
           : this.goalRepeat,
@@ -1844,6 +1921,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('goalAmount: $goalAmount, ')
           ..write('goalDay: $goalDay, ')
           ..write('goalMonth: $goalMonth, ')
+          ..write('goalEvery: $goalEvery, ')
+          ..write('goalRefill: $goalRefill, ')
           ..write('goalRepeat: $goalRepeat, ')
           ..write('goalSnoozed: $goalSnoozed, ')
           ..write('note: $note, ')
@@ -1864,6 +1943,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     goalAmount,
     goalDay,
     goalMonth,
+    goalEvery,
+    goalRefill,
     goalRepeat,
     goalSnoozed,
     note,
@@ -1883,6 +1964,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.goalAmount == this.goalAmount &&
           other.goalDay == this.goalDay &&
           other.goalMonth == this.goalMonth &&
+          other.goalEvery == this.goalEvery &&
+          other.goalRefill == this.goalRefill &&
           other.goalRepeat == this.goalRepeat &&
           other.goalSnoozed == this.goalSnoozed &&
           other.note == this.note &&
@@ -1900,6 +1983,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
   final Value<int?> goalAmount;
   final Value<int?> goalDay;
   final Value<String?> goalMonth;
+  final Value<int?> goalEvery;
+  final Value<bool> goalRefill;
   final Value<bool> goalRepeat;
   final Value<String?> goalSnoozed;
   final Value<String?> note;
@@ -1916,6 +2001,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.goalAmount = const Value.absent(),
     this.goalDay = const Value.absent(),
     this.goalMonth = const Value.absent(),
+    this.goalEvery = const Value.absent(),
+    this.goalRefill = const Value.absent(),
     this.goalRepeat = const Value.absent(),
     this.goalSnoozed = const Value.absent(),
     this.note = const Value.absent(),
@@ -1933,6 +2020,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.goalAmount = const Value.absent(),
     this.goalDay = const Value.absent(),
     this.goalMonth = const Value.absent(),
+    this.goalEvery = const Value.absent(),
+    this.goalRefill = const Value.absent(),
     this.goalRepeat = const Value.absent(),
     this.goalSnoozed = const Value.absent(),
     this.note = const Value.absent(),
@@ -1950,6 +2039,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Expression<int>? goalAmount,
     Expression<int>? goalDay,
     Expression<String>? goalMonth,
+    Expression<int>? goalEvery,
+    Expression<bool>? goalRefill,
     Expression<bool>? goalRepeat,
     Expression<String>? goalSnoozed,
     Expression<String>? note,
@@ -1967,6 +2058,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       if (goalAmount != null) 'goal_amount': goalAmount,
       if (goalDay != null) 'goal_day': goalDay,
       if (goalMonth != null) 'goal_month': goalMonth,
+      if (goalEvery != null) 'goal_every': goalEvery,
+      if (goalRefill != null) 'goal_refill': goalRefill,
       if (goalRepeat != null) 'goal_repeat': goalRepeat,
       if (goalSnoozed != null) 'goal_snoozed': goalSnoozed,
       if (note != null) 'note': note,
@@ -1986,6 +2079,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Value<int?>? goalAmount,
     Value<int?>? goalDay,
     Value<String?>? goalMonth,
+    Value<int?>? goalEvery,
+    Value<bool>? goalRefill,
     Value<bool>? goalRepeat,
     Value<String?>? goalSnoozed,
     Value<String?>? note,
@@ -2003,6 +2098,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       goalAmount: goalAmount ?? this.goalAmount,
       goalDay: goalDay ?? this.goalDay,
       goalMonth: goalMonth ?? this.goalMonth,
+      goalEvery: goalEvery ?? this.goalEvery,
+      goalRefill: goalRefill ?? this.goalRefill,
       goalRepeat: goalRepeat ?? this.goalRepeat,
       goalSnoozed: goalSnoozed ?? this.goalSnoozed,
       note: note ?? this.note,
@@ -2044,6 +2141,12 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     if (goalMonth.present) {
       map['goal_month'] = Variable<String>(goalMonth.value);
     }
+    if (goalEvery.present) {
+      map['goal_every'] = Variable<int>(goalEvery.value);
+    }
+    if (goalRefill.present) {
+      map['goal_refill'] = Variable<bool>(goalRefill.value);
+    }
     if (goalRepeat.present) {
       map['goal_repeat'] = Variable<bool>(goalRepeat.value);
     }
@@ -2075,6 +2178,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
           ..write('goalAmount: $goalAmount, ')
           ..write('goalDay: $goalDay, ')
           ..write('goalMonth: $goalMonth, ')
+          ..write('goalEvery: $goalEvery, ')
+          ..write('goalRefill: $goalRefill, ')
           ..write('goalRepeat: $goalRepeat, ')
           ..write('goalSnoozed: $goalSnoozed, ')
           ..write('note: $note, ')
@@ -8263,6 +8368,8 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<int?> goalAmount,
   Value<int?> goalDay,
   Value<String?> goalMonth,
+  Value<int?> goalEvery,
+  Value<bool> goalRefill,
   Value<bool> goalRepeat,
   Value<String?> goalSnoozed,
   Value<String?> note,
@@ -8280,6 +8387,8 @@ typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<int?> goalAmount,
   Value<int?> goalDay,
   Value<String?> goalMonth,
+  Value<int?> goalEvery,
+  Value<bool> goalRefill,
   Value<bool> goalRepeat,
   Value<String?> goalSnoozed,
   Value<String?> note,
@@ -8343,6 +8452,16 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<String> get goalMonth => $composableBuilder(
     column: $table.goalMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalEvery => $composableBuilder(
+    column: $table.goalEvery,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get goalRefill => $composableBuilder(
+    column: $table.goalRefill,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8426,6 +8545,16 @@ class $$CategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get goalEvery => $composableBuilder(
+    column: $table.goalEvery,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get goalRefill => $composableBuilder(
+    column: $table.goalRefill,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get goalRepeat => $composableBuilder(
     column: $table.goalRepeat,
     builder: (column) => ColumnOrderings(column),
@@ -8488,6 +8617,14 @@ class $$CategoriesTableAnnotationComposer
   GeneratedColumn<String> get goalMonth =>
       $composableBuilder(column: $table.goalMonth, builder: (column) => column);
 
+  GeneratedColumn<int> get goalEvery =>
+      $composableBuilder(column: $table.goalEvery, builder: (column) => column);
+
+  GeneratedColumn<bool> get goalRefill => $composableBuilder(
+    column: $table.goalRefill,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get goalRepeat => $composableBuilder(
     column: $table.goalRepeat,
     builder: (column) => column,
@@ -8546,6 +8683,8 @@ class $$CategoriesTableTableManager
                 Value<int?> goalAmount = const Value.absent(),
                 Value<int?> goalDay = const Value.absent(),
                 Value<String?> goalMonth = const Value.absent(),
+                Value<int?> goalEvery = const Value.absent(),
+                Value<bool> goalRefill = const Value.absent(),
                 Value<bool> goalRepeat = const Value.absent(),
                 Value<String?> goalSnoozed = const Value.absent(),
                 Value<String?> note = const Value.absent(),
@@ -8562,6 +8701,8 @@ class $$CategoriesTableTableManager
                 goalAmount: goalAmount,
                 goalDay: goalDay,
                 goalMonth: goalMonth,
+                goalEvery: goalEvery,
+                goalRefill: goalRefill,
                 goalRepeat: goalRepeat,
                 goalSnoozed: goalSnoozed,
                 note: note,
@@ -8580,6 +8721,8 @@ class $$CategoriesTableTableManager
                 Value<int?> goalAmount = const Value.absent(),
                 Value<int?> goalDay = const Value.absent(),
                 Value<String?> goalMonth = const Value.absent(),
+                Value<int?> goalEvery = const Value.absent(),
+                Value<bool> goalRefill = const Value.absent(),
                 Value<bool> goalRepeat = const Value.absent(),
                 Value<String?> goalSnoozed = const Value.absent(),
                 Value<String?> note = const Value.absent(),
@@ -8596,6 +8739,8 @@ class $$CategoriesTableTableManager
                 goalAmount: goalAmount,
                 goalDay: goalDay,
                 goalMonth: goalMonth,
+                goalEvery: goalEvery,
+                goalRefill: goalRefill,
                 goalRepeat: goalRepeat,
                 goalSnoozed: goalSnoozed,
                 note: note,

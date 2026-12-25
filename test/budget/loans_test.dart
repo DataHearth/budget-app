@@ -46,8 +46,17 @@ TransactionRow _line(
 
 final _opening = _line('2026-10-01', -1000000, payee: openingPayee);
 
-List<(String, int)> _charges(AccountRow loan, List<TransactionRow> rows) => [
-  for (final c in loanCharges(loan, rows, DateTime.parse(_today)))
+List<(String, int)> _charges(
+  AccountRow loan,
+  List<TransactionRow> rows, {
+  List<ScheduledRow> scheduled = const [],
+}) => [
+  for (final c in loanCharges(
+    loan,
+    rows,
+    DateTime.parse(_today),
+    scheduled: scheduled,
+  ))
     ('${c.date} ${c.payee}', c.amount),
 ];
 
@@ -121,6 +130,33 @@ void main() {
       ]),
       isEmpty,
     );
+  });
+
+  test('a charge the user scheduled is left to its schedule', () {
+    ScheduledRow insurance({bool deleted = false, String account = 'loan'}) =>
+        ScheduledRow(
+          id: 's',
+          accountId: account,
+          date: '2026-12-28',
+          payee: insurancePayee,
+          memo: '',
+          amount: -1500,
+          inflow: false,
+          every: 'month',
+          day: 28,
+          deleted: deleted,
+        );
+    final rows = [_opening, _line('2026-12-05', 50000)];
+    List<String> payees(ScheduledRow s) => [
+      for (final (payee, _) in _charges(_loan(), rows, scheduled: [s])) payee,
+    ];
+    expect(payees(insurance()), ['2026-12-05 Intérêts']);
+    for (final other in [
+      insurance(deleted: true),
+      insurance(account: 'other'),
+    ]) {
+      expect(payees(other), ['2026-12-05 Intérêts', '2026-12-05 Assurance']);
+    }
   });
 
   test('a loan paid the month it is entered owes its opening balance', () {

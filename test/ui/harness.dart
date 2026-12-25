@@ -184,6 +184,33 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
   );
 }
 
+/// Opens the page of a category from the budget of a phone, where a tap on
+/// its row types an amount.
+Future<void> openCategory(WidgetTester tester, String name) async {
+  await tapOn(tester, find.text(name));
+  await tapOn(tester, find.text(l10n.budgetDetails));
+}
+
+/// Presses [keys] on the keypad of an amount typed from its cents: `<` erases
+/// and `=` is « Terminé ».
+Future<void> typeTape(WidgetTester tester, String keys) async {
+  for (final key in keys.split('')) {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FormKeypad),
+        matching: switch (key) {
+          '<' => find.bySemanticsLabel(l10n.commonEraseDigit),
+          '=' => find.bySemanticsLabel(l10n.commonDone),
+          '-' => find.text('−'),
+          _ => find.text(key),
+        },
+      ),
+    );
+    await tester.pump();
+  }
+  await settle(tester);
+}
+
 Future<void> scrollToTop(WidgetTester tester) async {
   for (final scrollable in tester.stateList<ScrollableState>(
     find.byType(Scrollable),

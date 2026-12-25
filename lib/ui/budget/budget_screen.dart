@@ -14,6 +14,7 @@ import '../icons.dart';
 import '../labels.dart';
 import '../transactions/split_view.dart';
 import '../widgets.dart';
+import 'assign_pad.dart';
 import 'assign_sheet.dart';
 import 'auto_sheet.dart';
 import 'category_actions.dart';
@@ -52,6 +53,8 @@ class BudgetScreen extends ConsumerWidget {
   const BudgetScreen({
     super.key,
     required this.wide,
+    required this.assigning,
+    required this.onAssign,
     required this.onOpenCategory,
     required this.onOpenReview,
     required this.onOpenUncategorized,
@@ -60,6 +63,11 @@ class BudgetScreen extends ConsumerWidget {
   });
 
   final bool wide;
+
+  /// The category whose amount is typed under the list; the table opens a
+  /// dialog instead.
+  final String? assigning;
+  final ValueChanged<String?> onAssign;
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenReview;
   final VoidCallback onOpenUncategorized;
@@ -102,25 +110,37 @@ class BudgetScreen extends ConsumerWidget {
                 )
                 .toList();
         return LayoutBuilder(
-          builder: (context, constraints) =>
-              wide && constraints.maxWidth >= _tableFrom
-              ? _WideBudget(
-                  budget: budget,
-                  groups: groups,
-                  onOpenCategory: onOpenCategory,
-                  onOpenReview: onOpenReview,
-                  onOpenUncategorized: onOpenUncategorized,
-                  onOpenScheduled: onOpenScheduled,
-                  onManageCategories: onManageCategories,
-                )
-              : _PhoneBudget(
-                  budget: budget,
-                  groups: groups,
-                  onOpenCategory: onOpenCategory,
-                  onOpenReview: onOpenReview,
-                  onOpenUncategorized: onOpenUncategorized,
-                  onManageCategories: onManageCategories,
-                ),
+          builder: (context, constraints) {
+            final table = wide && constraints.maxWidth >= _tableFrom;
+            // Deleted meanwhile, maybe by another device, or the window grew
+            // into the table: the navigation and the back button come back.
+            if (assigning != null &&
+                (table || lineOf(budget, assigning!) == null)) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) onAssign(null);
+              });
+            }
+            return table
+                ? _WideBudget(
+                    budget: budget,
+                    groups: groups,
+                    onOpenCategory: onOpenCategory,
+                    onOpenReview: onOpenReview,
+                    onOpenUncategorized: onOpenUncategorized,
+                    onOpenScheduled: onOpenScheduled,
+                    onManageCategories: onManageCategories,
+                  )
+                : _PhoneBudget(
+                    budget: budget,
+                    groups: groups,
+                    assigning: assigning,
+                    onAssign: onAssign,
+                    onOpenCategory: onOpenCategory,
+                    onOpenReview: onOpenReview,
+                    onOpenUncategorized: onOpenUncategorized,
+                    onManageCategories: onManageCategories,
+                  );
+          },
         );
       },
     );
@@ -144,10 +164,12 @@ class _HideAmountsAction extends ConsumerWidget {
 
 // ---------------------------------------------------------------- phone
 
-class _PhoneBudget extends ConsumerWidget {
+class _PhoneBudget extends ConsumerStatefulWidget {
   const _PhoneBudget({
     required this.budget,
     required this.groups,
+    required this.assigning,
+    required this.onAssign,
     required this.onOpenCategory,
     required this.onOpenReview,
     required this.onOpenUncategorized,
@@ -156,13 +178,89 @@ class _PhoneBudget extends ConsumerWidget {
 
   final BudgetMonth budget;
   final List<GroupBudget> groups;
+  final String? assigning;
+  final ValueChanged<String?> onAssign;
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenReview;
   final VoidCallback onOpenUncategorized;
   final VoidCallback onManageCategories;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PhoneBudget> createState() => _PhoneBudgetState();
+}
+
+class _PhoneBudgetState extends ConsumerState<_PhoneBudget> {
+  /// The row whose amount is being typed.
+  BuildContext? _row;
+  double? _viewport;
+
+  void _showRow() {
+    final row = _row;
+    if (widget.assigning == null || row == null || !row.mounted) return;
+    Scrollable.ensureVisible(
+      row,
+      duration: const Duration(milliseconds: 220),
+      curve: peculeCurve,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    );
+  }
+
+  /// The keypad grows with every line typed on it, over the list.
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis == Axis.vertical &&
+        metrics.viewportDimension != _viewport) {
+      _viewport = metrics.viewportDimension;
+      _showRow();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final _PhoneBudget(:budget, :assigning, :onAssign, :onOpenCategory) =
+        widget;
+    final line = assigning == null ? null : lineOf(budget, assigning);
+    return PopScope(
+      canPop: line == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && line != null) onAssign(null);
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            Expanded(
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: _onMetrics,
+                child: _list(context),
+              ),
+            ),
+            if (line != null)
+              _AssignDock(
+                maxHeight: constraints.maxHeight * 0.75,
+                child: AssignPad(
+                  budget: budget,
+                  line: line,
+                  onClose: () => onAssign(null),
+                  onOpenDetails: () => onOpenCategory(line.category.id),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _list(BuildContext context) {
+    final _PhoneBudget(
+      :budget,
+      :groups,
+      :assigning,
+      :onAssign,
+      :onOpenReview,
+      :onOpenUncategorized,
+      :onManageCategories,
+    ) = widget;
     final c = context.colors;
     final waiting = ref.watch(reviewCountProvider);
     return SafeArea(
@@ -260,7 +358,12 @@ class _PhoneBudget extends ConsumerWidget {
                   _PhoneGroup(
                     group: group,
                     month: budget.month,
-                    onOpenCategory: onOpenCategory,
+                    assigning: assigning,
+                    onAssign: onAssign,
+                    onSelected: (row) {
+                      _row = row;
+                      _showRow();
+                    },
                     onAddCategory: onManageCategories,
                   ),
                 ],
@@ -306,6 +409,39 @@ class _PhoneBudget extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Holds the keypad under the list, coming up from the bottom edge.
+class _AssignDock extends StatelessWidget {
+  const _AssignDock({required this.maxHeight, required this.child});
+
+  final double maxHeight;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ClipRect(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 1, end: 0),
+        duration: const Duration(milliseconds: 220),
+        curve: peculeCurve,
+        builder: (context, offset, child) =>
+            FractionalTranslation(translation: Offset(0, offset), child: child),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border(top: BorderSide(color: c.line)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(child: child),
+          ),
+        ),
       ),
     );
   }
@@ -633,13 +769,17 @@ class _PhoneGroup extends ConsumerWidget {
   const _PhoneGroup({
     required this.group,
     required this.month,
-    required this.onOpenCategory,
+    required this.assigning,
+    required this.onAssign,
+    required this.onSelected,
     required this.onAddCategory,
   });
 
   final GroupBudget group;
   final Month month;
-  final ValueChanged<String> onOpenCategory;
+  final String? assigning;
+  final ValueChanged<String?> onAssign;
+  final ValueChanged<BuildContext> onSelected;
   final VoidCallback onAddCategory;
 
   @override
@@ -709,7 +849,9 @@ class _PhoneGroup extends ConsumerWidget {
                       child: _PhoneRow(
                         line: line,
                         month: month,
-                        onOpen: () => onOpenCategory(line.category.id),
+                        selected: line.category.id == assigning,
+                        onSelected: onSelected,
+                        onTap: () => onAssign(line.category.id),
                       ),
                     ),
                 ],
@@ -722,35 +864,61 @@ class _PhoneGroup extends ConsumerWidget {
   }
 }
 
-class _PhoneRow extends ConsumerWidget {
+class _PhoneRow extends ConsumerStatefulWidget {
   const _PhoneRow({
     required this.line,
     required this.month,
-    required this.onOpen,
+    required this.selected,
+    required this.onSelected,
+    required this.onTap,
   });
 
   final CategoryBudget line;
   final Month month;
-  final VoidCallback onOpen;
+
+  /// Its amount is being typed.
+  final bool selected;
+
+  /// Given the context of the row, once it is laid out as such.
+  final ValueChanged<BuildContext> onSelected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PhoneRow> createState() => _PhoneRowState();
+}
+
+class _PhoneRowState extends ConsumerState<_PhoneRow> {
+  @override
+  void didUpdateWidget(_PhoneRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected && !oldWidget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onSelected(context);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final bars = ref.watch(prefsProvider).bars;
     final c = context.colors;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Tappable(
-              onTap: onOpen,
-              radius: 0,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 56),
-                padding: const EdgeInsets.fromLTRB(14, 8, 0, 8),
+    final line = widget.line;
+    return ColoredBox(
+      color: widget.selected ? c.accentSoft : Colors.transparent,
+      child: Tappable(
+        onTap: widget.onTap,
+        radius: 0,
+        selected: widget.selected ? true : null,
+        semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
                   spacing: 4,
                   children: [
                     Text(
@@ -766,7 +934,7 @@ class _PhoneRow extends ConsumerWidget {
                         color: meterColor(c, line.status),
                       ),
                     Amount.text(
-                      statusHint(line, month),
+                      statusHint(line, widget.month),
                       wrap: true,
                       style: TextStyle(
                         fontSize: 12,
@@ -776,20 +944,10 @@ class _PhoneRow extends ConsumerWidget {
                   ],
                 ),
               ),
-            ),
+              AvailableTag(line),
+            ],
           ),
-          Tappable(
-            onTap: () => showAssign(context, categoryId: line.category.id),
-            radius: 0,
-            semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 56),
-              padding: const EdgeInsets.only(left: 8, right: 12),
-              alignment: Alignment.center,
-              child: AvailableTag(line),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

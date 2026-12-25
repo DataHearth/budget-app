@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../budget/stored_names.dart';
+import '../../core/calc.dart';
 import '../../core/money.dart';
 import '../../data/database.dart';
 import '../../l10n/l10n.dart';
@@ -207,7 +208,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                   ],
                 ),
                 if (touch) ...[
-                  AmountDisplay(entry: _entry.text),
+                  AmountDisplay(amount),
                   if (tooMuch != null)
                     Text(
                       tooMuch,
@@ -239,10 +240,7 @@ class _MovePanelState extends ConsumerState<MovePanel> {
                     ],
                   ),
                 if (touch)
-                  AmountKeypad(
-                    onKey: (key) =>
-                        setState(() => _entry.text = typeKey(_entry.text, key)),
-                  ),
+                  AmountKeypad(onKey: (key) => _fill(typeCents(amount, key))),
                 if (to != null)
                   Column(
                     children: [

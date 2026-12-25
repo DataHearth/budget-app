@@ -409,6 +409,7 @@
   "budgetRemoveSub": "Its money goes back to “Left to assign”",
   "budgetRenameTitle": "Rename category",
   "budgetRemoveTitle": "Delete “{name}”?",
+  "budgetDetails": "Details",
   "budgetDetail": "Where the available amount comes from",
   "budgetNoGoalHint": "A goal tells you how much to assign each month.",
   "budgetHistory": "Last 6 months",

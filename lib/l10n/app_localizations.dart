@@ -2553,6 +2553,12 @@ abstract class AppLocalizations {
   /// **'Supprimer « {name} » ?'**
   String budgetRemoveTitle(String name);
 
+  /// No description provided for @budgetDetails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détails'**
+  String get budgetDetails;
+
   /// No description provided for @budgetDetail.
   ///
   /// In fr, this message translates to:

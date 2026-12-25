@@ -49,19 +49,6 @@ Future<void> Function(BudgetRepository) _bankOnly(List<int> lines) =>
     };
 
 void main() {
-  test('the keypad types two decimals and seven figures at most', () {
-    var entry = '';
-    for (final key in ['0', '0', '1', '2', ',', '5', '0', '9']) {
-      entry = typeKey(entry, key);
-    }
-    expect(entry, '12,50');
-    expect(typeKey('', ','), '0,');
-    expect(typeKey('1,5', ','), '1,5');
-    expect(typeKey('1234567', '8'), '1234567');
-    expect(typeKey('12,5', eraseKey), '12,');
-    expect(typeKey('', eraseKey), '');
-  });
-
   testApp('auto-assign previews an option, then applies it', _phone, (
     tester,
   ) async {
@@ -268,8 +255,8 @@ void main() {
       );
       await tapOn(tester, find.text(name));
       await tapOn(tester, find.text('Couvrir'));
-      await tapOn(tester, find.text('Reste à attribuer'));
-      await tapOn(tester, find.bySemanticsLabel('Retour au budget'));
+      await tapOn(tester, find.text('Reste à attribuer').last);
+      await tapOn(tester, find.bySemanticsLabel('Annuler'));
     }
 
     // Nothing else is overspent: no button leads there any more.
@@ -293,7 +280,7 @@ void main() {
     // A card's payment category is filled by its spending, not by hand.
     expect(find.text('Visa Premier'), findsNothing);
     await tapOn(tester, find.text('Abonnements').last);
-    await _type(tester, '12');
+    await _type(tester, '1200');
     await tapOn(tester, find.text('Déplacer ${formatCents(1200)}'));
     expect(find.text('Déplacer de l’argent'), findsNothing);
   });

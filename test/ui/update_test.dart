@@ -222,7 +222,8 @@ void main() {
 
   for (final (what, open, close) in <(String, List<String>, String)>[
     ('a form', ['Nouvelle opération'], 'Annuler'),
-    ('a panel', ['Loyer', 'Attribuer'], 'Fermer'),
+    ('the keypad of the budget', ['Loyer'], 'Annuler'),
+    ('a panel', ['Loyer', 'Détails', 'Attribuer'], 'Annuler'),
     ('an import', ['Comptes', 'Importer un fichier'], 'Annuler'),
     ('a bank connection', ['Plus', 'Synchro bancaire'], 'Retour'),
   ]) {

@@ -15,7 +15,7 @@ void main() {
     'the detail ends on what is available, the chart on six months',
     _phone,
     (tester) async {
-      await tapOn(tester, find.text('Courses'));
+      await openCategory(tester, 'Courses');
       expect(find.text('Disponible'), findsOneWidget);
       expect(find.text(formatCents(17793)), findsNWidgets(2));
       expect(find.text(formatCents(38000, plus: true)), findsOneWidget);
@@ -45,7 +45,7 @@ void main() {
   testApp('the activity opens its transactions and adds one', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('Courses'));
+    await openCategory(tester, 'Courses');
     await tester.scrollUntilVisible(find.text('Lidl'), 200);
     expect(
       find.text('En attente de validation · Compte courant'),
@@ -68,7 +68,7 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).first,
     );
-    await tapOn(tester, find.text('Vacances'));
+    await openCategory(tester, 'Vacances');
     await tester.scrollUntilVisible(find.text('ACTIVITÉ DU MOIS'), 200);
     expect(
       find.text('Aucune dépense dans cette catégorie ce mois-ci.'),
@@ -77,7 +77,7 @@ void main() {
   });
 
   testApp('a note is kept with its category', _phone, (tester) async {
-    await tapOn(tester, find.text('Courses'));
+    await openCategory(tester, 'Courses');
     await tester.scrollUntilVisible(find.text('NOTE'), 200);
     await tester.enterText(
       find.widgetWithText(TextField, 'À quoi sert cet argent, rappels…'),
@@ -87,7 +87,7 @@ void main() {
     await settle(tester);
     await tapOn(tester, find.bySemanticsLabel('Retour au budget'));
 
-    await tapOn(tester, find.text('Courses'));
+    await openCategory(tester, 'Courses');
     await tester.scrollUntilVisible(find.text('NOTE'), 200);
     expect(find.text('Marché le samedi'), findsOneWidget);
   });
@@ -95,7 +95,7 @@ void main() {
   testApp('a category is renamed and moved to another group', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('Courses'));
+    await openCategory(tester, 'Courses');
     await tapOn(tester, _options);
     expect(find.text('Actuellement dans Quotidien'), findsOneWidget);
     await tapOn(tester, find.text('Renommer'));
@@ -115,7 +115,7 @@ void main() {
   });
 
   testApp('a hidden category leaves the budget', _phone, (tester) async {
-    await tapOn(tester, find.text('Courses'));
+    await openCategory(tester, 'Courses');
     await tapOn(tester, _options);
     await tapOn(tester, find.text('Masquer la catégorie'));
     await scrollToTop(tester);
@@ -126,7 +126,7 @@ void main() {
   testApp('deleting a category says what it does first', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('Courses'));
+    await openCategory(tester, 'Courses');
     await tapOn(tester, _options);
     await tapOn(tester, find.text('Supprimer la catégorie'));
     expect(find.text('Supprimer « Courses » ?'), findsOneWidget);
@@ -236,7 +236,7 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).first,
     );
-    await tapOn(tester, find.text('Passe-temps'));
+    await openCategory(tester, 'Passe-temps');
     await tapOn(tester, find.text('Ajouter un objectif'));
     expect(find.text('Recommencer une fois atteint'), findsNothing);
     await tapOn(tester, find.text('Montant à une date'));

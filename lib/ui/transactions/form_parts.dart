@@ -480,16 +480,19 @@ class AmountBox extends StatelessWidget {
 }
 
 /// The keypad amounts are typed on: digits, the decimal separator, erase,
-/// plus and minus to chain a calculation, and « Terminé ».
+/// plus and minus to chain a calculation, and « Terminé ». Without
+/// [decimal], amounts are typed from their cents.
 class FormKeypad extends StatelessWidget {
   const FormKeypad({
     super.key,
     required this.onKey,
     required this.operator,
     required this.tall,
+    this.decimal = true,
   });
 
   final ValueChanged<String> onKey;
+  final bool decimal;
 
   /// The operator of the calculation under way, highlighted.
   final String? operator;
@@ -517,7 +520,7 @@ class FormKeypad extends StatelessWidget {
       '8',
       '9',
       CalcKey.minus,
-      decimal,
+      if (this.decimal) decimal,
       '0',
       CalcKey.doubleZero,
       done,
@@ -596,7 +599,15 @@ class FormKeypad extends StatelessWidget {
           Row(
             spacing: gap,
             children: [
-              for (var col = 0; col < 4; col++) key(keys[row * 4 + col]),
+              // By halves: « Terminé » takes the room the separator leaves, in
+              // line with the columns above.
+              for (final from in [row * 4, row * 4 + 2])
+                Expanded(
+                  child: Row(
+                    spacing: gap,
+                    children: [for (final k in keys.skip(from).take(2)) key(k)],
+                  ),
+                ),
             ],
           ),
       ],

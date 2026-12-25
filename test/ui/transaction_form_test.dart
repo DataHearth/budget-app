@@ -390,7 +390,7 @@ void main() {
       await tapOn(tester, _label('Annuler'));
 
       await tapOn(tester, find.text('Budget'));
-      await tapOn(tester, find.text('Maison'));
+      await openCategory(tester, 'Maison');
       await tester.scrollUntilVisible(
         find.text('Carrefour'),
         200,

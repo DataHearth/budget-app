@@ -144,6 +144,9 @@ class _AppShellState extends ConsumerState<AppShell>
   /// The category opened over the budget, which keeps its place beneath.
   String? _category;
 
+  /// The category whose amount is typed under the budget.
+  String? _assigning;
+
   /// Set while a YNAB budget is being taken over, over whatever was shown,
   /// which leaving it returns to.
   bool _ynab = false;
@@ -227,6 +230,7 @@ class _AppShellState extends ConsumerState<AppShell>
     return !typing &&
         !_ynab &&
         !_importing &&
+        _assigning == null &&
         _destination != Destination.bank &&
         !Navigator.of(context).canPop();
   }
@@ -292,6 +296,7 @@ class _AppShellState extends ConsumerState<AppShell>
       }
       _destination = destination;
       _category = null;
+      _assigning = null;
       _account = null;
       _across = null;
       _reconcile = false;
@@ -313,6 +318,7 @@ class _AppShellState extends ConsumerState<AppShell>
   /// button returns to on a phone.
   void _openSettings(SettingsSection section) {
     setState(() {
+      _assigning = null;
       _settingsFrom = _destination == Destination.settings
           ? null
           : _destination;
@@ -326,6 +332,7 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   void _import([String? accountId]) => setState(() {
+    _assigning = null;
     _importing = true;
     _importInto = accountId ?? _account;
   });
@@ -341,6 +348,7 @@ class _AppShellState extends ConsumerState<AppShell>
   void _showAcross(RegisterFilter filter) {
     if (filter == RegisterFilter.toReview) return _openReview();
     setState(() {
+      _assigning = null;
       _destination = Destination.accounts;
       _account = null;
       _across = filter;
@@ -352,6 +360,7 @@ class _AppShellState extends ConsumerState<AppShell>
 
   void _openAccount(String accountId, {bool reconcile = false}) {
     setState(() {
+      _assigning = null;
       _destination = Destination.accounts;
       _account = accountId;
       _across = null;
@@ -369,8 +378,12 @@ class _AppShellState extends ConsumerState<AppShell>
     showTransactionForm(inner, ref, accountId: _account);
   }
 
-  void _openCategory(String categoryId) =>
-      setState(() => _category = categoryId);
+  void _openCategory(String categoryId) => setState(() {
+    _category = categoryId;
+    _assigning = null;
+  });
+
+  void _assign(String? categoryId) => setState(() => _assigning = categoryId);
 
   void _closeCategory() => setState(() => _category = null);
 
@@ -381,7 +394,7 @@ class _AppShellState extends ConsumerState<AppShell>
       _ynab ||
       _importing ||
       switch (_destination) {
-        Destination.budget => _category != null,
+        Destination.budget => _category != null || _assigning != null,
         Destination.accounts when _account != null => !sidebar,
         Destination.accounts => _across != null && !wide,
         Destination.review || Destination.scheduled => !wide,
@@ -437,6 +450,8 @@ class _AppShellState extends ConsumerState<AppShell>
         children: [
           BudgetScreen(
             wide: wide,
+            assigning: _assigning,
+            onAssign: _assign,
             onOpenCategory: _openCategory,
             onOpenReview: _openReview,
             onOpenUncategorized: () =>
@@ -542,6 +557,13 @@ class _AppShellState extends ConsumerState<AppShell>
       ),
     };
 
+    // The keypad of the budget takes the place of the navigation.
+    final typing =
+        _assigning != null &&
+        _destination == Destination.budget &&
+        !_ynab &&
+        !_importing;
+
     // Back on the root of a tab goes to the budget; only the budget's own
     // root leaves the app. Every PopScope of the route hears a back that one
     // of them holds, so this one stands aside when the screen answers it.
@@ -581,7 +603,7 @@ class _AppShellState extends ConsumerState<AppShell>
                     screen: screen,
                   )
                 : screen,
-            bottomNavigationBar: wide
+            bottomNavigationBar: wide || typing
                 ? null
                 : _BottomBar(
                     current: _destination,

@@ -1624,6 +1624,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get budgetDetails => 'Détails';
+
+  @override
   String get budgetDetail => 'Détail du disponible';
 
   @override

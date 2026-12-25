@@ -7,7 +7,7 @@ import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/l10n/l10n.dart';
 import 'package:pecule/theme/pecule_theme.dart';
-import 'package:pecule/ui/budget/keypad.dart';
+import 'package:pecule/ui/budget/assign_pad.dart';
 import 'package:pecule/ui/widgets.dart';
 
 import 'harness.dart';
@@ -17,16 +17,6 @@ const _desktop = Size(1280, 824);
 
 Finder _assignTo(String category) =>
     find.bySemanticsLabel(RegExp('Attribuer de l’argent à $category'));
-
-/// Types [keys] on the keypad of a touch screen.
-Future<void> _type(WidgetTester tester, String keys) async {
-  for (final key in keys.split('')) {
-    await tapOn(
-      tester,
-      find.descendant(of: find.byType(AmountKeypad), matching: find.text(key)),
-    );
-  }
-}
 
 void main() {
   testApp('phone shows the month, what is left and the categories', _phone, (
@@ -87,16 +77,100 @@ void main() {
     expect(find.text(l10n.budgetAddCategory), findsNothing);
   }, prepare: (repo) => repo.createGroup('Vacances', position: -1));
 
+  testApp('a row is one target, that opens the keypad under the list', _phone, (
+    tester,
+  ) async {
+    final row = find.ancestor(
+      of: find.text('Courses'),
+      matching: find.byType(InkWell),
+    );
+    // The amount belongs to it: a second target would light up on its own.
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text(formatCents(17793))),
+      findsOneWidget,
+    );
+
+    await tapOn(tester, find.text(formatCents(17793)));
+    expect(find.text('Attribuer à Courses'), findsOneWidget);
+    expect(find.text('Report de novembre'), findsNothing);
+    // The list is still there, the navigation is not.
+    expect(find.text('Courses').hitTestable(), findsOneWidget);
+    expect(find.text('Comptes'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Attribuer à Courses'), findsNothing);
+    expect(find.text('Comptes'), findsOneWidget);
+  });
+
+  testApp('the row typed on stays in sight as lines are added', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Courses'));
+    await typeTape(tester, '+1+2+3');
+    expect(find.text('Courses').hitTestable(), findsOneWidget);
+    final row = tester.getRect(
+      find.ancestor(of: find.text('Courses'), matching: find.byType(InkWell)),
+    );
+    expect(
+      row.bottom,
+      lessThanOrEqualTo(tester.getTopLeft(find.byType(AssignPad)).dy + 1),
+    );
+  });
+
+  testApp('another row keeps what was typed, the cross drops it', _phone, (
+    tester,
+  ) async {
+    await tapOn(tester, find.text('Courses'));
+    await typeTape(tester, '40000');
+    await tapOn(tester, find.text('Restaurants'));
+    expect(find.text('Attribuer à Restaurants'), findsOneWidget);
+    expect(
+      find.text('Dépensé ${formatCents(20207)} sur ${formatCents(40000)}'),
+      findsOneWidget,
+    );
+
+    await typeTape(tester, '5');
+    await tapOn(tester, find.bySemanticsLabel('Annuler'));
+    expect(find.text('Dépassement de ${formatCents(10760)}'), findsOneWidget);
+    await scrollToTop(tester);
+    expect(find.text(formatCents(16400)), findsOneWidget);
+  });
+
+  testApp('leaving the budget puts the keypad away', _phone, (tester) async {
+    await tapOn(tester, find.text('Courses'));
+    await tapOn(tester, find.bySemanticsLabel(RegExp('Opérations à valider')));
+    await tapOn(tester, find.text('Budget'));
+    expect(find.byType(AssignPad), findsNothing);
+    expect(find.text('Comptes'), findsOneWidget);
+  });
+
+  testApp(
+    'a tablet turned to the table and back has no keypad left open',
+    const Size(800, 1280),
+    (tester) async {
+      await tapOn(tester, find.text('Courses'));
+      expect(find.byType(AssignPad), findsOneWidget);
+      tester.view.physicalSize = const Size(1280, 800);
+      await settle(tester);
+      expect(find.byType(AssignPad), findsNothing);
+      tester.view.physicalSize = const Size(800, 1280);
+      await settle(tester);
+      expect(find.byType(AssignPad), findsNothing);
+    },
+  );
+
   testApp('assigning money updates the category and what is left', _phone, (
     tester,
   ) async {
     await tapOn(tester, _assignTo('Abonnements'));
     expect(find.text('Attribuer à Abonnements'), findsOneWidget);
-    expect(find.text('Saisir un montant'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
-    await _type(tester, '12');
-    await tapOn(tester, find.text('Attribuer ${formatCents(1200)}'));
+    await typeTape(tester, '+1200');
+    expect(find.text('+ ${formatCents(1200)}'), findsOneWidget);
+    await typeTape(tester, '=');
 
     expect(find.text('Attribuer à Abonnements'), findsNothing);
     await scrollToTop(tester);
@@ -118,7 +192,7 @@ void main() {
     platform: TargetPlatform.linux,
     (tester) async {
       await tapOn(tester, _assignTo('Courses'));
-      expect(find.byType(AmountKeypad), findsNothing);
+      expect(find.byType(AssignPad), findsNothing);
       expect(find.textContaining('tapez + − * /'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '-80');
       await settle(tester);
@@ -131,14 +205,15 @@ void main() {
     },
   );
 
-  testApp('the keypad picks the operation and erases', _phone, (tester) async {
+  testApp('the keypad starts from the cents, takes away and erases', _phone, (
+    tester,
+  ) async {
     await tapOn(tester, _assignTo('Courses'));
-    await tapOn(tester, find.bySemanticsLabel('Reprendre'));
-    await _type(tester, '805');
-    await tapOn(tester, find.bySemanticsLabel('Effacer le dernier chiffre'));
+    await typeTape(tester, '1250');
+    expect(find.text(formatCents(1250)), findsOneWidget);
+    await typeTape(tester, '<<<<<');
+    await typeTape(tester, '-80005<=');
 
-    expect(find.text('Reprendre ${formatCents(8000)}'), findsOneWidget);
-    await tapOn(tester, find.text('Reprendre ${formatCents(8000)}'));
     expect(find.text('Attribuer à Courses'), findsNothing);
     await scrollToTop(tester);
     expect(find.text(formatCents(26400)), findsOneWidget);
@@ -195,7 +270,7 @@ void main() {
   });
 
   testApp('a category opens its detail', _phone, (tester) async {
-    await tapOn(tester, find.text('Restaurants'));
+    await openCategory(tester, 'Restaurants');
 
     expect(find.text('DISPONIBLE'), findsOneWidget);
     expect(find.text('Dépassée'), findsOneWidget);
@@ -209,7 +284,7 @@ void main() {
     _phone,
     (tester) async {
       expect(find.text('12 déc.\u00A0– 11 janv.'), findsOneWidget);
-      await tapOn(tester, find.text('Courses'));
+      await openCategory(tester, 'Courses');
       await tester.scrollUntilVisible(find.text('ACTIVITÉ DU MOIS'), 200);
       expect(find.text('Boulangerie'), findsWidgets);
       // Dated the 11th, it belongs to November.
@@ -390,7 +465,7 @@ void main() {
   testApp('an overspent category is covered in one tap', _phone, (
     tester,
   ) async {
-    await tapOn(tester, find.text('Restaurants'));
+    await openCategory(tester, 'Restaurants');
     await tapOn(tester, find.text('Couvrir'));
     expect(find.text('Couvrir un dépassement'), findsOneWidget);
     expect(find.textContaining('Couvre tout, il restera'), findsWidgets);
@@ -404,7 +479,7 @@ void main() {
   });
 
   testApp('money moves from one category to another', _phone, (tester) async {
-    await tapOn(tester, find.text('Courses'));
+    await openCategory(tester, 'Courses');
     await tapOn(tester, find.text('Déplacer'));
     expect(find.text('Déplacer de l’argent'), findsOneWidget);
     expect(find.text('Choisir la destination'), findsOneWidget);
@@ -438,7 +513,7 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).first,
     );
-    await tapOn(tester, find.text('Passe-temps'));
+    await openCategory(tester, 'Passe-temps');
     expect(find.text('Sans objectif'), findsWidgets);
     await tapOn(tester, find.text('Ajouter un objectif'));
     expect(find.text('Objectif · Passe-temps'), findsOneWidget);

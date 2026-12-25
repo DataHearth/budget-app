@@ -1619,6 +1619,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get budgetDetails => 'Details';
+
+  @override
   String get budgetDetail => 'Where the available amount comes from';
 
   @override

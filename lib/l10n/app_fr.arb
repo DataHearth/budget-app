@@ -1076,6 +1076,7 @@
       }
     }
   },
+  "budgetDetails": "Détails",
   "budgetDetail": "Détail du disponible",
   "budgetNoGoalHint": "Un objectif indique combien attribuer chaque mois.",
   "budgetHistory": "6 derniers mois",

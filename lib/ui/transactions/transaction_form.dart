@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,8 +57,13 @@ class _Line {
   int get cents => parseCents(amount.text) ?? 0;
 }
 
-/// [cents] as typed on the keypad or in a field: `52,10`.
-String _typed(int cents) => AmountEntry.of(cents).text;
+/// [cents] as typed in a field: `52,10`, empty for nothing.
+String _typed(int cents) => cents == 0
+    ? ''
+    : formatCents(
+        cents.abs(),
+        bare: true,
+      ).replaceAll(moneyFormat.style.thousands, '');
 
 /// Opens the form for a new transaction, on [accountId] when given, for
 /// changing [transaction], or for changing the [scheduled] one: full screen
@@ -215,7 +222,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   final _amount = TextEditingController();
 
   /// The amount as typed on the keypad of a touch screen.
-  var _calc = const AmountEntry();
+  var _tape = const AmountTape(0);
   final _payee = TextEditingController();
   final _memo = TextEditingController();
   final _amountFocus = FocusNode();
@@ -256,6 +263,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   /// The split line the keypad types into; -1 for the amount.
   var _target = -1;
 
+  /// Nothing was typed into the split line yet: digits write over it.
+  var _fresh = true;
+
   /// The picker open beside the form of a tablet, and the split line it
   /// chooses for, or -1.
   _Sheet? _sheet;
@@ -267,7 +277,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   bool get _tablet => widget.layout == _Layout.tablet;
   bool get _isSplit => _kind == _Kind.out && _split;
 
-  int get _total => _touch ? _calc.total : parseCents(_amount.text) ?? 0;
+  int get _total =>
+      _touch ? max(0, _tape.total) : parseCents(_amount.text) ?? 0;
   int get _rest => _total - _lines.fold(0, (sum, l) => sum + l.cents);
 
   DateTime get _today {
@@ -359,8 +370,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   }
 
   void _setAmount(int cents) {
-    _calc = AmountEntry.of(cents);
-    _amount.text = _calc.text;
+    _tape = AmountTape(cents);
+    _amount.text = _typed(cents);
   }
 
   void _setSplit(List<SplitShare> shares) {
@@ -420,7 +431,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   void _press(String key) {
     if (key == FormKeypad.done) {
       setState(() {
-        _calc = _calc.resolve();
+        _tape = AmountTape(_total);
         _pad = false;
         _target = -1;
       });
@@ -428,12 +439,16 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     }
     if (_target >= 0 && _target < _lines.length) {
       if (key == CalcKey.plus || key == CalcKey.minus) return;
-      final line = _lines[_target].amount;
-      setState(() => line.text = AmountEntry.type(line.text, key));
+      final line = _lines[_target];
+      final from = _fresh && key != CalcKey.erase ? 0 : line.cents;
+      setState(() {
+        line.amount.text = _typed(typeCents(from, key));
+        _fresh = false;
+      });
       return;
     }
     setState(() {
-      _calc = _calc.press(key);
+      _tape = _tape.press(key);
       if (_error == l10n.transactionNeedAmount) _error = null;
     });
   }
@@ -441,6 +456,11 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   void _typeInto(int target) {
     FocusScope.of(context).unfocus();
     setState(() {
+      // Coming back to an amount: digits write a new one.
+      if (!_pad || _target != target) {
+        _tape = AmountTape(_total);
+        _fresh = true;
+      }
       _pad = true;
       _target = target;
       _sheet = null;
@@ -621,7 +641,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final data = ref.read(budgetDataProvider).value!;
     String name(String? id) =>
         data.accounts.where((a) => a.id == id).firstOrNull?.name ?? '';
-    if (_touch) _calc = _calc.resolve();
+    if (_touch) _tape = AmountTape(_total);
     final cents = _total;
     final transfer = _kind == _Kind.transfer;
     final error = cents == 0
@@ -945,7 +965,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         ),
         AmountBox(
           label: _amountLabel,
-          entry: _calc,
+          tape: _tape,
           sign: _sign,
           typing: padOpen && _target < 0,
           income: _kind == _Kind.income,
@@ -1267,7 +1287,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   Widget _keypad({required bool tall}) => FormKeypad(
     onKey: _press,
-    operator: _target < 0 ? _calc.operator : null,
+    operator: _target < 0 ? _tape.operator : null,
     tall: tall,
   );
 

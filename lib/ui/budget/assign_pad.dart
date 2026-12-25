@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/calc.dart';
-import '../../core/money.dart';
 import '../../core/month.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
@@ -232,7 +231,6 @@ class AssignPadState extends ConsumerState<AssignPad> {
               onKey: _press,
               operator: _tape.operator,
               tall: false,
-              decimal: false,
             ),
           ),
         ],
@@ -253,40 +251,7 @@ class _Tape extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (tape.lines.length > 1)
-          ConstrainedBox(
-            // Three lines; the latest stay in sight.
-            constraints: const BoxConstraints(maxHeight: 66),
-            child: SingleChildScrollView(
-              reverse: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (final (i, line) in tape.lines.indexed)
-                    SizedBox(
-                      height: 22,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Amount.text(
-                          i == 0
-                              ? formatCents(
-                                  line.minus ? -line.cents : line.cents,
-                                )
-                              : '${line.minus ? '−' : '+'} ${formatCents(line.cents)}',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: i == tape.lines.length - 1
-                                ? c.accentText
-                                : c.textSecondary,
-                          ).amount,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+        TapeLines(tape),
         Row(
           spacing: 12,
           children: [

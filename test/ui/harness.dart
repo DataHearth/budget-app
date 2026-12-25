@@ -191,26 +191,6 @@ Future<void> openCategory(WidgetTester tester, String name) async {
   await tapOn(tester, find.text(l10n.budgetDetails));
 }
 
-/// Presses [keys] on the keypad of an amount typed from its cents: `<` erases
-/// and `=` is « Terminé ».
-Future<void> typeTape(WidgetTester tester, String keys) async {
-  for (final key in keys.split('')) {
-    await tester.tap(
-      find.descendant(
-        of: find.byType(FormKeypad),
-        matching: switch (key) {
-          '<' => find.bySemanticsLabel(l10n.commonEraseDigit),
-          '=' => find.bySemanticsLabel(l10n.commonDone),
-          '-' => find.text('−'),
-          _ => find.text(key),
-        },
-      ),
-    );
-    await tester.pump();
-  }
-  await settle(tester);
-}
-
 Future<void> scrollToTop(WidgetTester tester) async {
   for (final scrollable in tester.stateList<ScrollableState>(
     find.byType(Scrollable),
@@ -235,8 +215,8 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-/// Types [amount], as written on screen (`12,34`), on the keypad of the
-/// transaction form, over what it held.
+/// Types [amount], as written on screen (`12,34`), over what the transaction
+/// form holds.
 Future<void> typeAmount(WidgetTester tester, String amount) async {
   await tapOn(tester, find.byType(AmountBox));
   final erase = find.bySemanticsLabel('Effacer le dernier chiffre');
@@ -244,17 +224,22 @@ Future<void> typeAmount(WidgetTester tester, String amount) async {
     await tester.tap(erase);
     await tester.pump();
   }
-  await typeKeys(tester, amount);
+  await typeKeys(tester, '${parseCents(amount)}');
 }
 
-/// Presses [keys], one character each, on the keypad of the transaction
-/// form.
+/// Presses [keys] on a keypad, one character each: `1250` types 12,50, `<`
+/// erases and `=` is « Terminé ».
 Future<void> typeKeys(WidgetTester tester, String keys) async {
   for (final key in keys.split('')) {
     await tester.tap(
       find.descendant(
         of: find.byType(FormKeypad),
-        matching: find.text(key == '-' ? '−' : key),
+        matching: switch (key) {
+          '<' => find.bySemanticsLabel(l10n.commonEraseDigit),
+          '=' => find.bySemanticsLabel(l10n.commonDone),
+          '-' => find.text('−'),
+          _ => find.text(key),
+        },
       ),
     );
     await tester.pump();

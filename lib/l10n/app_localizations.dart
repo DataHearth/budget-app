@@ -315,12 +315,6 @@ abstract class AppLocalizations {
   /// **'Effacer le dernier chiffre'**
   String get commonEraseDigit;
 
-  /// No description provided for @commonComma.
-  ///
-  /// In fr, this message translates to:
-  /// **'Virgule'**
-  String get commonComma;
-
   /// No description provided for @commonLeftToAssign.
   ///
   /// In fr, this message translates to:

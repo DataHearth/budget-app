@@ -112,20 +112,22 @@ void main() {
     (tester) async {
       await _openForm(tester);
       expect(find.byType(FormKeypad), findsOneWidget);
-      await typeKeys(tester, '12,5');
-      expect(find.text('−12,5\u00A0€'), findsOneWidget);
+      await typeKeys(tester, '1250');
+      expect(find.text('−12,50\u00A0€'), findsOneWidget);
 
-      await typeKeys(tester, '+3');
+      await typeKeys(tester, '+300');
       expect(
         tester.getSemantics(_label(l10n.commonAdd)),
         isSemantics(isSelected: true),
       );
-      expect(find.text('12,50 + 3 = ${formatCents(1550)}'), findsOneWidget);
-      await typeKeys(tester, '-1');
-      expect(find.text('15,50 − 1 = ${formatCents(1450)}'), findsOneWidget);
+      expect(find.text('+ ${formatCents(300)}'), findsOneWidget);
+      expect(find.text('−15,50\u00A0€'), findsOneWidget);
+      await typeKeys(tester, '-100');
+      expect(find.text(formatCents(1250)), findsOneWidget);
+      expect(find.text('− ${formatCents(100)}'), findsOneWidget);
 
       await tapOn(tester, _label(l10n.commonDone));
-      expect(find.textContaining(' = '), findsNothing);
+      expect(find.text('− ${formatCents(100)}'), findsNothing);
       expect(find.text('−14,50\u00A0€'), findsOneWidget);
       expect(find.byType(FormKeypad), findsNothing);
 
@@ -135,8 +137,10 @@ void main() {
         tester.widget<Text>(income).style?.color,
         tester.element(income).colors.ok,
       );
+      // Back on an amount, digits write a new one.
       await tapOn(tester, find.byType(AmountBox));
-      expect(find.byType(FormKeypad), findsOneWidget);
+      await typeKeys(tester, '7');
+      expect(find.text('+0,07\u00A0€'), findsOneWidget);
     },
   );
 
@@ -326,10 +330,7 @@ void main() {
 
       // Typed on the keypad, into the line.
       await tapOn(tester, _label(l10n.transactionLineAmountOf('Courses')));
-      for (var i = 0; i < 5; i++) {
-        await tester.tap(_label(l10n.commonEraseDigit));
-      }
-      await typeKeys(tester, '52,1');
+      await typeKeys(tester, '5210');
       expect(find.text('−62,50\u00A0€'), findsOneWidget);
       expect(
         tester.getSemantics(_label(l10n.transactionFillRest)),

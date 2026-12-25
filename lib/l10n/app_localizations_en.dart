@@ -167,9 +167,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonEraseDigit => 'Delete the last digit';
 
   @override
-  String get commonComma => 'Decimal separator';
-
-  @override
   String get commonLeftToAssign => 'Left to assign';
 
   @override

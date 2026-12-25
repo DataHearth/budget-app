@@ -392,7 +392,7 @@ class AmountBox extends StatelessWidget {
   const AmountBox({
     super.key,
     required this.label,
-    required this.entry,
+    required this.tape,
     required this.sign,
     required this.typing,
     required this.income,
@@ -402,10 +402,10 @@ class AmountBox extends StatelessWidget {
   });
 
   final String label;
-  final AmountEntry entry;
+  final AmountTape tape;
   final String sign;
 
-  /// The keypad types into it: what is typed shows as typed.
+  /// The keypad types into it.
   final bool typing;
   final bool income;
   final VoidCallback onTap;
@@ -416,10 +416,7 @@ class AmountBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final symbol = moneyFormat.currency.symbol;
-    final figure = typing && entry.operator == null
-        ? (entry.text.isEmpty ? '0' : entry.text)
-        : formatCents(entry.total, bare: true);
-    final operator = entry.operator == CalcKey.minus ? '−' : '+';
+    final figure = formatCents(math.max(0, tape.total), bare: true);
     return Shake(
       count: shake,
       child: Semantics(
@@ -449,6 +446,7 @@ class AmountBox extends StatelessWidget {
               spacing: 2,
               children: [
                 CapsLabel(label),
+                TapeLines(tape),
                 Amount.text(
                   '$sign$figure\u00A0$symbol',
                   style: TextStyle(
@@ -458,16 +456,6 @@ class AmountBox extends StatelessWidget {
                     color: income ? c.ok : c.text,
                   ).amount,
                 ),
-                if (entry.operator != null)
-                  Amount.text(
-                    '${formatCents(entry.base, bare: true)} $operator '
-                    '${entry.text.isEmpty ? '0' : entry.text} = '
-                    '${formatCents(entry.total)}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: c.textSecondary,
-                    ).amount,
-                  ),
                 if (error case final text?)
                   Text(text, style: TextStyle(fontSize: 12.5, color: c.bad)),
               ],
@@ -479,20 +467,62 @@ class AmountBox extends StatelessWidget {
   }
 }
 
-/// The keypad amounts are typed on: digits, the decimal separator, erase,
-/// plus and minus to chain a calculation, and « Terminé ». Without
-/// [decimal], amounts are typed from their cents.
+/// The lines of a calculation, one under the other, over what it comes to.
+/// Nothing for an amount typed at once.
+class TapeLines extends StatelessWidget {
+  const TapeLines(this.tape, {super.key});
+
+  final AmountTape tape;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (tape.lines.length < 2) return const SizedBox();
+    return ConstrainedBox(
+      // Three lines; the latest stay in sight.
+      constraints: const BoxConstraints(maxHeight: 66),
+      child: SingleChildScrollView(
+        reverse: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (final (i, line) in tape.lines.indexed)
+              SizedBox(
+                height: 22,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Amount.text(
+                    i == 0
+                        ? formatCents(line.minus ? -line.cents : line.cents)
+                        : '${line.minus ? '−' : '+'} ${formatCents(line.cents)}',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: i == tape.lines.length - 1
+                          ? c.accentText
+                          : c.textSecondary,
+                    ).amount,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The keypad amounts are typed on, from their cents: digits, erase, plus and
+/// minus to add a line, and « Terminé ». See [AmountTape].
 class FormKeypad extends StatelessWidget {
   const FormKeypad({
     super.key,
     required this.onKey,
     required this.operator,
     required this.tall,
-    this.decimal = true,
   });
 
   final ValueChanged<String> onKey;
-  final bool decimal;
 
   /// The operator of the calculation under way, highlighted.
   final String? operator;
@@ -506,7 +536,6 @@ class FormKeypad extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final m = context.metrics;
-    final decimal = moneyFormat.style.decimal;
     final keys = [
       '1',
       '2',
@@ -520,7 +549,6 @@ class FormKeypad extends StatelessWidget {
       '8',
       '9',
       CalcKey.minus,
-      if (this.decimal) decimal,
       '0',
       CalcKey.doubleZero,
       done,
@@ -536,7 +564,6 @@ class FormKeypad extends StatelessWidget {
         done => l10n.commonDone,
         CalcKey.plus => l10n.commonAdd,
         CalcKey.minus => l10n.transactionKeypadMinus,
-        _ when k == decimal => l10n.commonComma,
         _ => k,
       };
       final foreground = isDone ? c.onAccent : c.text;
@@ -599,8 +626,8 @@ class FormKeypad extends StatelessWidget {
           Row(
             spacing: gap,
             children: [
-              // By halves: « Terminé » takes the room the separator leaves, in
-              // line with the columns above.
+              // By halves: « Terminé » takes two columns, in line with those
+              // above.
               for (final from in [row * 4, row * 4 + 2])
                 Expanded(
                   child: Row(

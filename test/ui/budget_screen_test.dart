@@ -108,7 +108,7 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, find.text('Courses'));
-    await typeTape(tester, '+1+2+3');
+    await typeKeys(tester, '+1+2+3');
     expect(find.text('Courses').hitTestable(), findsOneWidget);
     final row = tester.getRect(
       find.ancestor(of: find.text('Courses'), matching: find.byType(InkWell)),
@@ -123,7 +123,7 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, find.text('Courses'));
-    await typeTape(tester, '40000');
+    await typeKeys(tester, '40000');
     await tapOn(tester, find.text('Restaurants'));
     expect(find.text('Attribuer à Restaurants'), findsOneWidget);
     expect(
@@ -131,7 +131,7 @@ void main() {
       findsOneWidget,
     );
 
-    await typeTape(tester, '5');
+    await typeKeys(tester, '5');
     await tapOn(tester, find.bySemanticsLabel('Annuler'));
     expect(find.text('Dépassement de ${formatCents(10760)}'), findsOneWidget);
     await scrollToTop(tester);
@@ -168,9 +168,9 @@ void main() {
     expect(find.text('Attribuer à Abonnements'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
-    await typeTape(tester, '+1200');
+    await typeKeys(tester, '+1200');
     expect(find.text('+ ${formatCents(1200)}'), findsOneWidget);
-    await typeTape(tester, '=');
+    await typeKeys(tester, '=');
 
     expect(find.text('Attribuer à Abonnements'), findsNothing);
     await scrollToTop(tester);
@@ -209,10 +209,11 @@ void main() {
     tester,
   ) async {
     await tapOn(tester, _assignTo('Courses'));
-    await typeTape(tester, '1250');
+    await typeKeys(tester, '1250');
     expect(find.text(formatCents(1250)), findsOneWidget);
-    await typeTape(tester, '<<<<<');
-    await typeTape(tester, '-80005<=');
+    await typeKeys(tester, '<<<<<<');
+    expect(find.text(formatCents(1250)), findsNothing);
+    await typeKeys(tester, '380000<-80005<=');
 
     expect(find.text('Attribuer à Courses'), findsNothing);
     await scrollToTop(tester);

@@ -167,9 +167,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonEraseDigit => 'Effacer le dernier chiffre';
 
   @override
-  String get commonComma => 'Virgule';
-
-  @override
   String get commonLeftToAssign => 'Reste à attribuer';
 
   @override

@@ -63,7 +63,11 @@ void main() {
   });
 
   testApp('a category without transactions says so', _phone, (tester) async {
-    await tester.scrollUntilVisible(find.text('Vacances'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Vacances'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tapOn(tester, find.text('Vacances'));
     await tester.scrollUntilVisible(find.text('ACTIVITÉ DU MOIS'), 200);
     expect(
@@ -227,7 +231,11 @@ void main() {
   testApp('a target can repeat, and a goal can pause for the month', _phone, (
     tester,
   ) async {
-    await tester.scrollUntilVisible(find.text('Passe-temps'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Passe-temps'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tapOn(tester, find.text('Passe-temps'));
     await tapOn(tester, find.text('Ajouter un objectif'));
     expect(find.text('Recommencer une fois atteint'), findsNothing);
@@ -262,8 +270,16 @@ void main() {
   });
 
   testApp('a card is paid from a category of its own', _phone, (tester) async {
-    await tester.scrollUntilVisible(find.text('PAIEMENTS CARTE'), 200);
-    await tester.scrollUntilVisible(find.text('Visa Premier'), 100);
+    await tester.scrollUntilVisible(
+      find.text('PAIEMENTS CARTE'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Visa Premier'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       find.text('Réservé au prochain prélèvement de la carte'),
       findsOneWidget,
@@ -275,6 +291,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Ajouter ou réorganiser des catégories'),
       200,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Cadeaux'), findsOneWidget);
     expect(find.text('Visa Premier'), findsNothing);
@@ -284,7 +301,11 @@ void main() {
     'a credit account without its payment category gets it back',
     _phone,
     (tester) async {
-      await tester.scrollUntilVisible(find.text('PAIEMENTS CARTE'), 200);
+      await tester.scrollUntilVisible(
+        find.text('PAIEMENTS CARTE'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Visa Premier'), findsOneWidget);
     },
     prepare: (repo) async {

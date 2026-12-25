@@ -247,10 +247,16 @@ class _PhoneBudget extends ConsumerWidget {
                     budget: budget,
                     onTap: onOpenUncategorized,
                   ),
-                const SizedBox(height: 16),
-                _Filters(budget: budget, height: 40, fontSize: 13.5),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  // Scrolled chips run to the edges of the screen, over the
+                  // padding of the list.
+                  clipBehavior: Clip.none,
+                  child: _Filters(budget: budget, height: 40, fontSize: 13.5),
+                ),
                 for (final group in groups) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _PhoneGroup(
                     group: group,
                     month: budget.month,
@@ -426,7 +432,7 @@ class _Banner extends StatelessWidget {
       container: true,
       label: l10n.commonLeftToAssign,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: tone.bg,
           borderRadius: BorderRadius.circular(m.radiusLarge),
@@ -512,9 +518,9 @@ class _Filters extends ConsumerWidget {
     return Semantics(
       container: true,
       label: l10n.budgetFilter,
-      child: Wrap(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         spacing: 8,
-        runSpacing: 8,
         children: [
           for (final (filter, label, count) in chips)
             Tappable(
@@ -740,12 +746,12 @@ class _PhoneRow extends ConsumerWidget {
               onTap: onOpen,
               radius: 0,
               child: Container(
-                constraints: const BoxConstraints(minHeight: 62),
-                padding: const EdgeInsets.fromLTRB(14, 10, 0, 10),
+                constraints: const BoxConstraints(minHeight: 56),
+                padding: const EdgeInsets.fromLTRB(14, 8, 0, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 6,
+                  spacing: 4,
                   children: [
                     Text(
                       line.category.name,
@@ -777,7 +783,7 @@ class _PhoneRow extends ConsumerWidget {
             radius: 0,
             semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
             child: Container(
-              constraints: const BoxConstraints(minHeight: 62),
+              constraints: const BoxConstraints(minHeight: 56),
               padding: const EdgeInsets.only(left: 8, right: 12),
               alignment: Alignment.center,
               child: AvailableTag(line),

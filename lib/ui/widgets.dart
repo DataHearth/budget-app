@@ -122,7 +122,7 @@ Color meterColor(PeculeColors c, CategoryStatus status) {
   return switch (status) {
     CategoryStatus.over => c.bad,
     CategoryStatus.under => c.warn,
-    CategoryStatus.empty => c.textTertiary,
+    CategoryStatus.spent || CategoryStatus.empty => c.chartOther,
     CategoryStatus.card => c.info,
     _ => c.accent,
   };

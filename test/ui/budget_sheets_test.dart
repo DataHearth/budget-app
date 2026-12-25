@@ -261,7 +261,11 @@ void main() {
     tester,
   ) async {
     for (final name in ['Restaurants', 'Maison']) {
-      await tester.scrollUntilVisible(find.text(name), 100);
+      await tester.scrollUntilVisible(
+        find.text(name),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tapOn(tester, find.text(name));
       await tapOn(tester, find.text('Couvrir'));
       await tapOn(tester, find.text('Reste à attribuer'));

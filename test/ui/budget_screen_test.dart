@@ -6,6 +6,7 @@ import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/l10n/l10n.dart';
+import 'package:pecule/theme/pecule_theme.dart';
 import 'package:pecule/ui/budget/keypad.dart';
 import 'package:pecule/ui/widgets.dart';
 
@@ -100,7 +101,11 @@ void main() {
     expect(find.text('Attribuer à Abonnements'), findsNothing);
     await scrollToTop(tester);
     expect(find.text(formatCents(17200)), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Abonnements'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Abonnements'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       find.text('Dépensé ${formatCents(1798)} sur ${formatCents(3200)}'),
       findsOneWidget,
@@ -145,6 +150,41 @@ void main() {
     expect(find.text('Restaurants'), findsOneWidget);
     expect(find.text('Loyer'), findsNothing);
     expect(find.text('CHARGES FIXES'), findsNothing);
+  });
+
+  testApp('the filters of a phone hold on one line', _phone, (tester) async {
+    final lines = {
+      for (final label in [
+        l10n.budgetFilterAll,
+        l10n.budgetFilterUnder,
+        l10n.budgetFilterOver,
+        l10n.budgetFilterBalance,
+      ])
+        tester.getTopLeft(find.text(label)).dy,
+    };
+    expect(lines, hasLength(1));
+  });
+
+  testApp('a category spent to the last cent does not look funded', _phone, (
+    tester,
+  ) async {
+    Color bar(String category) => tester
+        .widget<Meter>(
+          find.descendant(
+            of: find
+                .ancestor(
+                  of: find.text(category),
+                  matching: find.byType(Column),
+                )
+                .first,
+            matching: find.byType(Meter),
+          ),
+        )
+        .color;
+
+    final c = PeculeColors.of(Brightness.light);
+    expect(bar('Électricité'), c.accent);
+    expect(bar('Loyer'), isNot(c.accent));
   });
 
   testApp('folding a group hides its categories', _phone, (tester) async {
@@ -379,7 +419,11 @@ void main() {
     await tapOn(tester, find.bySemanticsLabel('Retour au budget'));
     await scrollToTop(tester);
     expect(find.text(formatCents(18400)), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Abonnements'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Abonnements'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       find.text('Dépensé ${formatCents(1798)} sur ${formatCents(3200)}'),
       findsOneWidget,
@@ -389,7 +433,11 @@ void main() {
   testApp('a goal is added to a category, then removed', _phone, (
     tester,
   ) async {
-    await tester.scrollUntilVisible(find.text('Passe-temps'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Passe-temps'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tapOn(tester, find.text('Passe-temps'));
     expect(find.text('Sans objectif'), findsWidgets);
     await tapOn(tester, find.text('Ajouter un objectif'));
@@ -538,6 +586,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text(l10n.settingsManageCategories),
         300,
+        scrollable: find.byType(Scrollable).first,
       );
       await settle(tester);
       expect(tester.takeException(), isNull);

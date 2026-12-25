@@ -2415,6 +2415,12 @@ abstract class AppLocalizations {
   /// **'La demande a été refusée. Le code a peut-être déjà servi : recommencez l’autorisation.'**
   String get bankFlowRejected;
 
+  /// No description provided for @bankMapRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'La banque n’a pas donné les opérations demandées. Choisissez une date de début plus récente, puis réessayez.'**
+  String get bankMapRejected;
+
   /// No description provided for @bankCard.
   ///
   /// In fr, this message translates to:

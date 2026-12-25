@@ -490,6 +490,37 @@ void main() {
   );
 
   testApp(
+    'transactions the bank does not give are not blamed on the code',
+    _phone,
+    (tester) async {
+      await openBank(tester);
+      await tapOn(tester, find.text(l10n.bankAddBank).first);
+      await tapOn(tester, find.text('Banque Populaire'));
+      await tapOn(tester, find.text(l10n.commonContinue));
+      await tapOn(tester, find.text('Continuer vers Banque Populaire'));
+      await tester.enterText(
+        find.byType(TextField),
+        '$testRedirect?code=code-ok&state=${api.lastState}',
+      );
+      await tapOn(tester, find.text(l10n.bankFinished));
+      api.fail = BankProblem.rejected;
+      await tapOn(tester, find.text(l10n.bankConnectAccounts(2)));
+      expect(find.text(l10n.bankMapRejected), findsOneWidget);
+      expect(find.text(l10n.bankFlowRejected), findsNothing);
+      expect((await load(tester)).bankConnections, isEmpty);
+
+      api.fail = null;
+      await tapOn(tester, find.text(l10n.bankConnectAccounts(2)));
+      expect(find.text(l10n.bankConnected('Banque Populaire')), findsOneWidget);
+    },
+    prepare: (r) async {
+      repo = r;
+      await r.saveBankApp(testBankApp);
+    },
+    overrides: overrides(),
+  );
+
+  testApp(
     'an imported account is proposed for the bank account of its balance',
     _phone,
     (tester) async {

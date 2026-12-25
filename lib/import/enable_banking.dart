@@ -234,13 +234,17 @@ class EnableBankingApi implements BankApi {
     );
   }
 
+  /// What Banque Populaire puts in `details`, alike for every account:
+  /// `features:IP,SCT`, which looks like the payments it allows.
+  static final _features = RegExp('^features:', caseSensitive: false);
+
   /// What the bank calls the account. Not its `name`, which is that of its
   /// holder: every account of the user would be called the same.
   static String _accountName(Map a) =>
       [a['details'], a['product']]
           .whereType<String>()
           .map((name) => name.trim())
-          .where((name) => name.isNotEmpty)
+          .where((name) => name.isNotEmpty && !_features.hasMatch(name))
           .firstOrNull ??
       accountTypeLabel(
         accountTypeOfBank(a['cash_account_type'] as String? ?? 'OTHR').$1,
@@ -293,13 +297,37 @@ class EnableBankingApi implements BankApi {
     String accountUid, {
     required String from,
   }) async {
+    try {
+      return await _transactions(accountUid, from);
+    } on BankApiException catch (e) {
+      if (e.problem != BankProblem.rejected) rethrow;
+      // Many banks turn down a period that starts more than 90 days ago, or
+      // before the account was opened. This strategy gives what they have of
+      // it, but may take more of the calls they allow.
+      final lines = await _transactions(accountUid, from, longest: true);
+      return [
+        for (final l in lines)
+          if (l.date == null || l.date!.compareTo(from) >= 0) l,
+      ];
+    }
+  }
+
+  Future<List<StatementLine>> _transactions(
+    String accountUid,
+    String from, {
+    bool longest = false,
+  }) async {
     final lines = <StatementLine>[];
     String? next;
     for (var page = 0; page < _maxPages; page++) {
       final json = await _call(
         'GET',
         '/accounts/${Uri.encodeComponent(accountUid)}/transactions',
-        query: {'date_from': from, 'continuation_key': ?next},
+        query: {
+          'date_from': from,
+          if (longest) 'strategy': 'longest',
+          'continuation_key': ?next,
+        },
       );
       _read(() {
         for (final t in json['transactions'] as List? ?? const []) {

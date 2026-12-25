@@ -987,6 +987,7 @@
   "bankFlowRefused": "Enable Banking refuse la demande. Vérifiez l’application dans Configuration.",
   "bankFlowTooMany": "Trop de demandes : réessayez dans un moment.",
   "bankFlowRejected": "La demande a été refusée. Le code a peut-être déjà servi : recommencez l’autorisation.",
+  "bankMapRejected": "La banque n’a pas donné les opérations demandées. Choisissez une date de début plus récente, puis réessayez.",
   "bankCard": "Carte",
   "bankOther": "Autre",
   "@bankOther": {

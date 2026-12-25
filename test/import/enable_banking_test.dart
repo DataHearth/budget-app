@@ -285,6 +285,98 @@ void main() {
     });
   });
 
+  test('a period the bank turns down is asked for as far as it goes', () async {
+    HttpAnswer page(List<String> days, String? next) => _ok({
+      'transactions': [
+        for (final day in days)
+          {
+            'transaction_amount': {'currency': 'EUR', 'amount': '1.00'},
+            'credit_debit_indicator': 'DBIT',
+            'status': 'BOOK',
+            'booking_date': day,
+            'remittance_information': ['CB'],
+          },
+      ],
+      'continuation_key': next,
+    });
+    const refusal = (
+      status: 422,
+      body: '{"message": "Wrong transactions period requested"}',
+    );
+    final server = _Server({
+      'GET /accounts/u1/transactions': [
+        refusal,
+        page(['2026-01-31', '2026-10-02'], 'next'),
+        page(['2026-12-14'], null),
+      ],
+    });
+    final lines = await _api(server).transactions('u1', from: '2026-02-01');
+    // Nothing from before the day asked for.
+    expect([for (final l in lines) l.date], ['2026-10-02', '2026-12-14']);
+    expect(
+      [for (final r in server.requests) r.uri.queryParameters],
+      [
+        {'date_from': '2026-02-01'},
+        {'date_from': '2026-02-01', 'strategy': 'longest'},
+        {
+          'date_from': '2026-02-01',
+          'strategy': 'longest',
+          'continuation_key': 'next',
+        },
+      ],
+    );
+
+    // Refused both ways, it says why; refused access is not asked again.
+    final refusing = _Server({
+      'GET /accounts/u1/transactions': [refusal],
+    });
+    await expectLater(
+      _api(refusing).transactions('u1', from: '2026-02-01'),
+      throwsA(
+        isA<BankApiException>().having(
+          (e) => e.message,
+          'message',
+          'Wrong transactions period requested',
+        ),
+      ),
+    );
+    expect(refusing.requests.length, 2);
+    final closed = _Server({
+      'GET /accounts/u1/transactions': [(status: 401, body: '{}')],
+    });
+    await expectLater(
+      _api(closed).transactions('u1', from: '2026-02-01'),
+      throwsA(isA<BankApiException>()),
+    );
+    expect(closed.requests.length, 1);
+  });
+
+  test('the payments an account allows are not its name', () async {
+    final server = _Server({
+      'POST /sessions': [
+        _ok({
+          'session_id': 's',
+          'access': {'valid_until': '2027-06-18T00:00:00Z'},
+          'accounts': [
+            for (final (uid, product) in [('a', null), ('b', 'Livret A')])
+              {
+                'uid': uid,
+                'identification_hash': uid,
+                'details': 'features:IP,SCT',
+                'product': product,
+                'cash_account_type': 'CACC',
+              },
+          ],
+        }),
+      ],
+    });
+    final session = await _api(server).openSession('code');
+    expect(
+      [for (final a in session.accounts) a.name],
+      ['Compte courant', 'Livret A'],
+    );
+  });
+
   test('a line without a booking date takes the value date', () {
     final line = enableBankingLine({
       'transaction_amount': {'currency': 'EUR', 'amount': '1.5'},

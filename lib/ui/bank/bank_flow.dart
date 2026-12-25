@@ -76,7 +76,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   /// The accounts of the session, by uid, whose destination the user chose.
   final _chosen = <String>{};
   var _busy = false;
-  BankProblem? _error;
+  BankApiException? _error;
   BankLogEntry? _result;
 
   @override
@@ -128,7 +128,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       if (api == null) throw const BankApiException(BankProblem.refused);
       await body(api);
     } on BankApiException catch (e) {
-      if (mounted) setState(() => _error = e.problem);
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -553,7 +553,14 @@ class _BankFlowState extends ConsumerState<BankFlow> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 16,
               children: [
-                if (_error != null) WarnNote(BankLabels.flowProblem(_error!)),
+                if (_error case final error?)
+                  WarnNote(
+                    // The code was accepted: it is the transactions that
+                    // were not given.
+                    _step == _Step.map && error.problem == BankProblem.rejected
+                        ? [l10n.bankMapRejected, ?error.message].join('\n')
+                        : BankLabels.flowProblem(error.problem),
+                  ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
                   switchInCurve: peculeCurve,

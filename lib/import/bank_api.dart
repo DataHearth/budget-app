@@ -129,7 +129,8 @@ abstract interface class BankApi {
   /// none.
   Future<int?> balance(String accountUid);
 
-  /// The booked transactions of an account since [from], `YYYY-MM-DD`.
+  /// The booked transactions of an account since [from], `YYYY-MM-DD`, or
+  /// since the first day the bank still gives when that is later.
   Future<List<StatementLine>> transactions(
     String accountUid, {
     required String from,

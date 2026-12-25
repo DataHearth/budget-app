@@ -1505,6 +1505,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The request was refused. The code may have been used already: start the authorization again.';
 
   @override
+  String get bankMapRejected =>
+      'The bank did not give the transactions asked for. Choose a later start date, then try again.';
+
+  @override
   String get bankCard => 'Card';
 
   @override

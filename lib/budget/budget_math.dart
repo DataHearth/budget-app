@@ -88,13 +88,15 @@ class CategoryBudget {
     return hasGoal ? CategoryStatus.funded : CategoryStatus.available;
   }
 
-  /// Fill of the progress bar, 0 to 100. What it measures depends on
-  /// [status]: goal funding when under, savings progress when on track,
-  /// share spent otherwise.
+  /// Fill of the progress bar, 0 to 100: savings progress when on track,
+  /// otherwise what was assigned of what is needed. Spending does not empty
+  /// it: a category stays as funded as it was.
   int get percent {
     switch (status) {
       case CategoryStatus.over:
       case CategoryStatus.spent:
+      case CategoryStatus.funded:
+      case CategoryStatus.available:
       case CategoryStatus.card:
         return 100;
       case CategoryStatus.empty:
@@ -104,13 +106,8 @@ class CategoryBudget {
       case CategoryStatus.onTrack:
         final goal = category.goalAmount!;
         return goal <= 0 ? 100 : (100 * available / goal).round().clamp(0, 100);
-      case CategoryStatus.funded:
       case CategoryStatus.paused:
-      case CategoryStatus.available:
-        final budgeted = assigned + carry;
-        return budgeted <= 0
-            ? 0
-            : (100 * -activity / budgeted).round().clamp(0, 100);
+        return available > 0 ? 100 : 0;
     }
   }
 }

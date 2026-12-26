@@ -607,6 +607,40 @@ void main() {
   );
 
   testApp(
+    'a funded category has a full bar, and its amount stands out',
+    _desktop,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      final c = tester.element(find.text('Santé')).colors;
+      (int, Color, Color?) look(String category) {
+        final row = find
+            .ancestor(of: find.text(category), matching: find.byType(Tappable))
+            .first;
+        final meter = tester.widget<Meter>(
+          find.descendant(of: row, matching: find.byType(Meter)),
+        );
+        final tag = tester.widget<Container>(
+          find.descendant(
+            of: find.descendant(of: row, matching: find.byType(AvailableTag)),
+            matching: find.byType(Container),
+          ),
+        );
+        return (
+          meter.percent,
+          meter.color,
+          (tag.decoration! as BoxDecoration).color,
+        );
+      }
+
+      // Nothing spent yet, some of it, and all of it.
+      expect(look('Santé'), (100, c.accent, c.okBackground));
+      expect(look('Courses'), (100, c.accent, c.okBackground));
+      expect(look('Loyer'), (100, c.chartOther, null));
+      expect(look('Maison'), (100, c.bad, c.badBackground));
+    },
+  );
+
+  testApp(
     'an overspent category without a goal has an empty goal meter',
     _desktop,
     platform: TargetPlatform.linux,

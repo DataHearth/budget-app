@@ -140,8 +140,8 @@ Color hintColor(PeculeColors c, CategoryStatus status) {
   };
 }
 
-/// The available amount of a category. Only the states that call for action
-/// get a filled background.
+/// The available amount of a category, on the colour of its state. Nothing
+/// left, with nothing to do about it, gets no background.
 class AvailableTag extends StatelessWidget {
   const AvailableTag(
     this.line, {
@@ -160,14 +160,10 @@ class AvailableTag extends StatelessWidget {
     final status = line.status;
     final (fg, bg) = statusColors(c, status);
     final filled =
+        line.available > 0 ||
         status == CategoryStatus.over ||
         status == CategoryStatus.under ||
         status == CategoryStatus.card;
-    final positive =
-        status == CategoryStatus.onTrack ||
-        status == CategoryStatus.funded ||
-        status == CategoryStatus.available ||
-        status == CategoryStatus.paused && line.available > 0;
     return Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -182,11 +178,7 @@ class AvailableTag extends StatelessWidget {
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: FontWeight.w600,
-            color: filled
-                ? fg
-                : positive
-                ? c.ok
-                : c.textTertiary,
+            color: filled ? fg : c.textTertiary,
           ),
         ),
       ),

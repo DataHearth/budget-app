@@ -240,7 +240,7 @@ void main() {
       assignments: [_assign('subs', '2026-12', 3200)],
       transactions: [_txn('2026-12-02', -800, category: 'subs')],
     ).categories.single;
-    expect((funded.status, funded.percent), (CategoryStatus.funded, 25));
+    expect((funded.status, funded.percent), (CategoryStatus.funded, 100));
   });
 
   test('a monthly goal that refills counts what is left', () {
@@ -363,7 +363,9 @@ void main() {
     expect(line(0, 0).status, CategoryStatus.empty);
     expect(line(3000, -3000).status, CategoryStatus.spent);
     expect(line(6000, -2450).status, CategoryStatus.available);
-    expect(line(6000, -2450).percent, 41);
+    expect(line(0, 0).percent, 0);
+    expect(line(6000, 0).percent, 100);
+    expect(line(6000, -2450).percent, 100);
   });
 
   test('hidden categories are not listed but still count', () {

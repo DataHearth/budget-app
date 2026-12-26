@@ -399,6 +399,30 @@ void main() {
   );
 
   testApp(
+    'a phone syncs a due bank when it comes back, not from the background',
+    _phone,
+    (tester) async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      clock = DateTime(2026, 12, 20, 9);
+      await tester.pump(bankCheckEvery);
+      await settle(tester);
+      expect(api.calls, isEmpty);
+
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(api.calls, isNotEmpty);
+    },
+    prepare: _connected,
+    overrides: overrides(),
+  );
+
+  testApp(
     'a bank account is moved to an imported account, from the bank',
     _desktop,
     (tester) async {

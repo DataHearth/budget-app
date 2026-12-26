@@ -282,6 +282,12 @@ class _AppShellState extends ConsumerState<AppShell>
 
   /// A failure is logged by the sync itself, and tried again later.
   Future<void> _syncBanks() async {
+    // Android wakes a phone's app in the background now and then, but keeps it
+    // off the network: the timer would log a failure, which then holds off the
+    // sync due when the app comes back. Only phones go through paused.
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.paused) {
+      return;
+    }
     try {
       final repo = await ref.read(repositoryProvider.future);
       if (await repo.halfMerged() || !mounted) return;

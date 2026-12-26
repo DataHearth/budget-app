@@ -62,7 +62,7 @@ void main() {
       expect((await row(a)).reconciled, isTrue);
       expect((await row(b)).reconciled, isFalse);
       expect((await account(bank)).reconciledOn, '2026-12-20');
-      expect(await repo.undoable(), 'Rapprochement de Courant');
+      expect(await repo.undoable(), 'Vérification du solde de Courant');
     });
 
     test('adds a cleared adjustment that closes the gap', () async {

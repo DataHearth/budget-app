@@ -54,7 +54,11 @@ void main() {
       'Solde de départ en vacances',
       '',
     ];
-    expect(written.map(payeeLabel), written);
+    expect(written.map(payeeLabel), [
+      openingPayee,
+      'Ajustement du solde',
+      ...written.skip(2),
+    ]);
 
     l10n = lookupAppLocalizations(_english);
     expect(written.map(payeeLabel), [

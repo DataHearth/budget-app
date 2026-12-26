@@ -756,8 +756,14 @@ abstract class AppLocalizations {
   /// No description provided for @commonReconcile.
   ///
   /// In fr, this message translates to:
-  /// **'Rapprocher'**
+  /// **'Vérifier le solde'**
   String get commonReconcile;
+
+  /// No description provided for @commonReconcileShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier'**
+  String get commonReconcileShort;
 
   /// No description provided for @commonNoTransactions.
   ///
@@ -1074,7 +1080,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountsLastReconcile.
   ///
   /// In fr, this message translates to:
-  /// **'Dernier rapprochement'**
+  /// **'Dernière vérification'**
   String get accountsLastReconcile;
 
   /// No description provided for @accountsInBudget.
@@ -1344,7 +1350,7 @@ abstract class AppLocalizations {
   /// Heads a narrow column
   ///
   /// In fr, this message translates to:
-  /// **'Rappr.'**
+  /// **'Vérifié'**
   String get accountsColumnReconciled;
 
   /// No description provided for @bankSubtitle.
@@ -2034,7 +2040,7 @@ abstract class AppLocalizations {
   /// No description provided for @bankDuplicatesNote.
   ///
   /// In fr, this message translates to:
-  /// **'Les doublons sont détectés. Une ligne bancaire de même montant qu’une opération déjà saisie, à quelques jours près, lui est rapprochée : elle n’est pas ajoutée une seconde fois.'**
+  /// **'Les doublons sont détectés. Une ligne bancaire de même montant qu’une opération déjà saisie, à quelques jours près, lui est associée : elle n’est pas ajoutée une seconde fois.'**
   String get bankDuplicatesNote;
 
   /// No description provided for @bankConnectAccounts.
@@ -4746,13 +4752,13 @@ abstract class AppLocalizations {
   /// No description provided for @journalReconcile.
   ///
   /// In fr, this message translates to:
-  /// **'Rapprochement de {name}'**
+  /// **'Vérification du solde de {name}'**
   String journalReconcile(String name);
 
   /// No description provided for @journalUndoneReconcile.
   ///
   /// In fr, this message translates to:
-  /// **'Annulation : rapprochement'**
+  /// **'Annulation : vérification du solde'**
   String get journalUndoneReconcile;
 
   /// No description provided for @journalPin.
@@ -5538,19 +5544,19 @@ abstract class AppLocalizations {
   /// No description provided for @registerIsReconciled.
   ///
   /// In fr, this message translates to:
-  /// **'Rapprochée'**
+  /// **'Vérifiée'**
   String get registerIsReconciled;
 
   /// No description provided for @registerNeverReconciled.
   ///
   /// In fr, this message translates to:
-  /// **'Jamais rapproché'**
+  /// **'Solde jamais vérifié'**
   String get registerNeverReconciled;
 
   /// No description provided for @registerReconciledToday.
   ///
   /// In fr, this message translates to:
-  /// **'Rapproché aujourd’hui'**
+  /// **'Solde vérifié aujourd’hui'**
   String get registerReconciledToday;
 
   /// No description provided for @registerReviewLines.
@@ -5586,7 +5592,7 @@ abstract class AppLocalizations {
   /// No description provided for @registerLocked.
   ///
   /// In fr, this message translates to:
-  /// **'{payee} rapprochée, verrouillée'**
+  /// **'{payee} vérifiée, verrouillée'**
   String registerLocked(String payee);
 
   /// No description provided for @registerDuplicateOf.
@@ -5598,7 +5604,7 @@ abstract class AppLocalizations {
   /// No description provided for @registerReconcileTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Rapprocher {account}'**
+  /// **'Vérifier le solde de {account}'**
   String registerReconcileTitle(String account);
 
   /// No description provided for @registerQuestion.
@@ -5610,7 +5616,7 @@ abstract class AppLocalizations {
   /// No description provided for @registerQuestionHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Seules les opérations pointées comptent. Une fois rapprochées, elles sont verrouillées.'**
+  /// **'Seules les opérations pointées comptent. Une fois le solde vérifié, elles sont verrouillées.'**
   String get registerQuestionHelp;
 
   /// No description provided for @registerDiffers.
@@ -5676,13 +5682,13 @@ abstract class AppLocalizations {
   /// No description provided for @registerReconciled.
   ///
   /// In fr, this message translates to:
-  /// **'Compte rapproché'**
+  /// **'Solde vérifié'**
   String get registerReconciled;
 
   /// No description provided for @registerUndoReconcile.
   ///
   /// In fr, this message translates to:
-  /// **'Annuler le rapprochement'**
+  /// **'Annuler la vérification'**
   String get registerUndoReconcile;
 
   /// No description provided for @registerFinish.
@@ -5742,7 +5748,7 @@ abstract class AppLocalizations {
   /// No description provided for @registerReconciledOn.
   ///
   /// In fr, this message translates to:
-  /// **'Rapproché le {date}'**
+  /// **'Solde vérifié le {date}'**
   String registerReconciledOn(String date);
 
   /// No description provided for @reviewImportBank.
@@ -9321,7 +9327,7 @@ abstract class AppLocalizations {
   /// No description provided for @storedAdjustment.
   ///
   /// In fr, this message translates to:
-  /// **'Ajustement de rapprochement'**
+  /// **'Ajustement du solde'**
   String get storedAdjustment;
 
   /// No description provided for @storedInterest.

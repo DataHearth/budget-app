@@ -387,7 +387,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonUncleared => 'Non pointé';
 
   @override
-  String get commonReconcile => 'Rapprocher';
+  String get commonReconcile => 'Vérifier le solde';
+
+  @override
+  String get commonReconcileShort => 'Vérifier';
 
   @override
   String get commonNoTransactions => 'Aucune opération pour l’instant.';
@@ -647,7 +650,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountsLastSync => 'Dernière synchro';
 
   @override
-  String get accountsLastReconcile => 'Dernier rapprochement';
+  String get accountsLastReconcile => 'Dernière vérification';
 
   @override
   String get accountsInBudget => 'Compté dans le budget';
@@ -822,7 +825,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountsColumnSync => 'Synchro';
 
   @override
-  String get accountsColumnReconciled => 'Rappr.';
+  String get accountsColumnReconciled => 'Vérifié';
 
   @override
   String get bankSubtitle => 'Accès en lecture seule, via Enable Banking';
@@ -1255,7 +1258,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bankDuplicatesNote =>
-      'Les doublons sont détectés. Une ligne bancaire de même montant qu’une opération déjà saisie, à quelques jours près, lui est rapprochée : elle n’est pas ajoutée une seconde fois.';
+      'Les doublons sont détectés. Une ligne bancaire de même montant qu’une opération déjà saisie, à quelques jours près, lui est associée : elle n’est pas ajoutée une seconde fois.';
 
   @override
   String bankConnectAccounts(int count) {
@@ -3112,11 +3115,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String journalReconcile(String name) {
-    return 'Rapprochement de $name';
+    return 'Vérification du solde de $name';
   }
 
   @override
-  String get journalUndoneReconcile => 'Annulation : rapprochement';
+  String get journalUndoneReconcile => 'Annulation : vérification du solde';
 
   @override
   String journalPin(String name) {
@@ -3637,13 +3640,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get registerIsUncleared => 'Non pointée';
 
   @override
-  String get registerIsReconciled => 'Rapprochée';
+  String get registerIsReconciled => 'Vérifiée';
 
   @override
-  String get registerNeverReconciled => 'Jamais rapproché';
+  String get registerNeverReconciled => 'Solde jamais vérifié';
 
   @override
-  String get registerReconciledToday => 'Rapproché aujourd’hui';
+  String get registerReconciledToday => 'Solde vérifié aujourd’hui';
 
   @override
   String registerReviewLines(int count) {
@@ -3678,7 +3681,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String registerLocked(String payee) {
-    return '$payee rapprochée, verrouillée';
+    return '$payee vérifiée, verrouillée';
   }
 
   @override
@@ -3688,7 +3691,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String registerReconcileTitle(String account) {
-    return 'Rapprocher $account';
+    return 'Vérifier le solde de $account';
   }
 
   @override
@@ -3697,7 +3700,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get registerQuestionHelp =>
-      'Seules les opérations pointées comptent. Une fois rapprochées, elles sont verrouillées.';
+      'Seules les opérations pointées comptent. Une fois le solde vérifié, elles sont verrouillées.';
 
   @override
   String get registerDiffers => 'Non, il diffère';
@@ -3733,10 +3736,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get registerAdjust => 'Créer l’ajustement';
 
   @override
-  String get registerReconciled => 'Compte rapproché';
+  String get registerReconciled => 'Solde vérifié';
 
   @override
-  String get registerUndoReconcile => 'Annuler le rapprochement';
+  String get registerUndoReconcile => 'Annuler la vérification';
 
   @override
   String get registerFinish => 'Terminer';
@@ -3779,7 +3782,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String registerReconciledOn(String date) {
-    return 'Rapproché le $date';
+    return 'Solde vérifié le $date';
   }
 
   @override
@@ -6139,7 +6142,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get storedOpeningBalance => 'Solde de départ';
 
   @override
-  String get storedAdjustment => 'Ajustement de rapprochement';
+  String get storedAdjustment => 'Ajustement du solde';
 
   @override
   String get storedInterest => 'Intérêts';

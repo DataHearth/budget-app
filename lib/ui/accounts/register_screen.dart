@@ -822,7 +822,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         Expanded(
                           flex: 10,
                           child: ToolButton(
-                            label: l10n.commonReconcile,
+                            label: l10n.commonReconcileShort,
                             icon: PcIcons.lock,
                             height: 44,
                             padding: 8,

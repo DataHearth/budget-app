@@ -192,7 +192,8 @@
   "commonManualAccount": "Compte manuel",
   "commonCurrentBalance": "Solde courant",
   "commonUncleared": "Non pointé",
-  "commonReconcile": "Rapprocher",
+  "commonReconcile": "Vérifier le solde",
+  "commonReconcileShort": "Vérifier",
   "commonNoTransactions": "Aucune opération pour l’instant.",
   "commonNotAnAmount": "Ce n’est pas un montant.",
   "commonNewTransaction": "Nouvelle opération",
@@ -431,7 +432,7 @@
   "accountsSynced": "Synchronisé",
   "accountsCleared": "Solde pointé",
   "accountsLastSync": "Dernière synchro",
-  "accountsLastReconcile": "Dernier rapprochement",
+  "accountsLastReconcile": "Dernière vérification",
   "accountsInBudget": "Compté dans le budget",
   "accountsCounted": "Oui",
   "accountsTrackedOnly": "Non, suivi seulement",
@@ -538,7 +539,7 @@
   "@accountsColumnSync": {
     "description": "Heads a column"
   },
-  "accountsColumnReconciled": "Rappr.",
+  "accountsColumnReconciled": "Vérifié",
   "@accountsColumnReconciled": {
     "description": "Heads a narrow column"
   },
@@ -818,7 +819,7 @@
   },
   "bankNewAccount": "Créer un nouveau compte",
   "bankSkip": "Ne pas importer ce compte",
-  "bankDuplicatesNote": "Les doublons sont détectés. Une ligne bancaire de même montant qu’une opération déjà saisie, à quelques jours près, lui est rapprochée : elle n’est pas ajoutée une seconde fois.",
+  "bankDuplicatesNote": "Les doublons sont détectés. Une ligne bancaire de même montant qu’une opération déjà saisie, à quelques jours près, lui est associée : elle n’est pas ajoutée une seconde fois.",
   "bankConnectAccounts": "{count, plural, =0{Aucun compte à connecter} one{Connecter {count} compte} other{Connecter {count} comptes}}",
   "@bankConnectAccounts": {
     "placeholders": {
@@ -2335,7 +2336,7 @@
       }
     }
   },
-  "journalReconcile": "Rapprochement de {name}",
+  "journalReconcile": "Vérification du solde de {name}",
   "@journalReconcile": {
     "placeholders": {
       "name": {
@@ -2343,7 +2344,7 @@
       }
     }
   },
-  "journalUndoneReconcile": "Annulation : rapprochement",
+  "journalUndoneReconcile": "Annulation : vérification du solde",
   "journalPin": "Épinglage de {name}",
   "@journalPin": {
     "placeholders": {
@@ -2760,9 +2761,9 @@
   "registerFromBank": "Importée de la banque",
   "registerByHand": "Saisie à la main",
   "registerIsUncleared": "Non pointée",
-  "registerIsReconciled": "Rapprochée",
-  "registerNeverReconciled": "Jamais rapproché",
-  "registerReconciledToday": "Rapproché aujourd’hui",
+  "registerIsReconciled": "Vérifiée",
+  "registerNeverReconciled": "Solde jamais vérifié",
+  "registerReconciledToday": "Solde vérifié aujourd’hui",
   "registerReviewLines": "{count, plural, one{{count} ligne bancaire à valider} other{{count} lignes bancaires à valider}}",
   "@registerReviewLines": {
     "placeholders": {
@@ -2803,7 +2804,7 @@
       }
     }
   },
-  "registerLocked": "{payee} rapprochée, verrouillée",
+  "registerLocked": "{payee} vérifiée, verrouillée",
   "@registerLocked": {
     "placeholders": {
       "payee": {
@@ -2819,7 +2820,7 @@
       }
     }
   },
-  "registerReconcileTitle": "Rapprocher {account}",
+  "registerReconcileTitle": "Vérifier le solde de {account}",
   "@registerReconcileTitle": {
     "placeholders": {
       "account": {
@@ -2828,7 +2829,7 @@
     }
   },
   "registerQuestion": "Le solde pointé affiché par votre banque est-il exactement celui-ci ?",
-  "registerQuestionHelp": "Seules les opérations pointées comptent. Une fois rapprochées, elles sont verrouillées.",
+  "registerQuestionHelp": "Seules les opérations pointées comptent. Une fois le solde vérifié, elles sont verrouillées.",
   "registerDiffers": "Non, il diffère",
   "registerSame": "Oui, c’est le même",
   "registerBackToList": "Annuler et revenir aux opérations",
@@ -2839,8 +2840,8 @@
   "registerNoGapHelp": "Les deux soldes correspondent déjà, revenez en arrière pour confirmer.",
   "registerEnterHelp": "Saisissez le solde tel que votre banque l’affiche aujourd’hui.",
   "registerAdjust": "Créer l’ajustement",
-  "registerReconciled": "Compte rapproché",
-  "registerUndoReconcile": "Annuler le rapprochement",
+  "registerReconciled": "Solde vérifié",
+  "registerUndoReconcile": "Annuler la vérification",
   "registerFinish": "Terminer",
   "registerGap": "Écart : {amount}",
   "@registerGap": {
@@ -2877,7 +2878,7 @@
   },
   "registerFilterFlagged": "Marquées",
   "registerMissing": "Compte introuvable",
-  "registerReconciledOn": "Rapproché le {date}",
+  "registerReconciledOn": "Solde vérifié le {date}",
   "@registerReconciledOn": {
     "placeholders": {
       "date": {
@@ -4920,7 +4921,7 @@
   "storedInvestment": "Placement",
   "storedLoan": "Prêt",
   "storedOpeningBalance": "Solde de départ",
-  "storedAdjustment": "Ajustement de rapprochement",
+  "storedAdjustment": "Ajustement du solde",
   "storedInterest": "Intérêts",
   "storedInsurance": "Assurance",
   "storedLoanOther": "Autres frais",

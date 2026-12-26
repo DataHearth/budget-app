@@ -110,6 +110,7 @@
   "commonCurrentBalance": "Current balance",
   "commonUncleared": "Uncleared",
   "commonReconcile": "Reconcile",
+  "commonReconcileShort": "Reconcile",
   "commonNoTransactions": "No transactions yet.",
   "commonNotAnAmount": "This is not an amount.",
   "commonNewTransaction": "New transaction",

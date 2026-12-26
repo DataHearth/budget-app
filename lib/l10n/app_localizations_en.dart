@@ -390,6 +390,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonReconcile => 'Reconcile';
 
   @override
+  String get commonReconcileShort => 'Reconcile';
+
+  @override
   String get commonNoTransactions => 'No transactions yet.';
 
   @override

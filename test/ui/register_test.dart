@@ -56,7 +56,7 @@ void main() {
     expect(find.text('Nouvelle opération'), findsOneWidget);
     expect(find.text('Importer un fichier'), findsNothing);
     expect(find.bySemanticsLabel('Importer un fichier'), findsOneWidget);
-    expect(find.bySemanticsLabel('Rapprocher'), findsOneWidget);
+    expect(find.bySemanticsLabel('Vérifier le solde'), findsOneWidget);
     expect(find.bySemanticsLabel('4 à valider'), findsOneWidget);
 
     await tapOn(tester, find.bySemanticsLabel('4 à valider'));
@@ -68,7 +68,7 @@ void main() {
     _tallPhone,
     (tester) async {
       await _openAccount(tester, 'Compte courant');
-      expect(find.text('Compte manuel · Jamais rapproché'), findsOneWidget);
+      expect(find.text('Compte manuel · Solde jamais vérifié'), findsOneWidget);
       expect(find.bySemanticsLabel('Marquées, 1'), findsNothing);
 
       await tapOn(tester, find.bySemanticsLabel('Actions pour EDF'));
@@ -105,31 +105,31 @@ void main() {
       await tapOn(tester, find.bySemanticsLabel('Pointer Free'));
       await scrollToTop(tester);
 
-      await tapOn(tester, find.text('Rapprocher'));
-      expect(find.text('Rapprocher Compte courant'), findsOneWidget);
+      await tapOn(tester, find.text('Vérifier'));
+      expect(find.text('Vérifier le solde de Compte courant'), findsOneWidget);
       expect(find.text(formatCents(opening - 6130 - 2999)), findsWidgets);
       await tapOn(tester, find.text('Oui, c’est le même'));
-      expect(find.text('Compte rapproché'), findsOneWidget);
+      expect(find.text('Solde vérifié'), findsOneWidget);
       // The opening balance with them.
       expect(find.textContaining('3 opérations verrouillées'), findsOneWidget);
 
-      await tapOn(tester, find.text('Annuler le rapprochement'));
+      await tapOn(tester, find.text('Annuler la vérification'));
       expect(find.text('Oui, c’est le même'), findsOneWidget);
       await tapOn(tester, find.text('Oui, c’est le même'));
       await tapOn(tester, find.text('Terminer'));
       expect(
-        find.bySemanticsLabel('EDF rapprochée, verrouillée'),
+        find.bySemanticsLabel('EDF vérifiée, verrouillée'),
         findsOneWidget,
       );
       await scrollToTop(tester);
       expect(
-        find.text('Compte manuel · Rapproché aujourd’hui'),
+        find.text('Compte manuel · Solde vérifié aujourd’hui'),
         findsOneWidget,
       );
 
-      await tapOn(tester, find.bySemanticsLabel('EDF rapprochée, verrouillée'));
+      await tapOn(tester, find.bySemanticsLabel('EDF vérifiée, verrouillée'));
       expect(
-        find.bySemanticsLabel('EDF rapprochée, verrouillée'),
+        find.bySemanticsLabel('EDF vérifiée, verrouillée'),
         findsOneWidget,
       );
       await tapOn(tester, find.bySemanticsLabel('Actions pour EDF'));
@@ -143,7 +143,7 @@ void main() {
     tester,
   ) async {
     await _openAccount(tester, 'Visa Premier');
-    await tapOn(tester, find.text('Rapprocher'));
+    await tapOn(tester, find.text('Vérifier'));
     await tapOn(tester, find.text('Non, il diffère'));
     expect(find.text('Écart\u00A0: à calculer'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, '-12,50');
@@ -155,11 +155,9 @@ void main() {
     await tapOn(tester, find.text('Créer l’ajustement'));
     expect(find.textContaining('1 opération verrouillée'), findsOneWidget);
     await tapOn(tester, find.text('Terminer'));
-    expect(find.text('Ajustement de rapprochement'), findsOneWidget);
+    expect(find.text('Ajustement du solde'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(
-        'Ajustement de rapprochement rapprochée, verrouillée',
-      ),
+      find.bySemanticsLabel('Ajustement du solde vérifiée, verrouillée'),
       findsOneWidget,
     );
   });
@@ -172,7 +170,7 @@ void main() {
       await tapOn(tester, find.text('Rechercher…'));
       expect(find.text('Tous les comptes'), findsNWidgets(2));
       expect(find.text('Tous les comptes du budget'), findsOneWidget);
-      expect(find.text('Rapprocher'), findsNothing);
+      expect(find.text('Vérifier le solde'), findsNothing);
       expect(find.text('Le Petit Bistrot'), findsOneWidget);
       expect(find.text('La Table du Canal'), findsOneWidget);
 

@@ -1483,7 +1483,7 @@ class _Preview extends StatelessWidget {
               children: [
                 Expanded(
                   child: ToolButton(
-                    label: l10n.commonReconcile,
+                    label: l10n.commonReconcileShort,
                     icon: PcIcons.lock,
                     padding: 8,
                     onTap: onReconcile,

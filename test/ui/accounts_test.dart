@@ -208,8 +208,8 @@ void main() {
     expect(find.text('Importer'), findsNothing);
 
     await tapOn(tester, find.text('Visa Premier'));
-    await tapOn(tester, find.text('Rapprocher'));
-    expect(find.text('Rapprocher Visa Premier'), findsOneWidget);
+    await tapOn(tester, find.text('Vérifier'));
+    expect(find.text('Vérifier le solde de Visa Premier'), findsOneWidget);
     expect(find.text('Oui, c’est le même'), findsOneWidget);
     await tapOn(tester, find.text('Annuler et revenir aux opérations'));
     expect(find.text('Steam'), findsOneWidget);
@@ -247,7 +247,7 @@ void main() {
       expect(find.bySemanticsLabel('Compte sélectionné'), findsNothing);
 
       await tapOn(tester, find.text('Compte courant'));
-      expect(find.bySemanticsLabel('Rapprocher'), findsOneWidget);
+      expect(find.bySemanticsLabel('Vérifier le solde'), findsOneWidget);
       expect(find.text('Ouvrir les opérations'), findsNothing);
     },
   );
@@ -258,7 +258,7 @@ void main() {
     platform: TargetPlatform.linux,
     (tester) async {
       await tapOn(tester, find.text('Tous les comptes'));
-      for (final column in ['Compte', 'Type', 'Synchro', 'Rappr.']) {
+      for (final column in ['Compte', 'Type', 'Synchro', 'Vérifié']) {
         expect(find.text(column.toUpperCase()), findsOneWidget);
       }
       expect(find.text('Jamais'), findsNWidgets(5));
@@ -275,7 +275,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(row);
       await settle(tester);
-      expect(find.text('Rapprocher'), findsOneWidget);
+      expect(find.text('Vérifier le solde'), findsOneWidget);
       expect(find.text('Aucune opération pour l’instant.'), findsOneWidget);
       expect(find.text(formatCents(0)), findsWidgets);
 

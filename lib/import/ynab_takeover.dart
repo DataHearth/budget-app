@@ -149,6 +149,7 @@ BudgetData ynabBudget(
             deleted: false,
             pinned: false,
             closedOn: a.closed ? lastLine[a.id] ?? dayKey(today) : null,
+            reconciledOn: a.reconciledOn,
             loanRate: loan?.rate,
             loanInsurance: loan?.insurance == 0 ? null : loan?.insurance,
             loanFrom: loan == null ? null : Month.of(today).key,
@@ -212,7 +213,7 @@ BudgetData ynabBudget(
             pending: false,
             bankLabel: '',
             deleted: false,
-            reconciled: false,
+            reconciled: t.reconciled,
           );
         }(),
     ..._adjustments(plan, accounts, id, newId, dayKey(today)),
@@ -317,6 +318,11 @@ BudgetData _from(BudgetData whole, Month first, String Function() newId) {
   }
 
   final dropped = {for (final t in before) t.id};
+  // The line that stands for several is locked once all of them were.
+  final unlocked = {
+    for (final t in before)
+      if (!t.reconciled) t.accountId,
+  };
   final openings = <TransactionRow>[
     for (final a in whole.accounts)
       for (final (amount, inflow) in [
@@ -336,7 +342,7 @@ BudgetData _from(BudgetData whole, Month first, String Function() newId) {
             pending: false,
             bankLabel: '',
             deleted: false,
-            reconciled: false,
+            reconciled: !unlocked.contains(a.id),
           ),
   ];
   final assigned = {

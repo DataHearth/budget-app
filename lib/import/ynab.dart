@@ -18,6 +18,7 @@ class YnabAccount {
     required this.balance,
     this.closed = false,
     this.loan,
+    this.reconciledOn,
   });
 
   final String id;
@@ -34,6 +35,10 @@ class YnabAccount {
 
   /// What a loan is charged each month, when the source says it.
   final LoanTerms? loan;
+
+  /// `YYYY-MM-DD` of its last reconciliation. The export file does not say
+  /// it.
+  final String? reconciledOn;
 }
 
 class YnabGroup {
@@ -82,6 +87,7 @@ class YnabTransaction {
     this.categoryId,
     this.inflow = false,
     this.cleared = false,
+    this.reconciled = false,
     this.transferId,
   });
 
@@ -101,6 +107,9 @@ class YnabTransaction {
   final bool inflow;
   final bool cleared;
 
+  /// Checked against the bank's balance, and locked. It is [cleared] too.
+  final bool reconciled;
+
   /// The line of the other account that carries the opposite amount, once
   /// both halves of the transfer were found.
   final String? transferId;
@@ -119,6 +128,7 @@ class YnabTransaction {
     categoryId: categoryId,
     inflow: inflow,
     cleared: cleared,
+    reconciled: reconciled,
     transferId: transferId ?? this.transferId,
   );
 }
@@ -411,6 +421,7 @@ YnabPlan readYnabExport(List<ZipEntry> files) {
           'cleared',
           'reconciled',
         }.contains(register.cell(row, 'Cleared').toLowerCase()),
+        reconciled: register.cell(row, 'Cleared').toLowerCase() == 'reconciled',
       ),
     );
   }
@@ -938,6 +949,12 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
         type: _apiType(a['type'] as String?, onBudget: a['on_budget'] == true),
         balance: _cents(a['balance']),
         closed: a['closed'] == true,
+        reconciledOn: switch (a['last_reconciled_at']) {
+          final String at when DateTime.tryParse(at) != null => dayKey(
+            DateTime.parse(at).toLocal(),
+          ),
+          _ => null,
+        },
       ),
   ];
 
@@ -975,6 +992,7 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
       },
       memo: t['memo'] as String? ?? '',
       cleared: t['cleared'] != 'uncleared',
+      reconciled: t['cleared'] == 'reconciled',
     );
     final pieces = parts[id];
     if (pieces == null || pieces.isEmpty) {
@@ -989,6 +1007,7 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
           categoryId: category(t['category_id']),
           inflow: inflowCategories.contains(t['category_id']),
           cleared: base.cleared,
+          reconciled: base.reconciled,
           transferId: t['transfer_transaction_id'] as String?,
         ),
       );
@@ -1010,6 +1029,7 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
           categoryId: category(s['category_id']),
           inflow: inflowCategories.contains(s['category_id']),
           cleared: base.cleared,
+          reconciled: base.reconciled,
           transferId: s['transfer_transaction_id'] as String?,
         ),
       );
@@ -1094,6 +1114,7 @@ YnabPlan ynabPlanFromApi(Map<String, Object?> plan, {required Month current}) {
           ? charges.fold(bare, (sum, t) => sum + t.amount)
           : a.balance,
       closed: a.closed,
+      reconciledOn: a.reconciledOn,
       loan: (rate: rate, insurance: insurance, other: null),
     );
   }

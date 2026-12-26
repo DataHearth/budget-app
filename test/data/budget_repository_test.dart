@@ -172,6 +172,10 @@ void main() {
     expect(data.accounts.where((a) => !a.deleted).map((a) => a.name), [
       'Joint',
     ]);
+    expect(
+      data.transactions.where((t) => !t.deleted).single.reconciled,
+      isTrue,
+    );
     expect(data.groups.where((g) => !g.deleted).map((g) => g.name), [
       'Factures',
     ]);

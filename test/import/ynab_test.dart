@@ -493,6 +493,60 @@ void main() {
       );
     });
 
+    test('what was reconciled stays locked, on the day it was', () {
+      final json = _apiPlan();
+      (json['accounts']! as List).cast<Map>().singleWhere(
+        (a) => a['name'] == 'Joint',
+      )['last_reconciled_at'] = DateTime(
+        2026,
+        11,
+        30,
+        12,
+      ).toUtc().toIso8601String();
+      final plan = ynabPlanFromApi(json, current: const Month(2026, 12));
+      final data = _convert(plan, const YnabChoices());
+      final joint = data.accounts.singleWhere((a) => a.name == 'Joint');
+      expect(joint.reconciledOn, '2026-11-30');
+      expect(
+        data.accounts.singleWhere((a) => a.name == 'Amex').reconciledOn,
+        isNull,
+      );
+      Iterable<(String?, bool, bool)> lines(BudgetData data) => [
+        for (final t in data.transactions)
+          if (t.accountId == joint.id && t.date!.compareTo('2026-11-05') <= 0)
+            (t.date, t.cleared, t.reconciled),
+      ];
+      expect(lines(data), [
+        ('2026-11-01', true, true),
+        ('2026-11-05', true, false),
+      ]);
+    });
+
+    test('the export file says what was reconciled too', () {
+      final lines = _euros().transactions;
+      expect(
+        {for (final t in lines) (t.cleared, t.reconciled)},
+        {(true, true), (true, false), (false, false)},
+      );
+      for (final t in lines.where((t) => t.payee == ynabStartingBalance)) {
+        expect(t.reconciled, isTrue);
+      }
+    });
+
+    test('a balance that sums lines up is locked if they all were', () {
+      final data = _convert(
+        ynabPlanFromApi(_apiPlan(), current: const Month(2026, 12)),
+        const YnabChoices(range: YnabRange.balances),
+      );
+      final names = {for (final a in data.accounts) a.id: a.name};
+      final opening = {
+        for (final t in data.transactions)
+          if (t.payee == openingPayee) names[t.accountId]: t.reconciled,
+      };
+      expect(opening['Joint'], isFalse);
+      expect(opening['Maison'], isTrue);
+    });
+
     test('nothing is left without a category that YNAB had filed', () {
       final data = _convert(_euros(), const YnabChoices());
       expect(uncategorized(data), isEmpty);

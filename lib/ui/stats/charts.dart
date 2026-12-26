@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -306,6 +307,10 @@ class _LineChartState extends State<LineChart> {
   final _focus = FocusNode();
   var _focused = false;
 
+  /// A finger covers the chart and leaves it: what it read goes with it. A
+  /// mouse still points at it once its button is up.
+  var _finger = false;
+
   @override
   void dispose() {
     _focus.dispose();
@@ -336,6 +341,10 @@ class _LineChartState extends State<LineChart> {
     final f = (dx / _plotWidth).clamp(0, 1);
     final i = (f * (_spec.n - 1)).round();
     if (i != _picked) setState(() => _picked = i);
+  }
+
+  void _lift() {
+    if (_finger && _picked != null) setState(() => _picked = null);
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
@@ -470,10 +479,19 @@ class _LineChartState extends State<LineChart> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (d) {
+                    _finger = d.kind != PointerDeviceKind.mouse;
                     _focus.requestFocus();
                     _pick(d.localPosition.dx);
                   },
+                  onTapUp: (_) => _lift(),
+                  onTapCancel: _lift,
+                  onHorizontalDragStart: (d) {
+                    _finger = d.kind != PointerDeviceKind.mouse;
+                    _pick(d.localPosition.dx);
+                  },
                   onHorizontalDragUpdate: (d) => _pick(d.localPosition.dx),
+                  onHorizontalDragEnd: (_) => _lift(),
+                  onHorizontalDragCancel: _lift,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       border:

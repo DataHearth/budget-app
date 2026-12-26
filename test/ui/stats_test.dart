@@ -516,7 +516,8 @@ void main() {
       expect(find.text(l10n.statsAtDay(dayOfMonth(1))), findsOneWidget);
       expect(find.text(l10n.statsEstimateAt(31)), findsNothing);
 
-      await tester.tapAt(start);
+      await mouse.down(start);
+      await mouse.up();
       await settle(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
@@ -537,13 +538,22 @@ void main() {
     expect(find.byType(TipBox), findsNothing);
 
     final chart = tester.getRect(find.byType(LineChart).first);
-    await tester.dragFrom(
-      Offset(chart.left + 2, chart.top + 60),
-      Offset(chart.width / 2 - 2, 0),
-    );
+    final start = Offset(chart.left + 2, chart.top + 60);
+    final finger = await tester.startGesture(start);
+    await finger.moveBy(Offset(chart.width / 2 - 2, 0));
     await settle(tester);
     // Halfway through a 31-day month.
     expect(find.text(l10n.statsAtDay(dayOfMonth(16))), findsOneWidget);
+    await finger.up();
+    await settle(tester);
+    expect(find.byType(TipBox), findsNothing);
+
+    final still = await tester.startGesture(start);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(l10n.statsAtDay(dayOfMonth(1))), findsOneWidget);
+    await still.up();
+    await settle(tester);
+    expect(find.byType(TipBox), findsNothing);
   }, prepare: addHistory);
 
   testApp('a finger held on a chart goes past today and back', _phone, (

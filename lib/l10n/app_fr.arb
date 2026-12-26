@@ -5259,13 +5259,29 @@
   "transactionKindGroup": "Type d’opération",
   "transactionOut": "Sortie",
   "transactionIncome": "Entrée",
-  "transactionTransferAmount": "Montant du virement",
   "transactionSaveAndNew": "Enregistrer et nouvelle",
   "transactionDeleteTransaction": "Supprimer l’opération",
   "transactionNeedAmount": "Saisissez un montant.",
-  "transactionTwoAccounts": "Choisissez deux comptes différents.",
   "transactionChoosePayee": "Choisir un tiers",
   "transactionPayeeHint": "Nom du tiers",
+  "transactionTransfers": "Virements entre comptes",
+  "transactionTransferTo": "Virement vers {account}",
+  "@transactionTransferTo": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionTransferFrom": "Virement depuis {account}",
+  "@transactionTransferFrom": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionPayeeGroup": "Tiers enregistrés",
   "transactionSearchPayee": "Rechercher ou saisir un nouveau tiers",
   "transactionNoPayeeMatch": "Aucun tiers ne correspond. Créez-le ci-dessus.",
   "transactionCreatePayee": "Créer « {name} »",
@@ -5319,8 +5335,6 @@
   "transactionRest": "Reste",
   "transactionFillRest": "Reporter le reste sur la dernière ligne",
   "transactionLineAmount": "Montant de cette ligne",
-  "transactionFromAccount": "Compte d’origine",
-  "transactionToAccount": "Compte de destination",
   "transactionChooseAccount": "Choisir un compte",
   "transactionYesterday": "Hier",
   "transactionPreviousDay": "Jour précédent",

@@ -183,17 +183,21 @@ class BudgetRepository {
   }
 
   Future<BudgetData> _load() async {
+    final accounts = await _db.select(_db.accounts).get();
     final (transactions, duplicates) = splitDuplicates(
-      await _db.select(_db.transactions).get(),
+      nameTransfers(await _db.select(_db.transactions).get(), accounts),
     );
     return BudgetData(
       groups: await _db.select(_db.categoryGroups).get(),
       categories: await _db.select(_db.categories).get(),
       assignments: await _db.select(_db.assignments).get(),
-      accounts: await _db.select(_db.accounts).get(),
+      accounts: accounts,
       transactions: transactions,
       duplicates: duplicates,
-      scheduled: await _db.select(_db.scheduledTransactions).get(),
+      scheduled: nameScheduledTransfers(
+        await _db.select(_db.scheduledTransactions).get(),
+        accounts,
+      ),
       payees: await _payees(),
       payeeRules: await _db.select(_db.payeeRules).get(),
       settings: await _db.select(_db.budgetSettings).get(),

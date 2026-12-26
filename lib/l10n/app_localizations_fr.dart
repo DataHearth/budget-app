@@ -6846,9 +6846,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get transactionIncome => 'Entrée';
 
   @override
-  String get transactionTransferAmount => 'Montant du virement';
-
-  @override
   String get transactionSaveAndNew => 'Enregistrer et nouvelle';
 
   @override
@@ -6858,13 +6855,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get transactionNeedAmount => 'Saisissez un montant.';
 
   @override
-  String get transactionTwoAccounts => 'Choisissez deux comptes différents.';
-
-  @override
   String get transactionChoosePayee => 'Choisir un tiers';
 
   @override
   String get transactionPayeeHint => 'Nom du tiers';
+
+  @override
+  String get transactionTransfers => 'Virements entre comptes';
+
+  @override
+  String transactionTransferTo(String account) {
+    return 'Virement vers $account';
+  }
+
+  @override
+  String transactionTransferFrom(String account) {
+    return 'Virement depuis $account';
+  }
+
+  @override
+  String get transactionPayeeGroup => 'Tiers enregistrés';
 
   @override
   String get transactionSearchPayee => 'Rechercher ou saisir un nouveau tiers';
@@ -6932,12 +6942,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get transactionLineAmount => 'Montant de cette ligne';
-
-  @override
-  String get transactionFromAccount => 'Compte d’origine';
-
-  @override
-  String get transactionToAccount => 'Compte de destination';
 
   @override
   String get transactionChooseAccount => 'Choisir un compte';

@@ -29,13 +29,11 @@ import 'pickers.dart';
 
 enum _Kind {
   out,
-  income,
-  transfer;
+  income;
 
   String get label => switch (this) {
     out => l10n.transactionOut,
     income => l10n.transactionIncome,
-    transfer => l10n.commonTransfer,
   };
 }
 
@@ -44,7 +42,7 @@ enum _Kind {
 enum _Layout { phone, tablet, desktop }
 
 /// What a picker chooses.
-enum _Sheet { payee, category, account, to, date, repeat, flag }
+enum _Sheet { payee, category, account, date, repeat, flag }
 
 /// One line of a split: a category and what it gets.
 class _Line {
@@ -242,7 +240,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   Repeat? _repeat;
   var _kind = _Kind.out;
   late String _account;
-  String? _to;
+
+  /// The account at the other end of a transfer, chosen among the payees:
+  /// money goes to it on [_Kind.out] and comes from it on [_Kind.income].
+  String? _other;
 
   /// Null on income is « Reste à attribuer ».
   String? _category;
@@ -275,7 +276,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   bool get _touch => widget.layout != _Layout.desktop;
   bool get _tablet => widget.layout == _Layout.tablet;
-  bool get _isSplit => _kind == _Kind.out && _split;
+  bool get _transfer => _other != null;
+  bool get _isSplit => _kind == _Kind.out && !_transfer && _split;
+
+  /// Money that comes into the budget, rather than from another account.
+  bool get _earned => _kind == _Kind.income && !_transfer;
+
+  /// The ends of a transfer; [_into] is null when there is none.
+  String get _from => _kind == _Kind.income ? _other ?? _account : _account;
+  String? get _into => _kind == _Kind.income && _transfer ? _account : _other;
 
   int get _total =>
       _touch ? max(0, _tape.total) : parseCents(_amount.text) ?? 0;
@@ -303,14 +312,10 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     if (widget.scheduled case final s?) {
       _planned = s;
       _repeat = repeatOf(s.every);
-      _kind = s.transferAccountId != null
-          ? _Kind.transfer
-          : s.amount > 0
-          ? _Kind.income
-          : _Kind.out;
+      _kind = s.amount > 0 ? _Kind.income : _Kind.out;
       _account = s.accountId ?? accounts.first.id;
-      _to = s.transferAccountId;
-      if (_kind != _Kind.transfer) _payee.text = payeeLabel(s.payee);
+      _other = s.transferAccountId;
+      _payee.text = _transfer ? _transferLabel(data) : payeeLabel(s.payee);
       _category = data.categories
           .where((c) => c.id == s.categoryId && !c.deleted)
           .firstOrNull
@@ -349,17 +354,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final mirror = data.transactions
         .where((t) => t.id == row.transferId && !t.deleted)
         .firstOrNull;
-    if (mirror != null) {
-      _kind = _Kind.transfer;
-      final incoming = row.amount > 0;
-      _to = (incoming ? row : mirror).accountId;
-      if (incoming) row = mirror;
-    } else {
-      _kind = row.amount > 0 ? _Kind.income : _Kind.out;
-      _payee.text = payeeLabel(row.payee);
-    }
-    _editing = row;
+    _kind = row.amount > 0 ? _Kind.income : _Kind.out;
     _account = row.accountId ?? accounts.first.id;
+    _other = mirror?.accountId;
+    _payee.text = _transfer ? _transferLabel(data) : payeeLabel(row.payee);
+    if (mirror != null && _kind == _Kind.income) row = mirror;
+    _editing = row;
     _category = row.categoryId;
     _setAmount(row.amount.abs());
     _setSplit(row.splitShares);
@@ -412,17 +412,26 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       (_editing == null && (_date.isAfter(_today) || _repeat != null));
 
   /// Whether the budget needs to know what this money is for.
-  bool _categorised(BudgetData data) => _kind == _Kind.transfer
-      ? !_tracked(data, _account) && _tracked(data, _to)
-      : !_tracked(data, _account);
+  bool _categorised(BudgetData data) =>
+      !_tracked(data, _from) && (!_transfer || _tracked(data, _into));
+
+  String _transferLabel(BudgetData data) => transferChoice(
+    _accountName(data, _other) ?? '',
+    income: _kind == _Kind.income,
+  );
 
   void _setKind(_Kind kind) {
     if (kind == _kind) return;
     setState(() {
-      if (kind == _Kind.income || _kind == _Kind.transfer) _category = null;
-      if (kind != _Kind.out) _split = false;
+      if (kind == _Kind.income) {
+        _category = null;
+        _split = false;
+      }
       _fromRule = false;
       _kind = kind;
+      if (_transfer) {
+        _payee.text = _transferLabel(ref.read(budgetDataProvider).value!);
+      }
     });
   }
 
@@ -473,9 +482,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     _Sheet.payee => l10n.commonPayee,
     _Sheet.category when line >= 0 => l10n.transactionLineCategory,
     _Sheet.category => l10n.commonCategory,
-    _Sheet.account when _kind == _Kind.transfer => l10n.transactionFromAccount,
     _Sheet.account => l10n.commonAccount,
-    _Sheet.to => l10n.transactionToAccount,
     _Sheet.date => l10n.commonDate,
     _Sheet.repeat => l10n.scheduledRepeat,
     _Sheet.flag => l10n.commonFlag,
@@ -519,22 +526,29 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     return switch (sheet) {
       _Sheet.payee => PayeeChooser(
         current: _payee.text,
+        account: _account,
+        other: _other,
+        income: _kind == _Kind.income,
         onPick: (name) {
           _pickPayee(name);
+          close();
+        },
+        onTransfer: (account) {
+          _pickTransfer(account);
           close();
         },
       ),
       _Sheet.category => CategoryChooser(
         month: month,
         selected: line >= 0 ? _lines[line].category : _category,
-        inflow: line < 0 && _kind == _Kind.income && _category == null,
-        onInflow: line < 0 && _kind == _Kind.income
+        inflow: line < 0 && _earned && _category == null,
+        onInflow: line < 0 && _earned
             ? () => then(() {
                 _category = null;
                 _fromRule = false;
               })
             : null,
-        onSplit: line < 0 && _kind == _Kind.out
+        onSplit: line < 0 && _kind == _Kind.out && !_transfer
             ? () => then(_startSplit)
             : null,
         onPick: (id) => then(() {
@@ -549,12 +563,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       ),
       _Sheet.account => AccountChooser(
         selected: _account,
+        except: _other,
         onPick: (id) => then(() => _account = id),
-      ),
-      _Sheet.to => AccountChooser(
-        selected: _to,
-        except: _account,
-        onPick: (id) => then(() => _to = id),
       ),
       _Sheet.date => DateChooser(
         selected: _date,
@@ -584,12 +594,26 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         ? payeeCategory(data, storedPayee(name))
         : null;
     setState(() {
+      _other = null;
       _payee.text = payeeLabel(name);
       _fromRule = rule != null;
       if (rule != null) _category = rule;
     });
     _showPayees(false);
     if (!_touch && rule == null) _categoryFocus.requestFocus();
+  }
+
+  /// Makes this a transfer with [account].
+  void _pickTransfer(String account) {
+    final data = ref.read(budgetDataProvider).value!;
+    setState(() {
+      _other = account;
+      _payee.text = _transferLabel(data);
+      if (_fromRule) _category = null;
+      _fromRule = false;
+    });
+    _showPayees(false);
+    if (!_touch && _categorised(data)) _categoryFocus.requestFocus();
   }
 
   void _showPayees(bool open) {
@@ -643,12 +667,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         data.accounts.where((a) => a.id == id).firstOrNull?.name ?? '';
     if (_touch) _tape = AmountTape(_total);
     final cents = _total;
-    final transfer = _kind == _Kind.transfer;
-    final error = cents == 0
-        ? l10n.transactionNeedAmount
-        : transfer && (_to == null || _to == _account)
-        ? l10n.transactionTwoAccounts
-        : null;
+    final error = cents == 0 ? l10n.transactionNeedAmount : null;
     setState(() {
       _error = error;
       _saved = null;
@@ -661,14 +680,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       setState(() => _shakeSplit++);
       return false;
     }
-    final sign = _kind == _Kind.income ? 1 : -1;
+    // A transfer is saved from the account money leaves.
+    final sign = _earned ? 1 : -1;
     final shares = <SplitShare>[
       if (splitting)
         for (final l in _lines)
           if (l.cents != 0) (categoryId: l.category!, amount: sign * l.cents),
     ];
-    final payee = transfer
-        ? transferPayee(name(_account), name(_to))
+    final payee = _transfer
+        ? transferPayee(name(_from), name(_into))
         : storedPayee(
             _payee.text.trim(),
             was: _editing?.payee ?? _planned?.payee ?? '',
@@ -677,7 +697,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final repo = await ref.read(repositoryProvider.future);
     final schedules = _schedules;
     final input = TransactionInput(
-      accountId: _account,
+      accountId: _from,
       date: dayKey(_date),
       amount: amount,
       payee: payee,
@@ -687,13 +707,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           : splitting
           ? (shares.length == 1 ? shares.single.categoryId : null)
           : _category,
-      inflow:
-          categorised &&
-          !splitting &&
-          _kind == _Kind.income &&
-          _category == null,
+      inflow: categorised && !splitting && _earned && _category == null,
       cleared: !schedules && _cleared,
-      transferAccountId: transfer ? _to : null,
+      transferAccountId: _into,
       split: shares.length > 1 ? shares : const [],
       flag: (color: _flag),
     );
@@ -707,7 +723,11 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     } else {
       await repo.saveTransaction(input, existing: _editing);
     }
-    _saved = savedLabel(payeeLabel(payee), amount, planned: schedules);
+    _saved = savedLabel(
+      _transfer ? _transferLabel(data) : payeeLabel(payee),
+      _kind == _Kind.income ? cents : -cents,
+      planned: schedules,
+    );
     return true;
   }
 
@@ -720,6 +740,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     setState(() {
       _kind = _Kind.out;
       _setAmount(0);
+      _other = null;
       _payee.clear();
       _memo.clear();
       _category = null;
@@ -758,7 +779,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       context,
       title: l10n.commonDeleteTransaction,
       text:
-          (_kind == _Kind.transfer
+          (editing.transferId != null
           ? l10n.transactionDeleteTransferText
           : l10n.transactionDeleteText)(
             editing.payee.isEmpty
@@ -804,7 +825,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
 
   String? _categoryValue(BudgetData data) {
     if (_isSplit) return l10n.transactionSplitValue(_lines.length);
-    if (_kind == _Kind.income && _category == null) {
+    if (_earned && _category == null) {
       return l10n.commonLeftToAssign;
     }
     return data.categories.where((c) => c.id == _category).firstOrNull?.name;
@@ -824,13 +845,11 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   String get _amountLabel => switch (_kind) {
     _Kind.out => l10n.transactionOut,
     _Kind.income => l10n.transactionIncome,
-    _Kind.transfer => l10n.transactionTransferAmount,
   };
 
   String get _sign => switch (_kind) {
     _Kind.out => '−',
     _Kind.income => '+',
-    _Kind.transfer => '',
   };
 
   @override
@@ -947,7 +966,6 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   /// The fields of a touch form, top to bottom.
   Widget _touchFields(BuildContext context, BudgetData data) {
     final c = context.colors;
-    final transfer = _kind == _Kind.transfer;
     final categorised = _categorised(data);
     final impact = _impact(data);
     final padOpen = _tablet || _pad;
@@ -975,15 +993,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         ),
         FormCard(
           children: [
-            if (!transfer)
-              FieldRow(
-                icon: PcIcons.user,
-                label: l10n.commonPayee,
-                value: _payee.text.trim().isEmpty ? null : _payee.text.trim(),
-                placeholder: l10n.transactionChoosePayee,
-                active: active(_Sheet.payee),
-                onTap: () => _open(_Sheet.payee),
-              ),
+            FieldRow(
+              icon: _transfer ? PcIcons.swap : PcIcons.user,
+              label: l10n.commonPayee,
+              value: _payee.text.trim().isEmpty ? null : _payee.text.trim(),
+              placeholder: l10n.transactionChoosePayee,
+              active: active(_Sheet.payee),
+              onTap: () => _open(_Sheet.payee),
+            ),
             if (categorised)
               FieldRow(
                 icon: PcIcons.tag,
@@ -999,23 +1016,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
               ),
             FieldRow(
               icon: PcIcons.accounts,
-              label: transfer
-                  ? l10n.transactionFromAccount
-                  : l10n.commonAccount,
+              label: l10n.commonAccount,
               value: _accountName(data, _account),
               placeholder: l10n.transactionChooseAccount,
               active: active(_Sheet.account),
               onTap: () => _open(_Sheet.account),
             ),
-            if (transfer)
-              FieldRow(
-                icon: PcIcons.swap,
-                label: l10n.transactionToAccount,
-                value: _accountName(data, _to),
-                placeholder: l10n.transactionChooseAccount,
-                active: active(_Sheet.to),
-                onTap: () => _open(_Sheet.to),
-              ),
             FieldRow(
               icon: PcIcons.calendar,
               label: l10n.commonDate,
@@ -1413,7 +1419,6 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   Widget _desktop(BuildContext context, BudgetData data) {
     final c = context.colors;
     final m = context.metrics;
-    final transfer = _kind == _Kind.transfer;
     final categorised = _categorised(data);
     final impact = _impact(data);
     final editing = _editing != null || _planned != null;
@@ -1492,7 +1497,15 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final payees = knownPayees(data);
     final typed = _payee.text.trim();
     final shown = matchingPayees(payees, typed, 6);
-    final canCreate = typed.isNotEmpty && !isKnownPayee(payees, typed);
+    final accounts = transferAccounts(
+      data,
+      from: _account,
+      income: _kind == _Kind.income,
+      query: typed,
+      keep: _other,
+    );
+    final canCreate =
+        typed.isNotEmpty && !_transfer && !isKnownPayee(payees, typed);
     final payee = _DeskField(
       label: l10n.commonPayee,
       child: LayoutBuilder(
@@ -1500,8 +1513,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           _payeeWidth = box.maxWidth;
           return OverlayPortal(
             controller: _payeeDrop,
-            overlayChildBuilder: (_) =>
-                _payeeDropdown(context, data, shown, canCreate ? typed : null),
+            overlayChildBuilder: (_) => _payeeDropdown(
+              context,
+              data,
+              accounts,
+              shown,
+              canCreate ? typed : null,
+            ),
             child: CompositedTransformTarget(
               link: _payeeLink,
               child: Semantics(
@@ -1509,8 +1527,14 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 child: TextField(
                   controller: _payee,
                   focusNode: _payeeFocus,
-                  onChanged: (_) {
+                  onChanged: (text) {
                     _fromRule = false;
+                    _other = transferNamed(
+                      data,
+                      text,
+                      from: _account,
+                      income: _kind == _Kind.income,
+                    );
                     _showPayees(true);
                   },
                   textCapitalization: TextCapitalization.sentences,
@@ -1555,15 +1579,12 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     );
     final account = select(
       _Sheet.account,
-      transfer ? l10n.transactionFromAccount : l10n.commonAccount,
+      l10n.commonAccount,
       _accountName(data, _account),
     );
     final repeat = _editing == null
         ? select(_Sheet.repeat, l10n.scheduledRepeat, repeatChoice(_repeat))
         : null;
-    final second = transfer
-        ? select(_Sheet.to, l10n.transactionToAccount, _accountName(data, _to))
-        : repeat;
 
     final today = _today;
     final yesterday = DateTime(today.year, today.month, today.day - 1);
@@ -1772,7 +1793,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     final left = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
-      children: [amount, if (!transfer) payee, if (categorised) category],
+      children: [amount, payee, if (categorised) category],
     );
     final right = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1783,10 +1804,9 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
           spacing: 12,
           children: [
             Expanded(child: account),
-            if (second != null) Expanded(child: second),
+            if (repeat != null) Expanded(child: repeat),
           ],
         ),
-        if (transfer && repeat != null) repeat,
         date,
         flag,
         note,
@@ -1930,12 +1950,19 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   Widget _payeeDropdown(
     BuildContext context,
     BudgetData data,
+    List<AccountRow> accounts,
     List<PayeeEntry> shown,
     String? create,
   ) {
     final c = context.colors;
     final m = context.metrics;
-    if (shown.isEmpty && create == null) return const SizedBox.shrink();
+    if (accounts.isEmpty && shown.isEmpty && create == null) {
+      return const SizedBox.shrink();
+    }
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+      child: CapsLabel(text),
+    );
     return CompositedTransformFollower(
       link: _payeeLink,
       targetAnchor: Alignment.bottomLeft,
@@ -1945,7 +1972,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
         child: TextFieldTapRegion(
           child: Container(
             width: _payeeWidth,
-            constraints: const BoxConstraints(maxHeight: 232),
+            constraints: const BoxConstraints(maxHeight: 360),
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: c.surface,
@@ -1965,6 +1992,45 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 shrinkWrap: true,
                 padding: EdgeInsets.zero,
                 children: [
+                  if (accounts.isNotEmpty) ...[
+                    heading(l10n.transactionTransfers),
+                    for (final a in accounts)
+                      Tappable(
+                        radius: 6,
+                        selected: a.id == _other,
+                        onTap: () => _pickTransfer(a.id),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: a.id == _other ? c.accentSoft : null,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            spacing: 8,
+                            children: [
+                              PcIcon(
+                                PcIcons.swap,
+                                size: 16,
+                                color: c.textTertiary,
+                              ),
+                              Expanded(
+                                child: Text(
+                                  transferChoice(
+                                    a.name,
+                                    income: _kind == _Kind.income,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 13.5),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (shown.isNotEmpty) heading(l10n.transactionPayeeGroup),
+                  ],
                   for (final p in shown)
                     Tappable(
                       radius: 6,

@@ -6803,9 +6803,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionIncome => 'Income';
 
   @override
-  String get transactionTransferAmount => 'Transfer amount';
-
-  @override
   String get transactionSaveAndNew => 'Save and add another';
 
   @override
@@ -6815,13 +6812,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transactionNeedAmount => 'Enter an amount.';
 
   @override
-  String get transactionTwoAccounts => 'Choose two different accounts.';
-
-  @override
   String get transactionChoosePayee => 'Choose a payee';
 
   @override
   String get transactionPayeeHint => 'Payee name';
+
+  @override
+  String get transactionTransfers => 'Transfers between accounts';
+
+  @override
+  String transactionTransferTo(String account) {
+    return 'Transfer to $account';
+  }
+
+  @override
+  String transactionTransferFrom(String account) {
+    return 'Transfer from $account';
+  }
+
+  @override
+  String get transactionPayeeGroup => 'Saved payees';
 
   @override
   String get transactionSearchPayee => 'Search or enter a new payee';
@@ -6888,12 +6898,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transactionLineAmount => 'Amount of this line';
-
-  @override
-  String get transactionFromAccount => 'From account';
-
-  @override
-  String get transactionToAccount => 'To account';
 
   @override
   String get transactionChooseAccount => 'Choose an account';

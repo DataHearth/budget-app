@@ -163,13 +163,9 @@ void main() {
   ) async {
     expect(find.text(formatCents(18400)), findsOneWidget);
     await tapOn(tester, find.bySemanticsLabel('Nouvelle opération'));
-    await tapOn(tester, find.text('Virement'));
     await typeAmount(tester, '100');
-    await tapOn(tester, find.text('Enregistrer'));
-    expect(find.text('Choisissez deux comptes différents.'), findsOneWidget);
-
-    await openField(tester, 'Compte de destination');
-    await tapOn(tester, find.text('Livret A'));
+    await openField(tester, 'Tiers');
+    await tapOn(tester, find.text('Virement vers Livret A').first);
     await tapOn(tester, find.text('Enregistrer'));
     expect(find.text(formatCents(18400)), findsOneWidget);
 

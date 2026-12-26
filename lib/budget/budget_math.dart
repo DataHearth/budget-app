@@ -284,6 +284,54 @@ const transferPrefix = 'Virement\u00A0: ';
 
 String transferPayee(String from, String to) => '$transferPrefix$from → $to';
 
+/// [rows] with a payee on every transfer: those brought in from YNAB are
+/// stored without one.
+List<TransactionRow> nameTransfers(
+  List<TransactionRow> rows,
+  List<AccountRow> accounts,
+) {
+  final names = {for (final a in accounts) a.id: a.name};
+  final accountOf = {for (final t in rows) t.id: t.accountId};
+  return [
+    for (final t in rows)
+      if (t.payee.isEmpty && accountOf.containsKey(t.transferId))
+        t.copyWith(
+          payee: _between(
+            names[t.accountId],
+            names[accountOf[t.transferId]],
+            t.amount,
+          ),
+        )
+      else
+        t,
+  ];
+}
+
+/// The same for scheduled transactions.
+List<ScheduledRow> nameScheduledTransfers(
+  List<ScheduledRow> rows,
+  List<AccountRow> accounts,
+) {
+  final names = {for (final a in accounts) a.id: a.name};
+  return [
+    for (final s in rows)
+      if (s.payee.isEmpty && s.transferAccountId != null)
+        s.copyWith(
+          payee: _between(
+            names[s.accountId],
+            names[s.transferAccountId],
+            s.amount,
+          ),
+        )
+      else
+        s,
+  ];
+}
+
+String _between(String? account, String? other, int amount) => amount > 0
+    ? transferPayee(other ?? '', account ?? '')
+    : transferPayee(account ?? '', other ?? '');
+
 /// The group a credit account's payment category is created in when the
 /// budget has none yet.
 const cardGroupName = 'Paiements carte';

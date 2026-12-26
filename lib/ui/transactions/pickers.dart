@@ -10,6 +10,7 @@ import '../../budget/settings.dart';
 import '../../budget/stored_names.dart';
 import '../../core/month.dart';
 import '../../data/budget_repository.dart';
+import '../../data/database.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
 import '../accounts/account_widgets.dart';
@@ -176,12 +177,71 @@ List<PayeeEntry> matchingPayees(
       .toList();
 }
 
-/// Searches the known payees, or names a new one.
+/// What a transfer with [account] is called among the payees.
+String transferChoice(String account, {required bool income}) => income
+    ? l10n.transactionTransferFrom(account)
+    : l10n.transactionTransferTo(account);
+
+/// The open accounts money can go to from [from], or come from when
+/// [income], whose choice matches [query]. [keep] is there even once closed:
+/// it is the current choice.
+List<AccountRow> transferAccounts(
+  BudgetData data, {
+  required String from,
+  required bool income,
+  String query = '',
+  String? keep,
+}) {
+  final wanted = query.trim().toLowerCase();
+  return [
+    for (final a in data.accounts)
+      if (!a.deleted &&
+          a.id != from &&
+          (a.closedOn == null || a.id == keep) &&
+          transferChoice(a.name, income: income).toLowerCase().contains(wanted))
+        a,
+  ];
+}
+
+/// The account whose transfer is called [text], whatever the case.
+String? transferNamed(
+  BudgetData data,
+  String text, {
+  required String from,
+  required bool income,
+}) {
+  final wanted = text.trim().toLowerCase();
+  return transferAccounts(data, from: from, income: income)
+      .where(
+        (a) => transferChoice(a.name, income: income).toLowerCase() == wanted,
+      )
+      .firstOrNull
+      ?.id;
+}
+
+/// Searches the known payees, or names a new one. The other accounts come
+/// first: a payment to one of them is a transfer.
 class PayeeChooser extends ConsumerStatefulWidget {
-  const PayeeChooser({super.key, required this.current, required this.onPick});
+  const PayeeChooser({
+    super.key,
+    required this.current,
+    required this.account,
+    required this.other,
+    required this.income,
+    required this.onPick,
+    required this.onTransfer,
+  });
 
   final String current;
+
+  /// The account of the transaction, and the one it is a transfer with.
+  final String account;
+  final String? other;
+  final bool income;
   final ValueChanged<String> onPick;
+
+  /// Called with the account to transfer with.
+  final ValueChanged<String> onTransfer;
 
   @override
   ConsumerState<PayeeChooser> createState() => _PayeeChooserState();
@@ -204,6 +264,23 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
     final payees = knownPayees(data);
     final typed = _query.text.trim();
     final shown = matchingPayees(payees, typed, 40);
+    final accounts = transferAccounts(
+      data,
+      from: widget.account,
+      income: widget.income,
+      query: typed,
+      keep: widget.other,
+    );
+    final named = transferNamed(
+      data,
+      typed,
+      from: widget.account,
+      income: widget.income,
+    );
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      child: CapsLabel(text),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -217,7 +294,11 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
               autofocus: true,
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) {
-                if (typed.isNotEmpty) widget.onPick(typed);
+                if (named != null) {
+                  widget.onTransfer(named);
+                } else if (typed.isNotEmpty) {
+                  widget.onPick(typed);
+                }
               },
               textCapitalization: TextCapitalization.sentences,
               inputFormatters: [LengthLimitingTextInputFormatter(60)],
@@ -241,7 +322,7 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
             ),
           ),
         ),
-        if (typed.isNotEmpty && !isKnownPayee(payees, typed))
+        if (typed.isNotEmpty && named == null && !isKnownPayee(payees, typed))
           Tappable(
             radius: 0,
             onTap: () => widget.onPick(typed),
@@ -271,14 +352,24 @@ class _PayeeChooserState extends ConsumerState<PayeeChooser> {
             shrinkWrap: true,
             padding: const EdgeInsets.only(bottom: 16),
             children: [
+              if (accounts.isNotEmpty) ...[
+                heading(l10n.transactionTransfers),
+                for (final a in accounts)
+                  OptionRow(
+                    title: transferChoice(a.name, income: widget.income),
+                    selected: a.id == widget.other,
+                    onTap: () => widget.onTransfer(a.id),
+                  ),
+                if (shown.isNotEmpty) heading(l10n.transactionPayeeGroup),
+              ],
               for (final p in shown)
                 OptionRow(
                   title: p.label,
                   subtitle: payeeHint(data, p),
-                  selected: p.label == widget.current,
+                  selected: widget.other == null && p.label == widget.current,
                   onTap: () => widget.onPick(p.name),
                 ),
-              if (shown.isEmpty)
+              if (shown.isEmpty && accounts.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,

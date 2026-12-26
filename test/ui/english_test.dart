@@ -81,7 +81,7 @@ const _phoneScreens = [
   ['New transaction', 'Date'],
   ['New transaction', 'Repeats', 'Every month'],
   ['New transaction', 'Flag'],
-  ['New transaction', 'Transfer', 'To account'],
+  ['New transaction', 'Payee', 'Transfer to Livret A', 'Income'],
   ['Stats', 'See details'],
   ['Stats', 'Advanced', 'Income'],
   ['Stats', 'Advanced', 'Net worth'],

@@ -554,6 +554,34 @@ void main() {
       expect(await rows(), isEmpty);
     });
 
+    test('a transfer stored without a payee is read with one', () async {
+      final transfer = TransactionInput(
+        accountId: bank,
+        date: '2026-12-20',
+        amount: -10000,
+        transferAccountId: savings,
+      );
+      await repo.saveTransaction(transfer);
+      await repo.saveScheduled(
+        transfer,
+        every: Repeat.month,
+        today: DateTime(2026, 12, 19),
+      );
+      expect((await rows()).map((t) => t.payee), ['', '']);
+
+      final data = await repo.load();
+      final names = {for (final a in data.accounts) a.id: a.name};
+      final payee = transferPayee(names[bank]!, names[savings]!);
+      expect(
+        [
+          for (final t in data.transactions)
+            if (t.transferId != null) t.payee,
+        ],
+        [payee, payee],
+      );
+      expect(data.scheduled.single.payee, payee);
+    });
+
     test(
       'a transfer follows the accounts and amount it is changed to',
       () async {

@@ -10416,12 +10416,6 @@ abstract class AppLocalizations {
   /// **'Entrée'**
   String get transactionIncome;
 
-  /// No description provided for @transactionTransferAmount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Montant du virement'**
-  String get transactionTransferAmount;
-
   /// No description provided for @transactionSaveAndNew.
   ///
   /// In fr, this message translates to:
@@ -10440,12 +10434,6 @@ abstract class AppLocalizations {
   /// **'Saisissez un montant.'**
   String get transactionNeedAmount;
 
-  /// No description provided for @transactionTwoAccounts.
-  ///
-  /// In fr, this message translates to:
-  /// **'Choisissez deux comptes différents.'**
-  String get transactionTwoAccounts;
-
   /// No description provided for @transactionChoosePayee.
   ///
   /// In fr, this message translates to:
@@ -10457,6 +10445,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nom du tiers'**
   String get transactionPayeeHint;
+
+  /// No description provided for @transactionTransfers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virements entre comptes'**
+  String get transactionTransfers;
+
+  /// No description provided for @transactionTransferTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virement vers {account}'**
+  String transactionTransferTo(String account);
+
+  /// No description provided for @transactionTransferFrom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virement depuis {account}'**
+  String transactionTransferFrom(String account);
+
+  /// No description provided for @transactionPayeeGroup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tiers enregistrés'**
+  String get transactionPayeeGroup;
 
   /// No description provided for @transactionSearchPayee.
   ///
@@ -10565,18 +10577,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Montant de cette ligne'**
   String get transactionLineAmount;
-
-  /// No description provided for @transactionFromAccount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Compte d’origine'**
-  String get transactionFromAccount;
-
-  /// No description provided for @transactionToAccount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Compte de destination'**
-  String get transactionToAccount;
 
   /// No description provided for @transactionChooseAccount.
   ///

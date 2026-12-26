@@ -86,14 +86,9 @@ void main() {
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await settle(tester);
-          for (final kind in ['Sortie', 'Entrée', 'Virement']) {
+          for (final kind in ['Sortie', 'Entrée']) {
             await tapOn(tester, find.text(kind));
-            for (final text in [
-              'Sortie',
-              'Entrée',
-              'Virement',
-              'Nouvelle opération',
-            ]) {
+            for (final text in ['Sortie', 'Entrée', 'Nouvelle opération']) {
               expect(
                 _whole(tester, find.text(text)),
                 isTrue,
@@ -156,14 +151,6 @@ void main() {
       await _pickCategory(tester, 'Courses');
       expect(_row('Courses'), findsOneWidget);
 
-      await tapOn(tester, find.text('Virement'));
-      expect(_row('Compte d’origine'), findsOneWidget);
-      expect(_row('Compte de destination'), findsOneWidget);
-      expect(_row('Catégorie'), findsNothing);
-      await tapOn(tester, find.text('Sortie'));
-      expect(_row('Choisir une catégorie'), findsOneWidget);
-
-      await _pickCategory(tester, 'Courses');
       await tapOn(tester, find.text('Entrée'));
       expect(_row('Reste à attribuer'), findsOneWidget);
       await openField(tester, 'Catégorie');
@@ -427,19 +414,36 @@ void main() {
   }, prepare: _keep);
 
   testApp(
-    'a transfer goes to another account, each said with its bank and type',
+    'the other accounts are payees of their own, and make a transfer',
     _phone,
     (tester) async {
       await _openForm(tester);
-      await tapOn(tester, find.text('Virement'));
-      await openField(tester, 'Compte de destination');
-      expect(
-        find.byWidgetPredicate(
-          (w) => w is OptionRow && w.title == 'Compte courant',
-        ),
-        findsNothing,
-      );
-      expect(_option('Livret A'), findsOneWidget);
+      await openField(tester, 'Tiers');
+      expect(find.text('VIREMENTS ENTRE COMPTES'), findsOneWidget);
+      expect(_option('Virement vers Compte courant'), findsNothing);
+      await tapOn(tester, _option('Virement vers Livret A'));
+      expect(_row('Virement vers Livret A'), findsOneWidget);
+      // Between two accounts of the budget, there is nothing to file.
+      expect(_row('Catégorie'), findsNothing);
+
+      await tapOn(tester, find.text('Entrée'));
+      expect(_row('Virement depuis Livret A'), findsOneWidget);
+      expect(_row('Catégorie'), findsNothing);
+
+      // A payee makes it an ordinary transaction again.
+      await pickPayee(tester, 'Prime');
+      expect(_row('Reste à attribuer'), findsOneWidget);
+
+      // The accounts are searched along with the payees.
+      await openField(tester, 'Tiers');
+      await tester.enterText(find.byType(TextField).last, 'livret');
+      await settle(tester);
+      expect(_option('Virement depuis Livret A'), findsOneWidget);
+      expect(_option('Virement depuis Visa Premier'), findsNothing);
+      await tapOn(tester, _option('Virement depuis Livret A'));
+
+      await openField(tester, 'Compte');
+      expect(_option('Livret A'), findsNothing);
       final visa = find.ancestor(
         of: _option('Visa Premier'),
         matching: find.byType(OptionRow),
@@ -450,6 +454,67 @@ void main() {
       expect(balance.cents, lessThan(0));
       expect(balance.style?.color, tester.element(visa).colors.bad);
     },
+  );
+
+  testApp(
+    'a transfer entered as an income leaves the other account, and opens so',
+    _phone,
+    (tester) async {
+      Future<List<(String, int)>> halves() async {
+        final data = await _data(tester);
+        final names = {for (final a in data.accounts) a.id: a.name};
+        return [
+          for (final t in data.transactions)
+            if (!t.deleted && t.transferId != null && t.date == '2026-12-20')
+              (names[t.accountId]!, t.amount),
+        ]..sort((a, b) => a.$2.compareTo(b.$2));
+      }
+
+      final before = await halves();
+      await _openForm(tester);
+      await tapOn(tester, find.text('Entrée'));
+      await typeAmount(tester, '70');
+      await openField(tester, 'Tiers');
+      await tapOn(tester, _option('Virement depuis Livret A'));
+      await tapOn(tester, find.text('Enregistrer'));
+      expect(before, isEmpty);
+      expect(await halves(), [('Livret A', -7000), ('Compte courant', 7000)]);
+
+      // Opened from the account it came into, it still reads as an income.
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.text('Compte courant'));
+      await tapOn(tester, find.textContaining('Livret A → Compte courant'));
+      expect(_row('Virement depuis Livret A'), findsOneWidget);
+      expect(_row('Compte courant'), findsOneWidget);
+      await tapOn(tester, find.text('Sortie'));
+      expect(_row('Virement vers Livret A'), findsOneWidget);
+      await tapOn(tester, find.text('Enregistrer'));
+      expect(await halves(), [('Compte courant', -7000), ('Livret A', 7000)]);
+    },
+    prepare: _keep,
+  );
+
+  testApp(
+    'on a desktop the payee typed is a transfer once it names one',
+    _wide,
+    platform: TargetPlatform.linux,
+    (tester) async {
+      await tapOn(tester, find.text('Nouvelle opération').first);
+      await tester.enterText(find.widgetWithText(TextField, '0,00'), '70');
+      final payee = find.widgetWithText(TextField, 'Nom du tiers');
+      await tapOn(tester, payee);
+      expect(find.text('VIREMENTS ENTRE COMPTES'), findsOneWidget);
+      await tester.enterText(payee, 'virement vers livret a');
+      await settle(tester);
+      expect(_label('Catégorie'), findsNothing);
+      await tapOn(tester, find.text('Enregistrer'));
+      final data = await _data(tester);
+      expect([
+        for (final t in data.transactions)
+          if (t.transferId != null && t.date == '2026-12-20') t.payee,
+      ], List.filled(2, transferPayee('Compte courant', 'Livret A')));
+    },
+    prepare: _keep,
   );
 
   testApp('pointing is a switch on a touch screen', _phone, (tester) async {
@@ -510,6 +575,8 @@ void main() {
         ),
         isSemantics(isSelected: true),
       );
+      await tester.enterText(search, 'EDF');
+      await settle(tester);
       await tapOn(tester, _option('EDF'));
       expect(search, findsNothing);
       expect(_row('Électricité'), findsOneWidget);

@@ -159,6 +159,29 @@ void main() {
     expect(find.text(formatCents(16400)), findsOneWidget);
   });
 
+  testApp('the keypad comes up as the navigation goes down', _phone, (
+    tester,
+  ) async {
+    await reveal(tester, find.text('Courses'));
+    await settle(tester);
+    final bar = tester.getTopLeft(find.text('Comptes')).dy;
+    await tester.tap(find.text('Courses'));
+    await tester.pump();
+    await tester.pump();
+    double top() => tester.getTopLeft(find.byType(AssignPad)).dy;
+    var last = top();
+    // From the top edge of the navigation, just over its labels.
+    expect(last, inExclusiveRange(bar - 60, bar));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(top(), lessThan(last));
+      last = top();
+    }
+    await settle(tester);
+    expect(find.text('Comptes'), findsNothing);
+    expect(find.text('Courses').hitTestable(), findsOneWidget);
+  });
+
   testApp('the total of a group lines up with the amounts under it', _phone, (
     tester,
   ) async {

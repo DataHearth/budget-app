@@ -12,8 +12,10 @@ import 'icons.dart';
 
 const peculeCurve = Cubic(0.2, 0.8, 0.2, 1);
 
-/// How long the keypad of the budget takes to come up or go down.
-const dockDuration = Duration(milliseconds: 220);
+/// How the keypad of the budget comes up or goes down, and the navigation the
+/// other way: the two share the bottom of the screen, so they move as one.
+const dockDuration = Duration(milliseconds: 320);
+const dockCurve = Curves.fastOutSlowIn;
 
 /// An amount of money: mono, tabular, and blurred while amounts are hidden.
 class Amount extends ConsumerWidget {

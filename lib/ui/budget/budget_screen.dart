@@ -215,24 +215,26 @@ class _PhoneBudgetState extends ConsumerState<_PhoneBudget> {
   BuildContext? _row;
   double? _viewport;
 
-  void _showRow() {
+  void _showRow([Duration duration = const Duration(milliseconds: 220)]) {
     final row = _row;
     if (widget.assigning == null || row == null || !row.mounted) return;
     Scrollable.ensureVisible(
       row,
-      duration: const Duration(milliseconds: 220),
+      duration: duration,
       curve: peculeCurve,
       alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
     );
   }
 
-  /// The keypad grows with every line typed on it, over the list.
+  /// The keypad comes up over the list, and grows with every line typed on it.
+  /// The row moves with its top edge: an animation of its own, started again
+  /// at every frame, would trail behind.
   bool _onMetrics(ScrollMetricsNotification notification) {
     final metrics = notification.metrics;
     if (metrics.axis == Axis.vertical &&
         metrics.viewportDimension != _viewport) {
       _viewport = metrics.viewportDimension;
-      _showRow();
+      _showRow(Duration.zero);
     }
     return false;
   }
@@ -460,8 +462,8 @@ class _AssignDockState extends State<_AssignDock>
         });
   late final _open = CurvedAnimation(
     parent: _controller,
-    curve: peculeCurve,
-    reverseCurve: peculeCurve.flipped,
+    curve: dockCurve,
+    reverseCurve: dockCurve.flipped,
   );
 
   /// The keypad on screen, kept while it goes down.
@@ -513,11 +515,8 @@ class _AssignDockState extends State<_AssignDock>
         animation: _open,
         builder: (context, child) => Align(
           alignment: Alignment.topCenter,
-          heightFactor: closing ? _open.value : 1,
-          child: FractionalTranslation(
-            translation: Offset(0, closing ? 0 : 1 - _open.value),
-            child: child,
-          ),
+          heightFactor: _open.value,
+          child: child,
         ),
         child: IgnorePointer(
           ignoring: closing,

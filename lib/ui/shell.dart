@@ -159,6 +159,10 @@ class _AppShellState extends ConsumerState<AppShell>
   /// as it does with another screen.
   bool _navRises = false;
 
+  /// The navigation has gone down under the keypad. Only then is it taken off:
+  /// at once, the budget would jump into its place before the keypad comes.
+  bool _navGone = false;
+
   /// Set while a YNAB budget is being taken over, over whatever was shown,
   /// which leaving it returns to.
   bool _ynab = false;
@@ -424,6 +428,7 @@ class _AppShellState extends ConsumerState<AppShell>
   });
 
   void _assign(String? categoryId) => setState(() {
+    if (_assigning == null) _navGone = false;
     _assigning = categoryId;
     _navRises = categoryId == null;
   });
@@ -647,12 +652,15 @@ class _AppShellState extends ConsumerState<AppShell>
                     screen: screen,
                   )
                 : screen,
-            bottomNavigationBar: wide || typing
+            bottomNavigationBar: wide || (typing && _navGone)
                 ? null
                 : TweenAnimationBuilder<double>(
-                    tween: Tween(begin: _navRises ? 0 : 1, end: 1),
+                    tween: Tween(begin: _navRises ? 0 : 1, end: typing ? 0 : 1),
                     duration: dockDuration,
-                    curve: peculeCurve,
+                    curve: dockCurve,
+                    onEnd: typing
+                        ? () => setState(() => _navGone = true)
+                        : null,
                     // The keypad stood clear of the system bar: the
                     // navigation starts from there, or the keypad would jump.
                     builder: (context, shown, child) => ConstrainedBox(
@@ -660,17 +668,23 @@ class _AppShellState extends ConsumerState<AppShell>
                         minHeight: MediaQuery.viewPaddingOf(context).bottom,
                       ),
                       child: ClipRect(
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          heightFactor: shown,
-                          child: child,
+                        child: ColoredBox(
+                          color: context.colors.surface,
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            heightFactor: shown,
+                            child: Opacity(opacity: shown, child: child),
+                          ),
                         ),
                       ),
                     ),
-                    child: _BottomBar(
-                      current: _destination,
-                      onGo: _go,
-                      onAdd: () => _addTransaction(context),
+                    child: IgnorePointer(
+                      ignoring: typing,
+                      child: _BottomBar(
+                        current: _destination,
+                        onGo: _go,
+                        onAdd: () => _addTransaction(context),
+                      ),
                     ),
                   ),
           ),

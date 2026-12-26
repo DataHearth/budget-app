@@ -278,7 +278,7 @@ void main() {
       // The frequencies share the width of their block equally.
       final centers = [
         for (final f in BankFrequency.presets)
-          tester.getCenter(find.text(BankLabels.frequencyName(f))),
+          tester.getCenter(find.text(BankLabels.frequencyShort(f))),
       ];
       expect(centers.map((c) => c.dy).toSet().length, 1);
       expect(
@@ -309,7 +309,7 @@ void main() {
 
       await tapOn(
         tester,
-        find.text(BankLabels.frequencyName(BankFrequency.daily)),
+        find.text(BankLabels.frequencyShort(BankFrequency.daily)),
       );
       expect((await load(tester)).bankConnections.single.frequency, 'daily');
 
@@ -377,6 +377,24 @@ void main() {
       repo = r;
       await _connected(r);
     },
+    overrides: overrides(),
+  );
+
+  testApp(
+    'the frequencies hold on one line of a narrow phone',
+    const Size(320, 700),
+    (tester) async {
+      await openBank(tester);
+      final labels = [
+        for (final f in BankFrequency.presets) BankLabels.frequencyShort(f),
+        l10n.bankFrequencyCustom,
+      ];
+      final lines = {
+        for (final label in labels) tester.getCenter(find.text(label)).dy,
+      };
+      expect(lines.length, 1);
+    },
+    prepare: _connected,
     overrides: overrides(),
   );
 

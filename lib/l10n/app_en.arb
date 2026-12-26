@@ -368,6 +368,8 @@
   "bankUnitHours": "hours",
   "bankUnitDays": "days",
   "bankUnitWeeks": "weeks",
+  "bankFrequencyHours": "{count} h",
+  "bankFrequencyDay": "1 day",
   "bankFrequencyCustom": "Custom",
   "bankFrequencyOpen": "While Pécule is open, otherwise the next time it opens.",
   "bankFrequencyCount": "Interval",

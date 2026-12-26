@@ -1444,6 +1444,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankUnitWeeks => 'weeks';
 
   @override
+  String bankFrequencyHours(int count) {
+    return '$count h';
+  }
+
+  @override
+  String get bankFrequencyDay => '1 day';
+
+  @override
   String get bankFrequencyCustom => 'Custom';
 
   @override

@@ -2307,10 +2307,22 @@ abstract class AppLocalizations {
   /// **'semaines'**
   String get bankUnitWeeks;
 
+  /// No description provided for @bankFrequencyHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} h'**
+  String bankFrequencyHours(int count);
+
+  /// No description provided for @bankFrequencyDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'1 jour'**
+  String get bankFrequencyDay;
+
   /// No description provided for @bankFrequencyCustom.
   ///
   /// In fr, this message translates to:
-  /// **'Personnalisée'**
+  /// **'Autre'**
   String get bankFrequencyCustom;
 
   /// No description provided for @bankFrequencyOpen.

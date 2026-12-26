@@ -920,6 +920,13 @@ abstract final class BankLabels {
     BankUnit.weeks => l10n.bankEveryWeeks(f.count),
   };
 
+  /// Short enough for the choices to share one line on a phone.
+  static String frequencyShort(BankFrequency f) => switch (f) {
+    BankFrequency.every6h => l10n.bankFrequencyHours(f.count),
+    BankFrequency.daily => l10n.bankFrequencyDay,
+    _ => frequencyName(f),
+  };
+
   static String unit(BankUnit unit) => switch (unit) {
     BankUnit.minutes => l10n.bankUnitMinutes,
     BankUnit.hours => l10n.bankUnitHours,

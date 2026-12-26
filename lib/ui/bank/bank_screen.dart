@@ -1227,7 +1227,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               label: l10n.bankFrequencyGroup,
               options: [
                 for (final f in BankFrequency.presets)
-                  (f, BankLabels.frequencyName(f)),
+                  (f, BankLabels.frequencyShort(f)),
                 (null, l10n.bankFrequencyCustom),
               ],
               selected: custom ? null : frequency,

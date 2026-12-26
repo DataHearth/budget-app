@@ -66,9 +66,11 @@ lib/ui        screens, one folder per area
   budget. The first budget is `pecule.sqlite`, the others
   `pecule-<uuid>.sqlite`.
 - **`device.sqlite`** (`lib/data/device_database.dart`) holds what does not
-  depend on the budget, never synced: the list of budgets, the one to open and
-  the preferences. Paired devices, bank connections and the date of the last
-  backup are in the `meta` table of each budget.
+  depend on the budget, never synced: the list of budgets, the one to open,
+  the preferences, the Enable Banking application, and the consents of the banks
+  whose budget was deleted, which another budget can take up. Paired devices,
+  the log of the bank syncs and the date of the last backup are in the `meta`
+  table of each budget; its bank connections are synced with it.
 - **The Android app updates itself** (`lib/app/updates.dart`, `AppUpdates.kt`)
   only when a person installed the published APK: with a store or a package
   manager, or when in doubt, nothing of it shows and no request is made. Installed apps read `pecule-edge.json`: a change

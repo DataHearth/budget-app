@@ -1,4 +1,6 @@
-import 'package:drift/drift.dart';
+import 'dart:convert';
+
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pecule/app/preferences.dart';
@@ -6,6 +8,9 @@ import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/import/bank_sync.dart';
+
+import '../bank_fake.dart';
 
 /// The app is killed before the preferences leave the budget.
 class _KilledBeforeDrop extends BudgetRepository {
@@ -108,5 +113,38 @@ void main() {
     await device.setPreference('theme', 'light');
     await device.takePreferences(repo);
     expect(await device.preferences(), {..._former, 'theme': 'light'});
+  });
+
+  group('the bank application kept by earlier versions', () {
+    Future<void> inBudget(BankAppSettings app) => db
+        .into(db.meta)
+        .insertOnConflictUpdate(
+          MetaCompanion.insert(
+            key: 'bank.app',
+            value: jsonEncode(app.toJson()),
+          ),
+        );
+
+    test('leaves the budget for the device', () async {
+      await inBudget(testBankApp);
+      await device.takeBankApp(repo);
+      expect((await device.bankApp()).toJson(), testBankApp.toJson());
+      expect(await repo.formerBankApp(), isNull);
+    });
+
+    test('never takes the place of the one set, nor is it lost', () async {
+      await device.saveBankApp(testBankApp);
+      await inBudget(testBankApp.copyWith(id: 'autre'));
+      await device.takeBankApp(repo);
+      expect((await device.bankApp()).id, testBankApp.id);
+      expect((await repo.formerBankApp())?.id, 'autre');
+    });
+
+    test('takes the place of one left unfinished', () async {
+      await device.saveBankApp(const BankAppSettings(id: 'sans clé'));
+      await inBudget(testBankApp);
+      await device.takeBankApp(repo);
+      expect((await device.bankApp()).id, testBankApp.id);
+    });
   });
 }

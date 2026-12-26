@@ -33,7 +33,7 @@ const maxConsentDays = 180;
 
 /// Connects a bank in four steps: the bank, the consent given on its site,
 /// where each shared account goes, and what came in. Renewing a connection
-/// starts at the consent.
+/// starts at the consent, and taking up one given earlier right after it.
 class BankFlow extends ConsumerStatefulWidget {
   const BankFlow({
     super.key,
@@ -41,27 +41,40 @@ class BankFlow extends ConsumerStatefulWidget {
     required this.onClose,
     required this.onOpenReview,
     this.renew,
-  });
+    this.resume,
+  }) : assert(renew == null || resume == null);
 
   final bool wide;
   final VoidCallback onClose;
   final VoidCallback onOpenReview;
   final BankConnectionRow? renew;
 
+  /// The consent to take up.
+  final BankConsent? resume;
+
   @override
   ConsumerState<BankFlow> createState() => _BankFlowState();
 }
 
 class _BankFlowState extends ConsumerState<BankFlow> {
-  late var _step = widget.renew == null ? _Step.pick : _Step.consent;
-  late var _country = widget.renew?.country ?? 'FR';
+  late var _step = _opensOn == null ? _Step.pick : _Step.consent;
+  late var _country = _opensOn?.country ?? 'FR';
   var _query = '';
   List<BankInfo>? _banks;
   BankProblem? _banksError;
-  late BankInfo? _bank = switch (widget.renew) {
+  late BankInfo? _bank = _opensOn;
+
+  /// The bank the flow opens on, past the first step.
+  BankInfo? get _opensOn => switch (widget.renew) {
     final r? => BankInfo(name: r.bank, country: r.country ?? 'FR'),
-    null => null,
+    null => widget.resume?.bank,
   };
+
+  /// While the accounts of [BankFlow.resume] are read.
+  late var _resuming = widget.resume != null;
+
+  /// The bank no longer honours [BankFlow.resume].
+  var _lapsed = false;
 
   var _waiting = false;
   String? _state;
@@ -91,6 +104,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   void initState() {
     super.initState();
     _loadBanks();
+    if (widget.resume case final consent?) unawaited(_resume(consent));
   }
 
   @override
@@ -142,10 +156,19 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     }
   }
 
+  Future<void> _resume(BankConsent consent) async {
+    await _run((api) async {
+      final session = await ref.read(bankSyncProvider).resume(consent);
+      if (!mounted) return;
+      if (session == null) return setState(() => _lapsed = true);
+      await _open(api, session);
+    });
+    if (mounted) setState(() => _resuming = false);
+  }
+
   Future<void> _startAuth() => _run((api) async {
     final bank = _bank!;
-    final repo = await ref.read(repositoryProvider.future);
-    final app = await repo.bankApp();
+    final app = await ref.read(deviceDatabaseProvider).bankApp();
     final days = (bank.maxConsentDays ?? maxConsentDays).clamp(
       1,
       maxConsentDays,
@@ -202,52 +225,56 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       case BankCode(:final code):
         setState(() => _returnError = null);
         await _run((api) async {
-          final session = await api.openSession(code);
-          final data = await (await ref.read(repositoryProvider.future)).load();
-          final today = ref.read(todayProvider);
-          final renew = widget.renew?.id;
-          if (!mounted) return;
-          setState(() {
-            _session = session;
-            _chosen.clear();
-            _known.clear();
-            _plans = [
-              for (final account in session.accounts)
-                () {
-                  final target = proposedTarget(
-                    account,
-                    accounts: data.accounts,
-                    links: data.bankLinks,
-                    connectionId: renew,
-                  );
-                  final held = data.bankLinks
-                      .where(
-                        (l) =>
-                            !l.deleted &&
-                            l.accountId != null &&
-                            l.connectionId == renew &&
-                            renew != null &&
-                            l.hash == account.hash,
-                      )
-                      .firstOrNull;
-                  return BankLinkPlan(
-                    account: account,
-                    target: target,
-                    since: held?.since ?? _startOf(target, data, today),
-                  );
-                }(),
-            ];
-            _stopWaiting();
-            _step = _Step.map;
-          });
-          _histories = {
-            for (final account in session.accounts)
-              account.uid: _loadHistory(api, session, account),
-          };
-          for (final account in session.accounts) {
-            _loadBalance(api, account);
-          }
+          await _open(api, await api.openSession(code));
         });
+    }
+  }
+
+  /// Proposes where each account of [session] goes.
+  Future<void> _open(BankApi api, BankSession session) async {
+    final data = await (await ref.read(repositoryProvider.future)).load();
+    final today = ref.read(todayProvider);
+    final renew = widget.renew?.id;
+    if (!mounted) return;
+    setState(() {
+      _session = session;
+      _chosen.clear();
+      _known.clear();
+      _plans = [
+        for (final account in session.accounts)
+          () {
+            final target = proposedTarget(
+              account,
+              accounts: data.accounts,
+              links: data.bankLinks,
+              connectionId: renew,
+            );
+            final held = data.bankLinks
+                .where(
+                  (l) =>
+                      !l.deleted &&
+                      l.accountId != null &&
+                      l.connectionId == renew &&
+                      renew != null &&
+                      l.hash == account.hash,
+                )
+                .firstOrNull;
+            return BankLinkPlan(
+              account: account,
+              target: target,
+              since: held?.since ?? _startOf(target, data, today),
+            );
+          }(),
+      ];
+      _stopWaiting();
+      _step = _Step.map;
+    });
+    _histories = {
+      for (final account in session.accounts)
+        account.uid: _loadHistory(api, session, account),
+    };
+    for (final account in session.accounts) {
+      _loadBalance(api, account);
     }
   }
 
@@ -374,13 +401,13 @@ class _BankFlowState extends ConsumerState<BankFlow> {
   });
 
   void _back() {
-    if (_busy) return;
+    if (_busy && !_resuming) return;
     if (_waiting) return setState(_stopWaiting);
     setState(() => _error = null);
     switch (_step) {
-      case _Step.consent when widget.renew == null:
+      case _Step.consent when _opensOn == null:
         setState(() => _step = _Step.pick);
-      case _Step.map:
+      case _Step.map when widget.resume == null:
         setState(() => _step = _Step.consent);
       default:
         widget.onClose();
@@ -466,12 +493,14 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     final closes =
         _step == _Step.done ||
         _step == _Step.pick ||
-        (_step == _Step.consent && widget.renew != null && !_waiting);
+        (_step == _Step.consent && _opensOn != null && !_waiting) ||
+        (_step == _Step.map && widget.resume != null);
     final linkedCount = _plans.where((p) => p.target is! SkipAccount).length;
 
     final title = switch (_step) {
       _Step.pick => l10n.bankPickTitle,
       _Step.consent when _waiting => l10n.bankWaitingTitle,
+      _Step.consent when _resuming => l10n.bankMapTitle,
       _Step.consent => l10n.bankConsentTitle,
       _Step.map => l10n.bankMapTitle,
       _Step.done => l10n.bankDoneTitle,
@@ -490,6 +519,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
         l10n.bankFinished,
         _pasted.text.trim().isEmpty ? null : _finish,
       ),
+      _Step.consent when _resuming => (l10n.commonContinue, null),
       _Step.consent => (l10n.bankContinueTo(bankName), _startAuth),
       _Step.map => (
         _busy ? l10n.bankConnecting : l10n.bankConnectAccounts(linkedCount),
@@ -506,6 +536,7 @@ class _BankFlowState extends ConsumerState<BankFlow> {
     final Widget content = switch (_step) {
       _Step.pick => _pickStep(c),
       _Step.consent when _waiting => _waitingStep(c, bankName),
+      _Step.consent when _resuming => _resumingStep(c),
       _Step.consent => _consentStep(c, bankName),
       _Step.map => _mapStep(c, bankName),
       _Step.done => _doneStep(c, bankName),
@@ -622,11 +653,13 @@ class _BankFlowState extends ConsumerState<BankFlow> {
                         ? [l10n.bankMapRejected, ?error.message].join('\n')
                         : BankLabels.flowProblem(error.problem),
                   ),
+                if (_lapsed && _step == _Step.consent)
+                  WarnNote(l10n.bankKeptLapsed(bankName)),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
                   switchInCurve: peculeCurve,
                   child: KeyedSubtree(
-                    key: ValueKey((_step, _waiting)),
+                    key: ValueKey((_step, _waiting, _resuming)),
                     child: content,
                   ),
                 ),
@@ -870,6 +903,19 @@ class _BankFlowState extends ConsumerState<BankFlow> {
       ],
     );
   }
+
+  Widget _resumingStep(PeculeColors c) => Row(
+    spacing: 10,
+    children: [
+      SyncSpinner(color: c.textTertiary),
+      Expanded(
+        child: Text(
+          l10n.bankKeptReading,
+          style: TextStyle(fontSize: 13.5, color: c.textTertiary),
+        ),
+      ),
+    ],
+  );
 
   Widget _waitingStep(PeculeColors c, String bankName) {
     return Column(

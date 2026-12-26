@@ -177,8 +177,8 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
   }
 
   Future<void> _save(BankAppSettings Function(BankAppSettings) change) async {
-    final repo = await ref.read(repositoryProvider.future);
-    await repo.saveBankApp(change(await repo.bankApp()));
+    final device = ref.read(deviceDatabaseProvider);
+    await device.saveBankApp(change(await device.bankApp()));
     if (mounted) setState(() => _test = null);
   }
 
@@ -262,7 +262,7 @@ class _BankAppPaneState extends ConsumerState<BankAppPane> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final app = ref.watch(bankDeviceProvider).value?.app;
+    final app = ref.watch(bankAppProvider).value;
     if (app == null) return const SizedBox();
     final hasKey = app.key != null;
 

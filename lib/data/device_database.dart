@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../import/bank_sync.dart';
 import 'budget_repository.dart';
 
 part 'device_database.g.dart';
@@ -40,7 +42,8 @@ class DeviceBudgets extends Table {
 }
 
 /// What this device remembers whatever the budget, never synced: its
-/// preferences by key, under `pref.`, and which budget it opens.
+/// preferences by key, under `pref.`, which budget it opens, and what it
+/// reaches the banks with.
 class DeviceMeta extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
@@ -77,6 +80,8 @@ class DeviceDatabase extends _$DeviceDatabase {
 
   static const _pref = 'pref.';
   static const _home = 'home';
+  static const _bankApp = 'bank.app';
+  static const _bankConsents = 'bank.consents';
 
   /// How far [takePreferences] got.
   static const _taken = 'preferences_taken';
@@ -126,6 +131,78 @@ class DeviceDatabase extends _$DeviceDatabase {
     await _write(_taken, 'done');
     return progress == null;
   }
+
+  // The banks.
+
+  static BankAppSettings _appOf(String? text) => text == null
+      ? const BankAppSettings()
+      : BankAppSettings.fromJson(jsonDecode(text) as Map<String, Object?>);
+
+  static List<BankConsent> _consentsOf(String? text) => [
+    if (text != null)
+      for (final c in jsonDecode(text) as List)
+        BankConsent.fromJson(c as Map<String, Object?>),
+  ];
+
+  Stream<String?> _watch(String key) => (select(
+    deviceMeta,
+  )..where((m) => m.key.equals(key))).watchSingleOrNull().map((m) => m?.value);
+
+  /// The application that signs the requests to the aggregator, whatever the
+  /// budget.
+  Future<BankAppSettings> bankApp() async => _appOf(await _read(_bankApp));
+
+  Stream<BankAppSettings> watchBankApp() => _watch(_bankApp).map(_appOf);
+
+  Future<void> saveBankApp(BankAppSettings app) =>
+      _write(_bankApp, jsonEncode(app.toJson()));
+
+  /// Takes over the application that earlier versions kept in each [budget].
+  /// The first complete one becomes that of the device. Another one stays
+  /// where it is: its private key may be nowhere else.
+  Future<void> takeBankApp(BudgetRepository budget) async {
+    final former = await budget.formerBankApp();
+    if (former == null) return;
+    var app = await bankApp();
+    final unset = app.id.isEmpty && app.pem.isEmpty;
+    if (unset || !app.complete && former.complete) {
+      await saveBankApp(app = former);
+    }
+    if (former.id == app.id && former.pem == app.pem) {
+      await budget.dropFormerBankApp();
+    }
+  }
+
+  /// The consents of the budgets deleted, for another one to take up. Some may
+  /// have run out since.
+  Stream<List<BankConsent>> watchBankConsents() =>
+      _watch(_bankConsents).map(_consentsOf);
+
+  Future<void> keepBankConsents(List<BankConsent> consents) =>
+      _changeBankConsents(
+        (held) => [
+          for (final c in held)
+            if (!consents.any((n) => n.sessionId == c.sessionId)) c,
+          ...consents,
+        ],
+      );
+
+  Future<void> forgetBankConsent(String sessionId) => _changeBankConsents(
+    (held) => [
+      for (final c in held)
+        if (c.sessionId != sessionId) c,
+    ],
+  );
+
+  Future<void> _changeBankConsents(
+    List<BankConsent> Function(List<BankConsent> held) change,
+  ) => transaction(() async {
+    final consents = change(_consentsOf(await _read(_bankConsents)));
+    await _write(
+      _bankConsents,
+      jsonEncode([for (final c in consents) c.toJson()]),
+    );
+  });
 
   // The budgets.
 

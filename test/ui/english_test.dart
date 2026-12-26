@@ -142,6 +142,8 @@ const _desktopScreens = [
   ['Compte courant', 'Import a file', 'Browse…', 'Continue', 'See the preview'],
   ['Bank sync'],
   ['Bank sync', 'Change account', 'Livret A'],
+  ['Bank sync', 'Use here'],
+  ['Bank sync', 'Withdraw access'],
   ['Settings', 'Devices and sync', 'Add'],
   ['Settings', 'Language and formats'],
   ['Settings', 'Categories'],
@@ -325,7 +327,14 @@ void _sweep(
 }
 
 Future<void> connectBank(BudgetRepository repo) async {
-  await repo.saveBankApp(testBankApp);
+  await testDevice.saveBankApp(testBankApp);
+  await testDevice.keepBankConsents([
+    BankConsent(
+      sessionId: 'kept',
+      bank: const BankInfo(name: 'Revolut', country: 'FR'),
+      validUntil: DateTime.utc(2027, 6, 18),
+    ),
+  ]);
   final data = await repo.load();
   await repo.connectBank(
     bank: const BankInfo(

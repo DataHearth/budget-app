@@ -1020,6 +1020,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankDisconnectConfirm => 'Disconnect';
 
   @override
+  String get bankKept => 'Access kept';
+
+  @override
+  String bankKeptText(String day) {
+    return 'Granted for a budget deleted since. Valid until $day.';
+  }
+
+  @override
+  String get bankKeptResume => 'Use here';
+
+  @override
+  String get bankKeptReading => 'Reading the shared accounts…';
+
+  @override
+  String bankKeptLapsed(String bank) {
+    return '$bank no longer honours the access it granted: authorise it again.';
+  }
+
+  @override
+  String get bankKeptWithdraw => 'Withdraw access';
+
+  @override
+  String bankKeptWithdrawTitle(String bank) {
+    return 'Withdraw access to $bank?';
+  }
+
+  @override
+  String bankKeptWithdrawText(String bank) {
+    return 'Pécule will no longer be able to read your accounts at $bank without a new authorisation.';
+  }
+
+  @override
   String get bankNoConnection => 'No bank connected';
 
   @override
@@ -4962,7 +4994,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteBudgetText =>
-      'Its accounts, categories and transactions are erased from this device, along with the history that lets you undo. Your backup files are not touched. This cannot be undone.';
+      'Its accounts, categories and transactions are erased from this device, along with the history that lets you undo. Your backup files are not touched. The Enable Banking application and the access granted to your banks stay on this device, for another budget. This cannot be undone.';
 
   @override
   String get settingsDeleteBudgetDevices =>

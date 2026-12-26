@@ -436,6 +436,41 @@ void main() {
     expect(enableBankingLine(json(''))!.reference, isNull);
   });
 
+  test('a session opened earlier gives its accounts again', () async {
+    Map<String, Object?> session(String status) => {
+      'status': status,
+      'access': {'valid_until': '2027-06-18T10:00:00.000000+00:00'},
+      'accounts': ['u1'],
+    };
+    final server = _Server({
+      'GET /sessions/s1': [
+        _ok(session('AUTHORIZED')),
+        _ok(session('REVOKED')),
+        (status: 404, body: '{}'),
+        (status: 503, body: ''),
+      ],
+      'GET /accounts/u1/details': [
+        _ok({
+          'uid': 'u1',
+          'identification_hash': 'h1',
+          'product': 'Livret A',
+          'cash_account_type': 'SVGS',
+        }),
+      ],
+    });
+    final api = _api(server);
+    final open = (await api.session('s1'))!;
+    expect((open.id, open.validUntil), ('s1', DateTime.utc(2027, 6, 18, 10)));
+    final account = open.accounts.single;
+    expect(
+      (account.uid, account.hash, account.name, account.type),
+      ('u1', 'h1', 'Livret A', 'SVGS'),
+    );
+    expect(await api.session('s1'), isNull);
+    expect(await api.session('s1'), isNull);
+    await expectLater(api.session('s1'), throwsA(isA<BankApiException>()));
+  });
+
   test('a session is closed with DELETE', () async {
     final server = _Server({
       'DELETE /sessions/s1': [

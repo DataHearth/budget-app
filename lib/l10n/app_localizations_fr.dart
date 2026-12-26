@@ -1019,6 +1019,38 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bankDisconnectConfirm => 'Déconnecter';
 
   @override
+  String get bankKept => 'Accès conservés';
+
+  @override
+  String bankKeptText(String day) {
+    return 'Accordé pour un budget supprimé depuis. Valable jusqu’au $day.';
+  }
+
+  @override
+  String get bankKeptResume => 'Utiliser ici';
+
+  @override
+  String get bankKeptReading => 'Lecture des comptes partagés…';
+
+  @override
+  String bankKeptLapsed(String bank) {
+    return '$bank ne reconnaît plus l’accès accordé : autorisez-le de nouveau.';
+  }
+
+  @override
+  String get bankKeptWithdraw => 'Retirer l’accès';
+
+  @override
+  String bankKeptWithdrawTitle(String bank) {
+    return 'Retirer l’accès à $bank ?';
+  }
+
+  @override
+  String bankKeptWithdrawText(String bank) {
+    return 'Pécule ne pourra plus lire vos comptes chez $bank sans une nouvelle autorisation.';
+  }
+
+  @override
   String get bankNoConnection => 'Aucune banque connectée';
 
   @override
@@ -4976,7 +5008,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsDeleteBudgetText =>
-      'Ses comptes, catégories et opérations sont effacés de cet appareil, avec l’historique qui permet d’annuler. Vos fichiers de sauvegarde ne sont pas touchés. Cette action est définitive.';
+      'Ses comptes, catégories et opérations sont effacés de cet appareil, avec l’historique qui permet d’annuler. Vos fichiers de sauvegarde ne sont pas touchés. L’application Enable Banking et l’accès accordé à vos banques restent sur cet appareil, pour un autre budget. Cette action est définitive.';
 
   @override
   String get settingsDeleteBudgetDevices =>

@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../budget/budget_math.dart';
 import '../../core/month.dart';
 import '../../data/database.dart';
+import '../../import/bank_api.dart';
 import '../../import/bank_sync.dart';
 import '../../l10n/l10n.dart';
 import '../../theme/pecule_theme.dart';
@@ -58,8 +59,16 @@ class _BankScreenState extends ConsumerState<BankScreen> {
   String? _selected;
 
   /// Set while a bank is being connected, or [_renew] renewed.
-  late var _flow = widget.connect;
+  var _flow = false;
   BankConnectionRow? _renew;
+
+  /// The consent the flow takes up.
+  BankConsent? _resume;
+
+  /// Until the screen knows what [BankScreen.connect] opens.
+  late var _arriving = widget.connect;
+
+  BankProblem? _withdrawError;
 
   final _syncing = <String>{};
 
@@ -67,17 +76,36 @@ class _BankScreenState extends ConsumerState<BankScreen> {
   final _results = <String, BankLogEntry?>{};
   final _folded = <String>{};
 
-  Future<void> _addBank(BankDeviceState device) async {
-    if (!device.app.complete) return setState(() => _app = true);
+  void _addBank(BankAppSettings app, {BankConsent? resume}) {
+    if (!app.complete) return setState(() => _app = true);
     setState(() {
       _renew = null;
+      _resume = resume;
       _flow = true;
     });
+  }
+
+  Future<void> _withdraw(BankConsent consent) async {
+    final confirmed = await askPanel(
+      context,
+      title: l10n.bankKeptWithdrawTitle(consent.bank.name),
+      text: l10n.bankKeptWithdrawText(consent.bank.name),
+      confirm: l10n.bankKeptWithdraw,
+      danger: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _withdrawError = null);
+    try {
+      await ref.read(bankSyncProvider).withdraw(consent);
+    } on BankApiException catch (e) {
+      if (mounted) setState(() => _withdrawError = e.problem);
+    }
   }
 
   void _startRenew(BankConnectionRow connection) {
     setState(() {
       _renew = connection;
+      _resume = null;
       _flow = true;
     });
   }
@@ -191,12 +219,20 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     final wide = split;
     final data = ref.watch(budgetDataProvider).value;
     final device = ref.watch(bankDeviceProvider).value;
-    if (data == null || device == null) return const SizedBox();
-    // Asked to connect a bank before any application is set: the flow could
-    // not list a single bank, so the application comes first.
-    if (_flow && _renew == null && !device.app.complete) {
-      _flow = false;
-      _app = true;
+    final app = ref.watch(bankAppProvider).value;
+    final kept = ref.watch(bankConsentsProvider).value;
+    if (data == null || device == null || app == null || kept == null) {
+      return const SizedBox();
+    }
+    if (_arriving) {
+      _arriving = false;
+      // The flow could not list a single bank without an application, and
+      // would ask again for a consent that is there to take up.
+      if (!app.complete) {
+        _app = true;
+      } else if (kept.isEmpty) {
+        _flow = true;
+      }
     }
     final now = ref.read(clockProvider)();
     final connections = [
@@ -226,7 +262,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
         background: c.surfaceMuted,
       ),
       title: l10n.bankAppTitle,
-      sub: BankLabels.appSub(device.app),
+      sub: BankLabels.appSub(app),
       trailing: PcIcon(PcIcons.chevR, size: 16, color: c.textTertiary),
       onTap: () => setState(() => _app = true),
     );
@@ -316,7 +352,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
           trailing: _statusTag(
             context,
             bankStatus(b, now: now, last: device.lastOf(b.id)),
-            ready: device.app.complete,
+            ready: app.complete,
           ),
           onTap: () => setState(() {
             _selected = b.id;
@@ -326,8 +362,14 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     ];
 
     final detail = selected == null
-        ? _empty(context, device)
-        : _detail(context, data, device, selected, now);
+        ? _empty(context, app)
+        : _detail(context, data, device, selected, now, ready: app.complete);
+
+    final keptCards = [
+      for (final consent in kept) _keptCard(context, app, consent),
+      if (_withdrawError case final problem? when kept.isNotEmpty)
+        WarnNote(BankLabels.flowProblem(problem)),
+    ];
 
     final Widget screen;
     if (wide) {
@@ -341,6 +383,12 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               card,
               const SizedBox(height: 8),
             ],
+            const SizedBox(height: 8),
+          ],
+          if (keptCards.isNotEmpty) ...[
+            CapsLabel(l10n.bankKept),
+            const SizedBox(height: 8),
+            for (final card in keptCards) ...[card, const SizedBox(height: 8)],
             const SizedBox(height: 8),
           ],
           CapsLabel(l10n.bankConfiguration),
@@ -399,7 +447,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                   label: l10n.bankAddBank,
                   icon: PcIcons.plus,
                   tone: ButtonTone.accent,
-                  onTap: () => _addBank(device),
+                  onTap: () => _addBank(app),
                 ),
               ],
             ),
@@ -507,6 +555,16 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                   ],
                                 ),
                               detail,
+                              if (keptCards.isNotEmpty)
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  spacing: 8,
+                                  children: [
+                                    CapsLabel(l10n.bankKept),
+                                    ...keptCards,
+                                  ],
+                                ),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 spacing: 4,
@@ -514,7 +572,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                                   _outlined(
                                     context,
                                     l10n.bankAddBank,
-                                    () => _addBank(device),
+                                    () => _addBank(app),
                                   ),
                                   Center(
                                     child: TextAction(
@@ -569,9 +627,10 @@ class _BankScreenState extends ConsumerState<BankScreen> {
           if (_flow)
             Positioned.fill(
               child: BankFlow(
-                key: ValueKey(_renew?.id),
+                key: ValueKey(_renew?.id ?? _resume?.sessionId),
                 wide: widget.wide,
                 renew: _renew,
+                resume: _resume,
                 onClose: () => setState(() => _flow = false),
                 onOpenReview: widget.onOpenReview,
               ),
@@ -681,9 +740,59 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     );
   }
 
-  Widget _empty(BuildContext context, BankDeviceState device) {
+  /// A consent left by a budget deleted.
+  Widget _keptCard(
+    BuildContext context,
+    BankAppSettings app,
+    BankConsent consent,
+  ) {
+    final bank = consent.bank.name;
+    return BankSection(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
+          children: [
+            Text(
+              bank,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              l10n.bankKeptText(dayMonthYear(consent.validUntil.toLocal())),
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: context.colors.textTertiary,
+              ),
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            RowButton(
+              label: l10n.bankKeptResume,
+              semanticLabel: l10n.commonLabelValue(l10n.bankKeptResume, bank),
+              tone: ButtonTone.accent,
+              onTap: () => _addBank(app, resume: consent),
+            ),
+            RowButton(
+              label: l10n.bankKeptWithdraw,
+              semanticLabel: l10n.commonLabelValue(l10n.bankKeptWithdraw, bank),
+              tone: ButtonTone.danger,
+              onTap: () => _withdraw(consent),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _empty(BuildContext context, BankAppSettings app) {
     final c = context.colors;
-    final ready = device.app.complete;
+    final ready = app.complete;
     return BankSection(
       spacing: 14,
       padding: const EdgeInsets.all(20),
@@ -722,7 +831,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
             label: ready ? l10n.bankAddBank : l10n.bankConfigure,
             icon: ready ? PcIcons.plus : PcIcons.key,
             tone: ButtonTone.accent,
-            onTap: () => _addBank(device),
+            onTap: () => _addBank(app),
           ),
         ),
       ],
@@ -734,15 +843,15 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     BudgetData data,
     BankDeviceState device,
     BankConnectionRow connection,
-    DateTime now,
-  ) {
+    DateTime now, {
+    required bool ready,
+  }) {
     final c = context.colors;
     final busy = _syncing.contains(connection.id);
     final times = device.times[connection.id];
     final last = device.lastOf(connection.id);
     final status = bankStatus(connection, now: now, last: last);
     final expired = status == BankStatus.expired;
-    final ready = device.app.complete;
     final result = _results[connection.id];
     final left = expired ? 0 : consentDaysLeft(connection, now) ?? 0;
     final total = connection.consentDays ?? maxConsentDays;

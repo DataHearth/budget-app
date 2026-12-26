@@ -270,6 +270,7 @@ class _AppShellState extends ConsumerState<AppShell>
   Future<void> _tellBankKey() async {
     final repo = await ref.read(repositoryProvider.future);
     if (await repo.halfMerged() || !mounted || !_idle) return;
+    if ((await ref.read(deviceDatabaseProvider).bankApp()).complete) return;
     final banks = await repo.takeMissingBankKeys();
     if (banks.isEmpty || !mounted) return;
     final add = await showMissingBankKey(_scaffold.currentContext!, [

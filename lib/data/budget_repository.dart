@@ -2673,18 +2673,14 @@ class BudgetRepository {
       .into(_db.meta)
       .insertOnConflictUpdate(MetaCompanion.insert(key: key, value: value));
 
-  /// What bank sync keeps on this device only: the application that signs
-  /// its requests, its log, and when each connection was synced.
+  /// What bank sync keeps of this budget on this device only: its log, and
+  /// when each connection was synced.
   Stream<BankDeviceState> watchBankDevice() {
     return (_db.select(
       _db.meta,
     )..where((m) => m.key.like('bank.%'))).watch().map((rows) {
       final values = {for (final r in rows) r.key: r.value};
-      final app = values[_bankApp];
       return BankDeviceState(
-        app: app == null
-            ? const BankAppSettings()
-            : BankAppSettings.fromJson(jsonDecode(app) as Map<String, Object?>),
         log: BankLogEntry.decode(values[_bankLog]),
         times: {
           for (final MapEntry(:key, :value) in values.entries)
@@ -2718,21 +2714,42 @@ class BudgetRepository {
     );
   }
 
-  Future<BankAppSettings> bankApp() async {
+  /// The application that earlier versions kept here, which
+  /// [DeviceDatabase.takeBankApp] moves.
+  Future<BankAppSettings?> formerBankApp() async {
     final text = await _meta(_bankApp);
     return text == null
-        ? const BankAppSettings()
+        ? null
         : BankAppSettings.fromJson(jsonDecode(text) as Map<String, Object?>);
   }
 
-  Future<void> saveBankApp(BankAppSettings app) =>
-      _setMeta(_bankApp, jsonEncode(app.toJson()));
+  Future<void> dropFormerBankApp() =>
+      (_db.delete(_db.meta)..where((m) => m.key.equals(_bankApp))).go();
 
-  /// The connections of other devices that this one was not yet told it lacks
-  /// the key of, and now is.
+  /// The consents its connections go through, but those ended at the bank.
+  Future<List<BankConsent>> bankConsents() async {
+    final log = await bankLog();
+    return [
+      for (final c in await _db.select(_db.bankConnections).get())
+        if (!c.deleted &&
+            !(log.where((e) => e.connection == c.id).firstOrNull?.closed ??
+                false))
+          if ((c.sessionId, DateTime.tryParse(c.validUntil ?? '')) case (
+            final session?,
+            final until?,
+          ))
+            BankConsent(
+              sessionId: session,
+              bank: BankInfo(name: c.bank, country: c.country ?? 'FR'),
+              validUntil: until,
+            ),
+    ];
+  }
+
+  /// The connections of other devices that this one, which has no application
+  /// set, was not yet told it lacks the key of, and now is.
   Future<List<BankConnectionRow>> takeMissingBankKeys() =>
       _db.transaction(() async {
-        if ((await bankApp()).complete) return const [];
         final text = await _meta(_bankKeyAsked);
         final asked = {
           if (text != null) ...(jsonDecode(text) as List).cast<String>(),

@@ -1,12 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pecule/app/bank_return.dart';
 import 'package:pecule/app/bank_sync.dart';
-import 'package:pecule/app/providers.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
@@ -15,7 +13,6 @@ import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/statement.dart';
 import 'package:pecule/l10n/l10n.dart';
-import 'package:pecule/main.dart';
 import 'package:pecule/ui/bank/bank_app.dart';
 import 'package:pecule/ui/bank/bank_flow.dart';
 import 'package:pecule/ui/labels.dart';
@@ -38,7 +35,7 @@ Future<String> _connected(
   DateTime? validUntil,
   String since = '2026-12-01',
 }) async {
-  await repo.saveBankApp(testBankApp);
+  await testDevice.saveBankApp(testBankApp);
   final data = await repo.load();
   final courant = data.accounts.firstWhere((a) => a.name == 'Compte courant');
   final id = await repo.connectBank(
@@ -542,7 +539,7 @@ void main() {
     },
     prepare: (r) async {
       repo = r;
-      await r.saveBankApp(testBankApp);
+      await testDevice.saveBankApp(testBankApp);
       api.lines = {
         'uid-courant': [
           _line('2026-11-20', -77701, 'RECENT'),
@@ -582,7 +579,7 @@ void main() {
     },
     prepare: (r) async {
       repo = r;
-      await r.saveBankApp(testBankApp);
+      await testDevice.saveBankApp(testBankApp);
       api.historyFail = BankProblem.unreachable;
     },
     overrides: overrides(),
@@ -611,7 +608,7 @@ void main() {
     },
     prepare: (r) async {
       repo = r;
-      await r.saveBankApp(testBankApp);
+      await testDevice.saveBankApp(testBankApp);
       await r.createAccount(
         'Mes économies',
         kind: 'cash',
@@ -726,7 +723,7 @@ void main() {
     },
     prepare: (r) async {
       repo = r;
-      await r.saveBankApp(testBankApp);
+      await testDevice.saveBankApp(testBankApp);
     },
     overrides: overrides(),
   );
@@ -807,14 +804,7 @@ void main() {
       await tapOn(tester, find.text(l10n.bankKeyAdd));
       expect(find.text(l10n.bankAppIntro), findsOneWidget);
 
-      // Through the app's own repository, which its screens watch.
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(PeculeApp)),
-      );
-      await tester.runAsync(() async {
-        final own = await container.read(repositoryProvider.future);
-        await own.saveBankApp(testBankApp);
-      });
+      await tester.runAsync(() => testDevice.saveBankApp(testBankApp));
       await settle(tester);
       await tapOn(tester, find.bySemanticsLabel(l10n.commonBack));
       expect(find.text(l10n.bankKeyMissing), findsNothing);
@@ -843,7 +833,7 @@ void main() {
     },
     prepare: (r) async {
       await _connected(r);
-      await r.saveBankApp(const BankAppSettings());
+      await testDevice.saveBankApp(const BankAppSettings());
     },
     overrides: overrides(),
   );
@@ -874,7 +864,7 @@ void main() {
       expect(find.text(l10n.bankMapTitle), findsOneWidget);
       expect(backs.last.closed, isTrue);
     },
-    prepare: (r) => r.saveBankApp(
+    prepare: (r) => testDevice.saveBankApp(
       BankAppSettings(id: testBankApp.id, pem: testPem, keyName: 'pecule.pem'),
     ),
     overrides: [
@@ -898,6 +888,89 @@ void main() {
       expect(find.text(l10n.bankPickTitle), findsNothing);
       expect(api.calls, isEmpty);
     },
+    overrides: overrides(),
+  );
+
+  /// The consent of `session-0`, left by a budget deleted.
+  Future<void> kept(BudgetRepository r) async {
+    repo = r;
+    await testDevice.saveBankApp(testBankApp);
+    await testDevice.keepBankConsents([
+      BankConsent(
+        sessionId: 'session-0',
+        bank: api.bankList.first,
+        validUntil: api.validUntil,
+      ),
+      BankConsent(
+        sessionId: 'expired',
+        bank: api.bankList.last,
+        validUntil: DateTime.utc(2026, 12, 19),
+      ),
+    ]);
+  }
+
+  testApp(
+    'the consent of a deleted budget is taken up without the bank',
+    _phone,
+    (tester) async {
+      await tapOn(tester, find.text('Comptes'));
+      await tapOn(tester, find.bySemanticsLabel('Ajouter un compte'));
+      await tapOn(tester, find.text(l10n.commonConnectBank));
+      expect(find.text(l10n.bankPickTitle), findsNothing);
+      expect(find.text('Revolut'), findsNothing);
+      await tapOn(tester, find.text(l10n.bankKeptResume));
+      expect(find.text(l10n.bankMapTitle), findsOneWidget);
+      await tapOn(tester, find.text(l10n.bankConnectAccounts(2)));
+      expect(find.text(l10n.bankConnected('Banque Populaire')), findsOne);
+      expect(opened, isEmpty);
+      expect(api.calls, contains('resume session-0'));
+      final connection = (await load(tester)).bankConnections.single;
+      expect(connection.sessionId, 'session-0');
+
+      await tapOn(tester, find.text(l10n.commonClose));
+      expect(find.text(l10n.bankKeptResume), findsNothing);
+    },
+    prepare: kept,
+    overrides: overrides(),
+  );
+
+  testApp(
+    'a consent the bank no longer honours is asked for again',
+    _desktop,
+    (tester) async {
+      api.honours = false;
+      await tapOn(tester, find.text(l10n.commonBankSync).first);
+      await tapOn(tester, find.text(l10n.bankKeptResume));
+      expect(find.text(l10n.bankKeptLapsed('Banque Populaire')), findsOne);
+      expect(find.text('Continuer vers Banque Populaire'), findsOneWidget);
+      await tapOn(tester, find.bySemanticsLabel(l10n.commonClose).last);
+      expect(find.text(l10n.bankKeptResume), findsNothing);
+    },
+    prepare: kept,
+    overrides: overrides(),
+  );
+
+  testApp(
+    'a consent kept is withdrawn at the bank, or stays when it cannot be',
+    _phone,
+    (tester) async {
+      await openBank(tester);
+      Future<void> withdraw() async {
+        await tapOn(tester, find.text(l10n.bankKeptWithdraw));
+        await tapOn(tester, find.text(l10n.bankKeptWithdraw).last);
+      }
+
+      api.fail = BankProblem.unreachable;
+      await withdraw();
+      expect(find.text(l10n.bankTestUnreachable), findsOneWidget);
+      expect(find.text(l10n.bankKeptResume), findsOneWidget);
+
+      api.fail = null;
+      await withdraw();
+      expect(api.calls.last, 'close session-0');
+      expect(find.text(l10n.bankKeptResume), findsNothing);
+    },
+    prepare: kept,
     overrides: overrides(),
   );
 

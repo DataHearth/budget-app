@@ -1635,6 +1635,54 @@ abstract class AppLocalizations {
   /// **'Déconnecter'**
   String get bankDisconnectConfirm;
 
+  /// No description provided for @bankKept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accès conservés'**
+  String get bankKept;
+
+  /// No description provided for @bankKeptText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accordé pour un budget supprimé depuis. Valable jusqu’au {day}.'**
+  String bankKeptText(String day);
+
+  /// No description provided for @bankKeptResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utiliser ici'**
+  String get bankKeptResume;
+
+  /// No description provided for @bankKeptReading.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture des comptes partagés…'**
+  String get bankKeptReading;
+
+  /// No description provided for @bankKeptLapsed.
+  ///
+  /// In fr, this message translates to:
+  /// **'{bank} ne reconnaît plus l’accès accordé : autorisez-le de nouveau.'**
+  String bankKeptLapsed(String bank);
+
+  /// No description provided for @bankKeptWithdraw.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer l’accès'**
+  String get bankKeptWithdraw;
+
+  /// No description provided for @bankKeptWithdrawTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer l’accès à {bank} ?'**
+  String bankKeptWithdrawTitle(String bank);
+
+  /// No description provided for @bankKeptWithdrawText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pécule ne pourra plus lire vos comptes chez {bank} sans une nouvelle autorisation.'**
+  String bankKeptWithdrawText(String bank);
+
   /// No description provided for @bankNoConnection.
   ///
   /// In fr, this message translates to:
@@ -7596,7 +7644,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDeleteBudgetText.
   ///
   /// In fr, this message translates to:
-  /// **'Ses comptes, catégories et opérations sont effacés de cet appareil, avec l’historique qui permet d’annuler. Vos fichiers de sauvegarde ne sont pas touchés. Cette action est définitive.'**
+  /// **'Ses comptes, catégories et opérations sont effacés de cet appareil, avec l’historique qui permet d’annuler. Vos fichiers de sauvegarde ne sont pas touchés. L’application Enable Banking et l’accès accordé à vos banques restent sur cet appareil, pour un autre budget. Cette action est définitive.'**
   String get settingsDeleteBudgetText;
 
   /// No description provided for @settingsDeleteBudgetDevices.

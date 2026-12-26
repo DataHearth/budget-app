@@ -134,6 +134,17 @@ class FakeBankApi implements BankApi {
     );
   }
 
+  /// Whether the bank still honours the sessions opened earlier.
+  var honours = true;
+
+  @override
+  Future<BankSession?> session(String sessionId) async {
+    _check('resume $sessionId');
+    return honours
+        ? BankSession(id: sessionId, validUntil: validUntil, accounts: accounts)
+        : null;
+  }
+
   @override
   Future<int?> balance(String accountUid) async {
     _check('balance $accountUid');

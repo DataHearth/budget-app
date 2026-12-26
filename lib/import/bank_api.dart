@@ -125,6 +125,10 @@ abstract interface class BankApi {
   /// Turns the code of an authorisation into a session.
   Future<BankSession> openSession(String code);
 
+  /// The session [sessionId], opened earlier; null when it no longer gives
+  /// access to anything.
+  Future<BankSession?> session(String sessionId);
+
   /// The booked balance of an account, in cents; null when the bank gives
   /// none.
   Future<int?> balance(String accountUid);

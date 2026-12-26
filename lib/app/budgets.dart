@@ -187,6 +187,7 @@ class Budgets extends ChangeNotifier {
         final prefs = Preferences(await _device.preferences());
         _lock.locked = prefs.locks;
       }
+      await _device.takeBankApp(repo);
       return (db: db, needsSetup: await repo.needsSetup(), problem: null);
     } catch (error) {
       debugPrint('Budget $id: $error');
@@ -348,8 +349,26 @@ class Budgets extends ChangeNotifier {
     });
   }
 
+  /// Keeps on the device the consents that the banks gave the budget [id]:
+  /// asking for them again takes the user back to each bank.
+  Future<void> _keepBankConsents(String id) async {
+    final (:db, needsSetup: _, :problem) = await _openDatabase(id);
+    try {
+      if (problem != null) return;
+      final repo = BudgetRepository(db, await Journal.open(db));
+      final consents = await repo.bankConsents();
+      if (consents.isNotEmpty) await _device.keepBankConsents(consents);
+    } catch (error) {
+      // Never a reason to keep a budget the user deleted.
+      debugPrint('Budget $id: $error');
+    } finally {
+      await _closeDatabase(db);
+    }
+  }
+
   /// When this fails, [load] tries again.
   Future<void> _erase(String id) async {
+    if (await _files.exists(id)) await _keepBankConsents(id);
     try {
       await _files.delete(id);
     } on FileSystemException catch (error) {

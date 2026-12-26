@@ -295,6 +295,36 @@ class BankAppSettings {
   };
 }
 
+/// The reading a bank agreed to, whose budget was deleted: another budget can
+/// take it up without asking the bank again.
+class BankConsent {
+  const BankConsent({
+    required this.sessionId,
+    required this.bank,
+    required this.validUntil,
+  });
+
+  factory BankConsent.fromJson(Map<String, Object?> json) => BankConsent(
+    sessionId: json['session']! as String,
+    bank: BankInfo(
+      name: json['bank']! as String,
+      country: json['country']! as String,
+    ),
+    validUntil: DateTime.parse(json['until']! as String),
+  );
+
+  final String sessionId;
+  final BankInfo bank;
+  final DateTime validUntil;
+
+  Map<String, Object?> toJson() => {
+    'session': sessionId,
+    'bank': bank.name,
+    'country': bank.country,
+    'until': validUntil.toUtc().toIso8601String(),
+  };
+}
+
 /// What one sync of a connection did.
 class BankLogEntry {
   const BankLogEntry({
@@ -532,15 +562,9 @@ BankStatus bankStatus(
   return BankStatus.connected;
 }
 
-/// What bank sync keeps on this device only.
+/// What bank sync keeps of a budget on this device only.
 class BankDeviceState {
-  const BankDeviceState({
-    this.app = const BankAppSettings(),
-    this.log = const [],
-    this.times = const {},
-  });
-
-  final BankAppSettings app;
+  const BankDeviceState({this.log = const [], this.times = const {}});
 
   /// Latest first.
   final List<BankLogEntry> log;

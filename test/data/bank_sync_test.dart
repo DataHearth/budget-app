@@ -8,6 +8,7 @@ import 'package:pecule/app/providers.dart';
 import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
+import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
 import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
@@ -351,12 +352,7 @@ void main() {
       expect((await repo.load()).bankConnections.single.deleted, isFalse);
     });
 
-    test('the application and the log stay on this device', () async {
-      expect((await repo.bankApp()).complete, isFalse);
-      await repo.saveBankApp(testBankApp);
-      expect((await repo.bankApp()).complete, isTrue);
-      expect((await repo.bankApp()).keyName, 'pecule.pem');
-
+    test('the log stays on this device', () async {
       final id = await connect();
       for (var i = 0; i < BudgetRepository.bankLogLength + 5; i++) {
         await repo.recordBankSync(
@@ -384,23 +380,15 @@ void main() {
       expect(device.log[1].added, BudgetRepository.bankLogLength + 4);
       expect(device.times[id]!.success, DateTime(2026, 12, 20, 0, 34));
       expect(device.times[id]!.attempt, DateTime(2026, 12, 20, 2));
-      expect(device.app.id, testBankApp.id);
-
-      // Neither the backup nor the journal hold the key.
-      final snapshot = '${await repo.snapshot()}';
-      expect(snapshot, contains('Banque Populaire'));
-      expect(snapshot, isNot(contains('PRIVATE KEY')));
-      final ops = await db.select(db.ops).get();
-      expect(ops.any((o) => o.value.contains('PRIVATE KEY')), isFalse);
 
       await repo.eraseBudget();
-      expect((await repo.bankApp()).complete, isFalse);
       expect((await repo.watchBankDevice().first).log, isEmpty);
     });
   });
 
   group('sync', () {
     late AppDatabase db;
+    late DeviceDatabase device;
     late ProviderContainer container;
     late BudgetRepository repo;
     late FakeBankApi api;
@@ -410,11 +398,13 @@ void main() {
     setUp(() async {
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
       db = AppDatabase(NativeDatabase.memory());
+      device = DeviceDatabase(NativeDatabase.memory());
       api = FakeBankApi();
       now = DateTime(2026, 12, 20, 12);
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          deviceDatabaseProvider.overrideWithValue(device),
           clockProvider.overrideWithValue(() => now),
           bankApiProvider.overrideWithValue((_) => api),
         ],
@@ -425,6 +415,7 @@ void main() {
     tearDown(() async {
       container.dispose();
       await db.close();
+      await device.close();
     });
 
     BankSync sync() => container.read(bankSyncProvider);
@@ -453,14 +444,14 @@ void main() {
     test('nothing is asked before the application is set', () async {
       expect(await sync().api(), isNull);
       expect(await sync().ifDue(), 0);
-      await repo.saveBankApp(testBankApp.copyWith(pem: 'not a key'));
+      await device.saveBankApp(testBankApp.copyWith(pem: 'not a key'));
       expect(await sync().api(), isNull);
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       expect(await sync().api(), same(api));
     });
 
     test('connecting brings the lines in, waiting for a review', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       api.lines = {
         'uid-courant': [
           _line('2026-12-14', -2360, 'CB CARREFOUR CITY 14/12'),
@@ -483,13 +474,13 @@ void main() {
       final livret = data.accounts.singleWhere((a) => a.name == 'Livret Bleu');
       expect(accountBalances(data)[livret.id], 450000);
 
-      final device = await repo.watchBankDevice().first;
-      expect(device.log.single.added, 2);
-      expect(device.times[connection.id]!.success, now);
+      final state = await repo.watchBankDevice().first;
+      expect(state.log.single.added, 2);
+      expect(state.times[connection.id]!.success, now);
     });
 
     test('a sync adds only what is new, and asks from a week back', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       api.lines = {
         'uid-courant': [_line('2026-12-14', -2360, 'CB CARREFOUR 14/12')],
       };
@@ -513,7 +504,7 @@ void main() {
     });
 
     test('a hand-entered transaction is confirmed, not repeated', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       await repo.saveTransaction(
         const TransactionInput(
           accountId: '',
@@ -544,7 +535,7 @@ void main() {
     });
 
     test('a line rejected from the review does not come back', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       api.lines = {
         'uid-courant': [_line('2026-12-19', -2360, 'CB CARREFOUR 19/12')],
       };
@@ -562,7 +553,7 @@ void main() {
     });
 
     test('a link reads again what its new start or a pause left out', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       final connection = await connect();
       now = DateTime(2026, 12, 21, 12);
       await sync().sync(connection);
@@ -590,7 +581,7 @@ void main() {
     });
 
     test('an account linked elsewhere is read again in full', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       api.lines = {
         'uid-courant': [
           _line('2026-12-02', -4210, 'PRLV EDF'),
@@ -662,7 +653,7 @@ void main() {
     });
 
     test('a bank account feeds one account, or none until linked', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       final connection = await connect();
       BankLinkRow of(BudgetData data, String hash) =>
           data.bankLinks.firstWhere((l) => l.hash == hash);
@@ -705,7 +696,7 @@ void main() {
     });
 
     test('a new account asks for its balance when the plan has none', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       api.balances = {'uid-livret': 300000};
       api.lines = {
         'uid-livret': [_line('2026-12-06', 20000, 'VIR DEPUIS COURANT')],
@@ -727,7 +718,7 @@ void main() {
     });
 
     test('an expired consent is logged once, not at every try', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       await connect();
       now = DateTime(2027, 7, 1);
       expect(await sync().ifDue(), 1);
@@ -738,7 +729,7 @@ void main() {
     });
 
     test('two connections to one bank keep their own status', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       final first = await connect();
       final second = await repo.connectBank(
         bank: api.bankList.first,
@@ -749,30 +740,30 @@ void main() {
       now = now.add(const Duration(hours: 7));
       api.fail = BankProblem.unreachable;
       await sync().sync(first);
-      final device = await repo.watchBankDevice().first;
+      final state = await repo.watchBankDevice().first;
       final rows = {
         for (final b in (await repo.load()).bankConnections) b.id: b,
       };
       expect(
-        bankStatus(first, now: now, last: device.lastOf(first.id)),
+        bankStatus(first, now: now, last: state.lastOf(first.id)),
         BankStatus.failing,
       );
       expect(
-        bankStatus(rows[second]!, now: now, last: device.lastOf(second)),
+        bankStatus(rows[second]!, now: now, last: state.lastOf(second)),
         BankStatus.connected,
       );
     });
 
     test('a failure is logged, and the next try waits', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       final connection = await connect();
       now = now.add(const Duration(hours: 7));
       api.fail = BankProblem.unreachable;
       expect(await sync().ifDue(), 1);
-      var device = await repo.watchBankDevice().first;
-      expect(device.log.first.problem, BankProblem.unreachable);
+      var state = await repo.watchBankDevice().first;
+      expect(state.log.first.problem, BankProblem.unreachable);
       expect(
-        bankStatus(connection, now: now, last: device.lastOf(connection.id)),
+        bankStatus(connection, now: now, last: state.lastOf(connection.id)),
         BankStatus.failing,
       );
       now = now.add(const Duration(minutes: 30));
@@ -780,15 +771,15 @@ void main() {
       now = now.add(const Duration(minutes: 31));
       api.fail = null;
       expect(await sync().ifDue(), 1);
-      device = await repo.watchBankDevice().first;
-      expect(device.log.first.failed, isFalse);
+      state = await repo.watchBankDevice().first;
+      expect(state.log.first.failed, isFalse);
       await repo.setBankFrequency(connection, BankFrequency.manual);
       now = now.add(const Duration(days: 3));
       expect(await sync().ifDue(), 0);
     });
 
     test('an expired consent pauses the sync', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       final connection = await connect();
       now = DateTime(2027, 7, 1);
       api.calls.clear();
@@ -798,7 +789,7 @@ void main() {
     });
 
     test('disconnecting ends the consent at the bank', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       final connection = await connect();
       expect(await sync().disconnect(connection), isTrue);
       expect(api.calls.last, 'close session-1');
@@ -807,10 +798,10 @@ void main() {
       // Brought back by an undo, it waits for a renewal: the bank closed it.
       await repo.undo();
       final back = (await repo.load()).bankConnections.single;
-      final device = await repo.watchBankDevice().first;
-      expect(device.log.first.closed, isTrue);
+      final state = await repo.watchBankDevice().first;
+      expect(state.log.first.closed, isTrue);
       expect(
-        bankStatus(back, now: now, last: device.lastOf(back.id)),
+        bankStatus(back, now: now, last: state.lastOf(back.id)),
         BankStatus.expired,
       );
       api.calls.clear();
@@ -823,10 +814,10 @@ void main() {
     });
 
     test('a test of the application keeps its environment', () async {
-      await repo.saveBankApp(testBankApp);
+      await device.saveBankApp(testBankApp);
       final application = await sync().check();
       expect(application.environment, BankEnvironment.sandbox);
-      final saved = await repo.bankApp();
+      final saved = await device.bankApp();
       expect(saved.environment, BankEnvironment.sandbox);
       expect(saved.checkedAt, now);
     });

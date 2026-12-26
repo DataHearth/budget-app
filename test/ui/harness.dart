@@ -53,6 +53,10 @@ var clock = DateTime(2026, 12, 20);
 /// The files of the device in a [testApp] test.
 late MemoryBudgetFiles budgetFiles;
 
+/// What the device keeps whatever the budget in a [testApp] test, set before
+/// [testApp] prepares the budget.
+late DeviceDatabase testDevice;
+
 /// Runs [body] against the app on 20 December 2026, showing the demo budget
 /// or, without [seed], as a device that never held one. [picked] is the file
 /// the system's dialog hands back when the app asks for a bank statement.
@@ -94,7 +98,7 @@ void testApp(
     // test.
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final files = budgetFiles = MemoryBudgetFiles();
-    final device = DeviceDatabase(NativeDatabase.memory());
+    final device = testDevice = DeviceDatabase(NativeDatabase.memory());
     await tester.runAsync(() async {
       await loadFonts();
       if (seed || prepare != null) {

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/month.dart';
 import '../data/budget_repository.dart';
 import '../data/database.dart';
+import '../data/device_database.dart';
 import '../import/bank_api.dart';
 import '../import/bank_sync.dart';
 import '../import/classify.dart';
@@ -43,6 +44,36 @@ final linkOpenerProvider = Provider<Future<bool> Function(Uri uri)>(
   (ref) => _openLink,
 );
 
+/// The application set on this device, the same whatever the budget.
+final bankAppProvider = StreamProvider<BankAppSettings>(
+  (ref) => ref.watch(deviceDatabaseProvider).watchBankApp(),
+);
+
+/// The consents of the budgets deleted that still hold, and that the budget
+/// open does not use already.
+final bankConsentsProvider = StreamProvider<List<BankConsent>>((ref) {
+  final used = ref
+      .watch(
+        budgetDataProvider.select(
+          (data) => [
+            for (final c in data.value?.bankConnections ?? const [])
+              if (!c.deleted) c.sessionId,
+          ].join(' '),
+        ),
+      )
+      .split(' ');
+  final clock = ref.watch(clockProvider);
+  return ref
+      .watch(deviceDatabaseProvider)
+      .watchBankConsents()
+      .map(
+        (all) => [
+          for (final c in all)
+            if (c.validUntil.isAfter(clock()) && !used.contains(c.sessionId)) c,
+        ],
+      );
+});
+
 final bankDeviceProvider = StreamProvider<BankDeviceState>((ref) async* {
   final repo = await ref.watch(repositoryProvider.future);
   yield* repo.watchBankDevice();
@@ -58,11 +89,13 @@ class BankSync {
 
   Future<BudgetRepository> get _repo => _ref.read(repositoryProvider.future);
 
+  DeviceDatabase get _device => _ref.read(deviceDatabaseProvider);
+
   DateTime get _now => _ref.read(clockProvider)();
 
   /// Null until the application is set on this device.
   Future<BankApi?> api() async {
-    final app = await (await _repo).bankApp();
+    final app = await _device.bankApp();
     if (!app.complete) return null;
     return _ref.read(bankApiProvider)(app);
   }
@@ -73,9 +106,8 @@ class BankSync {
     final api = await this.api();
     if (api == null) throw const BankApiException(BankProblem.refused);
     final application = await api.application();
-    final repo = await _repo;
-    await repo.saveBankApp(
-      (await repo.bankApp()).copyWith(
+    await _device.saveBankApp(
+      (await _device.bankApp()).copyWith(
         environment: application.environment,
         checkedAt: _now,
       ),
@@ -187,8 +219,8 @@ class BankSync {
   /// Syncs every connection whose frequency calls for it. Returns how many
   /// were synced.
   Future<int> ifDue() async {
+    if (!(await _device.bankApp()).complete) return 0;
     final repo = await _repo;
-    if (!(await repo.bankApp()).complete) return 0;
     final now = _now;
     var count = 0;
     for (final connection in (await repo.load()).bankConnections) {
@@ -254,6 +286,7 @@ class BankSync {
       connectionId: connectionId,
       openings: openings,
     );
+    await _device.forgetBankConsent(session.id);
     var added = 0;
     final read = <String, LinkRead>{};
     for (final link in (await repo.load()).bankLinks) {
@@ -272,6 +305,30 @@ class BankSync {
     );
     await repo.recordBankSync(id, entry, succeeded: true, read: read);
     return (id, entry);
+  }
+
+  /// The session of [consent], for the budget open to take up. Null when the
+  /// bank no longer honours it: it is then forgotten.
+  Future<BankSession?> resume(BankConsent consent) async {
+    final api = await this.api();
+    if (api == null) throw const BankApiException(BankProblem.refused);
+    final session = await api.session(consent.sessionId);
+    if (session == null) await _device.forgetBankConsent(consent.sessionId);
+    return session;
+  }
+
+  /// Ends [consent] at the bank, then forgets it. Throws a
+  /// [BankApiException], and keeps it, when the aggregator does not confirm.
+  Future<void> withdraw(BankConsent consent) async {
+    final api = await this.api();
+    if (api == null) throw const BankApiException(BankProblem.refused);
+    try {
+      await api.closeSession(consent.sessionId);
+    } on BankApiException catch (e) {
+      // It ended already.
+      if (e.problem != BankProblem.rejected) rethrow;
+    }
+    await _device.forgetBankConsent(consent.sessionId);
   }
 
   /// Ends the consent at the bank, then forgets [connection]. Returns

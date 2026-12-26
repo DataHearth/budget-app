@@ -220,19 +220,51 @@ class EnableBankingApi implements BankApi {
         ),
         accounts: [
           for (final a in json['accounts'] as List)
-            if ((a as Map)['uid'] case final String uid)
-              RemoteAccount(
-                uid: uid,
-                hash: a['identification_hash'] as String,
-                name: _accountName(a),
-                type: a['cash_account_type'] as String? ?? 'OTHR',
-                iban: (a['account_id'] as Map?)?['iban'] as String?,
-                currency: a['currency'] as String?,
-              ),
+            if ((a as Map)['uid'] case final String uid) _account(uid, a),
         ],
       ),
     );
   }
+
+  @override
+  Future<BankSession?> session(String sessionId) async {
+    final Map<String, Object?> json;
+    try {
+      json = await _call('GET', '/sessions/${Uri.encodeComponent(sessionId)}');
+    } on BankApiException catch (e) {
+      if (e.problem == BankProblem.rejected) return null;
+      rethrow;
+    }
+    if (json['status'] != 'AUTHORIZED') return null;
+    final (validUntil, uids) = _read(
+      () => (
+        DateTime.parse((json['access'] as Map)['valid_until'] as String),
+        [for (final uid in json['accounts'] as List) uid as String],
+      ),
+    );
+    final accounts = <RemoteAccount>[];
+    for (final uid in uids) {
+      final details = await _call(
+        'GET',
+        '/accounts/${Uri.encodeComponent(uid)}/details',
+      );
+      accounts.add(_read(() => _account(uid, details)));
+    }
+    return BankSession(
+      id: sessionId,
+      validUntil: validUntil,
+      accounts: accounts,
+    );
+  }
+
+  static RemoteAccount _account(String uid, Map a) => RemoteAccount(
+    uid: uid,
+    hash: a['identification_hash'] as String,
+    name: _accountName(a),
+    type: a['cash_account_type'] as String? ?? 'OTHR',
+    iban: (a['account_id'] as Map?)?['iban'] as String?,
+    currency: a['currency'] as String?,
+  );
 
   /// What Banque Populaire puts in `details`, alike for every account:
   /// `features:IP,SCT`, which looks like the payments it allows.

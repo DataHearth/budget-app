@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show QueryExecutor, driftRuntimeOptions;
@@ -19,6 +20,7 @@ import 'package:pecule/data/budget_repository.dart';
 import 'package:pecule/data/database.dart';
 import 'package:pecule/data/device_database.dart';
 import 'package:pecule/data/journal.dart';
+import 'package:pecule/import/bank_api.dart';
 import 'package:pecule/import/bank_sync.dart';
 import 'package:pecule/import/statement.dart';
 
@@ -222,7 +224,7 @@ void main() {
       bankApiProvider.overrideWithValue((_) => api),
     ]);
     final before = await repo();
-    await before.saveBankApp(testBankApp);
+    await device.saveBankApp(testBankApp);
     final account = await before.createAccount('Caisse', kind: 'cash');
     await before.connectBank(
       bank: api.bankList.first,
@@ -245,6 +247,69 @@ void main() {
     expect((await (await repo()).load()).transactions, isEmpty);
     await budgets.switchTo(asso);
     expect((await (await repo()).load()).transactions, isEmpty);
+  });
+
+  Future<void> connectBank() async => (await repo()).connectBank(
+    bank: FakeBankApi().bankList.first,
+    session: BankSession(
+      id: 'session-0',
+      validUntil: DateTime.utc(2027, 6, 18),
+      accounts: testAccounts,
+    ),
+    plans: const [],
+    today: now,
+  );
+
+  Future<List<String>> consents() async => [
+    for (final c in await device.watchBankConsents().first) c.sessionId,
+  ];
+
+  test('what reaches the banks outlasts the only budget', () async {
+    await launch();
+    await setUpAs('Foyer');
+    await device.saveBankApp(testBankApp);
+    await connectBank();
+    expect(await consents(), isEmpty);
+    await budgets.delete();
+    expect(budgets.open!.needsSetup, isTrue);
+    expect((await device.bankApp()).complete, isTrue);
+    expect(await consents(), ['session-0']);
+  });
+
+  test('the bank application of an earlier version is the device\'s', () async {
+    await launch();
+    await setUpAs('Foyer');
+    await budgets.open!.db
+        .into(budgets.open!.db.meta)
+        .insert(
+          MetaCompanion.insert(
+            key: 'bank.app',
+            value: jsonEncode(testBankApp.toJson()),
+          ),
+        );
+    await launch();
+    expect((await device.bankApp()).id, testBankApp.id);
+    expect(await (await repo()).formerBankApp(), isNull);
+  });
+
+  test('a budget deleted while closed leaves its consents too', () async {
+    await launch();
+    await setUpAs('Foyer');
+    await connectBank();
+    await budgets.create();
+    await setUpAs('Asso');
+    await budgets.deleteClosed(firstBudget);
+    expect(await consents(), ['session-0']);
+  });
+
+  test('a bank disconnected leaves no consent', () async {
+    await launch();
+    await setUpAs('Foyer');
+    await connectBank();
+    final own = await repo();
+    await own.disconnectBank((await own.load()).bankConnections.single);
+    await budgets.delete();
+    expect(await consents(), isEmpty);
   });
 
   test('deleting a budget opens the one that was open last', () async {

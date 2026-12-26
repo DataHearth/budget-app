@@ -701,6 +701,42 @@
     }
   },
   "bankDisconnectConfirm": "Déconnecter",
+  "bankKept": "Accès conservés",
+  "bankKeptText": "Accordé pour un budget supprimé depuis. Valable jusqu’au {day}.",
+  "@bankKeptText": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "bankKeptResume": "Utiliser ici",
+  "bankKeptReading": "Lecture des comptes partagés…",
+  "bankKeptLapsed": "{bank} ne reconnaît plus l’accès accordé : autorisez-le de nouveau.",
+  "@bankKeptLapsed": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankKeptWithdraw": "Retirer l’accès",
+  "bankKeptWithdrawTitle": "Retirer l’accès à {bank} ?",
+  "@bankKeptWithdrawTitle": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
+  "bankKeptWithdrawText": "Pécule ne pourra plus lire vos comptes chez {bank} sans une nouvelle autorisation.",
+  "@bankKeptWithdrawText": {
+    "placeholders": {
+      "bank": {
+        "type": "String"
+      }
+    }
+  },
   "bankNoConnection": "Aucune banque connectée",
   "bankNoConnectionText": "Connectez une banque : ses opérations arrivent d’elles-mêmes dans « À valider », jamais directement dans le budget.",
   "bankNotConfigured": "Aucun fournisseur configuré",
@@ -3650,7 +3686,7 @@
   "settingsDeleteBudget": "Supprimer ce budget",
   "settingsDeleteBudgetDesc": "Efface ses comptes, catégories et opérations de cet appareil.",
   "settingsDeleteBudgetCta": "Supprimer…",
-  "settingsDeleteBudgetText": "Ses comptes, catégories et opérations sont effacés de cet appareil, avec l’historique qui permet d’annuler. Vos fichiers de sauvegarde ne sont pas touchés. Cette action est définitive.",
+  "settingsDeleteBudgetText": "Ses comptes, catégories et opérations sont effacés de cet appareil, avec l’historique qui permet d’annuler. Vos fichiers de sauvegarde ne sont pas touchés. L’application Enable Banking et l’accès accordé à vos banques restent sur cet appareil, pour un autre budget. Cette action est définitive.",
   "settingsDeleteBudgetDevices": "Vos autres appareils gardent le budget ; celui-ci ne se synchronise plus avec eux.",
   "settingsDeleteBudgetField": "Saisissez le nom du budget pour confirmer",
   "settingsDeleteBudgetConfirm": "Supprimer le budget",

@@ -254,7 +254,7 @@ void main() {
     ],
     prepare: (r) async {
       repo = r;
-      await r.saveBankApp(testBankApp);
+      await testDevice.saveBankApp(testBankApp);
       final data = await r.load();
       await r.connectBank(
         bank: const BankInfo(name: 'Banque Populaire', country: 'FR'),

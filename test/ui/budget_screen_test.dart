@@ -159,6 +159,25 @@ void main() {
     expect(find.text(formatCents(16400)), findsOneWidget);
   });
 
+  testApp('the total of a group lines up with the amounts under it', _phone, (
+    tester,
+  ) async {
+    final amounts = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Amount),
+    );
+    final tag = find.byType(AvailableTag).first;
+    final row = tester.getRect(
+      find.descendant(of: tag, matching: find.byType(Amount)),
+    );
+    // The first two are the banner's and the total of the first group.
+    expect(
+      tester.getRect(amounts.at(1)).right,
+      moreOrLessEquals(row.right, epsilon: 0.5),
+    );
+    expect(tester.getRect(amounts.at(1)).bottom, lessThan(row.top));
+  });
+
   testApp('the keypad goes down as the navigation comes back up', _phone, (
     tester,
   ) async {

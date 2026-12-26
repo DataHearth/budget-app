@@ -895,7 +895,12 @@ class _PhoneGroup extends ConsumerWidget {
                 ref.read(_collapsedProvider.notifier).toggle(group.group.id),
             child: Container(
               constraints: const BoxConstraints(minHeight: 40),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              // The total lines up with the amounts of the rows, which stand
+              // inside a border, the padding of the row and that of the tag.
+              padding: const EdgeInsets.only(
+                left: 4,
+                right: 1 + _rowEnd + AvailableTag.padding,
+              ),
               child: Row(
                 spacing: 6,
                 children: [
@@ -963,6 +968,9 @@ class _PhoneGroup extends ConsumerWidget {
   }
 }
 
+/// The padding of a row after its amount.
+const _rowEnd = 12.0;
+
 class _PhoneRow extends ConsumerStatefulWidget {
   const _PhoneRow({
     required this.line,
@@ -1020,7 +1028,7 @@ class _PhoneRowState extends ConsumerState<_PhoneRow> {
         semanticLabel: l10n.budgetAssignMoneyTo(line.category.name),
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
-          padding: EdgeInsets.fromLTRB(14, bars ? 6 : 8, 12, bars ? 6 : 8),
+          padding: EdgeInsets.fromLTRB(14, bars ? 6 : 8, _rowEnd, bars ? 6 : 8),
           child: bars
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

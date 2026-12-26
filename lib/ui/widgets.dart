@@ -151,6 +151,9 @@ class AvailableTag extends StatelessWidget {
     this.height = 28,
   });
 
+  /// On each side of the amount.
+  static const padding = 8.0;
+
   final CategoryBudget line;
   final double fontSize;
   final double height;
@@ -167,7 +170,7 @@ class AvailableTag extends StatelessWidget {
         status == CategoryStatus.card;
     return Container(
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: padding),
       decoration: BoxDecoration(
         color: filled ? bg : null,
         borderRadius: BorderRadius.circular(6),

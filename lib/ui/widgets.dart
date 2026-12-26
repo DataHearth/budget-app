@@ -126,7 +126,8 @@ Color meterColor(PeculeColors c, CategoryStatus status) {
   return switch (status) {
     CategoryStatus.over => c.bad,
     CategoryStatus.under => c.warn,
-    CategoryStatus.spent || CategoryStatus.empty => c.chartOther,
+    // As funded as any other, but told apart from money still there.
+    CategoryStatus.spent => Color.lerp(c.accent, Colors.black, 0.45)!,
     CategoryStatus.card => c.info,
     _ => c.accent,
   };

@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pecule/budget/budget_math.dart';
 import 'package:pecule/budget/settings.dart';
 import 'package:pecule/core/money.dart';
 import 'package:pecule/core/month.dart';
@@ -407,27 +408,32 @@ void main() {
     expect(lines, hasLength(1));
   });
 
-  testApp('a category spent to the last cent does not look funded', _phone, (
-    tester,
-  ) async {
-    Color bar(String category) => tester
-        .widget<Meter>(
-          find.descendant(
-            of: find
-                .ancestor(
-                  of: find.text(category),
-                  matching: find.byType(Column),
-                )
-                .first,
-            matching: find.byType(Meter),
-          ),
-        )
-        .color;
+  testApp(
+    'a category spent to the last cent is darker than one with money left',
+    _phone,
+    (tester) async {
+      Color bar(String category) => tester
+          .widget<Meter>(
+            find.descendant(
+              of: find
+                  .ancestor(
+                    of: find.text(category),
+                    matching: find.byType(Column),
+                  )
+                  .first,
+              matching: find.byType(Meter),
+            ),
+          )
+          .color;
 
-    final c = PeculeColors.of(Brightness.light);
-    expect(bar('Électricité'), c.accent);
-    expect(bar('Loyer'), isNot(c.accent));
-  });
+      final c = PeculeColors.of(Brightness.light);
+      expect(bar('Électricité'), c.accent);
+      final spent = HSLColor.fromColor(bar('Loyer'));
+      final accent = HSLColor.fromColor(c.accent);
+      expect(spent.lightness, lessThan(accent.lightness * 0.7));
+      expect(spent.hue, closeTo(accent.hue, 3));
+    },
+  );
 
   testApp('folding a group hides its categories', _phone, (tester) async {
     await tapOn(tester, find.text('CHARGES FIXES'));
@@ -635,7 +641,7 @@ void main() {
       // Nothing spent yet, some of it, and all of it.
       expect(look('Santé'), (100, c.accent, c.okBackground));
       expect(look('Courses'), (100, c.accent, c.okBackground));
-      expect(look('Loyer'), (100, c.chartOther, null));
+      expect(look('Loyer'), (100, meterColor(c, CategoryStatus.spent), null));
       expect(look('Maison'), (100, c.bad, c.badBackground));
     },
   );

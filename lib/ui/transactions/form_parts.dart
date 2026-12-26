@@ -739,6 +739,45 @@ class RestChip extends StatelessWidget {
   }
 }
 
+/// Splits the amount, right under the category it would otherwise go to.
+class SplitButton extends StatelessWidget {
+  const SplitButton({super.key, required this.onTap, this.dense = false});
+
+  final VoidCallback onTap;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tappable(
+      radius: dense ? null : 0,
+      onTap: onTap,
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: dense ? context.metrics.controlHeight : 48,
+        ),
+        padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 14),
+        child: Row(
+          spacing: dense ? 6 : 12,
+          children: [
+            PcIcon(PcIcons.split, size: dense ? 16 : 20, color: c.accentText),
+            Expanded(
+              child: Text(
+                l10n.transactionSplitAcross,
+                style: TextStyle(
+                  fontSize: dense ? 13 : 14,
+                  fontWeight: FontWeight.w600,
+                  color: c.accentText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// « Ajouter une ligne », as the split block ends with.
 class AddLineButton extends StatelessWidget {
   const AddLineButton({super.key, required this.onTap, this.dense = false});

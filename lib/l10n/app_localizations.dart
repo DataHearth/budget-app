@@ -10524,6 +10524,12 @@ abstract class AppLocalizations {
   /// **'Ventiler…'**
   String get transactionSplitOption;
 
+  /// No description provided for @transactionSplitAcross.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ventiler sur plusieurs catégories'**
+  String get transactionSplitAcross;
+
   /// No description provided for @transactionSplitHint.
   ///
   /// In fr, this message translates to:

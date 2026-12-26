@@ -6910,6 +6910,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get transactionSplitOption => 'Ventiler…';
 
   @override
+  String get transactionSplitAcross => 'Ventiler sur plusieurs catégories';
+
+  @override
   String get transactionSplitHint =>
       'Répartir ce montant entre plusieurs catégories';
 

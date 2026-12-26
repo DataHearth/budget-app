@@ -78,6 +78,7 @@ const _phoneScreens = [
   ['New transaction', 'Save'],
   ['New transaction', 'Payee'],
   ['New transaction', 'Category'],
+  ['New transaction', 'Split across several categories'],
   ['New transaction', 'Date'],
   ['New transaction', 'Repeats', 'Every month'],
   ['New transaction', 'Flag'],

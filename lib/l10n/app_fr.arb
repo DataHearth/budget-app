@@ -5305,6 +5305,7 @@
   "transactionFromRule": "Selon votre règle",
   "transactionToAssignHint": "Revenu à répartir entre vos catégories",
   "transactionSplitOption": "Ventiler…",
+  "transactionSplitAcross": "Ventiler sur plusieurs catégories",
   "transactionSplitHint": "Répartir ce montant entre plusieurs catégories",
   "transactionSplitValue": "Ventilée sur {count} catégories",
   "@transactionSplitValue": {

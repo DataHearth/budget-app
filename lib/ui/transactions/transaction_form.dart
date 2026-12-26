@@ -277,7 +277,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
   bool get _touch => widget.layout != _Layout.desktop;
   bool get _tablet => widget.layout == _Layout.tablet;
   bool get _transfer => _other != null;
-  bool get _isSplit => _kind == _Kind.out && !_transfer && _split;
+  bool get _splittable => _kind == _Kind.out && !_transfer;
+  bool get _isSplit => _splittable && _split;
 
   /// Money that comes into the budget, rather than from another account.
   bool get _earned => _kind == _Kind.income && !_transfer;
@@ -548,9 +549,7 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 _fromRule = false;
               })
             : null,
-        onSplit: line < 0 && _kind == _Kind.out && !_transfer
-            ? () => then(_startSplit)
-            : null,
+        onSplit: line < 0 && _splittable ? () => then(_startSplit) : null,
         onPick: (id) => then(() {
           if (line >= 0) {
             _lines[line].category = id;
@@ -643,6 +642,13 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
     _category = null;
     _fromRule = false;
   }
+
+  void _splitFromForm() => setState(() {
+    _pad = false;
+    _target = -1;
+    _sheet = null;
+    _startSplit();
+  });
 
   void _addLine() => setState(() => _lines.add(_Line(null, '')));
 
@@ -1014,6 +1020,8 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
                 active: active(_Sheet.category) && _sheetLine < 0,
                 onTap: () => _open(_Sheet.category),
               ),
+            if (categorised && _splittable && !_split)
+              SplitButton(onTap: _splitFromForm),
             FieldRow(
               icon: PcIcons.accounts,
               label: l10n.commonAccount,
@@ -1553,12 +1561,21 @@ class _TransactionFormState extends ConsumerState<_TransactionForm> {
       ),
     );
 
+    final offersSplit = _splittable && !_split;
     final category = _DeskField(
       label: l10n.commonCategory,
       tag: _fromRule && !_isSplit ? l10n.transactionFromRule : null,
-      below: impact == null
+      below: impact == null && !offersSplit
           ? null
-          : ImpactLine(before: impact.before, after: impact.after),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (impact != null)
+                  ImpactLine(before: impact.before, after: impact.after),
+                if (offersSplit)
+                  SplitButton(onTap: _splitFromForm, dense: true),
+              ],
+            ),
       child: _SelectBox(
         label: l10n.commonCategory,
         value: _categoryValue(data),

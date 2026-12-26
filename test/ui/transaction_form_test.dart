@@ -297,6 +297,18 @@ void main() {
     expect(find.text(l10n.transactionFromRule), findsNothing);
   }, prepare: _keep);
 
+  testApp('only an expense offers to be split', _phone, (tester) async {
+    final offer = find.text(l10n.transactionSplitAcross);
+    await _openForm(tester);
+    expect(offer, findsOneWidget);
+    await tapOn(tester, find.text('Entrée'));
+    expect(offer, findsNothing);
+    await tapOn(tester, find.text('Sortie'));
+    await _pickCategory(tester, 'Ventiler…');
+    expect(offer, findsNothing);
+    expect(find.text('VENTILATION'), findsOneWidget);
+  });
+
   testApp(
     'a split shares the amount and is saved only once it adds up',
     _phone,
@@ -305,7 +317,8 @@ void main() {
       await typeAmount(tester, '62,50');
       await pickPayee(tester, 'Hypermarché');
       await _pickCategory(tester, 'Courses');
-      await _pickCategory(tester, 'Ventiler…');
+      await tapOn(tester, find.text(l10n.transactionSplitAcross));
+      expect(find.text(l10n.transactionSplitAcross), findsNothing);
       expect(_row(l10n.transactionSplitValue(2)), findsOneWidget);
       expect(find.text('VENTILATION'), findsOneWidget);
       expect(_label(l10n.transactionLineAmountOf('Courses')), findsOneWidget);
@@ -678,8 +691,7 @@ void main() {
     (tester) async {
       await tapOn(tester, find.text('Nouvelle opération').first);
       await tester.enterText(find.widgetWithText(TextField, '0,00'), '30');
-      await tapOn(tester, _label('Catégorie'));
-      await tapOn(tester, _special('Ventiler…'));
+      await tapOn(tester, find.text(l10n.transactionSplitAcross));
       final lines = find.byWidgetPredicate(
         (w) =>
             w is Semantics && w.properties.label == l10n.transactionLineAmount,

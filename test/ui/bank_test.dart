@@ -271,7 +271,7 @@ void main() {
         find.text(l10n.bankDaysLeft(180, 180, bankRenewNotice)),
         findsNothing,
       );
-      expect(find.text(l10n.bankExpiryText), findsOneWidget);
+      expect(find.text(l10n.bankExpiryText), findsNothing);
       expect(find.text('FR76 •••• 4417'), findsOneWidget);
       expect(find.text(l10n.bankAdded(3)), findsOneWidget);
 
@@ -287,7 +287,7 @@ void main() {
       );
 
       await tapOn(tester, find.text(l10n.bankWhatIfExpires));
-      expect(find.text(l10n.bankExpiryText), findsNothing);
+      expect(find.text(l10n.bankExpiryText), findsOneWidget);
 
       api.lines = {
         'uid-courant': [_line('2026-12-20', -480, 'BOULANGERIE')],

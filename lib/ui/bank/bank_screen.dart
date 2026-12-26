@@ -74,7 +74,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
 
   /// What the last sync asked from this screen did, by connection.
   final _results = <String, BankLogEntry?>{};
-  final _folded = <String>{};
+  final _unfolded = <String>{};
 
   void _addBank(BankAppSettings app, {BankConsent? resume}) {
     if (!app.complete) return setState(() => _app = true);
@@ -858,7 +858,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     final until = last != null && last.closed
         ? last.at
         : DateTime.tryParse(connection.validUntil ?? '')?.toLocal();
-    final open = !_folded.contains(connection.id);
+    final open = _unfolded.contains(connection.id);
     final links = [
       for (final l in data.bankLinks)
         if (!l.deleted && l.connectionId == connection.id) l,
@@ -1056,7 +1056,9 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               ),
             Tappable(
               onTap: () => setState(() {
-                if (!_folded.remove(connection.id)) _folded.add(connection.id);
+                if (!_unfolded.remove(connection.id)) {
+                  _unfolded.add(connection.id);
+                }
               }),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
